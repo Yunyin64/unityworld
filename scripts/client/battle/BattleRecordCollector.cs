@@ -17,7 +17,8 @@ internal sealed class BattleRecordCollector : IDisposable
     private static readonly string[] EventNames =
     {
         "OnUse", "OnApply", "OnStraight", "OnAttack", "OnDefend", "OnDamage", "OnHeal",
-        "OnBaseManaDraw", "OnManaDraw", "OnMPChanged", "OnContestOverflow"
+        "OnBaseManaDraw", "OnManaDraw", "OnMPChanged", "OnPreContest", "OnContestOverflow",
+        "OnManaDustCreated", "OnManaDustCleared"
     };
     private static readonly IReadOnlyDictionary<string, string> EmptyFields =
         new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
@@ -58,7 +59,7 @@ internal sealed class BattleRecordCollector : IDisposable
                 fields["sourceName"] = ctx.SourceCard.DisplayName;
             }
             // Copy only payloads the core actually supplied. No formula, inferred damage, or guessed pairing.
-            foreach (var key in new[] { "Winner", "Loser", "IsDraw", "Overflow", "WinnerType", "LoserType", "WinnerCard", "LoserCard" })
+            foreach (var key in new[] { "Winner", "Loser", "IsDraw", "Overflow", "WinnerType", "LoserType", "WinnerCard", "LoserCard", "CellX", "CellY", "ChargedElement" })
             {
                 var value = ctx.GetObject(key);
                 var copied = value switch

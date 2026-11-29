@@ -27,13 +27,20 @@ internal sealed class BattleSnapshotProjector
     {
         var pack = npc.Backpack;
         var valid = new List<CellSnapshot>();
+        var dust = new List<CellSnapshot>();
         for (var y = 0; y < pack.Height; y++)
         for (var x = 0; x < pack.Width; x++)
-            if (pack.IsValid(new BackpackCell(x, y))) valid.Add(new(x, y));
+        {
+            var cell = new BackpackCell(x, y);
+            if (!pack.IsValid(cell)) continue;
+            var position = new CellSnapshot(x, y);
+            valid.Add(position);
+            if (pack.HasManaDust(cell)) dust.Add(position);
+        }
         var backpack = new BackpackSnapshot(pack.Width, pack.Height, pack.Capacity, pack.MainCardId,
             pack.Row, pack.Round, pack.ScanProgress, pack.HasteTicks, pack.SlowTicks, valid.AsReadOnly(),
             ReadOnly(pack.Mana.OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X)
-                .Select(p => new ManaSnapshot(p.Key.X, p.Key.Y, p.Value.ToString()))));
+                .Select(p => new ManaSnapshot(p.Key.X, p.Key.Y, p.Value.ToString())))) { ManaDust = dust.AsReadOnly() };
         var cards = ReadOnly(npc.GetField().OrderBy(c => c.Id).Select(card =>
         {
             if (!pack.Placements.ContainsKey(card.Id))

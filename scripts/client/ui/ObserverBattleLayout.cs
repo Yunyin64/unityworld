@@ -152,7 +152,7 @@ internal sealed class ObserverBattleLayout
             Actors[i].Submit(npc, playingDefeat);
             _scans[i].Text = $"{scan.Width}×{scan.Height} · 第 {scan.Round} 轮 · 第 {scan.Row + 1} 行";
             _scanStates[i].Text = $"行进度 {scan.ScanProgress:0.##}/{latest.TicksPerRow}   加速 {scan.HasteTicks} · 减速 {scan.SlowTicks}";
-            Packs[i].Submit(npc, latest.TicksPerRow, session.IsPlaying, scan);
+            Packs[i].Submit(npc, latest.TicksPerRow, session.IsPlaying, scan, session.Case.CombatSeed, snapshot.Tick);
         }
         Pending.Submit(participants, player.ActiveCues);
         Stage.Submit(participants, player, session.IsPlaying);

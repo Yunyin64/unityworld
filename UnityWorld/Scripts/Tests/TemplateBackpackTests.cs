@@ -124,8 +124,9 @@ namespace UnityWorld.Tests
                     Check(owner.Backpack.TryAssign(notch, attack), "异形缺角可容纳灵元");
                     for (int i = 0; i < 2; i++)
                     {
-                        owner.Backpack.PlaceMana(notch, ElementType.Jin);
-                        Check(owner.Backpack.TryAssign(notch, attack), "3格卡蓄满三枚灵元");
+                        var cell = owner.Backpack.EmptyCells()[^1];
+                        owner.Backpack.PlaceMana(cell, ElementType.Jin);
+                        Check(owner.Backpack.TryAssign(cell, attack), "3格卡蓄满三枚灵元");
                     }
                     Check(owner.SlideCombatCard(attack, CombatCardSlideType.Right)
                         && owner.Backpack.GetCardCells(attack.Id).SequenceEqual([new(3, 0), new(3, 1), new(4, 1)]),

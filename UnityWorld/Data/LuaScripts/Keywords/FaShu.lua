@@ -16,8 +16,7 @@ function FaShu.OnCardTick(card, ctx)
 end
 
 function FaShu.CanCommitScan(card)
-    return card:CheckPhase(CombatCardPhase.Fulling) and card.UseCount == card.ApplyCount
-        and (not card.ProducesContest or card.Owner.PendingSlot == nil)
+    return card:CheckPhase(CombatCardPhase.Fulling)
         and KeywordBase.CanPayScanCosts(card)
 end
 
@@ -31,7 +30,11 @@ function FaShu.OnScanEnd(card, ctx, committed)
 end
 
 function FaShu.PaidUseAwaitsApply(card)
-    return card.UseCount ~= card.ApplyCount
+    return card:CheckPhase(CombatCardPhase.Active) or card:CheckPhase(CombatCardPhase.InPending)
+end
+
+function FaShu.OnPendingCancelled(card)
+    if card:CheckPhase(CombatCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
 end
 
 function FaShu.ApplyEndPhase(card)

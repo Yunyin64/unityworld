@@ -16,8 +16,7 @@ function ZhaoShi.OnCardTick(card, ctx)
 end
 
 function ZhaoShi.CanCommitScan(card)
-    return card:CheckPhase(CombatCardPhase.Fulling) and card.UseCount == card.ApplyCount
-        and (not card.ProducesContest or card.Owner.PendingSlot == nil)
+    return card:CheckPhase(CombatCardPhase.Fulling)
         and KeywordBase.CanPayScanCosts(card)
         and card.Owner:HasCombatFormSource(card)
         and card.FormUsesThisRound < card.BaseData.MaxUsesPerRound
@@ -39,7 +38,11 @@ function ZhaoShi.OnBeforePairedContest(card, ctx, contest)
 end
 
 function ZhaoShi.PaidUseAwaitsApply(card)
-    return card.UseCount ~= card.ApplyCount
+    return card:CheckPhase(CombatCardPhase.Active) or card:CheckPhase(CombatCardPhase.InPending)
+end
+
+function ZhaoShi.OnPendingCancelled(card)
+    if card:CheckPhase(CombatCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
 end
 
 function ZhaoShi.ApplyEndPhase(card)

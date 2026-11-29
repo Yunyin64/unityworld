@@ -124,14 +124,15 @@ namespace UnityWorld.Game.Domain.Combat
         }
 
         /// <summary>只结算本批行边界快照中的槽；结算事件新产生的槽留给后续边界。</summary>
-        internal void ProcessContestAtBoundary(ContestData expectedOwn, CombatNpc target, ContestData expectedOther)
+        internal bool ProcessContestAtBoundary(ContestData expectedOwn, CombatNpc target, ContestData expectedOther)
         {
-            if (!Scene.AtContestBoundary || !IsActive || !target.IsActive || expectedOwn == null || expectedOther == null ||
-                !ReferenceEquals(PendingSlot, expectedOwn) || !ReferenceEquals(target.PendingSlot, expectedOther)) return;
-            var own = TakePending();
-            var other = target.TakePending();
-            Log($"行切换对拼 owner={Id} 对手={target.Id}");
-            ResolveContest(own, other);
+            bool IsCurrentPair() => ReferenceEquals(PendingSlot, expectedOwn) &&
+                ReferenceEquals(Target, target) && ReferenceEquals(target.PendingSlot, expectedOther);
+            if (!IsCurrentPair() || !Scene.TryContestPair(expectedOwn, expectedOther) || !IsCurrentPair())
+                return false;
+
+            ResolveContest(TakePending(), target.TakePending());
+            return true;
         }
 
         /// <summary>本方轮末只处理自己剩余的一份；空槽不会触发对手。</summary>
@@ -146,19 +147,30 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>清空待发槽并恢复来源卡的充能阶段，派发取消事件</summary>
         private void CancelPending(string reason)
         {
-            if (PendingSlot == null) return;
             var pending = PendingSlot;
+            var row = RowContest.Contest;
             PendingSlot = null;
-            RecordPending(pending, false, reason);
-            var card = pending.SourceCard;
-            if (card.CheckPhase(CombatCardPhase.InPending)) card.SetPhase(card.ChargePhase);
+            RowContest = default;
+            if (pending != null)
+            {
+                RecordPending(pending, false, reason);
+                CancelContestCard(pending, reason);
+            }
+            if (row != null) CancelContestCard(row, reason);
+        }
+
+        /// <summary>通知来源卡，它提交的待发拼点已被撤销。</summary>
+        internal void CancelContestCard(ContestData contest, string reason)
+        {
+            var card = contest.SourceCard;
             var ctx = new APIContext { Scene = Scene, Caster = this, SourceCard = card };
             ctx.Set("Reason", reason);
+            card.CallMainKeyword("OnPendingCancelled", ctx);
             card.CallLua("OnPendingCancelled", ctx);
         }
 
         /// <summary>取出并清空待发数据，记录退出回放</summary>
-        private ContestData TakePending()
+        internal ContestData TakePending()
         {
             var data = PendingSlot;
             PendingSlot = null;
@@ -173,24 +185,28 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>
         /// 直击处理：攻击直击=全额伤害，防御直击=无事发生。
         /// </summary>
-        public CombatResult Straight(ContestData contestData)
+        public CombatResult Straight(ContestData contestData) =>
+            ResolveUnpairedContest(contestData, contestData.OwnerNpc.Target);
+
+        /// <summary>按本次预定目标处理未配对的攻击或防御。</summary>
+        internal CombatResult ResolveUnpairedContest(ContestData contestData, CombatNpc target)
         {
             using var presentationOrigin = Scene.EnterPresentationOrigin(new PresentationOrigin(contestData.PresentationActionId, null, null, null));
-            var attacker = contestData.OwnerNpc;
-            var target = attacker.Target;
             var ret = new CombatResult();
             if (target == null || !target.IsActive) { contestData.SourceCard.Apply(); return ret; }
 
-            var straightContext = new APIContext { Caster = this, SourceCard = contestData.SourceCard, Scene = Scene };
-            straightContext.Set("ContestType", contestData.ContestType.ToString());
-            Scene.TriggerCombatEvent("OnStraight", straightContext);
+            if (contestData.ContestType != ContestType.SheJi)
+            {
+                var straightContext = new APIContext { Caster = this, SourceCard = contestData.SourceCard, Scene = Scene };
+                straightContext.Set("ContestType", contestData.ContestType.ToString());
+                Scene.TriggerCombatEvent("OnStraight", straightContext);
+            }
             if (contestData.IsAttackType)
             {
-                Log($"  直击: {contestData} → [{target.GetName()}]");
+                string action = contestData.ContestType == ContestType.SheJi ? "射击" : "直击";
+                Log($"  {action}: {contestData} → [{target.GetName()}]");
                 Scene.TriggerCombatEvent("OnAttack", new APIContext { Caster = this, SourceCard = contestData.SourceCard, Scene = Scene });
-                var ctx = new DamageInfo(contestData);
-                ctx.Damage = contestData.FinalValue;
-                ctx.TargetNpc.AddDamage(ctx);
+                target.AddDamage(new DamageInfo(contestData) { Damage = contestData.FinalValue, TargetNpc = target });
             }
             else
             {

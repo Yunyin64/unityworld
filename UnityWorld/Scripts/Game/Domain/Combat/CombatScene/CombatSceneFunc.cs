@@ -26,6 +26,7 @@ namespace UnityWorld.Game.Domain.Combat
                     npc.ScanRow();
                 }
                 ResolveBoundaryContests(due);
+                ResolveRowContests(due);
                 FinishScanRows(due);
                 AssignTargets();
 
@@ -34,24 +35,74 @@ namespace UnityWorld.Game.Domain.Combat
             }
         }
 
-        /// <summary>固定本批待发拼点的配对，再逐对结算</summary>
+        /// <summary>优先尝试本批的双待发配对。</summary>
         private static void ResolveBoundaryContests(List<CombatNpc> due)
         {
-            // 先固定本批的双方待发槽，再统一执行。前一对拼点的回调可能改变后续待发槽。
-            var paired = new HashSet<int>();
-            var pairs = new List<(CombatNpc Owner, ContestData Own, CombatNpc Target, ContestData Other)>();
-            foreach (var npc in due)
+            // 固定候选快照，前一场的回调不能把新待发带进本轮尝试。
+            var candidates = due.Select(npc => (Owner: npc, Own: npc.PendingSlot,
+                Target: npc.GetTarget(), Other: npc.GetTarget()?.PendingSlot)).ToArray();
+            var attempted = new HashSet<(int, int)>();
+            foreach (var (owner, own, target, other) in candidates)
             {
-                var target = npc.GetTarget();
-                if (target == null || npc.PendingSlot == null || target.PendingSlot == null ||
-                    paired.Contains(npc.Id) || paired.Contains(target.Id)) continue;
-
-                paired.Add(npc.Id);
-                paired.Add(target.Id);
-                pairs.Add((npc, npc.PendingSlot, target, target.PendingSlot));
+                if (target == null || own == null || other == null ||
+                    !attempted.Add((Math.Min(owner.Id, target.Id), Math.Max(owner.Id, target.Id)))) continue;
+                owner.ProcessContestAtBoundary(own, target, other);
             }
-            foreach (var pair in pairs)
-                pair.Owner.ProcessContestAtBoundary(pair.Own, pair.Target, pair.Other);
+        }
+
+        /// <summary>本批射击先尝试配对，再处理后招入槽。</summary>
+        private void ResolveRowContests(List<CombatNpc> due)
+        {
+            var shots = due.Where(npc => npc.RowContest.Contest?.ContestType == ContestType.SheJi)
+                .Select(npc => (Owner: npc, Shot: npc.RowContest.Contest, Target: npc.RowContest.Target,
+                    Pending: npc.RowContest.Target?.PendingSlot)).ToArray();
+            foreach (var (owner, shot, target, pending) in shots)
+            {
+                if (target == null || pending == null || !ReferenceEquals(target.PendingSlot, pending) ||
+                    !ReferenceEquals(owner.RowContest.Contest, shot) || !TryContestPair(shot, pending) ||
+                    !ReferenceEquals(target.PendingSlot, pending) || !ReferenceEquals(owner.RowContest.Contest, shot)) continue;
+
+                owner.RowContest = default;
+                owner.ResolveContest(shot, target.TakePending());
+            }
+
+            foreach (var (owner, shot, target, _) in shots)
+            {
+                if (target == null || owner.Id >= target.Id || !ReferenceEquals(owner.RowContest.Contest, shot) ||
+                    target.RowContest.Contest is not { ContestType: ContestType.SheJi } other ||
+                    !ReferenceEquals(target.RowContest.Target, owner)) continue;
+                // 相向的两发箭也是一对候选。射击词取消这次尝试，双方各自入伤。
+                TryContestPair(shot, other);
+            }
+
+            foreach (var owner in due)
+            {
+                var (contest, previous, target) = owner.RowContest;
+                if (contest == null) continue;
+                if (IsFinished || !owner.IsActive)
+                {
+                    owner.RowContest = default;
+                    owner.CancelContestCard(contest, "CombatEnded");
+                    continue;
+                }
+
+                if (contest.ContestType == ContestType.SheJi)
+                {
+                    owner.RowContest = default;
+                    owner.ResolveUnpairedContest(contest, target);
+                    continue;
+                }
+
+                if (previous != null && ReferenceEquals(owner.PendingSlot, previous))
+                    owner.Straight(owner.TakePending());
+
+                if (!ReferenceEquals(owner.RowContest.Contest, contest)) continue;
+                owner.RowContest = default;
+                if (IsFinished || !owner.IsActive || owner.PendingSlot != null)
+                    owner.CancelContestCard(contest, "PendingUnavailable");
+                else
+                    owner.AddContestData(contest);
+            }
         }
 
         /// <summary>处理轮末待发和轮末事件，结算变化后换行</summary>

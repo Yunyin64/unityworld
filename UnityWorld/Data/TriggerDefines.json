@@ -3,6 +3,8 @@
   {"ID":"OnArtifactRenewed","DisplayName":"法宝续期时","desc":"已激活的法宝成功再次发动并续期时","score":0,"Tags":["法宝"],"conflictTags":[],"weight":2},
   {"ID":"OnArtifactDeactivated","DisplayName":"法宝失活时","desc":"法宝在战斗中从激活变为未激活时","score":0,"Tags":["法宝"],"conflictTags":[],"weight":2},
   {"ID":"OnManaCharged","DisplayName":"灵元充入时","desc":"每枚灵元实际充入卡牌时，可检查接收卡、五行和充满状态","score":0,"Tags":["灵元"],"conflictTags":[],"weight":2},
+  {"ID":"OnManaDustCreated","DisplayName":"灵元落尘时","desc":"扫描吸收格上灵元并留下软尘后，每格一次，提供主人、源格、接收卡和实充五行","score":0,"Tags":["灵元"],"conflictTags":[],"weight":2},
+  {"ID":"OnManaDustCleared","DisplayName":"软尘清除时","desc":"扫描实际清除一格软尘后，每格一次，提供背包主人和格坐标","score":0,"Tags":["灵元"],"conflictTags":[],"weight":2},
   {"ID":"OnWoundGained","DisplayName":"获得伤势时","desc":"新伤势卡实际放入背包后","score":0,"Tags":["伤势"],"conflictTags":[],"weight":2},
   {"ID":"OnWoundHealed","DisplayName":"治愈伤势时","desc":"治疗效果实际移除场上伤势卡后","score":0,"Tags":["伤势"],"conflictTags":[],"weight":2},
   {"ID":"OnManaUsed","DisplayName":"灵元使用时","desc":"一次发动成功支付灵元后，记录实付五行数量。进阶内容，有调整可能","score":0,"Tags":["进阶"],"conflictTags":[],"weight":0},
@@ -21,7 +23,7 @@
   {
     "ID": "OnAttack",
     "DisplayName": "攻击侧结算时",
-    "desc": "非平局对拼的攻击侧结算时，胜负双方都可触发；攻击直击也触发",
+    "desc": "非平局对拼的攻击侧结算时，含射击对防御。攻击直击和未配对射击也触发。",
     "score": 0,
     "Tags": ["主动", "攻击"],
     "conflictTags": [],
@@ -47,8 +49,8 @@
   },
   {
     "ID": "OnStraight",
-    "DisplayName": "轮末待发直击时",
-    "desc": "轮末待发对有效目标执行直击流程时，含防御待发",
+    "DisplayName": "待发单方结算时",
+    "desc": "后招催出或本方轮末时，待发对有效目标执行直击流程，含防御收招。",
     "score": 0,
     "Tags": ["主动", "直击"],
     "conflictTags": [],
@@ -109,9 +111,18 @@
     "weight": 1
   },
   {
+    "ID": "OnPreContest",
+    "DisplayName": "尝试拼点时",
+    "desc": "双方候选已确定、尚未取槽。可取消本次候选配对。",
+    "score": 0,
+    "tags": ["对拼"],
+    "conflictTags": [],
+    "weight": 2
+  },
+  {
     "ID": "OnContest",
     "DisplayName": "双方拼点时",
-    "desc": "双方正式配对后、读取最终点数前。每次配对一次，包含平局",
+    "desc": "双方正式配对后、比较最终点数前，含射击对防御及平局。",
     "score": 0,
     "tags": ["主动", "对拼"],
     "conflictTags": [],

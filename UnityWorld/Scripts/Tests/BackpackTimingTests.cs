@@ -35,9 +35,8 @@ namespace UnityWorld.Tests
             foreach (var cost in card.GetManaCost())
             for (int i = 0; i < cost.Value; i++)
             {
-                var cell = npc.Backpack.EmptyCells()[0];
-                npc.Backpack.PlaceMana(cell, cost.Key.Equals(ElementType.None) ? ElementType.Jin : cost.Key);
-                Check(npc.Backpack.TryAssign(cell, card), "点亮布置成功");
+                // 时钟用例只需预充卡牌，源格专供后续真实扫描。
+                Check(card.TryChargeMana(cost.Key.Equals(ElementType.None) ? ElementType.Jin : cost.Key), "点亮布置成功");
             }
         }
 
@@ -46,12 +45,40 @@ namespace UnityWorld.Tests
         {
             _assertions = 0;
             ExactClock();
+            DustRevisit();
             MultipleRows();
             EffectBoundary();
             SimultaneousRoundEnd();
             FormRoundLimit();
             DefeatStopsCharge();
             Console.WriteLine($"BACKPACK_TIMING_TESTS_OK assertions={_assertions}");
+        }
+
+        private static void DustRevisit()
+        {
+            var a = NewNpc();
+            var probe = BackpackModelTests.Place(a, "bp_focus", 3, 0);
+            var scene = Scene(a, NewNpc());
+            try
+            {
+                var owner = scene.GetCombatants()[a.Id];
+                var card = owner.GetField().Single(c => c.Id == probe.Id);
+                var cell = new BackpackCell(1, 0);
+                owner.Backpack.PlaceMana(cell, ElementType.Jin);
+                owner.Backpack.Charge(scene.TicksPerRow * owner.Backpack.Height);
+                scene.Tick();
+                Check(owner.Backpack.Round == 2 && owner.Backpack.HasManaDust(cell) && card.UseCount == 1,
+                    "充能跨轮且轮首结束后，首行原格仍然有尘");
+                owner.Backpack.PlaceMana(new(2, 0), ElementType.Jin);
+                owner.Backpack.Charge(scene.TicksPerRow);
+                scene.Tick();
+                Check(!owner.Backpack.HasManaDust(cell) && card.UseCount == 2, "扫回原格清尘，同一行仍能发动");
+                owner.Backpack.PlaceMana(cell, ElementType.Jin);
+                owner.Backpack.Charge(scene.TicksPerRow * 2 * owner.Backpack.Height);
+                scene.Tick();
+                Check(!owner.Backpack.HasManaDust(cell) && card.UseCount == 3, "一个 Tick 内先落尘再扫回同格，访问两次才清尘");
+            }
+            finally { scene.Cleanup(); }
         }
 
         private static void ExactClock()

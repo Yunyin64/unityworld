@@ -132,11 +132,12 @@
   {
     "ID": "card_form_she",
     "DisplayName": "射",
-    "Desc": "按<武器><攻击>发起射击",
+    "Desc": "按<武器><攻击>射击，不占待发槽。格、挡、闪可接箭。",
     "Rarity": 0,
     "Size": 1,
     "Keywords": [
-      "ZhaoShi"
+      "ZhaoShi",
+      "SheJi"
     ],
     "ManaCost": {
       "None": 1

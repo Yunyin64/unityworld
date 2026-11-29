@@ -94,15 +94,15 @@ internal static class PresentationCoreChecks
         one.Owner.Backpack.PlaceMana(new(5, 0), ElementType.Huo);
         Check(one.Owner.Backpack.AssignManaAt(new(5, 0), one.Owner.GetField()) == null, "不匹配灵元留格");
         Check(scene.ReadPresentationEvents().Count == 0, "未分配不伪造事件");
-        // 移到尚未扫描的末行，用真扫描检查满槽时不会提交第二张法术。
+        // 移到尚未扫描的末行，用真扫描检查后招催出与轮末直击。
         var move = new APIContext { Scene = scene, Caster = one.Owner, SourceCard = two };
         move.Set("Domain", "Self");
         move.Set("Direction", "Down");
         APIMgr.Instance.Execute("SlideCard", move);
         To(scene, 50);
         Check(one.Owner.Backpack.GetCardPosition(two.Id)?.Y == 5 &&
-            !scene.ReadPresentationEvents().Any(e => e.Kind == CombatPresentationKind.CardUsed && e.Card!.Id == two.Id)
-            && two.LitCount == 1, "满槽时实际末格扫描拒绝发动并保留点亮");
+            scene.ReadPresentationEvents().Count(e => e.Kind == CombatPresentationKind.CardUsed && e.Card!.Id == two.Id) == 1
+            && two.LitCount == 0 && one.ApplyCount == 1 && two.ApplyCount == 1, "满槽攻击末格只支付一次并催出前招，末行两招各生效一次");
         Check(assigned[0].Card!.AssignedElements.Count == 1 && assigned[0].ManaAssigned!.After.Count == 1, "历史值不会被使用清空");
         scene.Cleanup();
     }

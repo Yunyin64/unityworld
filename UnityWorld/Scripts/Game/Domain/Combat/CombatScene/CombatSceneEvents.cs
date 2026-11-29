@@ -47,6 +47,27 @@ namespace UnityWorld.Game.Domain.Combat
             if (_activationFrames.Count == 0) DrainCombatEvents();
         }
 
+        /// <summary>在认领双方之前广播候选，等待所有监听者处理。</summary>
+        internal bool TryContestPair(ContestData first, ContestData second)
+        {
+            if (!AtContestBoundary || IsFinished || !first.OwnerNpc.IsActive || !second.OwnerNpc.IsActive)
+                return false;
+
+            var allowed = true;
+            var ctx = new APIContext { Caster = first.OwnerNpc, SourceCard = first.SourceCard,
+                CancelPairing = () => allowed = false };
+            ctx.Set("ContestA", first.OwnerNpc);
+            ctx.Set("ContestB", second.OwnerNpc);
+            ctx.Set("ContestCardA", first.SourceCard);
+            ctx.Set("ContestCardB", second.SourceCard);
+            ctx.Set("ContestTypeA", first.ContestType.ToString());
+            ctx.Set("ContestTypeB", second.ContestType.ToString());
+            ctx.Set("ContestAIsDefense", first.IsDefenseType);
+            ctx.Set("ContestBIsDefense", second.IsDefenseType);
+            TriggerCombatEvent("OnPreContest", ctx);
+            return allowed && !IsFinished && first.OwnerNpc.IsActive && second.OwnerNpc.IsActive;
+        }
+
         /// <summary>继承发动或触发事件的链路，或开启新链</summary>
         private void AssignEventChain(APIContext ctx)
         {

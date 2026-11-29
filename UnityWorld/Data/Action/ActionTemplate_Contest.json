@@ -3,7 +3,7 @@
     "ID": "action_atk",
     "APIType": "Contest",
     "DisplayName": "攻击",
-    "Desc": "以{Element}{PhysicalType}生成{AttackValue}点攻击拼点，伤害由对拼或直击结算",
+    "Desc": "以{Element}{PhysicalType}生成{AttackValue}点攻击。斩、刺、打进入待发，射击本行出手，可与剩余防招拼点。",
     "FuncName": "Attack",
     "Tags": ["攻击", "伤害", "拼点"],
     "ConflictTags": [],

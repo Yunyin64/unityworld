@@ -24,6 +24,7 @@ public static partial class TcaAlignmentTests
             lua.DoString(File.ReadAllText(Path.Combine(dataDir, "LuaScripts", file + ".lua")));
 
         VerifyCatalog(lua, dataDir);
+        VerifyShotScheduling(lua);
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(2, "tca-test"));

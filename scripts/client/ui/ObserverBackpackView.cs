@@ -9,6 +9,10 @@ namespace Xianxia.Client.UI;
 /// <summary>背包格与已提交显示态。飞行由独立效果层绘制，不比较快照猜事件。</summary>
 public partial class ObserverBackpackView : Control
 {
+    /// <summary>实际尘格使用的静态图标。</summary>
+    [Export] public Texture2D DustIcon { get; set; } = null!;
+    private Node2D foreground = null!;
+    private ObserverManaAuraLayer auras = null!;
     private NpcSnapshot? _npc;
     private ObserverArtCatalog? _art;
     private StyleBoxFlat? _cellStyle;
@@ -23,6 +27,9 @@ public partial class ObserverBackpackView : Control
     public void Configure(ObserverArtCatalog art, StyleBoxFlat? cellStyle = null)
     {
         _art = art;
+        auras = GetNode<ObserverManaAuraLayer>("ManaAuras");
+        foreground = GetNode<Node2D>("ManaAndScan");
+        foreground.Draw += DrawManaAndScan;
         _cellStyle = cellStyle;
         ClipContents = true;
         MouseFilter = MouseFilterEnum.Stop;
@@ -34,7 +41,7 @@ public partial class ObserverBackpackView : Control
     }
 
     /// <summary>卡面消费局部表现状态；扫描时钟独立读取最新已提交快照，不等待动画。</summary>
-    public void Submit(NpcSnapshot npc, int ticksPerRow, bool playing, BackpackSnapshot? liveScan = null)
+    public void Submit(NpcSnapshot npc, int ticksPerRow, bool playing, BackpackSnapshot? liveScan = null, int battleSeed = 0, int tick = 0)
     {
         var scan = liveScan ?? npc.Backpack;
         float next = (scan.Row + (float)(scan.ScanProgress / Math.Max(1, ticksPerRow))) / Math.Max(1, scan.Height);
@@ -47,6 +54,7 @@ public partial class ObserverBackpackView : Control
         _scanRound = scan.Round;
         bool changed = !ReferenceEquals(_npc, npc);
         _npc = npc;
+        auras.Submit(npc, _art!, battleSeed, tick, playing);
         if (changed && _hoverPosition.HasValue) UpdateTip(_hoverPosition.Value);
         QueueRedraw();
     }
@@ -109,7 +117,9 @@ public partial class ObserverBackpackView : Control
         {
             DetailTips.Hide(this);
             var mana = _npc.Backpack.Mana.FirstOrDefault(m => m.X == x && m.Y == y);
-            TooltipText = $"格 ({x + 1}, {y + 1})" + (mana == null ? "" : $"\n{ObserverArtCatalog.ElementName(mana.Element)}灵元 · 仍在原格");
+            string detail = mana != null ? $"{ObserverArtCatalog.ElementName(mana.Element)}灵元 · 仍在原格"
+                : _npc.Backpack.ManaDust.Contains(new CellSnapshot(x, y)) ? "软尘 · 下次扫回此格时消散" : "";
+            TooltipText = $"格 ({x + 1}, {y + 1})" + (detail.Length == 0 ? "" : "\n" + detail);
         }
     }
 
@@ -132,27 +142,42 @@ public partial class ObserverBackpackView : Control
             if (card.Cells.Count == 0 || _hidden.Contains(card.Id)) continue;
             ObserverCardPainter.Draw(this, _art, card, CardBounds(card.Cells), CardCells(card.Cells), flash: _flashes.GetValueOrDefault(card.Id));
         }
-        foreach (var mana in pack.Mana) DrawMana(mana, cw, ch);
+        foreach (var cell in pack.ManaDust)
+        {
+            // 飞行开始前仍在显示旧灵元。尘只在其离格后可见；卡覆盖时用小角标。
+            if (pack.Mana.Any(m => m.X == cell.X && m.Y == cell.Y)) continue;
+            bool covered = _npc.Cards.Any(c => c.Cells.Contains(cell));
+            float side = Math.Min(cw, ch) * (covered ? 0.38f : 0.64f);
+            var center = covered ? new Vector2((cell.X + 0.78f) * cw, (cell.Y + 0.78f) * ch) : CellCenter(cell.X, cell.Y);
+            DrawTextureRect(DustIcon, new Rect2(center - Vector2.One * side / 2, Vector2.One * side), false);
+        }
+        foreground.QueueRedraw();
+    }
+
+    private void DrawManaAndScan()
+    {
+        if (_npc == null || _art == null) return;
+        var pack = _npc.Backpack;
+        foreach (var mana in pack.Mana) DrawMana(mana, Size.X / pack.Width, Size.Y / pack.Height);
         float lineY = Mathf.Clamp(_line * Size.Y, 1, Size.Y - 1);
         for (int i = 7; i >= 1; i--)
-            DrawRect(new Rect2(0, lineY - i * 1.7f, Size.X, i * 3.4f), new Color(0.2f, 0.66f, 1, 0.025f));
-        DrawLine(new Vector2(0, lineY), new Vector2(Size.X, lineY), new Color("8bdbff"), 5);
-        DrawLine(new Vector2(0, lineY), new Vector2(Size.X, lineY), new Color("f2feff"), 1.8f);
+            foreground.DrawRect(new Rect2(0, lineY - i * 1.7f, Size.X, i * 3.4f), new Color(0.2f, 0.66f, 1, 0.025f));
+        foreground.DrawLine(new Vector2(0, lineY), new Vector2(Size.X, lineY), new Color("8bdbff"), 5);
+        foreground.DrawLine(new Vector2(0, lineY), new Vector2(Size.X, lineY), new Color("f2feff"), 1.8f);
     }
 
     private void DrawMana(ManaSnapshot mana, float cw, float ch)
     {
         var center = CellCenter(mana.X, mana.Y);
         float glow = Mathf.Clamp(1 - Mathf.Abs(center.Y - _line * Size.Y) / (ch * 0.55f), 0, 1);
-        var color = ObserverArtCatalog.ElementColor(mana.Element);
-        if (glow > 0) DrawCircle(center, Math.Min(cw, ch) * 0.38f, new Color(color, glow * 0.25f));
+        var color = _art!.ManaColor(mana.Element);
         var texture = _art!.Mana(mana.Element);
         var area = new Rect2(center - new Vector2(cw, ch) * 0.32f, new Vector2(cw, ch) * 0.64f);
-        if (texture != null) DrawTextureRect(texture, area, false, new Color(1 + glow * 0.4f, 1 + glow * 0.4f, 1 + glow * 0.4f));
+        if (texture != null) foreground.DrawTextureRect(texture, area, false, new Color(1 + glow * 0.4f, 1 + glow * 0.4f, 1 + glow * 0.4f));
         else
         {
-            DrawCircle(center, Math.Min(cw, ch) * 0.25f, color);
-            DrawString(GetThemeDefaultFont(), center + new Vector2(-cw * 0.3f, 6), ObserverArtCatalog.ElementName(mana.Element), HorizontalAlignment.Center, cw * 0.6f, 17, new Color("1c363e"));
+            foreground.DrawCircle(center, Math.Min(cw, ch) * 0.25f, color);
+            foreground.DrawString(GetThemeDefaultFont(), center + new Vector2(-cw * 0.3f, 6), ObserverArtCatalog.ElementName(mana.Element), HorizontalAlignment.Center, cw * 0.6f, 17, new Color("1c363e"));
         }
     }
 }

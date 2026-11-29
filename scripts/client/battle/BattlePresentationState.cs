@@ -15,7 +15,8 @@ internal static class BattlePresentationState
             .Select(e => e.Card!.Id).ToHashSet();
         var pending = facts.Where(e => e.Pending != null).Select(e => e.NpcId)
             .Concat(facts.Where(e => e.Contest != null).SelectMany(e =>
-                new[] { e.Contest!.Left.NpcId, e.Contest.Right.NpcId })).ToHashSet();
+                new[] { e.Contest!.Left, e.Contest.Right }.Where(side => side.ContestType != "SheJi")
+                    .Select(side => side.NpcId))).ToHashSet();
         return latest with
         {
             IsFinished = latest.IsFinished && pendingCues.Length == 0,
@@ -53,8 +54,13 @@ internal static class BattlePresentationState
         var fact = cue.Event;
         if (fact.Contest is { } contest)
         {
-            snapshot = Change(snapshot, contest.Left.NpcId, n => n with { Pending = finish ? null : Pending(contest.Left) });
-            return Change(snapshot, contest.Right.NpcId, n => n with { Pending = finish ? null : Pending(contest.Right) });
+            foreach (var side in new[] { contest.Left, contest.Right })
+            {
+                // 射击仍参与对拼，但没有进入待发槽。
+                if (side.ContestType != "SheJi")
+                    snapshot = Change(snapshot, side.NpcId, n => n with { Pending = finish ? null : Pending(side) });
+            }
+            return snapshot;
         }
         int target = fact.Damage?.TargetNpcId ?? fact.NpcId;
         return Change(snapshot, target, npc =>

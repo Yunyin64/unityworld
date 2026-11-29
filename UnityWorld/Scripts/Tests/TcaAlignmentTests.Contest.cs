@@ -546,8 +546,8 @@ public static partial class TcaAlignmentTests
         {
             ("Ci", ContestType.Ci, ElementType.Jin, ContestType.Zhan, ElementType.Jin),
             ("Zhan", ContestType.Zhan, ElementType.Jin, ContestType.Ci, ElementType.Jin),
-            ("Da", ContestType.Da, ElementType.Jin, ContestType.SheJi, ElementType.Jin),
-            ("SheJi", ContestType.SheJi, ElementType.Jin, ContestType.Da, ElementType.Jin),
+            ("Da", ContestType.Da, ElementType.Jin, ContestType.Ci, ElementType.Jin),
+            ("SheJi", ContestType.SheJi, ElementType.Jin, ContestType.Block, ElementType.None),
             ("Shield", ContestType.Shield, ElementType.None, ContestType.Block, ElementType.None),
             ("Block", ContestType.Block, ElementType.None, ContestType.Dodge, ElementType.None),
             ("Dodge", ContestType.Dodge, ElementType.None, ContestType.Shield, ElementType.None),

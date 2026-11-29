@@ -41,7 +41,8 @@ namespace UnityWorld.Tests
             if (count < 0) count = card.GetSize();
             for (int i = 0; i < count; i++)
             {
-                var cell = npc.Backpack.EmptyCells()[0];
+                // 预充灵元使用尾部空格，保留行序用例要扫描的前排资源格。
+                var cell = npc.Backpack.EmptyCells()[^1];
                 npc.Backpack.PlaceMana(cell, ElementType.Jin);
                 Check(npc.Backpack.TryAssign(cell, card), "布置点亮状态");
             }
@@ -53,6 +54,10 @@ namespace UnityWorld.Tests
             PassiveLifecycle();
             RowOrder();
             DrawAndCarry();
+            DustSupply(3, [3, 0, 3]);
+            DustSupply(4, [3, 1, 3]);
+            DustSupply(6, [3, 3, 3]);
+            DustUnderCards();
             SlotsAndTimeline();
             Wounds();
             FullBattles();
@@ -132,6 +137,59 @@ namespace UnityWorld.Tests
             scene.Cleanup();
         }
 
+        private static void DustSupply(int free, int[] expected)
+        {
+            var a = Npc(draw: 3);
+            a.Stats.AddModifier("SpMax", StatModifier.Override(29, "软尘布局验收"));
+            // 6×5 背包，第一个格是主功法，其余按真实卡牌占格，只留末尾几个供灵位。
+            for (int i = 1; i < 30 - free; i++) Place(a, "bp_focus", i % 6, i / 6);
+            var scene = Scene(a, Npc());
+            try
+            {
+                var owner = scene.GetCombatants()[a.Id];
+                var actual = new List<int> { owner.Backpack.Mana.Count };
+                int mp = owner.GetMp();
+                for (int round = 2; round <= 3; round++)
+                {
+                    To(scene, (round - 1) * scene.TicksPerRow * owner.Backpack.Height);
+                    actual.Add(mp - owner.GetMp());
+                    mp = owner.GetMp();
+                    Check(owner.Backpack.Mana.Count == actual[^1] && !owner.GetField().Any(c => c.HasKeyword("Wound")),
+                        "当轮只为实际落格扣 MP，软尘占满时没有耗灵伤");
+                }
+                Check(actual.SequenceEqual(expected), $"留 {free} 格，前三轮实补 {string.Join("、", actual)}");
+                Console.WriteLine($"DUST_SUPPLY free={free} draws={string.Join(",", actual)}");
+            }
+            finally { scene.Cleanup(); }
+        }
+
+        private static void DustUnderCards()
+        {
+            var a = Npc();
+            var moving = Place(a, "bp_focus", 1, 1);
+            var receiver = Place(a, "bp_charge", 4, 2);
+            var scene = Scene(a, Npc());
+            try
+            {
+                var owner = scene.GetCombatants()[a.Id];
+                var card = Card(scene, a, moving);
+                var cells = new BackpackCell[] { new(1, 0), new(3, 1), new(5, 1) };
+                foreach (var cell in cells)
+                {
+                    owner.Backpack.PlaceMana(cell, ElementType.Jin);
+                    Check(owner.Backpack.TryAssign(cell, Card(scene, a, receiver)), "先在沿途、终点和伤口位置落尘");
+                }
+                Check(owner.SlideCombatCard(card, CombatCardSlideType.Right) && owner.Backpack.CardAt(cells[2]) == card.Id,
+                    "卡滑过尘格，可停在带尘的终点");
+                owner.AddWound("bp_wound_small"); owner.DealFieldChange();
+                Check(owner.Backpack.CardAt(cells[0]) != null && cells.All(owner.Backpack.HasManaDust), "伤势在首个尘格落下，覆盖时软尘仍在");
+                card.TryChargeMana(ElementType.Jin);
+                To(scene, 20);
+                Check(cells.All(c => !owner.Backpack.HasManaDust(c)) && card.UseCount == 1, "扫过覆盖位置清尘，格上的牌照常发动");
+            }
+            finally { scene.Cleanup(); }
+        }
+
         private static void DrawAndCarry()
         {
             var a = Npc(); var b = Npc("bp_main_8x3"); var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
@@ -157,8 +215,8 @@ namespace UnityWorld.Tests
 
             a = Npc(); b = Npc("bp_main_8x3"); var c = Place(a, "bp_charge", 2, 0); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             var card = Card(scene, a, c); Light(npc, card, 2);
-            npc.Backpack.PlaceMana(new(5, 4), ElementType.Huo);
-            To(scene, 50); Check(card.LitCount == 2 && npc.Backpack.Mana.ContainsKey(new(5, 4)) && card.UseCount == 0, "2/3与无目标灵元跨轮保留");
+            npc.Backpack.PlaceMana(new(3, 4), ElementType.Huo);
+            To(scene, 50); Check(card.LitCount == 2 && npc.Backpack.Mana.ContainsKey(new(3, 4)) && card.UseCount == 0, "2/3与无目标灵元跨轮保留");
             Light(npc, card, 1); To(scene, 80); Check(card.UseCount == 1 && card.LitCount == 0, "补至3/3后再次完整扫描使用，开始下次点亮"); scene.Cleanup();
         }
 
@@ -177,15 +235,29 @@ namespace UnityWorld.Tests
             Check(nb.PendingSlot != null && nb.Backpack.Round == 1 && nb.Backpack.Row == 3 && na.Backpack.Round == 2, "A空槽轮末不清B、不重置B");
             To(scene, 50); Check(nb.PendingSlot == null && Card(scene, b, bc).ApplyCount == 1, "B自己的轮末强制唯一待发"); scene.Cleanup();
 
-            // 单槽占用时继续扫：下一张拼点卡等，无拼点卡仍可使用。
-            a = Npc(); b = Npc("bp_main_8x3"); ac = Place(a, "bp_attack", 2, 0); var waiting = Place(a, "bp_attack", 2, 1); var effect = Place(a, "bp_focus", 4, 1);
-            scene = Scene(a, b); na = scene.GetCombatants()[a.Id]; nb = scene.GetCombatants()[b.Id];
-            Light(na, Card(scene, a, ac)); Light(na, Card(scene, a, waiting)); Light(na, Card(scene, a, effect)); hp = nb.GetHp();
-            To(scene, 20);
-            Check(na.PendingSlot?.SourceCard.Id == ac.Id && Card(scene, a, waiting).UseCount == 0 && Card(scene, a, waiting).LitCount == 1, "单槽等待不覆盖、不消失");
-            Check(Card(scene, a, effect).UseCount == 1 && na.ShieldValue == 2 && nb.GetHp() == hp, "待发占位不占本行机会，无轮中直击");
-            To(scene, 50); Check(nb.GetHp() == hp - 6 && na.PendingSlot == null, "本方轮末唯一攻击直击");
-            To(scene, 70); Check(na.PendingSlot?.SourceCard.Id == waiting.Id, "已等待点亮卡下轮扫完整才入槽"); scene.Cleanup();
+            // 攻击和防御都能交接。新防招用掉本行机会，右侧辅助仍保留点亮。
+            foreach (string opening in new[] { "bp_attack", "bp_guard" })
+            {
+                a = Npc(); b = Npc("bp_main_8x3"); ac = Place(a, opening, 2, 0);
+                var followup = Place(a, "bp_guard", 2, 1);
+                var effect = Place(a, "bp_focus", 4, 1);
+                scene = Scene(a, b); na = scene.GetCombatants()[a.Id]; nb = scene.GetCombatants()[b.Id];
+                var oldCard = Card(scene, a, ac);
+                var newGuard = Card(scene, a, followup);
+                var support = Card(scene, a, effect);
+                Light(na, oldCard); Light(na, newGuard); Light(na, support); hp = nb.GetHp();
+                int damage = opening == "bp_attack" ? 6 : 0;
+                To(scene, 20);
+                Check(nb.GetHp() == hp - damage && oldCard.ApplyCount == 1 && newGuard.UseCount == 1 &&
+                    newGuard.ApplyCount == 0 && ReferenceEquals(na.PendingSlot?.SourceCard, newGuard),
+                    "新格让旧攻击直击或旧防御收招，然后接班");
+                Check(support.UseCount == 0 && support.LitCount == 1 && na.ShieldValue == 0, "新防招只消耗自己的费用和本行额度");
+                To(scene, 50);
+                Check(nb.GetHp() == hp - damage && na.PendingSlot == null && newGuard.ApplyCount == 1, "轮末剩余防御只收招一次");
+                To(scene, 70);
+                Check(support.UseCount == 1 && na.ShieldValue == 2, "右侧辅助保留的灵元在下次扫描可用");
+                scene.Cleanup();
+            }
 
             a = Npc("bp_main_8x3"); b = Npc(); scene = Scene(a, b, 151); na = scene.GetCombatants()[a.Id]; nb = scene.GetCombatants()[b.Id];
             foreach (var tick in new[] { 10, 20, 30, 40, 50, 60, 150 })

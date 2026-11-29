@@ -37,14 +37,14 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>生成/测试布置统一入口，不允许覆盖卡或已存在的灵元。</summary>
         public void PlaceMana(BackpackCell cell, ElementType element)
         {
-            if (!_validCells.Contains(cell) || _cardCells.ContainsKey(cell) || _mana.ContainsKey(cell))
+            if (!CanPlaceMana(cell))
                 throw new InvalidOperationException($"灵元无法占据格 ({cell.X + 1},{cell.Y + 1})。");
             if (element.Equals(ElementType.None)) throw new InvalidOperationException("灵元必须有元素。");
             _mana.Add(cell, element);
             PresentationOwner?.Scene?.MarkPresentationEffect();
         }
 
-        /// <summary>从空间转移到卡上，原格立即释放；资源不会复制。</summary>
+        /// <summary>将源格灵元充入卡牌，并在原格留下软尘。</summary>
         public bool TryAssign(BackpackCell cell, CombatCard card)
         {
             // 同源战斗可能复用卡 Id，必须确认接收卡属于当前背包实例。
@@ -53,14 +53,35 @@ namespace UnityWorld.Game.Domain.Combat
             var scene = card.Scene;
             var before = scene?.PresentationRecordingEnabled == true
                 ? CombatScene.PresentationCopy(card.AssignedElements.Select(e => e.ToString())) : null;
-            // 接收不触发回调；成功后立即释放源格，再记录独立复制的表现事实。
+            // 任一监听者开始补灵前，蓄灵、移除和落尘都已经提交。
             if (!card.TryReceiveMana(element)) return false;
             _mana.Remove(cell);
+            manaDust.Add(cell);
+            var owner = card.Owner;
             if (before != null)
                 scene.RecordPresentation(CombatPresentationKind.ManaAssigned, card.Owner, card,
                     mana: new ManaAssignedPresentation(new PresentationCell(cell.X, cell.Y), element.ToString(), before,
                         CombatScene.PresentationCopy(card.AssignedElements.Select(e => e.ToString()))));
             card.DispatchManaCharged(element);
+            if (scene != null)
+            {
+                var ctx = new APIContext { Caster = owner, SourceCard = card, Scene = scene };
+                ctx.Set("CellX", cell.X);
+                ctx.Set("CellY", cell.Y);
+                ctx.Set("ChargedElement", element.Kind.ToString());
+                scene.TriggerCombatEvent("OnManaDustCreated", ctx);
+            }
+            return true;
+        }
+
+        /// <summary>扫回有尘格时先清尘再广播。返回值标记本次访问已经处理过该格资源。</summary>
+        internal bool ClearManaDustAt(BackpackCell cell, CombatNpc owner)
+        {
+            if (!manaDust.Remove(cell)) return false;
+            var ctx = new APIContext { Caster = owner, Scene = owner.Scene };
+            ctx.Set("CellX", cell.X);
+            ctx.Set("CellY", cell.Y);
+            owner.Scene.TriggerCombatEvent("OnManaDustCleared", ctx);
             return true;
         }
 

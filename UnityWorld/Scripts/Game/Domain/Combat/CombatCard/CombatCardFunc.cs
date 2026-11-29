@@ -6,14 +6,13 @@ namespace UnityWorld.Game.Domain.Combat
     {
         // ── 拼点与待发槽 ──
 
-        /// <summary>是否通过 Contest 回调创建待发拼点。</summary>
+        /// <summary>是否通过 Contest 回调提交出手。</summary>
         public bool ProducesContest => BaseData.ProducesContest ?? this.HasHook("Contest");
 
         /// <summary>
-        /// 尝试将卡推入待发槽。
-        /// 构造 ContestData 快照后放入 PendingSlot。
+        /// 锁定本次拼点。普通招式入空槽，射击和后招留到行末处理。
         /// </summary>
-        /// <param name="contestType">拼点类型（Zhan/Ci/Da/SheJi/Shield/Block）</param>
+        /// <param name="contestType">本次实际拼点类型。</param>
         /// <param name="element">元素类型（仅攻击类有效）</param>
         /// <param name="contestValue">拼点数值（攻击值/盾值/防值）</param>
         public void TryPushToPendingSlot(ContestType contestType, ElementType element, int contestValue)
@@ -21,7 +20,9 @@ namespace UnityWorld.Game.Domain.Combat
             // 只有当次已授权的法术或招式 Contest 回调能生成待发数据。
             if (Phase != CombatCardPhase.Active || !AwaitingApply || Scene?.IsExecutingActivation(this) != true)
                 throw new InvalidOperationException($"{DefineId} 只能在获准的拼点回调中入槽。");
-            if (Owner.PendingSlot != null) throw new InvalidOperationException("唯一待发槽已占用。");
+            var previous = Owner.PendingSlot;
+            if (Owner.RowContest.Contest != null)
+                throw new InvalidOperationException($"{DefineId} 本行已提交拼点。");
             // 构造 ContestData 快照
             var contestData = new ContestData
             {
@@ -36,9 +37,15 @@ namespace UnityWorld.Game.Domain.Combat
 
             Owner.ModifyHook("Contest", CreateCtx("ContestData", contestData));
             contestData.ContestValue = contestData.FinalValue;
-            Owner.AddContestData(contestData);
-
-            Log($"  入槽: {contestData}  [{Owner.GetName()}] ");
+            if (contestType == ContestType.SheJi)
+            {
+                if (!GetKeywords().Contains("SheJi")) GetKeywords().Add("SheJi");
+                Owner.RowContest = (contestData, null, Owner.GetTarget());
+            }
+            else if (previous != null)
+                Owner.RowContest = (contestData, previous, null);
+            else
+                Owner.AddContestData(contestData);
         }
 
         /// <summary>用卡牌自己的 Lua 回调修正即将配对的拼点</summary>

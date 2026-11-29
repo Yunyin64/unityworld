@@ -91,7 +91,7 @@ public partial class ObserverPresentationLayer : Control
         var end = From(pack, pack.CardBounds(cells).GetCenter());
         float t = Ease(Mathf.Clamp((p - 0.12f) / 0.78f, 0, 1));
         var at = start.Lerp(end, t) + new Vector2(0, -MathF.Sin(t * MathF.PI) * Math.Min(36, start.DistanceTo(end) * 0.2f));
-        var color = ObserverArtCatalog.ElementColor(mana.Element);
+        var color = _layout!.Art.ManaColor(mana.Element);
         DrawCircle(start, 12 + p * 12, new Color(color, Math.Max(0, 1 - p * 4) * 0.65f * opacity));
         DrawCircle(at, 18, new Color(color, 0.16f * opacity));
         DrawLine(at, at.Lerp(start, 0.14f), new Color(color, 0.45f * opacity), 4);

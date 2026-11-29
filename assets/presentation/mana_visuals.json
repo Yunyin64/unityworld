@@ -2,30 +2,35 @@
   "schemaVersion": 1,
   "elements": {
     "Jin": {
+      "auraColor": "#e7ecf1",
       "texture": "res://assets/art/icons/mana/mana_jin.png",
       "region": null,
       "displayScale": 1.0,
       "source": "generated"
     },
     "Mu": {
+      "auraColor": "#6bd99a",
       "texture": "res://assets/art/icons/mana/mana_mu.png",
       "region": null,
       "displayScale": 1.0,
       "source": "generated"
     },
     "Shui": {
+      "auraColor": "#61b5f5",
       "texture": "res://assets/art/icons/mana/mana_shui.png",
       "region": null,
       "displayScale": 1.0,
       "source": "generated"
     },
     "Huo": {
+      "auraColor": "#f86252",
       "texture": "res://assets/art/icons/mana/mana_huo.png",
       "region": null,
       "displayScale": 1.0,
       "source": "generated"
     },
     "Tu": {
+      "auraColor": "#f3ce68",
       "texture": "res://assets/art/icons/mana/mana_tu.png",
       "region": null,
       "displayScale": 1.0,

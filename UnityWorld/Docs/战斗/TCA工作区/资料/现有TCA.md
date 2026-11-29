@@ -6,7 +6,7 @@
 
 [玩法与接口索引](玩法与接口索引.md) · [发布状态、验证与反馈](变更与反馈.md) · [现行目录规格](../../../../openspec/specs/combat-tca-catalog/spec.md)
 
-目录共 **124 个唯一 ID**。Ready 为 **32 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。目录状态读取 JSON，实际执行由运行时和脚本决定。 [本版核对](变更与反馈.md#2026-11-28-现行目录)
+11 月 28 日基线共 **124 个唯一 ID**。当时 Ready 为 **32 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。后续新增的软尘触发见下表。当前目录状态读取 JSON，实际执行由运行时和脚本决定。 [基线核对](变更与反馈.md#2026-11-28-现行目录)
 
 随机组合另用 `trigger_none` 表示无额外触发，并复用 `cond_none` 表示无条件。两者按 JSON 权重抽取。 [抽样规则与组合问题](../随机组合试验/组合规则与问题.md)
 
@@ -18,12 +18,13 @@
 
 | Ready 事件 | 派发时机 | 上下文 | 主线派发位置 |
 | --- | --- | --- | --- |
-| OnUse | 成功提交灵元和行额度后。拼点卡先入槽，法宝先激活或续期。事件携带发动时的占格快照 | Caster、SourceCard | [CombatCard.Use、Apply](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) |
+| OnUse | 成功提交灵元和行额度后。本次动作已提交，法宝先激活或续期。事件携带发动时的占格快照 | Caster、SourceCard | [CombatCard.Use、Apply](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) |
 | OnApply | 卡自身 Apply 与词条回调完成后 | Caster、SourceCard | [CombatCard.Use、Apply](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) |
-| OnAttack | 非平局对拼的攻击侧，含败方。攻击直击也派发 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
+| OnAttack | 非平局对拼的攻击侧，含败方。待发攻击直击和未配对射击也派发 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
 | OnDefend | 非平局对拼的防御侧，含败方 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
-| OnStraight | 轮末待发向有效对手走直击流程，含防御待发 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
-| OnContest | 双方实际配对，读取最终点数前。平局也经过此阶段 | ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
+| OnStraight | 后招催出或轮末时，待发向有效对手走直击流程，含防御收招 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
+| OnPreContest | 候选双方已确定、尚未取槽，可以用 `ctx:CancelContest()` 取消 | ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [尝试配对](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneEvents.cs) |
+| OnContest | 双方实际配对，读取最终点数前。含射击对防御与平局 | ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
 | OnRoundStart | 本方首轮或新一轮开始，在供能和基础补灵之前 | Caster、Round | [BeginBackpackRound](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcRoundFunc.cs) |
 | OnRoundEnd | 仍在战斗的角色完成本方最后一行的拼点、直击与伤害后，轮状态到期前 | Caster、Round | [FinishScanRows](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
 | OnCardDisplaced | 四向滑移成功提交后，可用 WasCardDisplaced 限定被移动者 | Caster 为被移动卡的主人，SourceCard 与 MovedCard 均为被移动卡。Direction、OldX、OldY、NewX、NewY | [TrySlide](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) |
@@ -41,6 +42,8 @@
 | OnHeal | 实际正向回复 HP 后，结算已应用治疗与受疗修正 | Caster 为受治疗者，Amount 为实际回复量，SourceNpc 为施术者（可空） | [ApplyHeal](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
 | OnArtifactActivated / OnArtifactRenewed / OnArtifactDeactivated | 法宝分别激活、成功续期和失活 | Caster、SourceCard | [FaBao.OnScanEnd、OnPhaseChanged](../../../../Data/LuaScripts/Keywords/FaBao.lua) |
 | OnManaCharged | 一枚灵元实际充入卡 | Caster、SourceCard、ChargedElement、LitCount、IsFullyCharged | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
+| OnManaDustCreated | 扫描吸收一枚格上灵元，已向接收卡通知充入、原格已落尘，每格一次 | Caster（背包主人）、SourceCard（接收卡）、ChargedElement、CellX、CellY（从 0 起） | [背包灵元转移](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) |
+| OnManaDustCleared | 扫描实际移除一格软尘，监听者可立即向该格补灵 | Caster、CellX、CellY；无来源卡或五行 | [背包清尘](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) |
 | OnWoundGained / OnWoundHealed | 新伤势实际落格或因治疗释放占格 | Caster、SourceCard、WoundSize。基础补灵短缺且临时伤势「灵力耗尽」实际落格也发 OnWoundGained；战末临时清理不算治愈。治疗移除时还有 RemovalReason | [DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) |
 | OnManaUsed | 进阶。一次发动实际提交灵元支付，通用费用仍按实付五行记账 | Caster、SourceCard、Total、Kinds、各出现元素的 PaidJin / PaidMu / PaidShui / PaidHuo / PaidTu | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnElementStackChanged | 进阶。指定五行状态实际变化 | Caster、ChangedBuffId、Before、After、Delta | [五行状态层数变更](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |
@@ -113,7 +116,7 @@
 
 | 模板 ID / 函数 | 玩家语义 | 参数 | 设计、模板与实卡 | 主线实现 |
 | --- | --- | --- | --- | --- |
-| `action_atk` / `Attack` | 生成待发攻击拼点，伤害待对拼或轮末处理 | 五行 Element、Zhan/Ci/Da/SheJi、AttackValue | [拼点模板](../../../../Data/Action/ActionTemplate_Contest.json)；[刺](../../../../Data/Card/Lua/card_form_ci.lua) Contest，读取装备元素和攻击底值 | [CombatBaseContest.Attack](../../../../Scripts/Game/Domain/!Global/API/Combat/Contest/CombatBaseContest.cs) → `TryPushToPendingSlot` |
+| `action_atk` / `Attack` | 斩、刺、打进入待发。射击本行出手，获准则与防御拼点 | 五行 Element、Zhan/Ci/Da/SheJi、AttackValue | [拼点模板](../../../../Data/Action/ActionTemplate_Contest.json)；[刺](../../../../Data/Card/Lua/card_form_ci.lua) Contest，读取装备元素和攻击底值 | [CombatBaseContest.Attack](../../../../Scripts/Game/Domain/!Global/API/Combat/Contest/CombatBaseContest.cs) → `TryPushToPendingSlot` |
 | `action_defend` / `Defend` | 生成待发防御拼点 | Shield/Block/Dodge、DefendValue | 同上；[回归卡 bp_guard](../../../../Data/Card/Lua/bp_guard.lua) Contest 走 Block。Shield 拼点与持久盾分别记账 | 同文件 `Defend` → `TryPushToPendingSlot` |
 | `action_gain_shield` / `GainShield` | 增加现有持久灵盾，减伤后优先消耗 | Domain、Amount | 4 盾受 3 点伤害后余 1 盾，再受 2 点则扣余盾及 1 HP。[伤害回归 VerifyDamageDefense](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs) | [防御模板](../../../../Data/Action/ActionTemplate_Defense.json) · [GainShield → ChangeShield](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
 | `action_add_armor` / `AddArmor` | 获得一次性护甲，仅敌方正向伤害消费 | Domain、Amount | 护甲 2 遇 5 点敌方伤害，进入后续结算的伤害剩 3。[伤害回归 VerifyDamageDefense](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs) | 同上 · [AddArmor → CombatNpc.AddArmor](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |

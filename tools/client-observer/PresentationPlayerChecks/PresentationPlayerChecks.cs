@@ -12,6 +12,7 @@ public static partial class PresentationPlayerChecks
         checks.Test(SameCardAbsorptionPrecedesUse);
         checks.Test(UnrelatedCardsAnimateInParallel);
         checks.Test(HistoricalCollisionPreservesReplacement);
+        checks.Test(ShotContestLeavesShootersPendingAlone);
         checks.Test(DrawAndDirectHitUseActualParticipants);
         checks.Test(DuelCameraDoesNotBlockIndependentDamage);
         checks.Test(ContestDamageStartsAtContact);

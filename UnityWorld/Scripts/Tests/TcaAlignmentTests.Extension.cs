@@ -138,6 +138,8 @@ public static partial class TcaAlignmentTests
 
             void Fill(BackpackCell cell, ElementType element)
             {
+                var empty = owner.Backpack.EmptyCells();
+                if (!empty.Contains(cell)) cell = empty[0];
                 owner.Backpack.PlaceMana(cell, element);
                 Check(owner.Backpack.TryAssign(cell, artifact), "测试法宝实际收到指定灵元");
             }

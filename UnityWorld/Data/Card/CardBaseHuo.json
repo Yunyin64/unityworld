@@ -2,12 +2,13 @@
   {
     "ID": "card_huo_shot",
     "DisplayName": "射击",
-    "Desc": "发起5点火系射击拼点",
+    "Desc": "射出5点火系攻击，不占待发槽。格、挡、闪可接箭。",
     "Rarity": 0,
     "Size": 1,
     "Cooldown": 60,
     "Keywords": [
-      "FaShu"
+      "FaShu",
+      "SheJi"
     ],
     "ManaCost": {
       "Huo": 1

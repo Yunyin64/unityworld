@@ -3,6 +3,9 @@
 [ext_resource type="Theme" path="res://scenes/battle/observer_theme.tres" id="theme"]
 
 [ext_resource type="Script" path="res://scripts/client/ui/ObserverBackpackView.cs" id="grid"]
+[ext_resource type="Script" path="res://scripts/client/ui/ObserverManaAuraLayer.cs" id="auras"]
+[ext_resource type="Shader" path="res://assets/presentation/mana_aura.gdshader" id="aura_shader"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/mana/mana_dust.png" id="dust"]
 
 [ext_resource type="Texture2D" uid="uid://csgwgadfmi5bs" path="res://assets/art/ui/backpack_base.png" id="backpack"]
 
@@ -61,6 +64,7 @@ offset_bottom = 275.0
 mouse_filter = 0
 clip_contents = true
 script = ExtResource("grid")
+DustIcon = ExtResource("dust")
 
 [node name="GridPreview" type="Panel" parent="Grid"]
 offset_right = 230.0
@@ -80,6 +84,15 @@ horizontal_alignment = 1
 vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
+
+[node name="ManaAuras" type="Control" parent="Grid"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("auras")
+AuraShader = ExtResource("aura_shader")
+
+[node name="ManaAndScan" type="Node2D" parent="Grid"]
 
 [node name="ScanState" type="Panel" parent="."]
 offset_left = 4.0

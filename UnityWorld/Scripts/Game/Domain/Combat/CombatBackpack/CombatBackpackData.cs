@@ -25,6 +25,8 @@ namespace UnityWorld.Game.Domain.Combat
         private readonly Dictionary<int, IReadOnlyList<BackpackCell>> _placements = new();
         /// <summary>按所在格索引的盘面灵元</summary>
         private readonly Dictionary<BackpackCell, ElementType> _mana = new();
+        // 软尘只限制补灵；卡牌和伤口的空间索引仍只记录实际占格。
+        private readonly HashSet<BackpackCell> manaDust = new();
         /// <summary>背包矩形边界宽度</summary>
         public int Width => _layout.Width;
         /// <summary>背包矩形边界高度</summary>
@@ -76,8 +78,14 @@ namespace UnityWorld.Game.Domain.Combat
         public IReadOnlyList<BackpackCell> GetCardCells(int cardId) => _placements.TryGetValue(cardId, out var cells)
             ? cells : Array.Empty<BackpackCell>();
 
-        /// <summary>按行列列出未放置卡或灵元的有效格</summary>
-        public List<BackpackCell> EmptyCells() => _validCells.Where(c => !_cardCells.ContainsKey(c) && !_mana.ContainsKey(c))
+        /// <summary>当前格是否留有本方扫描产生的软尘。</summary>
+        public bool HasManaDust(BackpackCell cell) => manaDust.Contains(cell);
+
+        private bool CanPlaceMana(BackpackCell cell) => _validCells.Contains(cell) && !_cardCells.ContainsKey(cell)
+            && !_mana.ContainsKey(cell) && !HasManaDust(cell);
+
+        /// <summary>按行列列出本次能实际补入灵元的位置。</summary>
+        public List<BackpackCell> EmptyCells() => _validCells.Where(CanPlaceMana)
             .OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
     }
 }

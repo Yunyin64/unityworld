@@ -151,7 +151,9 @@ namespace UnityWorld.Tests
             a.Backpack.PlaceMana(new(1, 2), ElementType.Jin);
             a.Backpack.TryAssign(new(1, 2), ca);
             Check(ca.HasActivationResources() && !ca.CanAcceptMana(ElementType.Jin), "满3且不溢收");
-            Check(a.Backpack.EmptyCells().Count == 25, "空间30减卡4减未分配灵元1");
+            Check(a.Backpack.EmptyCells().Count == 22, "30 格扣除 4 格卡、1 枚盘面灵元和 3 格蓄灵留下的软尘");
+            Check(a.Backpack.HasManaDust(new(1, 0)) && !b.Backpack.HasManaDust(new(1, 0)), "同源两场背包的尘格独立");
+            Reject(() => a.Backpack.PlaceMana(new(1, 0), ElementType.Jin), "直接落点同样拒绝尘格");
             Reject(() => a.Backpack.PlaceMana(new(0, 0), ElementType.Jin), "灵元覆盖主卡");
             Reject(() => a.Backpack.PlaceMana(new(5, 4), ElementType.Jin), "灵元覆盖旧灵元");
             Check(!a.Backpack.IsCardCompleteAt(card.Id, new(2, 1)) && a.Backpack.IsCardCompleteAt(card.Id, new(2, 2)), "最后占格决定扫描完整");
@@ -181,12 +183,14 @@ namespace UnityWorld.Tests
             var source = new BackpackCell(2, 1);
             bag.PlaceMana(source, ElementType.Jin);
             Check(bag.AssignManaAt(source, combat.GetField()).Id == lower.Id, "等距先下方");
-            bag.PlaceMana(source, ElementType.Jin);
-            Check(bag.AssignManaAt(source, combat.GetField()).Id == left.Id, "已满跳过、等距左方");
+            var nextSource = new BackpackCell(2, 0);
+            bag.PlaceMana(nextSource, ElementType.Jin);
+            Check(bag.AssignManaAt(nextSource, combat.GetField()).Id == left.Id, "已满跳过、等距左方");
             bag.PlaceMana(new(0, 1), ElementType.Jin);
             Check(bag.AssignManaAt(new(0, 1), combat.GetField()).Id == right.Id, "最近已满时找较远需要卡");
-            bag.PlaceMana(source, ElementType.Jin);
-            Check(bag.AssignManaAt(source, combat.GetField()) == null && bag.Mana.ContainsKey(source), "无候选原地保留");
+            var unusedSource = new BackpackCell(2, 3);
+            bag.PlaceMana(unusedSource, ElementType.Jin);
+            Check(bag.AssignManaAt(unusedSource, combat.GetField()) == null && bag.Mana.ContainsKey(unusedSource), "无候选原地保留");
             Check(Find(combat, right).LitCount == 1, "重复扫描不复制资源");
             var other = Snapshot(world);
             other.Backpack.PlaceMana(source, ElementType.Huo);
@@ -301,7 +305,7 @@ namespace UnityWorld.Tests
             {
                 (ContestType.Zhan, 6, ContestType.Zhan, 4, 6),
                 (ContestType.Zhan, 6, ContestType.Ci, 4, 2),
-                (ContestType.SheJi, 6, ContestType.SheJi, 4, 2),
+                (ContestType.Zhan, 6, ContestType.Da, 4, 2),
                 (ContestType.Zhan, 4, ContestType.Zhan, 4, 0),
                 (ContestType.Block, 6, ContestType.Zhan, 4, 0)
             })

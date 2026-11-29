@@ -29,13 +29,23 @@ public class APIContext : ContextBase
     /// <summary>事件发生时各卡牌的占格</summary>
     internal IReadOnlyDictionary<int, IReadOnlyList<BackpackCell>> EventPlacements { get; set; }
 
+    /// <summary>本次配对尝试的取消操作，事件副本共用同一个结果。</summary>
+    internal Action CancelPairing { get; set; }
+
+    /// <summary>取消当前拼点尝试。</summary>
+    public void CancelContest()
+    {
+        if (EventName == "OnPreContest") CancelPairing?.Invoke();
+    }
+
     /// <summary>复制当前上下文，供事件分发使用</summary>
     internal APIContext CopyForEvent()
     {
         var copy = new APIContext
         {
             Caster = Caster, SourceCard = SourceCard, SourceBuff = SourceBuff, Scene = Scene,
-            TriggerEvent = TriggerEvent, NpcTargets = [.. NpcTargets], CardTargets = [.. CardTargets], EventPlacements = EventPlacements
+            TriggerEvent = TriggerEvent, NpcTargets = [.. NpcTargets], CardTargets = [.. CardTargets],
+            EventPlacements = EventPlacements, CancelPairing = CancelPairing
         };
         foreach (var pair in _causes) copy.Set(pair.Key, pair.Value);
         return copy;

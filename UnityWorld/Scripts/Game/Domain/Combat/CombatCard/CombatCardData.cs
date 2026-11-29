@@ -29,7 +29,7 @@ namespace UnityWorld.Game.Domain.Combat
 
         // 法术与招式每次发动只结算一次。法宝发动与常驻被动的开场结算各走自己的时序。
         /// <summary>已提交的用卡是否仍待生效</summary>
-        private bool AwaitingApply => UseCount != ApplyCount && CallMainKeyword("PaidUseAwaitsApply") is true;
+        private bool AwaitingApply => CallMainKeyword("PaidUseAwaitsApply") is true;
 
         // 只在发动提交时累计；离场再入场沿用本轮次数，由所属背包换轮时清零。
         /// <summary>所属背包本轮已经使用的招式次数。</summary>

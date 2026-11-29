@@ -102,7 +102,7 @@ namespace UnityWorld.Game.Domain.Combat
             return removed;
         }
 
-        // 转移方完成提交后再通知，监听者看到的是已释放的源格和已写入的卡。
+        // 格上灵元转移时，先提交卡上蓄灵和原格软尘，再通知监听者。
         /// <summary>派发充灵事件，附本次元素、总量及充满状态</summary>
         internal void DispatchManaCharged(ElementType element)
         {

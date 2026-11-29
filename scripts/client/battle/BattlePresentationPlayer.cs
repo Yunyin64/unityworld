@@ -352,12 +352,13 @@ public sealed class BattlePresentationPlayer
         if (e.EffectId.HasValue) yield return "effect:" + e.EffectId;
         if (e.Pending != null) yield return "pending:" + e.NpcId;
         if (OwnsDuelStage(e)) yield return DuelStage;
-        if (IsDirectStrike(e) && e.Damage?.SourceNpcId is int striker) yield return "pending:" + striker;
+        if (IsDirectStrike(e) && e.Damage is { DamageType: not "SheJi", SourceNpcId: int striker })
+            yield return "pending:" + striker;
         if (e.Contest != null)
         {
             foreach (var side in new[] { e.Contest.Left, e.Contest.Right })
             {
-                yield return "pending:" + side.NpcId;
+                if (side.ContestType != "SheJi") yield return "pending:" + side.NpcId;
                 yield return "card:" + side.Card.Id;
                 if (side.ActionId.HasValue) yield return "action:" + side.ActionId;
             }
@@ -374,8 +375,8 @@ public sealed class BattlePresentationPlayer
         if (OwnsDuelStage(e)) yield return DuelStage;
         if (e.Contest != null)
         {
-            yield return "pending:" + e.Contest.Left.NpcId;
-            yield return "pending:" + e.Contest.Right.NpcId;
+            if (e.Contest.Left.ContestType != "SheJi") yield return "pending:" + e.Contest.Left.NpcId;
+            if (e.Contest.Right.ContestType != "SheJi") yield return "pending:" + e.Contest.Right.NpcId;
             if (e.ContestId.HasValue) yield return "contest:" + e.ContestId;
         }
     }

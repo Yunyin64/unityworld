@@ -12,7 +12,7 @@ namespace UnityWorld.Game.Domain
     {
         // ── 拼点类 ────────────────────────────────────────────
 
-        /// <summary>在卡牌 Contest 回调中创建攻击待发拼点。</summary>
+        /// <summary>在卡牌 Contest 回调中创建本次攻击拼点。</summary>
         [APIFunc("Attack", APIType.Contest, "生成攻击待发拼点",Scope.CombatNpc, "Element:String", "PhysicalType:String", "AttackValue:Int")]
         public static APIContext Attack(APIContext ctx)
         {
@@ -30,8 +30,9 @@ namespace UnityWorld.Game.Domain
             int attackValue = ctx.GetValue("AttackValue", 0);
 
             // 解析拼点类型
-            if (!Enum.TryParse<ContestType>(physicalType, true, out var contestType))
-                contestType = ContestType.Zhan;
+            if (!Enum.TryParse<ContestType>(physicalType, true, out var contestType) ||
+                contestType is not (ContestType.Zhan or ContestType.Ci or ContestType.Da or ContestType.SheJi))
+                throw new ArgumentException($"卡 {card.DefineId} 提交了无效攻击类型 {physicalType}。");
 
             var Element = ElementType.GetElementType(element);
 
@@ -54,8 +55,9 @@ namespace UnityWorld.Game.Domain
             string defendType = ctx.GetValue("DefendType", "Block");
             int defendValue = ctx.GetValue("DefendValue", 0);
 
-            if (!Enum.TryParse<ContestType>(defendType, true, out var contestType))
-                contestType = ContestType.Block;
+            if (!Enum.TryParse<ContestType>(defendType, true, out var contestType) ||
+                contestType is not (ContestType.Block or ContestType.Shield or ContestType.Dodge))
+                throw new ArgumentException($"卡 {card.DefineId} 提交了无效防御类型 {defendType}。");
 
             card.TryPushToPendingSlot(contestType, ElementType.None, defendValue);
             return ctx;

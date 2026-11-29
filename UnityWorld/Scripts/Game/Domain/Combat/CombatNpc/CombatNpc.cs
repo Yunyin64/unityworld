@@ -64,6 +64,9 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>唯一待发位置；null 表示空槽。</summary>
         public ContestData PendingSlot { get; private set; }
 
+        /// <summary>本行已付费、等待行末处理的射击或后招。</summary>
+        internal (ContestData Contest, ContestData Previous, CombatNpc Target) RowContest { get; set; }
+
         /// <summary>待结算的伤害队列</summary>
         private Queue<DamageInfo> damageInfos { get; set; } = new();
 
@@ -187,9 +190,9 @@ namespace UnityWorld.Game.Domain.Combat
             {
                 Backpack.ScannedColumn = x;
                 var cell = new BackpackCell(x, Backpack.Row);
-                if (Backpack.Mana.ContainsKey(cell))
+                // 清尘监听可在原格补灵。本次访问不能立即吃掉回调刚放入的灵元。
+                if (!Backpack.ClearManaDustAt(cell, this))
                 {
-                    // 选卡与转移统一由背包负责，候选卡仍由本次扫描传入。
                     Backpack.AssignManaAt(cell, Field);
                 }
                 if (Backpack.CardAt(cell) is not int id || !Backpack.IsCardCompleteAt(id, cell)) continue;

@@ -1,0 +1,75 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Xianxia.Client.Battle;
+
+namespace Xianxia.Client.UI;
+
+/// <summary>背包格与前景图标之间的雾光层，只使用已提交的观察快照。</summary>
+public partial class ObserverManaAuraLayer : Control
+{
+    /// <summary>同一份 shader 由当前可见的灵元共用，每枚各自持有材质参数。</summary>
+    [Export] public Shader AuraShader { get; set; } = null!;
+
+    private readonly Dictionary<ManaSnapshot, ColorRect> lights = new();
+    private IReadOnlyList<ManaSnapshot>? shown;
+    private int clockTick = -1;
+    private float fraction;
+    private bool playing;
+
+    /// <summary>同步真实格上灵元；持续留格的灵元保留其材质和表现种子。</summary>
+    internal void Submit(NpcSnapshot npc, ObserverArtCatalog art, int battleSeed, int tick, bool isPlaying)
+    {
+        playing = isPlaying;
+        var pack = npc.Backpack;
+        if (clockTick == tick && ReferenceEquals(shown, pack.Mana)) return;
+        if (clockTick != tick)
+        {
+            clockTick = tick;
+            fraction = 0;
+        }
+        if (!ReferenceEquals(shown, pack.Mana))
+        {
+            shown = pack.Mana;
+            foreach (var gone in lights.Keys.Except(pack.Mana).ToArray())
+            {
+                lights[gone].Hide();
+                lights[gone].QueueFree();
+                lights.Remove(gone);
+            }
+            foreach (var mana in pack.Mana)
+            {
+                if (lights.ContainsKey(mana)) continue;
+                // 混合本场、主人、格子和首次出现的 Tick，重绘不重新取样，也不动战斗 Rng。
+                var seed = unchecked(battleSeed * 48611 ^ npc.Id * 104729 ^ mana.X * 73856093 ^ mana.Y * 19349663 ^ tick * 83492791);
+                var material = new ShaderMaterial { Shader = AuraShader };
+                material.SetShaderParameter("aura_seed", (float)(seed & 65535));
+                material.SetShaderParameter("tint", art.ManaColor(mana.Element));
+                var light = new ColorRect { Material = material, MouseFilter = MouseFilterEnum.Ignore };
+                AddChild(light);
+                light.AnchorLeft = (float)mana.X / pack.Width;
+                light.AnchorTop = (float)mana.Y / pack.Height;
+                light.AnchorRight = (float)(mana.X + 1) / pack.Width;
+                light.AnchorBottom = (float)(mana.Y + 1) / pack.Height;
+                lights.Add(mana, light);
+            }
+        }
+        SetPhase();
+    }
+
+    /// <summary>在连续两次逻辑提交之间平滑插值；暂停保留当前相位。</summary>
+    public override void _Process(double delta)
+    {
+        if (!playing || fraction >= 1) return;
+        fraction = Math.Min(1, fraction + (float)(delta * BattleObserverSession.TicksPerSecond));
+        SetPhase();
+    }
+
+    private void SetPhase()
+    {
+        float seconds = (float)((clockTick + fraction) / BattleObserverSession.TicksPerSecond);
+        foreach (var light in lights.Values)
+            ((ShaderMaterial)light.Material).SetShaderParameter("playback_seconds", seconds);
+    }
+}

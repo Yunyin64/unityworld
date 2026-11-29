@@ -18,6 +18,7 @@ public static class CombatManaRuleTests
         OpeningDraw(0, 0);
         OpeningDraw(5, 0);
         FeesAndPriority();
+        DustTriggers();
         ArtifactPower();
         Settlement();
         Console.WriteLine("COMBAT_MANA_RULES_OK");
@@ -61,6 +62,57 @@ public static class CombatManaRuleTests
         var cell = owner.Backpack.EmptyCells()[0];
         owner.Backpack.PlaceMana(cell, element);
         return owner.Backpack.TryAssign(cell, card);
+    }
+
+    private static void DustTriggers()
+    {
+        var a = Character();
+        var receiver = Fixture(a, "dust-test-receiver", 1, new() { ["Jin"] = 20 }, ["FaShu"], 5, 0);
+        var scene = Start(a, Character());
+        using var lua = new NLua.Lua();
+        try
+        {
+            var owner = scene.GetCombatants()[a.Id];
+            var card = owner.GetField().Single(c => c.Id == receiver.Id);
+            var observer = owner.GetField().Single(c => c.Id == owner.Backpack.MainCardId);
+            observer.env = (NLua.LuaTable)lua.DoString("""
+                return { history = "", OnManaCharged = function(self, ctx)
+                    self.history = self.history .. "C"
+                end, OnManaDustCreated = function(self, ctx)
+                    assert(ctx.Caster == self.owner and ctx.SourceCard == self.receiver)
+                    assert(ctx:GetObject("ChargedElement") == "Jin" and ctx:GetObject("CellY") == 0)
+                    self.history = self.history .. "+" .. ctx:GetObject("CellX")
+                    ctx.Caster:DrawMana(1)
+                end, OnManaDustCleared = function(self, ctx)
+                    assert(ctx.Caster == self.owner and ctx.SourceCard == nil and ctx:GetObject("CellY") == 0)
+                    local x = ctx:GetObject("CellX")
+                    self.history = self.history .. "-" .. x
+                    if x == 1 then ctx.Caster:DrawMana(1) end
+                end }
+                """)[0];
+            observer.env["owner"] = owner;
+            observer.env["receiver"] = card;
+            observer.ScanLuaHooks();
+            Check(card.TryChargeMana(ElementType.Jin) && Equals(observer.env["history"], "C"), "直接供能仅有充入事件");
+            var first = new BackpackCell(1, 0);
+            var second = new BackpackCell(2, 0);
+            foreach (var cell in owner.Backpack.EmptyCells())
+                owner.Backpack.PlaceMana(cell, cell == first || cell == second ? ElementType.Jin : ElementType.Huo);
+            int mp = owner.GetMp();
+            owner.Backpack.Charge(scene.TicksPerRow);
+            scene.Tick();
+            Check(Equals(observer.env["history"], "CC+1C+2") && owner.GetMp() == mp
+                && owner.Backpack.HasManaDust(first) && owner.Backpack.HasManaDust(second), "两个源格独立落尘，回调内不能补回原格");
+            owner.Backpack.Charge(scene.TicksPerRow * owner.Backpack.Height);
+            scene.Tick();
+            Check(Equals(observer.env["history"], "CC+1C+2-1-2") && owner.GetMp() == mp - 1
+                && owner.Backpack.Mana.ContainsKey(first) && !owner.Backpack.HasManaDust(first), "清尘回调立即补入，当次扫格不再次分配");
+            owner.Backpack.RemoveMana(int.MaxValue, null, scene.Soul);
+            owner.Backpack.Charge(scene.TicksPerRow * owner.Backpack.Height);
+            scene.Tick();
+            Check(Equals(observer.env["history"], "CC+1C+2-1-2"), "减灵和重复扫空格均不触发落尘、清尘");
+        }
+        finally { scene.Cleanup(); }
     }
 
     private static void Elements()

@@ -4,6 +4,28 @@ namespace Xianxia.Client.Battle;
 
 public static partial class PresentationPlayerChecks
 {
+    // 接箭使用真实对拼事实，射手的旧斩不属于这一对。
+    private static void ShotContestLeavesShootersPendingAlone(CheckContext checks)
+    {
+        var oldAttack = Pending(Card(301));
+        var guard = Card(201);
+        var initial = Change(Change(Snapshot(0), 10, n => n with { Pending = oldAttack }),
+            20, n => n with { Pending = Pending(guard) });
+        var final = Change(initial with { Tick = 1 }, 20, n => n with { Pending = null });
+        var pair = Contest(1) with
+        {
+            Contest = new(new(10, Card(101), 90, "SheJi", "Huo", 5),
+                new(20, guard, 92, "Block", "None", 7), 20, 2)
+        };
+        var player = new BattlePresentationPlayer();
+        player.Submit(Frame(initial, 0, initialization: true));
+        player.Submit(Frame(final, 0, new[] { pair }));
+        checks.Check(player.DisplaySnapshot.Participants[0].Pending == oldAttack,
+            "shot duel never replaces the attacker's pending slot");
+        checks.Drain(player);
+        checks.Same(final, player.DisplaySnapshot, "shot duel clears only the defending slot");
+    }
+
     // 新增卡牌只保留一个显示身份，插入完成才释放依赖事件。
     private static void CardInsertionPrecedesDependentEvents(CheckContext checks)
     {

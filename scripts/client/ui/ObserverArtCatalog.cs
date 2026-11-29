@@ -11,6 +11,7 @@ public sealed class ObserverArtCatalog
 {
     private readonly Dictionary<string, (string Path, Rect2? Crop)> _cards = new();
     private readonly Dictionary<string, Texture2D> _mana = new();
+    private readonly Dictionary<string, Color> manaColors = new();
     private readonly Dictionary<string, string> _casts = new();
     private readonly HashSet<string> _missing = new();
     private readonly HashSet<string> _transposed = new();
@@ -26,7 +27,7 @@ public sealed class ObserverArtCatalog
             var texture = GD.Load<Texture2D>(address);
             if (texture != null)
                 _mana[id] = crop is { } rect ? new AtlasTexture { Atlas = texture, Region = rect } : texture;
-        });
+        }, auraColors: manaColors);
     }
 
     internal static string CardName(string? name, string? defineId) =>
@@ -52,6 +53,9 @@ public sealed class ObserverArtCatalog
 
     /// <summary>返回灵元图标，未知元素返回空。</summary>
     public Texture2D? Mana(string id) => Find(_mana, "mana", id);
+
+    /// <summary>读取灵元本身的雾光颜色，扩展元素未指定时沿用元素提示色。</summary>
+    public Color ManaColor(string id) => manaColors.GetValueOrDefault(id, ElementColor(id));
 
     // 每张卡单独选择施法表现。已有拼点和被动触发沿用自己的演出。
     internal string? CastElement(CombatPresentationEvent fact) =>
@@ -82,7 +86,7 @@ public sealed class ObserverArtCatalog
     }
 
     private static void Load(string path, string key, Action<string, string, Rect2?> add, HashSet<string>? transposed = null,
-        Dictionary<string, string>? casts = null)
+        Dictionary<string, string>? casts = null, Dictionary<string, Color>? auraColors = null)
     {
         if (!Godot.FileAccess.FileExists(path))
         {
@@ -95,6 +99,8 @@ public sealed class ObserverArtCatalog
             foreach (var property in doc.RootElement.GetProperty(key).EnumerateObject())
             {
                 var item = property.Value;
+                if (auraColors != null && item.TryGetProperty("auraColor", out var color) && color.ValueKind == JsonValueKind.String)
+                    auraColors[property.Name] = Color.FromString(color.GetString()!, ElementColor(property.Name));
                 if (casts != null && item.TryGetProperty("castElement", out var cast) && cast.ValueKind == JsonValueKind.String &&
                     cast.GetString() is { Length: > 0 } element)
                     casts[property.Name] = element;

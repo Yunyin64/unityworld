@@ -69,12 +69,11 @@ public static partial class TcaAlignmentTests
             {
                 SetKeyword(source, type.ToString());
                 Check(Pair(type, 6, type, 4) == 6, $"同类 {type} 由自身关键词通吃");
-                Check(Pair(type, 6, ContestType.SheJi, 4) == 2, $"{type} 对射击取差值");
+                Check(Pair(type, 6, type == ContestType.Ci ? ContestType.Da : ContestType.Ci, 4) == 2, $"{type} 对异型攻击取差值");
             }
             SetKeyword(source, "Zhan");
             Check(Pair(ContestType.Ci, 6, ContestType.Ci, 4) == 2, "词与实际攻击类型不符时取差值");
-            Check(Pair(ContestType.SheJi, 6, ContestType.Zhan, 4) == 2
-                && Pair(ContestType.SheJi, 6, ContestType.SheJi, 4) == 2, "射击对攻击取差值");
+            Check(Pair(ContestType.SheJi, 6, ContestType.Shield, 4) == 2, "射击对挡胜出取差值");
             SetKeyword(rival, "Dodge");
             Check(Pair(ContestType.SheJi, 6, ContestType.Dodge, 4) == 6, "射击胜过闪时由败方词改为全额");
             SetKeyword(rival, "Block");
