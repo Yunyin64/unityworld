@@ -16,9 +16,10 @@
 | OnUse | 满足末格资格且提交资源和行额度后 |
 | OnApply | 卡牌的结算及对应词条调用后 |
 | OnStraight | 对有效目标，待发因合法攻击后招或本方轮末进入单方结算，含旧防御收招 |
-| OnAttack | 非平局对拼的攻击侧、攻击待发直击、直接射击 |
-| OnDefend | 非平局对拼的防御侧 |
-| OnContest | 双方待发正式配对后、读取最终比较数值前 |
+| OnAttack | 非平局正式对拼的攻击侧（含被防招接下的箭）、攻击待发直击、未配对射击，各一次 |
+| OnDefend | 非平局正式对拼的防御侧，含格、挡、闪接箭 |
+| OnPreContest | 尝试拼点时。双方候选已知、尚未认领或取槽，每次尝试公开广播一次，可取消本对 |
+| OnContest | 实际配对成立后、比较最终点数前，含射击对防御 |
 | OnContestOverflow | 每次实际对拼确定最终结果后、两张卡 Apply 前 |
 | OnRoundStart | 参战者本轮开始，供能和基础补灵前 |
 | OnRoundEnd | 参战者本轮扫描、拼点和伤害结算结束后 |
@@ -45,7 +46,7 @@
 #### Scenario: 需要判断胜负的监听
 
 - **WHEN** 两张攻击卡以 4 和 5 点对拼，或攻击直接结算直击
-- **THEN** 配对时先收到一次 `OnContest`。对拼的两个攻击侧和直击的攻击侧分别产生 `OnAttack`。对拼的 `OnContestOverflow` 带双方最终点数、`IsDraw = false`、`Overflow = 1` 和胜负方信息。直击只走直击流程
+- **THEN** 先收到一次 `OnPreContest`，获准后收到一次 `OnContest`。对拼的两个攻击侧和直击的攻击侧分别产生 `OnAttack`。对拼的 `OnContestOverflow` 带双方最终点数、`IsDraw = false`、`Overflow = 1` 和胜负方信息。直击只走直击流程
 
 #### Scenario: 卡牌在同一事件链中遇到重复内容
 
@@ -53,12 +54,20 @@
 - **THEN** 每张卡的 Lua 回调最多执行一次。同一 Tick 内独立事件链各自结算，参数不同的事件也分别执行。
 
 #### Scenario: 无人接箭时射击走攻击广播
-- **WHEN** 一张 5 点火射击无人接箭，打在有效目标的 6 点灵盾上
+- **WHEN** 一张 5 点火射击没有任何配对候选，打在有效目标的 6 点灵盾上
 - **THEN** 该牌有一次成功使用、一次生效、一次 `OnAttack`。没有 `OnStraight`、配对、溢出或胜负广播。灵盾实际吸收 5，HP 未变，因而没有 `OnDamage`
 
-#### Scenario: 接箭只产生防招本身的结果
-- **WHEN** 7 点格接 5 点箭，防守方有卸力和一个只监听正式对拼胜利的效果
-- **THEN** 射手发一次 `OnAttack`。格消费这份待发并生效一次，按差值获得下次全攻击 +2。双方不发 `OnContest`、`OnContestOverflow`、`OnStraight` 或 `OnDefend`，卸力保留，胜利监听计数为零
+#### Scenario: 接箭派发正式对拼广播
+- **WHEN** 7 点格接 5 点箭，防守方有卸力 3 和一个监听正式对拼胜利的效果，无其他修正
+- **THEN** 该对各发一次 `OnPreContest`、`OnContest`、`OnContestOverflow`。格与经卸力修正后的箭以 7 对 2 结算，`Overflow = 5`；射手发一次 `OnAttack`、防守者发一次 `OnDefend`，胜方监听一次，卸力消费，格得 +5。没有 `OnStraight`
+
+#### Scenario: 接箭平局
+- **WHEN** 5 点格和 5 点箭通过配对尝试，最终平点
+- **THEN** 尝试与正式拼点各一次，`OnContestOverflow` 带 `IsDraw = true` 和差值 0。没有胜方、格闪奖励或攻防侧广播，两张来源各完成一次生效
+
+#### Scenario: 已取消的候选只留下尝试
+- **WHEN** 监听者在 `OnPreContest` 取消箭与防招，随后另一监听者允许，本批再无其他候选
+- **THEN** 本次尝试可见，取消仍有效。该对不产生 `OnContest`、`OnContestOverflow` 或 `OnDefend`。防招与卸力保留，箭单独结算一次 `OnAttack`，没有 `OnStraight`
 
 #### Scenario: 出旧招才能触发待发直击广播
 - **WHEN** 6 点斩被合格后招催出，且普通行内没有敌方待发接招，随后后招留在槽中
