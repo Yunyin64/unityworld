@@ -1,17 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.Battle;
 
-/// <summary>交手事实及可在镜头接触前确认的受击者，供紧接的镜头继承收势。</summary>
-internal sealed class DuelExchange(CombatPresentationEvent fact, DuelExchange? previous)
+/// <summary>本次交手的事实、实际双方和对应的伤害。</summary>
+internal sealed class DuelExchange(CombatPresentationEvent fact)
 {
     internal CombatPresentationEvent Fact { get; } = fact;
-    // 只复制推算落点需要的前三个事实，连续演出不会保留整场的镜头链。
-    internal IReadOnlyList<CombatPresentationEvent> ApproachHistory { get; } =
-        previous == null ? Array.Empty<CombatPresentationEvent>() : [previous.Fact, .. previous.ApproachHistory.Take(2)];
+    internal int LeftNpcId => Fact.Contest?.Left.NpcId ?? Fact.Damage!.SourceNpcId!.Value;
+    internal int RightNpcId => Fact.Contest?.Right.NpcId ?? Fact.Damage!.TargetNpcId;
+    internal bool Involves(int npcId) => npcId == LeftNpcId || npcId == RightNpcId;
+    internal int? StrikePoints { get; init; }
     internal DamagePresentation? ContestImpact { get; set; }
     internal int? ContestInjuryTarget => ContestImpact is { HpDamage: > 0 } hit ? hit.TargetNpcId : null;
     internal int? FinishingNpcId { get; set; }
@@ -33,6 +35,8 @@ public sealed class PresentationCue
     internal bool Started { get; set; }
     internal bool Completed { get; set; }
     internal DuelExchange? Exchange { get; init; }
+    internal bool IsCloseUp { get; init; }
+    internal BattleStageMove? Motion { get; private set; }
     internal DuelExchange? PreviousExchange { get; init; }
     internal bool StartsOnStage => PreviousExchange != null;
     internal bool ContinuesOnStage { get; set; }
@@ -43,15 +47,47 @@ public sealed class PresentationCue
     internal float ApproachProgress => ContactProgress - .15f;
     internal float ImpactProgress => ContactProgress + .012f;
     internal double MotionDuration => Exchange == null ? Duration : Duration -
-        BattlePresentationPlayer.ApproachHoldSeconds - BattlePresentationPlayer.ImpactHoldSeconds;
+        recoveryExtension - BattlePresentationPlayer.ApproachHoldSeconds - BattlePresentationPlayer.ImpactHoldSeconds;
     private const double AttackTimeScale = .62;
+    private readonly double recoveryExtension;
+    private float adjustedAt;
+    private Vector2 firstAdjustment, secondAdjustment;
 
     internal PresentationCue(CombatPresentationEvent fact, BattleSnapshot before, BattleSnapshot after,
-        double start, double duration, int generation)
-    { Event = fact; BeforeSnapshot = before; AfterSnapshot = after; Start = start; Duration = duration; Generation = generation; }
+        double start, double duration, double recoveryExtension, int generation)
+    {
+        Event = fact;
+        BeforeSnapshot = before;
+        AfterSnapshot = after;
+        Start = start;
+        Duration = duration + recoveryExtension;
+        this.recoveryExtension = recoveryExtension;
+        Generation = generation;
+    }
 
     internal double ContactTime => Start + MotionDuration *
         (ApproachProgress + (ContactProgress - ApproachProgress) * AttackTimeScale) + BattlePresentationPlayer.ApproachHoldSeconds;
+
+    /// <summary>前一场落地改变边界时，从当前脚点连续收步。</summary>
+    internal void SetMotion(BattleStageMove? motion)
+    {
+        if (motion == Motion) return;
+        var first = motion == null ? null : FootAt(motion.First.NpcId);
+        var second = motion == null ? null : FootAt(motion.Second.NpcId);
+        Motion = motion;
+        adjustedAt = Progress;
+        firstAdjustment = first.HasValue ? first.Value - motion!.First.Sample(Progress, ContactProgress) : Vector2.Zero;
+        secondAdjustment = second.HasValue ? second.Value - motion!.Second.Sample(Progress, ContactProgress) : Vector2.Zero;
+    }
+
+    internal Vector2? FootAt(int npcId)
+    {
+        if (Motion is not { } motion) return null;
+        float remaining = (1 - Progress) / Math.Max(1 - adjustedAt, .0001f);
+        if (motion.First.NpcId == npcId) return motion.First.Sample(Progress, ContactProgress) + firstAdjustment * remaining;
+        if (motion.Second.NpcId == npcId) return motion.Second.Sample(Progress, ContactProgress) + secondAdjustment * remaining;
+        return null;
+    }
 
     internal void Sample(double time)
     {
@@ -87,7 +123,6 @@ public sealed class BattlePresentationPlayer
     internal const double ApproachHoldSeconds = .105;
     internal const double ImpactHoldSeconds = .090;
     internal const double PendingFlightSeconds = .32;
-    private const string DuelStage = "duel-stage";
     private readonly Dictionary<int, BattlePresentationFrame> _frames = new();
     private readonly List<PresentationCue> _timeline = new();
     private readonly List<PresentationCue> _active = new();
@@ -98,10 +133,27 @@ public sealed class BattlePresentationPlayer
     private int _lastTick = -1;
     private long _lastSequence;
     private double _elapsed;
+    private readonly Queue<(int Tick, double Time, int[] Active)> rosterChanges = new();
+    private readonly HashSet<int> animatedDepartures = new();
+    private bool animationsEnabled = true;
     public BattleSnapshot DisplaySnapshot { get; private set; } = BattleSnapshot.Empty;
     public IReadOnlyList<PresentationCue> ActiveCues { get; }
     public bool IsIdle => _timeline.Count == 0;
-    public bool AnimationsEnabled { get; set; } = true;
+    public bool AnimationsEnabled
+    {
+        get => animationsEnabled;
+        set
+        {
+            animationsEnabled = value;
+            if (!value && _timeline.Count > 0)
+            {
+                SettleFootwork();
+                ClearPlayback();
+                DisplaySnapshot = _latest;
+                SnapshotSettled?.Invoke(_latest);
+            }
+        }
+    }
     public int MaxQueuedEvents { get; set; } = 2048;
     public int MaxQueuedFrames { get; set; } = 2048;
     public int Generation { get; private set; }
@@ -109,9 +161,13 @@ public sealed class BattlePresentationPlayer
     public long StartedCueCount { get; private set; }
     public long CompletedCueCount { get; private set; }
     internal int? DepartedNpcId { get; private set; }
+    internal BattleStageFootwork? Footwork { get; private set; }
     internal double PresentationSeconds => _elapsed;
-    internal bool IsHoldingApproach => _active.Any(cue => cue.IsHoldingApproach);
-    internal bool IsHoldingImpact => _active.Any(cue => cue.IsHoldingImpact);
+    internal bool IsHoldingApproach => _active.Any(cue => cue.IsCloseUp && cue.IsHoldingApproach);
+    internal bool IsHoldingImpact => _active.Any(cue => cue.IsCloseUp && cue.IsHoldingImpact);
+    internal bool IsDeparturePending(int npcId) =>
+        _timeline.Any(cue => !cue.Completed && cue.Exchange?.FinishingNpcId == npcId);
+    internal bool HasDeparted(int npcId) => animatedDepartures.Contains(npcId);
     public event Action<PresentationCue>? CueStarted;
     public event Action<PresentationCue>? CueCompleted;
     /// <summary>该批局部动画已完成；允许跨 Tick 完成，不会用此旧快照回写当前显示。</summary>
@@ -122,6 +178,8 @@ public sealed class BattlePresentationPlayer
     {
         if (_session != null) _retiredSessions.Add(_session);
         ClearPlayback();
+        Footwork = null;
+        animatedDepartures.Clear();
         _session = null; _lastTick = -1; _lastSequence = 0;
         Diagnostic = null; _latest = DisplaySnapshot = BattleSnapshot.Empty;
     }
@@ -129,6 +187,7 @@ public sealed class BattlePresentationPlayer
     private void ClearPlayback()
     {
         Generation++; _frames.Clear(); _timeline.Clear(); _active.Clear(); _ready.Clear();
+        rosterChanges.Clear();
         _elapsed = 0;
         DepartedNpcId = null;
     }
@@ -158,28 +217,47 @@ public sealed class BattlePresentationPlayer
         var before = DisplaySnapshot;
         var previous = _latest;
         _latest = frame.Snapshot;
+        if (frame.IsInitialization) InitializeFootwork(frame.Snapshot);
         if (frame.IsInitialization || !AnimationsEnabled)
-        { ClearPlayback(); DisplaySnapshot = _latest; SnapshotSettled?.Invoke(_latest); return; }
+        {
+            if (!frame.IsInitialization) SettleFootwork(frame);
+            DisplaySnapshot = _latest;
+            SnapshotSettled?.Invoke(_latest);
+            return;
+        }
         if (_timeline.Count + frame.Events.Count > MaxQueuedEvents ||
             (frame.Events.Count > 0 && _frames.Count + 1 > MaxQueuedFrames))
-        { Recover(frame, "已跳过部分动画：表现积压超限，已对齐完整快照。"); return; }
+        {
+            Recover(frame, "已跳过部分动画：表现积压超限，已对齐完整快照。", replayFrame: true);
+            return;
+        }
         if (frame.Events.Count > 0) _frames.Add(frame.Tick, frame);
+        var mainPlayerId = frame.Snapshot.MainPlayerId ??
+            frame.Snapshot.Participants.FirstOrDefault(n => n.Team == "TeamA")?.Id ?? frame.Snapshot.Participants.FirstOrDefault()?.Id;
+        var lastExchange = _timeline.LastOrDefault(c => c.Exchange != null && !c.Completed);
         foreach (var fact in PlaybackOrder(frame, previous))
         {
             double start = Math.Max(_elapsed, WaitKeys(fact).Select(k => _ready.GetValueOrDefault(k)).DefaultIfEmpty(0).Max());
-            bool ownsStage = OwnsDuelStage(fact);
-            var previousShot = ownsStage ? _timeline.LastOrDefault(c => !c.Completed && c.Exchange != null) : null;
-            // 可无缝衔接时只交接上一击事实，续招按同一舞台尺寸重新求落脚点。
-            bool continues = previousShot != null && Math.Abs(previousShot.End - start) < 1e-8 &&
-                _elapsed < previousShot.Start + previousShot.Duration * .70;
+            bool isExchange = IsExchange(fact);
+            var ids = isExchange ? Actors(fact) : default;
+            var previousShot = isExchange ? _timeline.LastOrDefault(c => !c.Completed && c.Exchange is { } previousExchange &&
+                previousExchange.Involves(ids.First) && previousExchange.Involves(ids.Second)) : null;
+            bool continues = previousShot != null && Math.Abs(previousShot.End - start) < 1e-8;
             var priorExchange = continues ? previousShot!.Exchange : null;
-            // 旧拼点在镜头之外另等一拍。把这段时间并入镜头，保持整段的原有长度。
             double duration = Duration(fact) * (continues ? .66 : 1) + (fact.Contest != null ? ApproachHoldSeconds : 0);
-            var cue = new PresentationCue(fact, before, frame.Snapshot, start, duration, Generation)
+            // 独立交手同时起脚，按事实顺序收势。需要等待落点时保留原有的出手节奏。
+            double recoveryExtension = isExchange && lastExchange != null
+                ? Math.Max(0, lastExchange.End + .001 - start - duration) : 0;
+            var cue = new PresentationCue(fact, before, frame.Snapshot, start, duration, recoveryExtension, Generation)
             {
-                Exchange = ownsStage ? new DuelExchange(fact, priorExchange) : null,
+                Exchange = isExchange ? new DuelExchange(fact)
+                {
+                    StrikePoints = frame.StrikePoints?.TryGetValue(fact.Sequence, out int points) == true ? points : null
+                } : null,
+                IsCloseUp = isExchange && (ids.First == mainPlayerId || ids.Second == mainPlayerId),
                 PreviousExchange = priorExchange
             };
+            if (isExchange) lastExchange = cue;
             if (continues) previousShot!.ContinuesOnStage = true;
             _timeline.Add(cue);
             if (fact.ContestId is { } injuryContest && fact.Damage is { } hit && (hit.HpDamage > 0 || hit.ShieldAbsorbed > 0))
@@ -198,6 +276,9 @@ public sealed class BattlePresentationPlayer
             if (fact.Applied != null && fact.EffectId.HasValue)
                 _ready["effect:" + fact.EffectId] = Math.Max(_ready.GetValueOrDefault("effect:" + fact.EffectId), cue.Start);
         }
+        var active = ActiveIds(frame.Snapshot);
+        if (!active.SequenceEqual(ActiveIds(previous)))
+            rosterChanges.Enqueue((frame.Tick, Math.Max(_elapsed, lastExchange?.End ?? 0), active));
         MarkFinishingExchange(frame.Snapshot, previous);
         RefreshDisplay();
         var generation = Generation;
@@ -206,22 +287,66 @@ public sealed class BattlePresentationPlayer
         if (frame.Events.Count == 0) SnapshotSettled?.Invoke(frame.Snapshot);
     }
 
-    private void MarkFinishingExchange(BattleSnapshot snapshot, BattleSnapshot previous)
+    private void InitializeFootwork(BattleSnapshot snapshot)
     {
-        if (!snapshot.IsFinished || snapshot.Result is not { } result) return;
-        var last = _timeline.LastOrDefault(c => !c.Completed && c.Exchange != null);
-        if (last?.Exchange is not { } exchange || last.Event.Tick != snapshot.Tick ||
-            (last.Event.Damage ?? exchange.ContestImpact) is not { HpDamage: > 0 } hit) return;
-        // 核心判负也可能来自伤口挤爆 SP。用终局的团队与状态确认，气血只负责此次命中。
-        if (result.Combatants.Any(a => a.NpcId == hit.TargetNpcId && a.Status == "Defeated" && a.Team != result.WinnerTeam) &&
-            previous.Participants.Any(a => a.Id == hit.TargetNpcId && a.Status == "Active"))
-            exchange.FinishingNpcId = hit.TargetNpcId;
+        var byId = snapshot.Participants.ToDictionary(npc => npc.Id);
+        var roster = snapshot.ParticipantOrder?.Where(byId.ContainsKey).Select(id => byId[id]).ToArray();
+        Footwork = new BattleStageFootwork(snapshot.CombatSeed, roster ?? snapshot.Participants);
     }
 
-    private void Recover(BattlePresentationFrame frame, string message)
+    private static int[] ActiveIds(BattleSnapshot snapshot) =>
+        snapshot.Participants.Where(npc => npc.Status == "Active").Select(npc => npc.Id).ToArray();
+
+    private bool AdvanceRoster(double time, int beforeTick)
     {
+        bool changed = false;
+        while (rosterChanges.TryPeek(out var roster) && roster.Time <= time + 1e-9 && roster.Tick < beforeTick)
+        {
+            rosterChanges.Dequeue();
+            Footwork?.SetActive(roster.Active);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private void SettleFootwork(BattlePresentationFrame? frame = null)
+    {
+        if (Footwork == null) return;
+        foreach (var cue in _timeline.Where(c => !c.Completed && c.Exchange != null).OrderBy(c => c.Event.Sequence))
+        {
+            AdvanceRoster(double.MaxValue, cue.Event.Tick);
+            if (Footwork.Plan(cue.Event) is { } move) Footwork.Commit(move);
+        }
+        AdvanceRoster(double.MaxValue, int.MaxValue);
+        if (frame == null) return;
+        foreach (var fact in frame.Events)
+            if (IsExchange(fact) && Footwork.Plan(fact) is { } move) Footwork.Commit(move);
+        Footwork.SetActive(ActiveIds(frame.Snapshot));
+    }
+
+    private void MarkFinishingExchange(BattleSnapshot snapshot, BattleSnapshot previous)
+    {
+        // 气血只负责确认本次命中，谁离场由核心的角色状态决定。
+        var leaving = snapshot.Result is { } result
+            ? result.Combatants.Where(n => n.Status == "Defeated" && n.Team != result.WinnerTeam).Select(n => n.NpcId)
+            : snapshot.Participants.Where(n => n.Status == "Defeated" &&
+                snapshot.Participants.Any(ally => ally.Team == n.Team && ally.Status == "Active")).Select(n => n.Id);
+        foreach (int npcId in leaving.Where(id => previous.Participants.Any(n => n.Id == id && n.Status == "Active")))
+        {
+            var lastHit = _timeline.LastOrDefault(c => !c.Completed && c.Event.Tick == snapshot.Tick &&
+                c.Exchange != null && (c.Event.Damage ?? c.Exchange.ContestImpact) is { HpDamage: > 0 } hit &&
+                hit.TargetNpcId == npcId);
+            if (lastHit?.Exchange is { } exchange) exchange.FinishingNpcId = npcId;
+        }
+    }
+
+    private void Recover(BattlePresentationFrame frame, string message, bool replayFrame = false)
+    {
+        SettleFootwork(replayFrame ? frame : null);
         ClearPlayback(); Diagnostic = message; _lastTick = frame.Tick; _lastSequence = frame.LastSequence;
         _latest = DisplaySnapshot = frame.Snapshot;
+        if (Footwork == null) InitializeFootwork(frame.Snapshot);
+        else Footwork.SetActive(ActiveIds(frame.Snapshot));
         SnapshotSettled?.Invoke(frame.Snapshot);
     }
 
@@ -231,7 +356,7 @@ public sealed class BattlePresentationPlayer
         // 单个镜头及前置资源过渡按原速播放。舞台确有积压时才追赶，文字寿命不参与。
         double blockingEnd = _timeline.Where(c => !c.Completed && IsShortTransition(c.Event))
             .Select(c => c.End).DefaultIfEmpty(_elapsed).Max();
-        var firstShot = _timeline.FirstOrDefault(c => !c.Completed && OwnsDuelStage(c.Event));
+        var firstShot = _timeline.FirstOrDefault(c => !c.Completed && c.Exchange != null);
         double playbackWindow = firstShot == null ? .8 : firstShot.Duration + .45;
         double speed = Math.Clamp((blockingEnd - _elapsed) / playbackWindow, 1, 16);
         _elapsed += delta * speed;
@@ -249,9 +374,11 @@ public sealed class BattlePresentationPlayer
             var cue = t.Cue;
             if (cue.Generation != Generation) return;
             if (t.Finish ? cue.Completed : cue.Started) continue;
+            bool rosterChanged = AdvanceRoster(t.Time, cue.Event.Tick);
             if (!t.Finish)
             {
                 cue.Started = true; StartedCueCount++;
+                if (cue.Exchange != null) cue.SetMotion(Footwork?.Plan(cue.Event));
                 DisplaySnapshot = BattlePresentationState.Apply(DisplaySnapshot, cue, false);
                 RefreshDisplay();
                 CueStarted?.Invoke(cue);
@@ -259,13 +386,24 @@ public sealed class BattlePresentationPlayer
             else
             {
                 cue.Completed = true; cue.Progress = 1; CompletedCueCount++;
-                if (cue.Exchange?.FinishingNpcId is { } lost) DepartedNpcId = lost;
+                if (Footwork != null && cue.Motion != null && Footwork.Plan(cue.Event) is { } landing)
+                {
+                    cue.SetMotion(Footwork.Commit(landing));
+                    RevalidateMovingActors(t.Time);
+                }
+                if (cue.Exchange?.FinishingNpcId is { } lost)
+                {
+                    DepartedNpcId = lost;
+                    animatedDepartures.Add(lost);
+                }
                 DisplaySnapshot = BattlePresentationState.Apply(DisplaySnapshot, cue, true);
                 RefreshDisplay();
                 CueCompleted?.Invoke(cue);
             }
+            if (rosterChanged) RevalidateMovingActors(t.Time);
             if (cue.Generation != Generation) return;
         }
+        if (AdvanceRoster(_elapsed, int.MaxValue)) RevalidateMovingActors(_elapsed);
         _timeline.RemoveAll(c => c.Completed);
         _active.Clear();
         foreach (var cue in _timeline.Where(c => c.Started))
@@ -284,23 +422,37 @@ public sealed class BattlePresentationPlayer
         }
     }
 
+    private void RevalidateMovingActors(double time)
+    {
+        if (Footwork == null) return;
+        foreach (var active in _timeline.Where(c => c.Started && !c.Completed && c.Motion != null))
+        {
+            active.Sample(time);
+            active.SetMotion(Footwork.Plan(active.Event));
+        }
+    }
+
     private void RefreshDisplay() => DisplaySnapshot = BattlePresentationState.Reconcile(_latest, DisplaySnapshot,
         _timeline.Where(c => !c.Completed).ToArray());
 
-    internal static bool OwnsDuelStage(CombatPresentationEvent fact) => fact.Contest != null || IsDirectStrike(fact);
+    private static bool IsExchange(CombatPresentationEvent fact) => fact.Contest != null || IsDirectStrike(fact);
+
+    private static (int First, int Second) Actors(CombatPresentationEvent fact) => fact.Contest is { } contest
+        ? (contest.Left.NpcId, contest.Right.NpcId)
+        : (fact.Damage!.SourceNpcId!.Value, fact.Damage.TargetNpcId);
 
     // 直击由核心的 Straight 处理流程携带 ActionId；被动和环境伤害只显示实际扣血与扣盾。
     internal static bool IsDirectStrike(CombatPresentationEvent fact) =>
         fact.ActionId.HasValue && !fact.ContestId.HasValue && !fact.EffectId.HasValue &&
         fact.Damage is { SourceNpcId: int source } damage && source != damage.TargetNpcId &&
-        damage.DamageType is "Zhan" or "Da" or "Ci" or "SheJi" &&
-        (damage.HpDamage > 0 || damage.ShieldAbsorbed > 0);
+        damage.DamageType is "Zhan" or "Da" or "Ci" or "SheJi";
 
     private static bool IsShortTransition(CombatPresentationEvent e) => e.ManaAssigned != null || e.CardUsed != null ||
-        e.CardAdded != null || e.Pending != null || OwnsDuelStage(e);
+        e.CardAdded != null || e.Pending != null || IsExchange(e);
     private static double Duration(CombatPresentationEvent fact) => fact.Kind switch
     {
         CombatPresentationKind.ManaAssigned => .18,
+        CombatPresentationKind.ManaRemoved => .36,
         CombatPresentationKind.CardUsed => .10,
         CombatPresentationKind.PendingChanged when fact.Pending is { Entered: true } && fact.Card is { Cells.Count: > 0 } => PendingFlightSeconds,
         CombatPresentationKind.ContestResolved => DuelExchange.Winner(fact.Contest)?.ContestType switch
@@ -351,7 +503,12 @@ public sealed class BattlePresentationPlayer
             yield return (e.Damage != null || e.Applied != null || e.CardAdded != null ? "contest-contact:" : "contest:") + contestId;
         if (e.EffectId.HasValue) yield return "effect:" + e.EffectId;
         if (e.Pending != null) yield return "pending:" + e.NpcId;
-        if (OwnsDuelStage(e)) yield return DuelStage;
+        if (IsExchange(e))
+        {
+            var actors = Actors(e);
+            yield return "actor:" + actors.First;
+            yield return "actor:" + actors.Second;
+        }
         if (IsDirectStrike(e) && e.Damage is { DamageType: not "SheJi", SourceNpcId: int striker })
             yield return "pending:" + striker;
         if (e.Contest != null)
@@ -372,7 +529,12 @@ public sealed class BattlePresentationPlayer
         if ((e.ManaAssigned != null || e.CardUsed != null || e.Pending is { Entered: true }) && e.ActionId.HasValue)
             yield return "action:" + e.ActionId;
         if (e.Pending != null) yield return "pending:" + e.NpcId;
-        if (OwnsDuelStage(e)) yield return DuelStage;
+        if (IsExchange(e))
+        {
+            var actors = Actors(e);
+            yield return "actor:" + actors.First;
+            yield return "actor:" + actors.Second;
+        }
         if (e.Contest != null)
         {
             if (e.Contest.Left.ContestType != "SheJi") yield return "pending:" + e.Contest.Left.NpcId;

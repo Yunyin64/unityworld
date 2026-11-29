@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
@@ -134,11 +135,23 @@ internal sealed class RemoteObserver : IBattleObserverState, IDisposable
     public void Command(string command, bool forcePause = false)
     {
         if (!Ready || _disposed || Diagnostic != null || (_pending && !forcePause)) return;
+        Send(command, true);
+    }
+
+    /// <summary>与控制命令共用有序管道，无需等待逻辑步确认。</summary>
+    internal void SetPlaybackSpeed(int index)
+    {
+        if (!Ready || _disposed || Diagnostic != null) return;
+        Send("speed " + index.ToString(CultureInfo.InvariantCulture), false);
+    }
+
+    private void Send(string command, bool waitForReply)
+    {
         try
         {
             _commands ??= new StreamWriter(_pipe, new UTF8Encoding(false), 1024, true) { AutoFlush = true };
             _commands.WriteLine(command);
-            _pending = true;
+            _pending |= waitForReply;
         }
         catch (Exception ex) { Fault(ex); }
     }

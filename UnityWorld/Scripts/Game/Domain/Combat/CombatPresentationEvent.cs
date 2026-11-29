@@ -17,7 +17,9 @@ public enum CombatPresentationKind
     /// <summary>卡牌加入背包事件</summary>
     CardAddedToBackpack,
     /// <summary>卡牌效果生效事件</summary>
-    CardApplied
+    CardApplied,
+    /// <summary>格上灵元或软尘被实际移除。</summary>
+    ManaRemoved
 }
 /// <summary>保存回放用的格坐标</summary>
 /// <param name="X">横向格坐标</param>
@@ -30,7 +32,8 @@ public sealed record PresentationManaCost(string Element, int Count);
 /// <summary>记录盘面上的一个灵元格</summary>
 /// <param name="Cell">灵元所在的格坐标</param>
 /// <param name="Element">格内灵元的元素</param>
-public sealed record PresentationManaCell(PresentationCell Cell, string Element);
+/// <param name="CoveredByCard">移除时是否处在卡牌占格内，用于定位软尘角标。</param>
+public sealed record PresentationManaCell(PresentationCell Cell, string Element, bool CoveredByCard = false);
 /// <summary>记录可用于战斗回放的卡牌快照</summary>
 /// <param name="Id">战斗卡实例编号</param>
 /// <param name="DefineId">卡牌定义编号</param>
@@ -122,12 +125,14 @@ public sealed record CardAppliedPresentation(string Origin, bool IsPassive);
 /// <param name="Damage">伤害结算详情</param>
 /// <param name="CardAdded">入场覆盖灵元详情</param>
 /// <param name="Applied">卡牌生效详情</param>
+/// <param name="ManaRemoved">实际消散的格子和原元素。</param>
 public sealed record CombatPresentationEvent(
     int Tick, long Sequence, bool IsInitialization, CombatPresentationKind Kind, int NpcId,
     CombatPresentationCard? Card, long? ActionId, long? ParentActionId, long? ContestId, long? EffectId,
     ManaAssignedPresentation? ManaAssigned = null, CardUsedPresentation? CardUsed = null,
     PendingPresentation? Pending = null, ContestPresentation? Contest = null, DamagePresentation? Damage = null,
-    CardAddedPresentation? CardAdded = null, CardAppliedPresentation? Applied = null);
+    CardAddedPresentation? CardAdded = null, CardAppliedPresentation? Applied = null,
+    PresentationManaCell? ManaRemoved = null);
 
 /// <summary>延迟请求只携带值关联；不改原有伤害来源或玩法上下文。</summary>
 /// <param name="ActionId">延迟请求关联的动作编号</param>

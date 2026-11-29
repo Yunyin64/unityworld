@@ -29,9 +29,9 @@ anchor_left = 0.16
 anchor_right = 0.16
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_top = -225
+offset_top = -268
 offset_right = 340
-offset_bottom = 225
+offset_bottom = 268
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="Menu"]
@@ -75,6 +75,22 @@ text = "地标编辑器"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
 text = "区域模板编辑器"
+
+[node name="CardLoadout" type="Button" parent="Menu/Margin/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+text = "功法背包"
+
+[node name="LeaveLoadoutSession" type="Button" parent="Menu/Margin/Entries"]
+unique_name_in_owner = true
+visible = false
+text = "结束功法背包测试"
+
+[node name="LoadoutError" type="Label" parent="Menu/Margin/Entries"]
+unique_name_in_owner = true
+visible = false
+theme_override_colors/font_color = Color(1, 0.6, 0.53, 1)
+autowrap_mode = 2
 
 [node name="ScaleSetting" type="HBoxContainer" parent="Menu/Margin/Entries"]
 theme_override_constants/separation = 10

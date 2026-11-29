@@ -16,8 +16,7 @@ public partial class ObserverDuelStage
     internal readonly record struct SoundStamp(long Sequence, string Name, float Progress, float Mark);
     private readonly AudioStreamPlayer[] _voices = new AudioStreamPlayer[4];
     private readonly Queue<SoundStamp> _soundHistory = new();
-    private (PresentationCue? Cue, float Progress) _heardShot;
-    private readonly (PresentationCue? Cue, float Progress)[] _heardCasts = new (PresentationCue?, float)[2];
+    private readonly Dictionary<PresentationCue, float> heard = new();
     private int _audioGeneration = -1;
     private int _voiceIndex;
     internal IEnumerable<SoundStamp> SoundHistory => _soundHistory;
@@ -38,31 +37,35 @@ public partial class ObserverDuelStage
         {
             foreach (var voice in _voices) voice.Stop();
             _audioGeneration = generation;
-            _heardShot = default;
-            Array.Clear(_heardCasts);
+            heard.Clear();
             _soundHistory.Clear();
         }
-        if (_shot is { Exchange: { } exchange } cue)
+        var current = new HashSet<PresentationCue>(exchanges);
+        foreach (var cue in exchanges)
         {
+            var exchange = cue.Exchange!;
+            var previous = heard.TryGetValue(cue, out float progress) ? (cue, progress) : default;
             var fact = cue.Event;
             float hitAt = cue.ContactProgress;
             bool ranged = fact.Damage?.DamageType == "SheJi" ||
                 fact.Contest is { } contest && (contest.Left.ContestType == "SheJi" || contest.Right.ContestType == "SheJi");
             float windup = Math.Max(cue.ApproachProgress + .018f, hitAt - (ranged ? .10f : .155f));
-            PlayCrossed(cue, _heardShot, windup, ranged ? Sound.Release : Sound.Sweep);
-            PlayCrossed(cue, _heardShot, hitAt, ContactSound(fact, exchange));
+            PlayCrossed(cue, previous, windup, ranged ? Sound.Release : Sound.Sweep);
+            PlayCrossed(cue, previous, hitAt, ContactSound(fact, exchange));
             if (exchange.FinishingNpcId.HasValue)
-                PlayCrossed(cue, _heardShot, .79f, Sound.Defeat);
-            if (!cue.ContinuesOnStage)
-                PlayCrossed(cue, _heardShot, ReturnJump, Sound.Return);
+                PlayCrossed(cue, previous, .79f, Sound.Defeat);
+            if (cue.Motion is { } motion && (Withdraws(motion.First, exchange) || Withdraws(motion.Second, exchange)))
+                PlayCrossed(cue, previous, .93f, Sound.Return);
+            heard[cue] = cue.Progress;
         }
-        _heardShot = (_shot, _shot?.Progress ?? 0);
-        for (int side = 0; side < _casts.Length; side++)
+        foreach (var entry in casts)
         {
-            var cast = _casts[side].Cue;
-            if (cast != null) PlayCrossed(cast, _heardCasts[side], CastRelease, Sound.Seal);
-            _heardCasts[side] = (cast, cast?.Progress ?? 0);
+            if (entry.Cue is not { } cast || !current.Add(cast)) continue;
+            var previous = heard.TryGetValue(cast, out float progress) ? (cast, progress) : default;
+            PlayCrossed(cast, previous, CastRelease, Sound.Seal);
+            heard[cast] = cast.Progress;
         }
+        foreach (var cue in heard.Keys.Where(cue => !current.Contains(cue)).ToArray()) heard.Remove(cue);
     }
 
     private static Sound ContactSound(CombatPresentationEvent fact, DuelExchange exchange)

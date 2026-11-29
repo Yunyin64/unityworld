@@ -14,13 +14,14 @@ namespace Xianxia.Client.Battle;
 /// <summary>每次提交只投影一次；保留历史参考，当前上限通过隔离的核心只读入口求值。</summary>
 internal sealed class BattleSnapshotProjector
 {
-    private readonly Dictionary<int, (float? Hp, float? Mp, float? Sp)> _initialReferences = new();
+    private readonly Dictionary<int, (float? Hp, float? Mp, float? Sp, BattleActorLook? Appearance)> _initialReferences = new();
     public void CaptureInitial(CombatScene scene)
     {
         foreach (var npc in scene.GetCombatants().Values)
         {
             var cache = npc.Stats.GetFinalCache();
-            _initialReferences[npc.Id] = (Existing(cache, "HpMax"), Existing(cache, "MpMax"), Existing(cache, "SpMax"));
+            _initialReferences[npc.Id] = (Existing(cache, "HpMax"), Existing(cache, "MpMax"), Existing(cache, "SpMax"),
+                BattleActorLook.FromData(npc.Owner.AppearanceData));
         }
     }
     public NpcSnapshot CopyNpc(CombatNpc npc)
@@ -39,7 +40,7 @@ internal sealed class BattleSnapshotProjector
         }
         var backpack = new BackpackSnapshot(pack.Width, pack.Height, pack.Capacity, pack.MainCardId,
             pack.Row, pack.Round, pack.ScanProgress, pack.HasteTicks, pack.SlowTicks, valid.AsReadOnly(),
-            ReadOnly(pack.Mana.OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X)
+            ReadOnly(pack.Mana.Where(p => !p.Value.Equals(ElementType.Dust)).OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X)
                 .Select(p => new ManaSnapshot(p.Key.X, p.Key.Y, p.Value.ToString())))) { ManaDust = dust.AsReadOnly() };
         var cards = ReadOnly(npc.GetField().OrderBy(c => c.Id).Select(card =>
         {
@@ -62,7 +63,11 @@ internal sealed class BattleSnapshotProjector
         var snapshot = new NpcSnapshot(npc.Id, npc.GetName(), npc.Team.ToString(), npc.Status.ToString(), npc.GetHp(), npc.GetMp(),
             npc.GetSp(), npc.ShieldValue, reference.Hp, reference.Mp, reference.Sp, backpack, cards, buffs,
             pending == null ? null : new(pending.SourceCard.Id, pending.SourceCard.DefineId,
-                pending.SourceCard.DisplayName, pending.ContestType.ToString(), pending.FinalValue, pending.Element.ToString()));
+                pending.SourceCard.DisplayName, pending.ContestType.ToString(), pending.FinalValue, pending.Element.ToString()))
+        {
+            Appearance = reference.Appearance?.Copy(),
+            NpcType = npc.Owner.GetNpcType().ToString()
+        };
         try
         {
             return snapshot with

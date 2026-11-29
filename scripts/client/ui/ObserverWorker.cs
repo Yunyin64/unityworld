@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
@@ -68,16 +69,26 @@ internal partial class ObserverWorker : Node
             if (_command?.IsCompleted == true)
             {
                 string? command = _command.GetAwaiter().GetResult();
-                switch (command)
+                if (command?.StartsWith("speed ", StringComparison.Ordinal) == true)
                 {
-                    case null:
-                    case "close": Stop(0); return;
-                    case "play": _session.Play(); break;
-                    case "pause": _session.Pause(); break;
-                    case "step": _session.Step(); break;
-                    default: throw new InvalidDataException("未知观察器命令：" + command);
+                    if (!int.TryParse(command.AsSpan(6), NumberStyles.None, CultureInfo.InvariantCulture, out int index) ||
+                        index >= BattleObserverSession.PlaybackSpeeds.Count)
+                        throw new InvalidDataException("无效的观察器倍率档位。");
+                    _session.PlaybackSpeed = BattleObserverSession.PlaybackSpeeds[index];
                 }
-                new ObserverPacket("ack", _session.SessionId, Playing: _session.IsPlaying, CanAdvance: _session.CanAdvance).Write(_writer!);
+                else
+                {
+                    switch (command)
+                    {
+                        case null:
+                        case "close": Stop(0); return;
+                        case "play": _session.Play(); break;
+                        case "pause": _session.Pause(); break;
+                        case "step": _session.Step(); break;
+                        default: throw new InvalidDataException("未知观察器命令：" + command);
+                    }
+                    new ObserverPacket("ack", _session.SessionId, Playing: _session.IsPlaying, CanAdvance: _session.CanAdvance).Write(_writer!);
+                }
                 _command = _reader!.ReadLineAsync();
             }
             _session.Update(delta);

@@ -18,6 +18,10 @@ public static partial class PresentationPlayerChecks
         checks.Test(ContestDamageStartsAtContact);
         checks.Test(ApproachHoldFreezesOnlyPresentationTime);
         checks.Test(ChainedDuelCanChangeTempo);
+        checks.Test(TeamExchangesReserveOnlyTheirOwnActors);
+        checks.Test(TeamFootworkSurvivesSkippedAndRepeatedPlayback);
+        checks.Test(TeamShotsKeepTheirActualDefenseAndDamage);
+        checks.Test(TeamDepartureWaitsForActualFinishingMotion);
         checks.Test(DuplicateFramesSettleOnlyOnce);
         checks.Test(InvalidFramesRecoverFromCompleteSnapshot);
         checks.Test(InvalidEventSequencesAreRejected);

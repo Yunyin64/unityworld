@@ -25,17 +25,22 @@ internal sealed class ObserverBattleLayout
     public Button Step { get; }
     public Button Restart { get; }
     public Button Return { get; }
+    internal Button Slower { get; }
+    internal Button Faster { get; }
+    internal int PlaybackSpeedIndex { get; private set; } = BattleObserverSession.DefaultSpeedIndex;
+    internal double PlaybackSpeed => BattleObserverSession.PlaybackSpeeds[PlaybackSpeedIndex];
     public Label Status { get; }
     public string? PresentationCaption { get; set; }
     private readonly Label _info;
+    private readonly Label speedLabel;
     private readonly Label[] _scans = new Label[2], _scanStates = new Label[2];
     private readonly OptionButton _cases;
     private readonly Control _packsArea, _duel, _logView, _footerLog, _fieldLog, _header, _historyPaper;
     private readonly Control _history;
     private readonly Vector2 _headerSize, _paperSize;
-    private BattleCase? _appearanceCase;
+    private string? appearanceRoot;
 
-    public ObserverBattleLayout(Control host, Action play, Action pause, Action step, Action restart)
+    public ObserverBattleLayout(Control host, Action play, Action pause, Action step, Action restart, Action<int> changePlaybackSpeed)
     {
         Canvas = host.GetNode<Control>("%Canvas");
         FieldScroll = Canvas.GetNode<ScrollContainer>("FieldScroll");
@@ -57,6 +62,9 @@ internal sealed class ObserverBattleLayout
         Pause = Canvas.GetNode<Button>("Playback/Pause");
         Step = Canvas.GetNode<Button>("Playback/Step");
         Restart = Canvas.GetNode<Button>("Playback/Restart");
+        Slower = Canvas.GetNode<Button>("Playback/Slower");
+        Faster = Canvas.GetNode<Button>("Playback/Faster");
+        speedLabel = Canvas.GetNode<Label>("Playback/Speed");
         Return = Canvas.GetNode<Button>("Return");
         Return.Visible = false;
         Play.Pressed += play;
@@ -64,12 +72,18 @@ internal sealed class ObserverBattleLayout
         Step.Pressed += step;
         Restart.Pressed += restart;
         Restart.TooltipText = "保留当前案例完整输入，重启观察器游戏窗口。";
+        Slower.Pressed += () => changePlaybackSpeed(SetPlaybackSpeed(PlaybackSpeedIndex - 1));
+        Faster.Pressed += () => changePlaybackSpeed(SetPlaybackSpeed(PlaybackSpeedIndex + 1));
+        SetPlaybackSpeed(PlaybackSpeedIndex);
         Status = Canvas.GetNode<Label>("Status");
         Status.Text = "正在初始化";
+        var malePortrait = Canvas.GetNode<TextureRect>("LeftStats/Portrait").Texture;
+        var femalePortrait = Canvas.GetNode<TextureRect>("RightStats/Portrait").Texture;
         for (int i = 0; i < 2; i++)
         {
             string side = i == 0 ? "Left" : "Right";
             var pack = _packsArea.GetNode<Control>(side + "Pack");
+            pack.GetNode<Label>("Title").Text = i == 0 ? "玩家 · 储物阵" : "目标 · 储物阵";
             _scans[i] = pack.GetNode<Label>("Scan");
             _scans[i].Text = "等待快照";
             _scanStates[i] = pack.GetNode<Label>("ScanState/Progress");
@@ -77,7 +91,8 @@ internal sealed class ObserverBattleLayout
             Packs[i] = pack.GetNode<ObserverBackpackView>("Grid");
             Packs[i].GetNode<Control>("GridPreview").Visible = false;
             Packs[i].Configure(Art, Packs[i].GetThemeStylebox("panel", "CellPanel") as StyleBoxFlat);
-            Actors[i] = new ObserverActorPanel(_duel.GetNode<ObserverDuelActor>(side + "Actor"), Canvas.GetNode<Control>(side + "Stats"));
+            Actors[i] = new ObserverActorPanel(_duel.GetNode<ObserverDuelActor>(side + "Actor"),
+                Canvas.GetNode<Control>(side + "Stats"), malePortrait, femalePortrait);
         }
         Stage = Field.GetNode<ObserverDuelStage>("Stage");
         Stage.Configure(this);
@@ -88,6 +103,17 @@ internal sealed class ObserverBattleLayout
         Canvas.Resized += Arrange;
         Field.Resized += Arrange;
         Arrange();
+    }
+
+    /// <summary>同步倍率读数与档位两端的按钮状态。</summary>
+    internal int SetPlaybackSpeed(int index)
+    {
+        int highest = BattleObserverSession.PlaybackSpeeds.Count - 1;
+        PlaybackSpeedIndex = Math.Clamp(index, 0, highest);
+        speedLabel.Text = PlaybackSpeed == .5 ? "×1/2" : $"×{PlaybackSpeed:0}";
+        Slower.Disabled = PlaybackSpeedIndex == 0;
+        Faster.Disabled = PlaybackSpeedIndex == highest;
+        return PlaybackSpeedIndex;
     }
 
     // 真正的字号和格子大小只由窗口倍率决定。空间不足时换行或滚动，始终使用同一组节点。
@@ -141,21 +167,47 @@ internal sealed class ObserverBattleLayout
         _info.Text = PresentationCaption ?? $"{session.Case.Name}   ·   Tick {latest.Tick}/{session.Case.MaxTicks}   ·   种子 {session.Case.WorldSeed} / {session.Case.CombatSeed}";
         _info.TooltipText = session.Case.ToJson();
         _cases.SetItemText(0, string.IsNullOrWhiteSpace(session.Case.Name) ? session.Case.Id : session.Case.Name);
-        var participants = snapshot.Participants.OrderBy(p => p.Team, StringComparer.Ordinal).ToArray();
-        if (!ReferenceEquals(_appearanceCase, session.Case)) LoadAppearances(session.Case, dataRoot);
-        for (int i = 0; i < Math.Min(2, participants.Length); i++)
+        // 同名参战者在画面加序号，事件和战报仍保留真实姓名。
+        var repeatedNames = snapshot.Participants.GroupBy(npc => (npc.Team, npc.Name))
+            .Where(group => group.Count() > 1)
+            .SelectMany(group => group.Select((npc, index) => (npc.Id, Name: $"{npc.Name} {index + 1}")))
+            .ToDictionary(npc => npc.Id, npc => npc.Name);
+        var participants = repeatedNames.Count == 0 ? snapshot.Participants : snapshot.Participants
+            .Select(npc => repeatedNames.TryGetValue(npc.Id, out string? name) ? npc with { Name = name } : npc).ToArray();
+        if (appearanceRoot != dataRoot)
         {
-            var npc = participants[i];
+            appearanceRoot = dataRoot;
+            Stage.SetAppearanceCatalog(GameBootstrap.Assets.Appearance(dataRoot));
+        }
+        // 旧的纯值视觉样例没有会话身份。正式战例始终传入玩家和可空的实际目标。
+        var playerNpc = snapshot.MainPlayerId is int playerId
+            ? participants.FirstOrDefault(npc => npc.Id == playerId)
+            : participants.FirstOrDefault(npc => npc.Team == "TeamA");
+        var targetNpc = snapshot.CurrentTargetId is int targetId
+            ? participants.FirstOrDefault(npc => npc.Id == targetId)
+            : snapshot.MainPlayerId == null ? participants.FirstOrDefault(npc => npc.Team == "TeamB") : null;
+        NpcSnapshot?[] panels = [playerNpc, targetNpc];
+        for (int i = 0; i < panels.Length; i++)
+        {
+            var npc = panels[i];
+            if (npc == null)
+            {
+                Actors[i].Clear();
+                Packs[i].Clear();
+                _scans[i].Text = i == 1 ? "无当前目标" : "等待快照";
+                _scanStates[i].Text = "";
+                continue;
+            }
             var scan = latest.Participants.FirstOrDefault(p => p.Id == npc.Id)?.Backpack ?? npc.Backpack;
             // 败退演出占用同一舞台区域，常驻状态在终镜结束后恢复显示。
             bool playingDefeat = player.ActiveCues.Any(c => c.Exchange?.FinishingNpcId == npc.Id);
             Actors[i].Submit(npc, playingDefeat);
             _scans[i].Text = $"{scan.Width}×{scan.Height} · 第 {scan.Round} 轮 · 第 {scan.Row + 1} 行";
             _scanStates[i].Text = $"行进度 {scan.ScanProgress:0.##}/{latest.TicksPerRow}   加速 {scan.HasteTicks} · 减速 {scan.SlowTicks}";
-            Packs[i].Submit(npc, latest.TicksPerRow, session.IsPlaying, scan, session.Case.CombatSeed, snapshot.Tick);
+            Packs[i].Submit(npc, latest.TicksPerRow, session.IsPlaying, scan, session.Case.CombatSeed, snapshot.Tick, PlaybackSpeed);
         }
-        Pending.Submit(participants, player.ActiveCues);
-        Stage.Submit(participants, player, session.IsPlaying);
+        Pending.Submit(panels, player.ActiveCues);
+        Stage.Submit(participants, playerNpc?.Id, targetNpc?.Id, player, session.IsPlaying);
         foreach (var actor in Actors) actor.SetStageLabelOpacity(Stage.BackpackOpacity);
         Effects.Submit(participants, player.ActiveCues);
         Log.Submit(session.Records);
@@ -170,11 +222,4 @@ internal sealed class ObserverBattleLayout
         Step.Disabled = !session.CanAdvance || session.IsPlaying;
     }
 
-    private void LoadAppearances(BattleCase input, string dataRoot)
-    {
-        _appearanceCase = input;
-        Stage.SetAppearances(input.Participants.GroupBy(participant => participant.Team, StringComparer.Ordinal)
-            .ToDictionary(team => team.Key, team => team.Last().Appearance,
-            StringComparer.Ordinal), GameBootstrap.Assets.Appearance(dataRoot));
-    }
 }

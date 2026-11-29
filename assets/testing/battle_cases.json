@@ -12,5 +12,35 @@
       { "templateId": "test_npc_b", "team": "TeamB" }
     ],
     "operations": []
+  },
+  {
+    "id": "player-team-vs-wolves",
+    "name": "武修与灵修对阵双狼",
+    "worldSeed": 12345,
+    "combatSeed": 12345,
+    "maxTicks": 2000,
+    "ticksPerRow": 10,
+    "participants": [
+      { "templateId": "test_npc_a", "team": "TeamA" },
+      { "templateId": "test_npc_b", "team": "TeamA", "mainPlayer": true },
+      { "templateId": "monster_wolf_0", "team": "TeamB" },
+      { "templateId": "monster_wolf_0", "team": "TeamB" }
+    ],
+    "operations": []
+  },
+  {
+    "id": "player-team-martial-contests",
+    "name": "四名武修的双人拼点与团战",
+    "worldSeed": 12345,
+    "combatSeed": 12345,
+    "maxTicks": 2000,
+    "ticksPerRow": 10,
+    "participants": [
+      { "templateId": "test_npc_a", "team": "TeamA" },
+      { "templateId": "test_npc_a", "team": "TeamA", "mainPlayer": true },
+      { "templateId": "test_npc_a", "team": "TeamB" },
+      { "templateId": "test_npc_a", "team": "TeamB" }
+    ],
+    "operations": []
   }
 ]

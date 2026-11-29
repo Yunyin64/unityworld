@@ -19,6 +19,7 @@ public static class CombatManaRuleTests
         OpeningDraw(5, 0);
         FeesAndPriority();
         DustTriggers();
+        RandomDustRemoval();
         ArtifactPower();
         Settlement();
         Console.WriteLine("COMBAT_MANA_RULES_OK");
@@ -113,6 +114,81 @@ public static class CombatManaRuleTests
             Check(Equals(observer.env["history"], "CC+1C+2-1-2"), "减灵和重复扫空格均不触发落尘、清尘");
         }
         finally { scene.Cleanup(); }
+    }
+
+    private static void RandomDustRemoval()
+    {
+        var a = Character();
+        var receiver = Fixture(a, "dust-removal-receiver", 1, new() { ["None"] = 3 }, ["FaShu"], 5, 0);
+        var scene = Start(a, Character());
+        var cleared = new List<BackpackCell>();
+        var listener = new DelegateEventListener((_, _, args) =>
+        {
+            var notice = (APIContext)args;
+            var cell = new BackpackCell(notice.GetValue("CellX", -1), notice.GetValue("CellY", -1));
+            Check(notice.Caster.Id == a.Id && !notice.Caster.Backpack.HasManaDust(cell), "清尘通知在对应尘格移除后发出");
+            cleared.Add(cell);
+        });
+        EventMgr.Instance.RegisterEvent("dust-removal", "OnManaDustCleared", ScopeKey.Global, listener);
+        try
+        {
+            var owner = scene.GetCombatants()[a.Id];
+            var bag = owner.Backpack;
+            var card = owner.GetField().Single(c => c.Id == receiver.Id);
+            var cells = bag.EmptyCells().Take(3).ToArray();
+            var ctx = new APIContext { Caster = owner, SourceCard = card, Scene = scene };
+            ctx.Set("Domain", "Self");
+            ctx.Set("Amount", 1);
+            ctx.Set("Element", "None");
+            scene.EnablePresentationRecording(true);
+            bag.PlaceMana(cells[0], ElementType.Jin);
+            Check(bag.TryAssign(cells[0], card) && !bag.TryAssign(cells[0], card)
+                && ElementType.GetElementType("Dust").Equals(bag.Mana[cells[0]])
+                && scene.DrainPresentationEvents().All(e => e.ManaRemoved == null), "充能产生已注册的扩展尘，只播飞行");
+            bag.PlaceMana(cells[1], ElementType.Dust);
+            bag.PlaceMana(cells[2], ElementType.Huo);
+
+            // 每次恢复同一盘面，验证实际 ReduceMana 的三个格子都可命中，不依赖固定抽取顺序。
+            var hits = new HashSet<BackpackCell>();
+            for (int i = 0; i < 48 && hits.Count < 3; i++)
+            {
+                cleared.Clear();
+                CombatBaseFunc.ReduceMana(ctx);
+                var fact = scene.DrainPresentationEvents().Single(e => e.ManaRemoved != null);
+                var lost = cells.Single(c => !bag.Mana.ContainsKey(c));
+                var element = lost == cells[2] ? ElementType.Huo : ElementType.Dust;
+                Check(fact.NpcId == a.Id && fact.ManaRemoved.Cell == new PresentationCell(lost.X, lost.Y)
+                    && fact.ManaRemoved.Element == element.ToString(), "只为实际命中的那一格记录消散");
+                Check(element.Equals(ElementType.Dust) ? cleared.SequenceEqual([lost]) : cleared.Count == 0,
+                    "随机减灵只为命中的尘触发一次清尘");
+                hits.Add(lost);
+                bag.PlaceMana(lost, element);
+            }
+            Check(hits.SetEquals(cells), "一火两尘均可被随机减灵抽中");
+            ctx.Set("Element", "Huo");
+            CombatBaseFunc.ReduceMana(ctx);
+            Check(scene.DrainPresentationEvents().Single(e => e.ManaRemoved != null).ManaRemoved.Element == "Huo"
+                && bag.Mana.Count == 2, "指定火只移除火");
+            ctx.Set("Element", "None");
+            ctx.Set("MaxAmount", 2);
+            owner.ReduceMP(2);
+            var mp = owner.GetMp();
+            CombatBaseFunc.Convert(ctx);
+            Check(owner.GetMp() == mp && bag.Mana.Count == 2 && scene.DrainPresentationEvents().All(e => e.ManaRemoved == null),
+                "盘面只剩尘时回收不会扣尘或回蓝");
+            ctx.Set("Element", "Dust");
+            ctx.Set("Amount", 3);
+            cleared.Clear();
+            CombatBaseFunc.ReduceMana(ctx);
+            Check(cleared.Count == 2 && cleared.ToHashSet().SetEquals(cells.Take(2))
+                && !bag.Mana.Any() && scene.DrainPresentationEvents().Count(e => e.ManaRemoved?.Element == "Dust") == 2,
+                "点名软尘按实际数量移除，每格一次消散");
+        }
+        finally
+        {
+            EventMgr.Instance.RemoveEvent("OnManaDustCleared", ScopeKey.Global, listener);
+            scene.Cleanup();
+        }
     }
 
     private static void Elements()

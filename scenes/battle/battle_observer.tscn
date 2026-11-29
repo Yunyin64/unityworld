@@ -278,11 +278,11 @@ text = "返回来源页"
 [node name="Playback" type="Panel" parent="PageScroll/Canvas"]
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -295.0
+offset_left = -350.0
 offset_top = 87.0
-offset_right = 295.0
+offset_right = 350.0
 offset_bottom = 139.0
-pivot_offset = Vector2(295, 0)
+pivot_offset = Vector2(350, 0)
 scale = Vector2(0.8, 0.8)
 mouse_filter = 2
 theme_type_variation = &"DarkPanel"
@@ -314,10 +314,35 @@ text = "单步 +1"
 [node name="Restart" type="Button" parent="PageScroll/Canvas/Playback"]
 offset_left = 293.0
 offset_top = 9.0
-offset_right = 579.0
+offset_right = 537.0
 offset_bottom = 43.0
 mouse_filter = 0
 text = "重开当前案例 ↻"
+
+[node name="Slower" type="Button" parent="PageScroll/Canvas/Playback"]
+offset_left = 547.0
+offset_top = 9.0
+offset_right = 587.0
+offset_bottom = 43.0
+tooltip_text = "降低战斗显示倍率"
+text = "◀"
+
+[node name="Speed" type="Label" parent="PageScroll/Canvas/Playback"]
+offset_left = 589.0
+offset_top = 9.0
+offset_right = 649.0
+offset_bottom = 43.0
+text = "×1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Faster" type="Button" parent="PageScroll/Canvas/Playback"]
+offset_left = 651.0
+offset_top = 9.0
+offset_right = 689.0
+offset_bottom = 43.0
+tooltip_text = "提高战斗显示倍率"
+text = "▶"
 
 [node name="Status" type="Label" parent="PageScroll/Canvas"]
 anchor_left = 0.5

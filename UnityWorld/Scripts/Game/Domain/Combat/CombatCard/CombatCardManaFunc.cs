@@ -23,7 +23,7 @@ namespace UnityWorld.Game.Domain.Combat
         public bool CanAcceptMana(ElementType element)
         {
             if (!HasScanOpportunity || CheckPhase(CombatCardPhase.InPending) || (HasConsume && ConsumeStack <= 0)
-                || element.Kind == BaseElementType.None) return false;
+                || element.Kind == BaseElementType.None || element.Equals(ElementType.Dust)) return false;
             if (NeedsSpecificMana(element)) return true;
             var costs = GetManaCost();
             if (!element.IsBasic || !costs.TryGetValue(ElementType.None, out int generic)) return false;

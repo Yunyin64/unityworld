@@ -15,6 +15,18 @@ $engine = (Get-Command godot).Source
 
 成功时终端显示 `BATTLE_WINDOW_OK` 和 `WINDOW_REPLAY_MATCH`。本次命令、模式与比较结果可从输出目录中的 `case.json`、`result.txt`、两个同窗日志副本与 `new-window/*.session.txt` 追溯，默认位于 `.local-verification/battle-windows/<本次运行>/`。观察会话目录里的 `window-mode.txt` 单独记录窗口方式。故障用例预期出现的错误也保存在该次日志。开发场景 `res://scenes/tests/battle_window_check.tscn` 仅用于复现同窗调用，传 `--battle-window-check=<输出目录>` 启动检查。
 
+## 打开四人观战案例
+
+从仓库根运行以下命令。案例中武修和灵修对阵两只灰狼，灵修是有序名单的第二位，也是 `mainPlayer`。世界和战斗种子均为 12345。
+
+```powershell
+& $engine --path . --rendering-method gl_compatibility res://scenes/battle/battle_observer.tscn -- --battle-observer --observer-case-id=player-team-vs-wolves
+dotnet tools/client-observer/bin/Debug/net8.0/ClientObserver.dll --root=. --case-id=player-team-vs-wolves --output=.local-verification/battle-observer/team.jsonl
+./tools/client-observer/verify-windows.ps1 -Godot $engine -CaseId player-team-vs-wolves
+```
+
+逐 Tick 输出的 `mainPlayerId`、`currentTargetId` 和 `participantOrder` 分别对应玩家、当前有效目标和原装配顺序。角色外观随本场 NPC 实例记录。重开使用同一完整案例，旧单挑案例继续以名单首位为玩家。
+
 This standalone .NET 8 program compiles the same value contracts, case adapter, and session as the Godot client. It references the shared core, including the presentation-only observation and readonly stat extensions. Original console test entry points and gameplay data remain unchanged. Its own `bin/` and `obj/` stay under this tool directory; Godot compiles only `scripts/client/**/*.cs`.
 
 Run from the outer repository root in PowerShell:
@@ -64,7 +76,10 @@ See [PRESENTATION.md](PRESENTATION.md) for scope, baseline, current evidence and
 - `--check-presentation-core`: actual core event mutation points, ownership and delayed causes.
 - `--verify-stat-projection`: readonly values and unchanged caches/formula parameters.
 - `--check-presentation-player`: ordering, snapshots, deduplication, cancellation and bounded backlog.
+- `--check-stage-footwork`: stationary feet, legal landings, contest distances and center drift with opposing teams.
 - `--no-presentation`: disable the new observation buffer for equivalence runs.
 - `compare-legacy before.jsonl after.jsonl`: migration-only comparison; ignores only the new current maxima/diagnostic fields and changed core assembly MVID. Regular comparisons must keep using strict `compare`.
 
 Each normal run also writes `.presentation.jsonl`, one batch per logical Tick. Godot visual fixture output and real battle captures are kept separately.
+
+用 Godot 参数 `--observer-case-id=player-team-martial-contests` 可观看同一场里的玩家拼点特写和队友普通拼点。双狼案例适合检查持续出手、换目标和混合阵容。

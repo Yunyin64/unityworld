@@ -43,7 +43,7 @@
 | OnArtifactActivated / OnArtifactRenewed / OnArtifactDeactivated | 法宝分别激活、成功续期和失活 | Caster、SourceCard | [FaBao.OnScanEnd、OnPhaseChanged](../../../../Data/LuaScripts/Keywords/FaBao.lua) |
 | OnManaCharged | 一枚灵元实际充入卡 | Caster、SourceCard、ChargedElement、LitCount、IsFullyCharged | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnManaDustCreated | 扫描吸收一枚格上灵元，已向接收卡通知充入、原格已落尘，每格一次 | Caster（背包主人）、SourceCard（接收卡）、ChargedElement、CellX、CellY（从 0 起） | [背包灵元转移](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) |
-| OnManaDustCleared | 扫描实际移除一格软尘，监听者可立即向该格补灵 | Caster、CellX、CellY；无来源卡或五行 | [背包清尘](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) |
+| OnManaDustCleared | 扫描或减灵实际移除一格软尘，监听者可立即向该格补灵 | Caster、CellX、CellY；无来源卡或五行 | [背包清尘](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) |
 | OnWoundGained / OnWoundHealed | 新伤势实际落格或因治疗释放占格 | Caster、SourceCard、WoundSize。基础补灵短缺且临时伤势「灵力耗尽」实际落格也发 OnWoundGained；战末临时清理不算治愈。治疗移除时还有 RemovalReason | [DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) |
 | OnManaUsed | 进阶。一次发动实际提交灵元支付，通用费用仍按实付五行记账 | Caster、SourceCard、Total、Kinds、各出现元素的 PaidJin / PaidMu / PaidShui / PaidHuo / PaidTu | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnElementStackChanged | 进阶。指定五行状态实际变化 | Caster、ChangedBuffId、Before、After、Delta | [五行状态层数变更](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |

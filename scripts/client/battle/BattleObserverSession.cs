@@ -18,6 +18,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     private BattleRecordCollector? _collector;
     private readonly bool _observePresentation;
     private long _lastPresentationSequence;
+    private int presentationTraceOffset;
     private readonly bool _observeEvents;
     private CombatScene? _scene;
     private bool _initialized;
@@ -25,6 +26,8 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     private bool _disposed;
     private double _accumulator;
     private BattleResultSnapshot? _result;
+    private int mainPlayerId;
+    private IReadOnlyList<int>? participantOrder;
 
     /// <summary>Create an uninitialized session; event observation may be disabled for baseline verification.</summary>
     public BattleObserverSession(bool observeEvents = true, bool observePresentation = true)
@@ -51,6 +54,9 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     public string? Diagnostic { get; private set; }
     /// <summary>One-times playback uses ten complete core Ticks per second.</summary>
     public const double TicksPerSecond = 10;
+    internal const int DefaultSpeedIndex = 1;
+    internal static IReadOnlyList<double> PlaybackSpeeds { get; } = Array.AsReadOnly(new[] { .5, 1d, 2d, 3d });
+    internal double PlaybackSpeed { get; set; } = 1;
     /// <summary>Optional verification sink called once at Tick 0 and after every committed Tick, even within one frame.</summary>
     public event Action<BattleVerificationFrame>? FrameCommitted;
     /// <summary>事件与终态共同提交，订阅方不能回到核心结算栈。</summary>
@@ -77,7 +83,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
             _ownsWorld = true;
             WorldMgr.Initialize(Case.WorldSeed, dataRoot, preparedAssets: assets, preparedAppearance: appearance);
             WorldMgr.Start();
-            _scene = BattleCaseFactory.Assemble(Case, out var assembled);
+            _scene = BattleCaseFactory.Assemble(Case, out var assembled, out mainPlayerId, out participantOrder);
             Case = assembled;
             _scene.EnablePresentationRecording(_observePresentation);
             _collector = new BattleRecordCollector(_scene);
@@ -121,7 +127,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     {
         if (!IsPlaying || !CanAdvance) return;
         if (!double.IsFinite(delta) || delta < 0) { Fail(new ArgumentOutOfRangeException(nameof(delta))); return; }
-        _accumulator += delta;
+        _accumulator += delta * PlaybackSpeed;
         // Bound work per display frame without discarding logical time. The next frame drains any remainder.
         for (int i = 0; i < 2000 && IsPlaying && CanAdvance && _accumulator + 1e-12 >= 1 / TicksPerSecond; i++)
         {
@@ -155,8 +161,18 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     public BattleSnapshot CaptureSnapshot()
     {
         if (_scene == null || _disposed) return CurrentSnapshot;
+        var combatants = _scene.GetCombatants();
+        var player = combatants[mainPlayerId];
+        var target = player.IsActive ? player.GetTarget() : null;
+        int? targetId = target is { IsActive: true } && combatants.ContainsKey(target.Id) ? target.Id : null;
         return new(_scene.CurrentTick, WorldTime.CurrentTick, _scene.TicksPerRow, _scene.IsFinished,
-            Array.AsReadOnly(_scene.GetCombatants().Values.OrderBy(n => n.Id).Select(_projector.CopyNpc).ToArray()), _result, Diagnostic);
+            Array.AsReadOnly(combatants.Values.OrderBy(n => n.Id).Select(_projector.CopyNpc).ToArray()), _result, Diagnostic)
+        {
+            MainPlayerId = mainPlayerId,
+            CurrentTargetId = targetId,
+            CombatSeed = Case.CombatSeed,
+            ParticipantOrder = participantOrder
+        };
     }
 
     /// <summary>Copy current state and the complete original trace for a canonical per-Tick comparison.</summary>
@@ -166,10 +182,16 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     private void PublishFrame()
     {
         var events = _scene!.DrainPresentationEvents();
+        var trace = _scene.TraceLog;
+        var strikePoints = BattleStrikePoints.Capture(CurrentSnapshot, events, trace.Skip(presentationTraceOffset));
+        presentationTraceOffset = trace.Count;
         var first = events.Count == 0 ? _lastPresentationSequence : events[0].Sequence;
         if (events.Count != 0) _lastPresentationSequence = events[^1].Sequence;
         var batch = new BattlePresentationFrame(BattlePresentationFrame.CurrentSchemaVersion, SessionId,
-            CurrentSnapshot.Tick, CurrentSnapshot.Tick == 0, CurrentSnapshot, events, first, _lastPresentationSequence);
+            CurrentSnapshot.Tick, CurrentSnapshot.Tick == 0, CurrentSnapshot, events, first, _lastPresentationSequence)
+        {
+            StrikePoints = strikePoints
+        };
         CurrentPresentationFrame = batch;
         if (PresentationCommitted != null)
             foreach (Action<BattlePresentationFrame> sink in PresentationCommitted.GetInvocationList())

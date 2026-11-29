@@ -36,14 +36,26 @@ public partial class DetailTips : CanvasLayer
     private static void Show(Control source, PackedScene scene, string key, string title, string body, Texture2D? art)
     {
         if (!source.IsVisibleInTree() || source.GetViewport().GuiIsDragging()) return;
-        var window = source.GetWindow();
-        var layer = window.GetNodeOrNull<DetailTips>(LayerName);
-        if (layer == null)
+        var layer = GetLayer(source, true)!;
+        if (scene == Card && layer.HasPinnedCard(source, key))
         {
-            layer = new DetailTips { Name = LayerName, Layer = 30 };
-            window.AddChild(layer);
+            Hide(source);
+            return;
         }
         layer.Bind(source, scene, key, title, body, art);
+    }
+
+    private static DetailTips? GetLayer(Control control, bool create = false)
+    {
+        if (!control.IsInsideTree()) return null;
+        var window = control.GetWindow();
+        var layer = window.GetNodeOrNull<DetailTips>(LayerName);
+        if (layer == null && create)
+        {
+            layer = new DetailTips { Name = LayerName, Layer = 30, ProcessMode = ProcessModeEnum.Always };
+            window.AddChild(layer);
+        }
+        return layer;
     }
 
     private void Bind(Control source, PackedScene scene, string key, string title, string body, Texture2D? art)
@@ -79,10 +91,7 @@ public partial class DetailTips : CanvasLayer
         {
             ResetMeasurement();
             _key = key;
-            _title!.Text = title;
-            _body!.Text = body;
-            _art!.Texture = art;
-            _body.Visible = body.Length != 0;
+            SetCardContent(_title!, _body!, _art!, title, body, art);
         }
         SetProcess(true);
         PositionPanel();
@@ -90,13 +99,26 @@ public partial class DetailTips : CanvasLayer
 
     public override void _Process(double delta)
     {
-        if (!IsInstanceValid(_source) || !_source!.IsVisibleInTree() || GetViewport().GuiIsDragging())
-            Clear();
-        else
+        if (_panel != null)
         {
-            _readingSeconds += delta;
-            PositionPanel();
+            if (!IsInstanceValid(_source) || !_source!.IsVisibleInTree() || GetViewport().GuiIsDragging())
+                Clear();
+            else
+            {
+                _readingSeconds += delta;
+                PositionPanel();
+            }
         }
+        ProcessPinnedCards();
+    }
+
+    private static void SetCardContent(Label titleLabel, Label bodyLabel, TextureRect image, string title,
+        string description, Texture2D? art)
+    {
+        titleLabel.Text = title;
+        bodyLabel.Text = description;
+        bodyLabel.Visible = description.Length != 0;
+        image.Texture = art;
     }
 
     private void PositionPanel()
@@ -171,6 +193,6 @@ public partial class DetailTips : CanvasLayer
         _panel = null;
         _scene = null;
         _key = null;
-        SetProcess(false);
+        SetProcess(pinnedCards.Count != 0);
     }
 }

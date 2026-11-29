@@ -18,7 +18,7 @@ internal sealed class ObserverPresentationFixture
     private readonly ObserverBattleLayout _layout;
     private readonly BattlePresentationPlayer _player;
     private readonly string _directory;
-    private readonly string _session = "visual-fixture-" + Guid.NewGuid().ToString("N");
+    private string sessionId = "visual-fixture-" + Guid.NewGuid().ToString("N");
     private long _sequence;
     private int _tick;
     private BattleSnapshot _snapshot = BattleSnapshot.Empty;
@@ -34,9 +34,15 @@ internal sealed class ObserverPresentationFixture
     {
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--observer-team-stage-only"))
+            {
+                await CheckTeamStage();
+                Finish();
+                return;
+            }
             _player.Reset();
             _snapshot = Initial();
-            _player.Submit(new BattlePresentationFrame(1, _session, 0, true, _snapshot, Array.Empty<CombatPresentationEvent>(), 0, 0));
+            _player.Submit(new BattlePresentationFrame(1, sessionId, 0, true, _snapshot, Array.Empty<CombatPresentationEvent>(), 0, 0));
             await Capture("00-initial", 12);
             await ObserverDetailFixture.Check(_view, _layout, _player, _directory);
 
@@ -139,7 +145,7 @@ internal sealed class ObserverPresentationFixture
                         rightSide with { ContestType = "Da", Value = 5 }, 1, 4)));
             await Capture("12-evade-heavy", 300);
 
-            // 先追到右半场，下一击被闪开，再沿退开的落点反刺。
+            // 先贴身重击，下一击被闪开，再沿退开的落点反刺。
             Advance(Change(Change(_snapshot, 2, n => n with { Hp = 9 }), 1, n => n with { Hp = 38 }),
                 Fact(CombatPresentationKind.ContestResolved, 1, water, contestId: 2006,
                     contest: new(leftSide with { ContestType = "Da", Value = 12 }, rightSide with { Value = 7 }, 1, 5)),
@@ -161,16 +167,12 @@ internal sealed class ObserverPresentationFixture
                 Fact(CombatPresentationKind.DamageResolved, 1, enemy, contestId: 2008,
                     damage: new(2, Copy(enemy), 1, 38, 34, 4, 0, "Zhan", "Jin")));
             await Capture("14-defeat", 190);
+            int defeated = _layout.Stage.IndexOf(1);
+            Check(defeated >= 0 && _layout.Stage.PoseAt(defeated) == "Departed" && _layout.Stage.AlphaAt(defeated) <= .01f,
+                "终招收尾后败者保持离场");
 
-            File.WriteAllText(Path.Combine(_directory, "fixture-result.json"), JsonSerializer.Serialize(new
-            {
-                purpose = "Constructed value-only presentation fixture, not real battle evidence",
-                finalTick = _snapshot.Tick, idle = _player.IsIdle, diagnostic = _player.Diagnostic,
-                viewport = new { width = _view.GetViewportRect().Size.X, height = _view.GetViewportRect().Size.Y }
-            }, BattleJson.Options));
-            GD.Print("OBSERVER_PRESENTATION_FIXTURE_OK " + _directory);
-            _view.StopForVerification();
-            _view.GetTree().Quit();
+            await CheckTeamStage();
+            Finish();
         }
         catch (Exception exception)
         {
@@ -180,7 +182,234 @@ internal sealed class ObserverPresentationFixture
         }
     }
 
-    private async Task Capture(string name, int maximumFrames)
+    private void Finish()
+    {
+        File.WriteAllText(Path.Combine(_directory, "fixture-result.json"), JsonSerializer.Serialize(new
+        {
+            purpose = "Constructed value-only presentation fixture",
+            finalTick = _snapshot.Tick, idle = _player.IsIdle, diagnostic = _player.Diagnostic,
+            viewport = new { width = _view.GetViewportRect().Size.X, height = _view.GetViewportRect().Size.Y }
+        }, BattleJson.Options));
+        GD.Print("OBSERVER_PRESENTATION_FIXTURE_OK " + _directory);
+        _view.StopForVerification();
+        _view.GetTree().Quit();
+    }
+
+    private async Task CheckTeamStage()
+    {
+        _player.Reset();
+        sessionId += "-teams";
+        _tick = 0;
+        _sequence = 0;
+        var initial = Initial();
+        var player = initial.Participants[0];
+        var greyWolf = initial.Participants[1];
+        var allyCard = MakeCard(301, "card_huo_burst", "队友火法", [new(2, 2)], []);
+        var redCard = MakeCard(401, "card_huo_shot", "赤狼远射", [new(2, 2)], []);
+        _snapshot = initial with
+        {
+            Participants = [
+                player, greyWolf with { Name = "灰狼", NpcType = "Monster" },
+                player with { Id = 3, Name = "队友", Cards = [allyCard] },
+                greyWolf with { Id = 4, Name = "赤狼", NpcType = "Monster", Cards = [redCard] }
+            ]
+        };
+        _player.Submit(new(BattlePresentationFrame.CurrentSchemaVersion, sessionId, 0, true, _snapshot, [], 0, 0));
+        await Capture("15-team-initial", 16, teamStage: true);
+        Check(_layout.Stage.GroundFeet?.Count == 4 &&
+            _layout.Stage.GroundFeet.Values.Distinct().Count() == 4, "四人各有初始脚点");
+        CheckSettledSpacing();
+        var arena = _layout.Canvas.GetNode<ObserverArena>("Arena");
+        var groundDepth = arena.GroundDepthInArena();
+        foreach (var npc in _snapshot.Participants)
+        {
+            var screenFoot = _layout.Stage.GetGlobalTransform() * _layout.Stage.FootAt(_layout.Stage.IndexOf(npc.Id));
+            float floorY = (arena.GetGlobalTransform().AffineInverse() * screenFoot).Y;
+            Check(floorY >= groundDepth.X && floorY <= groundDepth.Y, "开场脚点位于背景石台地面");
+        }
+
+        var blade = Card(101);
+        var greyCard = Card(201);
+        CombatPresentationEvent Contest(int lhs, CardSnapshot lhsCard, string lhsType, int rhs, CardSnapshot rhsCard,
+            string rhsType, long contestId, int? winner, int gap) => Fact(CombatPresentationKind.ContestResolved,
+                lhs, lhsCard, contestId: contestId, contest: new(new(lhs, Copy(lhsCard), contestId + 1, lhsType, "Shui", 8),
+                    new(rhs, Copy(rhsCard), contestId + 2, rhsType, "Huo", 8 - gap), winner, gap));
+        CombatPresentationEvent Strike(int source, CardSnapshot card, int target, string type, long id) =>
+            Fact(CombatPresentationKind.DamageResolved, target, card, action: id,
+                damage: new DamagePresentation(source, Copy(card), target, 20, 15, 5, 0, type, "Huo"));
+        CombatPresentationEvent Taken(int source, CardSnapshot card, string type, long id) =>
+            Fact(CombatPresentationKind.PendingChanged, source, card, action: id,
+                pending: new(false, "Taken", type, "Huo", 9));
+        string ShotTrace(int source, CardSnapshot card, int target) =>
+            $"Tick={_tick + 1} Npc={source} Round=1 Row=1   射击: {card.Name}|SheJi|Huo|9 → [{_snapshot.Participants.Single(n => n.Id == target).Name}]";
+
+        Advance(_snapshot, Contest(1, blade, "Ci", 4, redCard, "Zhan", 2101, 1, 3),
+            Contest(3, allyCard, "Da", 2, greyCard, "Block", 2111, 3, 2),
+            Fact(CombatPresentationKind.CardApplied, 3, allyCard, contestId: 2111, effectId: 3101, applied: new("Apply", false)),
+            Fact(CombatPresentationKind.DamageResolved, 2, allyCard, contestId: 2111,
+                damage: new(3, Copy(allyCard), 2, 20, 17, 3, 0, "Da", "Huo")));
+        await VerifyTeamCase("16-melee-parallel", 4, [(1, true, 4, true), (3, true, 2, true)], requireOverlap: true);
+
+        Advance(_snapshot, Contest(1, blade, "Da", 2, greyCard, "Dodge", 2121, 1, 6));
+        await VerifyTeamCase("17-melee-defense", 2, [(1, true, 2, true)]);
+
+        Advance(_snapshot, Contest(1, blade, "Ci", 2, greyCard, "Zhan", 2125, null, 0));
+        await VerifyTeamCase("17b-draw-cards", 2, [(1, true, 2, true)]);
+
+        // 拉开后再接箭，覆盖靠场边且要把两人同时框进镜头的情况。
+        var footwork = _player.Footwork!;
+        var leftStart = footwork.Feet[1];
+        var rightStart = footwork.Feet[4];
+        var nearLeftEdge = leftStart with { X = 6 };
+        var nearRightEdge = rightStart with { X = 94 };
+        footwork.Commit(new(new(1, leftStart, leftStart, nearLeftEdge, true),
+            new(4, rightStart, rightStart, nearRightEdge, true), (leftStart + rightStart) / 2,
+            false, nearLeftEdge, nearRightEdge));
+        Advance(_snapshot, Contest(4, redCard, "SheJi", 1, blade, "Shield", 2131, 4, 3),
+            Fact(CombatPresentationKind.DamageResolved, 1, redCard, contestId: 2131,
+                damage: new(4, Copy(redCard), 1, 20, 17, 3, 0, "SheJi", "Huo")));
+        await VerifyTeamCase("18-ranged-defense", 4, [(4, false, 1, true)]);
+
+        Advance(_snapshot, Taken(3, allyCard, "Zhan", 2141), Strike(3, allyCard, 4, "Zhan", 2141));
+        await VerifyTeamCase("19-melee-direct", null, [(3, true, 4, false)]);
+
+        Advance(_snapshot, Taken(1, blade, "Ci", 2142), Strike(1, blade, 4, "Ci", 2142));
+        await VerifyTeamCase("19b-player-melee-direct", 4, [(1, true, 4, false)]);
+
+        Advance(_snapshot, [ShotTrace(1, blade, 4), ShotTrace(4, redCard, 1)],
+            Strike(1, blade, 4, "SheJi", 2151), Strike(4, redCard, 1, "SheJi", 2161));
+        await VerifyTeamCase("20-ranged-direct", 4, [(1, false, 4, false), (4, false, 1, false)]);
+
+        Advance(Change(_snapshot, 2, npc => npc with { Status = "Defeated" }) with { CurrentTargetId = 4 });
+        await Capture("21-new-target", 60, teamStage: true);
+        Check(_layout.Packs[0].NpcId == 1 && _layout.Packs[1].NpcId == 4, "右背包只跟随实际切换");
+        Advance(Change(_snapshot, 1, npc => npc with { Status = "Defeated" }) with { CurrentTargetId = null });
+        await Capture("22-no-target", 60, teamStage: true);
+        Check(_layout.Packs[0].NpcId == 1 && _layout.Packs[1].NpcId == null, "玩家败退后右背包清空");
+    }
+
+    private async Task VerifyTeamCase(string name, int? actualOpponent,
+        (int First, bool FirstMoves, int Second, bool SecondMoves)[] expected, bool requireOverlap = false)
+    {
+        var seen = new HashSet<(int, int)>();
+        bool overlap = false;
+        bool focus = false;
+        bool zoomedNear = false;
+        var arena = _layout.Canvas.GetNode<ObserverArena>("Arena");
+        var shade = _layout.Canvas.GetNode<ColorRect>("Shade");
+        float normalShade = shade.Color.A;
+        int maximumFrames = expected.Length * 190;
+        await Capture(name, maximumFrames, teamStage: true, verifyFrame: () =>
+        {
+            Check(_layout.Packs[0].NpcId == 1 && _layout.Packs[1].NpcId == 2, "交手过程右背包仍跟随灰狼");
+            var active = _player.ActiveCues.Where(cue => cue.Motion != null).ToArray();
+            if (actualOpponent == null)
+                Check(Math.Abs(shade.Color.A - normalShade) < .01f &&
+                    _layout.Packs.All(pack => pack.GetParent<Control>().Visible), "非玩家直击保持全景亮度和储物阵");
+            overlap |= active.Length == expected.Length;
+            if (requireOverlap && active.Any(cue => cue.IsCloseUp) && active.Any(cue => !cue.IsCloseUp))
+                Check(_layout.Stage.FocusOpponentId == actualOpponent, "队友交手期间保留玩家的镜头");
+            if (_layout.Stage.GroupFocusCount != 0)
+            {
+                Check(actualOpponent == _layout.Stage.FocusOpponentId, "特写跟随玩家实际交手者");
+                var background = _layout.Canvas.GetNode<ObserverArena>("Arena");
+                var canvas = _layout.Canvas;
+                var bounds = background.GetGlobalTransform() * new Rect2(Vector2.Zero, background.Size);
+                var baseBounds = canvas.GetGlobalTransform() * new Rect2(Vector2.Zero, canvas.Size);
+                Check(bounds.Grow(1).Encloses(baseBounds), "平移缩放期间舞台背景覆盖可见区域");
+                focus = true;
+            }
+            foreach (var cue in active)
+            {
+                var motion = cue.Motion!;
+                var step = (motion.First.NpcId, motion.First.Moves, motion.Second.NpcId, motion.Second.Moves);
+                Check(expected.Contains(step), "参与者和移动资格符合本次交手");
+                Check(Math.Abs(motion.First.Contact.X - motion.Second.Contact.X) >= BattleStageFootwork.MinimumMeleeGap - .001f,
+                    "交手时双方保持横向兵器距离");
+                seen.Add((step.Item1, step.Item3));
+                foreach (var actor in new[] { motion.First, motion.Second })
+                {
+                    Check(_layout.Stage.IndexOf(actor.NpcId) >= 0, "动作归属于实际演员");
+                    if (!actor.Moves)
+                        Check(cue.FootAt(actor.NpcId) == actor.Start, "原地远程与直击受击者脚点固定");
+                }
+                if (cue.IsCloseUp && cue.Progress is > .32f and < .74f)
+                {
+                    Check(shade.Color.A >= normalShade + .36f, "玩家特写时明显压暗背景");
+                    Check(_layout.Packs.All(pack => !pack.GetParent<Control>().Visible), "特写期间隐藏两侧储物阵");
+                    zoomedNear |= !motion.IsRanged && arena.Scale.X >= 1.40f;
+                    Rect2 GlobalBounds(Control node) => node.GetGlobalTransform() * new Rect2(Vector2.Zero, node.Size);
+                    var cards = new[] { "LeftContestCard", "RightContestCard" }
+                        .Select(cardName => _layout.Stage.GetNode<ObserverContestCard>(cardName)).Where(node => node.Visible).ToArray();
+                    Check(cards.All(card => _layout.Packs.All(pack =>
+                        !GlobalBounds(card).Intersects(GlobalBounds(pack.GetParent<Control>())))), "出招卡避开背包");
+                    if (cue.Event.Contest is { } contest)
+                    {
+                        var values = cards.Select(card => card.GetNode<Label>("Readout/Points").Text).Order().ToArray();
+                        Check(cards.Length == 2 && values.SequenceEqual(new[] { contest.Left.Value.ToString(), contest.Right.Value.ToString() }.Order()),
+                            "正式对拼和平局均显示双方实际点数");
+                    }
+                    else
+                    {
+                        var source = cue.Event.Damage!.SourceCard!;
+                        Check(cards.Length == 1 && cards[0].GetNode<Label>("Readout/Points").Text == "9" &&
+                            cards[0].GetNode<Label>("Readout/Title").Text == ObserverArtCatalog.CardName(source.Name, source.DefineId),
+                            "玩家直击显示来源卡和实际出手值，扣血数字独立");
+                    }
+                    Check(cards.All(card => card.GetNode<Label>("Readout/Description").Text.Length > 0),
+                        "出招卡保留说明");
+                    foreach (int actorId in new[] { motion.First.NpcId, motion.Second.NpcId })
+                    {
+                        int index = _layout.Stage.IndexOf(actorId);
+                        var foot = _layout.Stage.GetGlobalTransform() * _layout.Stage.FootAt(index);
+                        var head = _layout.Stage.GetGlobalTransform() * _layout.Stage.HeadAt(index);
+                        var viewport = _view.GetViewportRect().Grow(1);
+                        Check(viewport.HasPoint(foot) && viewport.HasPoint(head), "特写期间两人的头和脚都在窗口内");
+                        float actorX = _layout.Stage.FootAt(index).X;
+                        float shoulder = _layout.Stage.HeightAt(index) * .32f;
+                        var safe = _layout.Stage.TextLimits;
+                        Check(actorX - shoulder >= safe.X - 1 && actorX + shoulder <= safe.Y + 1,
+                            $"特写演员 {actorId} 躯干进入了背包区（脚点 {actorX:0.0}、安全区 {safe.X:0.0} 至 {safe.Y:0.0}）");
+                    }
+                }
+            }
+            var stage = _layout.Stage;
+            float frontLeft = Math.Max(stage.AnimatedFootAt(stage.IndexOf(1)).X, stage.AnimatedFootAt(stage.IndexOf(3)).X);
+            float frontRight = Math.Min(stage.AnimatedFootAt(stage.IndexOf(2)).X, stage.AnimatedFootAt(stage.IndexOf(4)).X);
+            Check(frontRight - frontLeft >= BattleStageFootwork.MinimumMeleeGap - .001f, "多组交手同时移动时两队前排仍有距离");
+        });
+        Check(seen.Count == expected.Length && (!requireOverlap || overlap) && focus == actualOpponent.HasValue,
+            "每次交手都实际播出，镜头只跟玩家，独立拼点可以并发");
+        Check(Math.Abs(shade.Color.A - normalShade) < .01f &&
+            _layout.Packs.All(pack => pack.GetParent<Control>().Visible), "收招后恢复亮度和储物阵");
+        if (actualOpponent.HasValue && expected.All(step => step.FirstMoves && step.SecondMoves))
+            Check(zoomedNear, "玩家近战拼点实际拉近镜头");
+        var feet = _layout.Stage.GroundFeet!;
+        Check(feet.Values.All(point => point.X is >= 4 and <= 96 && point.Y is >= 19 and <= 81) &&
+            Math.Max(feet[1].X, feet[3].X) < Math.Min(feet[2].X, feet[4].X), "最终脚点在舞台内而且无穿插");
+        CheckSettledSpacing();
+    }
+
+    private void CheckSettledSpacing()
+    {
+        var feet = _layout.Stage.GroundFeet!;
+        Check(Math.Min(feet[2].X, feet[4].X) - Math.Max(feet[1].X, feet[3].X) >= BattleStageFootwork.MinimumFrontlineGap - .001f,
+            "双方最前脚点之间的留白达到最小间距");
+        foreach (var (first, second) in new[] { (1, 3), (2, 4) })
+        {
+            var distance = feet[first] - feet[second];
+            float horizontal = distance.X / BattleStageFootwork.SameCampSpacingX;
+            float depth = distance.Y / BattleStageFootwork.SameCampSpacingY;
+            Check(horizontal * horizontal + depth * depth >= .999f, "队友落点避开其他演员的脚下空间");
+        }
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException("多人舞台视觉验收失败：" + message);
+    }
+
+    private async Task Capture(string name, int maximumFrames, bool teamStage = false, Action? verifyFrame = null)
     {
         _layout.PresentationCaption = "表现验收 · 构造值案例（非正式战斗） · " + name;
         var images = new List<(int Frame, Godot.Image Image)>();
@@ -192,13 +421,22 @@ internal sealed class ObserverPresentationFixture
             _view.RefreshForFixture();
             _layout.Play.Disabled = _layout.Pause.Disabled = _layout.Step.Disabled = _layout.Restart.Disabled = true;
             await _view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            // 全部逻辑样本存档，图片隔帧保存；对撞至少有约 7 张连续采样图。
-            if (frame % 2 == 0 || _player.IsIdle)
+            verifyFrame?.Invoke();
+            // 全部逻辑样本存档，图片按间隔取样并保留落稳首末两帧。
+            if (frame % (teamStage ? 6 : 2) == 0 || _player.IsIdle && (!teamStage || settledFrames is 0 or 9))
                 images.Add((frame, _view.GetViewport().GetTexture().GetImage()));
             records.Add(JsonSerializer.Serialize(new
             {
                 frame, display = _player.DisplaySnapshot,
-                active = _player.ActiveCues.Select(c => new { c.Event, c.Progress, c.StartsOnStage, c.ContinuesOnStage }),
+                active = _player.ActiveCues.Select(c => new
+                {
+                    c.Event, c.Progress, c.StartsOnStage, c.ContinuesOnStage, c.IsCloseUp,
+                    feet = c.Motion == null ? null : new[] { c.Motion.First, c.Motion.Second }.Select(step =>
+                    {
+                        var foot = c.FootAt(step.NpcId)!.Value;
+                        return new { step.NpcId, step.Moves, x = foot.X, y = foot.Y };
+                    })
+                }),
                 pending = Enumerable.Range(0, 2).Select(side => new
                 {
                     card = _layout.Pending.Card(side),
@@ -208,19 +446,36 @@ internal sealed class ObserverPresentationFixture
                 stage = new
                 {
                     zoom = _layout.Canvas.GetNode<ObserverArena>("Arena").Scale.X,
+                    shade = _layout.Canvas.GetNode<ColorRect>("Shade").Color.A,
                     cloudFrame = _layout.Canvas.GetNode<ObserverArena>("Arena").CloudFrame,
                     cloudOffset = _layout.Canvas.GetNode<ObserverArena>("Arena").CloudOffset,
                     mountainOffset = _layout.Canvas.GetNode<ObserverArena>("Arena").MountainOffset,
                     holding = _player.IsHoldingApproach,
                     holdingImpact = _player.IsHoldingImpact,
                     backpackOpacity = _layout.Stage.BackpackOpacity,
+                    packsVisible = _layout.Packs.Select(pack => pack.GetParent<Control>().Visible),
                     cardOpacity = _layout.Stage.ContestCardsOpacity,
+                    cards = new[] { "LeftContestCard", "RightContestCard" }
+                        .Select(cardName => _layout.Stage.GetNode<ObserverContestCard>(cardName))
+                        .Where(card => card.Visible)
+                        .Select(card => new
+                        {
+                            title = card.GetNode<Label>("Readout/Title").Text,
+                            description = card.GetNode<Label>("Readout/Description").Text,
+                            value = card.GetNode<Label>("Readout/Points").Text
+                        }),
                     sounds = _layout.Stage.SoundHistory,
                     readoutY = _layout.Stage.ContestReadoutAt.Y,
-                    actors = Enumerable.Range(0, 2).Select(side =>
+                    centerLine = _layout.Stage.CenterLine,
+                    focusOpponent = _layout.Stage.FocusOpponentId,
+                    packs = _layout.Packs.Select(pack => pack.NpcId),
+                    actors = _player.DisplaySnapshot.Participants.Where(npc => _layout.Stage.IndexOf(npc.Id) >= 0).Select(npc =>
                     {
+                        int side = _layout.Stage.IndexOf(npc.Id);
                         var foot = _layout.Stage.FootAt(side);
-                        return new { x = foot.X, y = foot.Y, pose = _layout.Stage.PoseAt(side), spine = _layout.Stage.UsesSpineAt(side),
+                        var ground = _layout.Stage.GroundFeet?.GetValueOrDefault(npc.Id);
+                        return new { npc.Id, npc.Team, npc.Status, x = foot.X, y = foot.Y,
+                            groundX = ground?.X, groundY = ground?.Y, pose = _layout.Stage.PoseAt(side), spine = _layout.Stage.UsesSpineAt(side),
                             alpha = _layout.Stage.AlphaAt(side), height = _layout.Stage.HeightAt(side) };
                     })
                 }
@@ -238,7 +493,9 @@ internal sealed class ObserverPresentationFixture
         if (!_player.IsIdle) throw new InvalidOperationException("视觉案例未在预期显示时间内收尾：" + name);
     }
 
-    private void Advance(BattleSnapshot next, params CombatPresentationEvent[] events)
+    private void Advance(BattleSnapshot next, params CombatPresentationEvent[] events) => Advance(next, [], events);
+
+    private void Advance(BattleSnapshot next, IReadOnlyList<string> trace, params CombatPresentationEvent[] events)
     {
         _tick++;
         // 事实与终态的灵元集合都使用明确源格，避免测试自身制造源格重现。
@@ -246,8 +503,11 @@ internal sealed class ObserverPresentationFixture
         foreach (var fact in events.Where(e => e.ManaAssigned != null))
             next = Change(next, fact.NpcId, n => n with { Backpack = n.Backpack with { Mana = n.Backpack.Mana.Where(m => m.X != fact.ManaAssigned!.SourceCell.X || m.Y != fact.ManaAssigned.SourceCell.Y).ToArray() } });
         _snapshot = next;
-        _player.Submit(new BattlePresentationFrame(1, _session, _tick, false, next, events,
-            events.Length > 0 ? events[0].Sequence : _sequence + 1, _sequence));
+        _player.Submit(new BattlePresentationFrame(1, sessionId, _tick, false, next, events,
+            events.Length > 0 ? events[0].Sequence : _sequence + 1, _sequence)
+        {
+            StrikePoints = BattleStrikePoints.Capture(next, events, trace)
+        });
         File.AppendAllText(Path.Combine(_directory, "fixture-frames.jsonl"), JsonSerializer.Serialize(_player.DisplaySnapshot, BattleJson.Options) + "\n");
     }
 
@@ -288,6 +548,7 @@ internal sealed class ObserverPresentationFixture
         var sword = MakeCard(202, "card_fabao_jian", "连贯长剑", new[] { new CellSnapshot(1, 3), new CellSnapshot(2, 3) }, new[] { new ElementAmount("Jin", 2) });
         var right = new NpcSnapshot(2, "测试乙", "TeamB", "Active", 0, 0, 3, 0, null, null, null, pack with { Mana = Array.Empty<ManaSnapshot>() }, new[] { enemy, sword }, Array.Empty<BuffSnapshot>(), null)
             { HpMax = 0, MpMax = 0, SpMax = 9 };
-        return new BattleSnapshot(0, 0, 10, false, new[] { left, right }, null, null);
+        return new BattleSnapshot(0, 0, 10, false, new[] { left, right }, null, null)
+            { MainPlayerId = 1, CurrentTargetId = 2, CombatSeed = 12345 };
     }
 }

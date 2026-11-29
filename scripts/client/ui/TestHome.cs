@@ -1,14 +1,24 @@
 using Godot;
+using System;
+using System.Collections.Generic;
+using UnityWorld.Game.Data;
+using UnityWorld.Game.Domain;
+using UnityWorld.Game.World;
 
 namespace Xianxia.Client.UI;
 
-/// <summary>首页只负责切换工具，进入这里时不建立游戏世界。</summary>
+/// <summary>首页提供工具入口，配装测试按需建立世界。</summary>
 public partial class TestHome : Control
 {
+    private const string LoadoutScene = "res://scenes/loadout/player_card_loadout.tscn";
     private ClientUiScale? _settings;
     private HSlider _slider = null!;
     private Label _percent = null!;
+    private Npc? loadoutActor;
+    private PlayerCardLoadout? loadout;
+    private bool ownsLoadoutWorld;
 
+    /// <summary>绑定首页工具和缩放设置。</summary>
     public override void _Ready()
     {
         if (GameBootstrap.CurrentMode != ClientHostMode.TestHome) return;
@@ -18,11 +28,20 @@ public partial class TestHome : Control
         _slider.ValueChanged += value => _settings.SetPercent((int)value);
         _settings.Changed += RefreshScale;
         RefreshScale(_settings.Percent);
-        GetNode<Button>("%MapTest").Pressed += () => GameBootstrap.OpenTool(ClientHostMode.Exploration);
-        GetNode<Button>("%Map3D").Pressed += () => GameBootstrap.OpenTool(ClientHostMode.Exploration3D);
-        GetNode<Button>("%TemplateEditor").Pressed += () => GameBootstrap.OpenTool(ClientHostMode.TemplateEditor);
-        GetNode<Button>("%LandmarkEditor").Pressed += () => GameBootstrap.OpenTool(ClientHostMode.LandmarkEditor);
-        GetNode<Button>("%RegionEditor").Pressed += () => GameBootstrap.OpenTool(ClientHostMode.RegionEditor);
+        GetNode<Button>("%MapTest").Pressed += () => OpenTool(ClientHostMode.Exploration);
+        GetNode<Button>("%Map3D").Pressed += () => OpenTool(ClientHostMode.Exploration3D);
+        GetNode<Button>("%TemplateEditor").Pressed += () => OpenTool(ClientHostMode.TemplateEditor);
+        GetNode<Button>("%LandmarkEditor").Pressed += () => OpenTool(ClientHostMode.LandmarkEditor);
+        GetNode<Button>("%RegionEditor").Pressed += () => OpenTool(ClientHostMode.RegionEditor);
+        GetNode<Button>("%CardLoadout").Pressed += OpenLoadout;
+        GetNode<Button>("%LeaveLoadoutSession").Pressed += () =>
+        {
+            EndLoadoutSession();
+            GetNode<Control>("%LeaveLoadoutSession").Hide();
+            GetNode<Button>("%CardLoadout").GrabFocus();
+        };
+        if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-player-loadout-host"))
+            _ = PlayerLoadoutHostCheck.Run(this);
     }
 
     private void RefreshScale(int percent)
@@ -31,9 +50,96 @@ public partial class TestHome : Control
         _percent.Text = $"{percent}%";
     }
 
+    private void OpenTool(ClientHostMode mode)
+    {
+        EndLoadoutSession();
+        GetNode<Control>("%LeaveLoadoutSession").Hide();
+        GameBootstrap.OpenTool(mode);
+    }
+
+    private void OpenLoadout()
+    {
+        if (loadout != null) return;
+        var errorLabel = GetNode<Label>("%LoadoutError");
+        errorLabel.Hide();
+        try
+        {
+            loadoutActor ??= CreateLoadoutActor();
+            var scene = GD.Load<PackedScene>(LoadoutScene)
+                ?? throw new InvalidOperationException("找不到功法背包场景。");
+            loadout = scene.Instantiate<PlayerCardLoadout>();
+            loadout.Closed += CloseLoadoutWindow;
+            AddChild(loadout);
+            loadout.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            GetNode<Control>("Menu").Hide();
+            loadout.Open(loadoutActor);
+        }
+        catch (Exception error)
+        {
+            CloseLoadoutWindow();
+            EndLoadoutSession();
+            GetNode<Control>("%LeaveLoadoutSession").Hide();
+            errorLabel.Text = $"功法背包开启失败：{error.Message}";
+            errorLabel.Show();
+            GD.PushError(error.ToString());
+        }
+    }
+
+    private Npc CreateLoadoutActor()
+    {
+        string root = GameBootstrap.ResolveDataRoot();
+        WorldMgr.Initialize(12345, root, preparedAssets: GameBootstrap.Assets.Catalog,
+            preparedAppearance: GameBootstrap.Assets.Appearance(root));
+        ownsLoadoutWorld = true;
+        WorldMgr.Start();
+
+        var template = NpcDefineMgr.Instance.Get("test_npc_b")
+            ?? throw new InvalidOperationException("找不到配装测试角色模板 test_npc_b。");
+        var birth = NpcDefineMgr.ToBirthContext(template);
+        birth.AssemblySource = NpcAssemblySource.Player;
+        // 测试角色从空丹田开始。按真实获得流程附加已配置的演示卡。
+        birth.Set("InitCultivationLevel", 1);
+        birth.Set("InitCardDeck", new[] { "card_jin_slash", "card_jin_heavy_slash", "card_monster_langya" });
+        birth.Set("InitGongFa", new List<InitGongFaEntry>
+        {
+            new() { DefineId = "jin_fa", CurrentPoint = 40 },
+            new() { DefineId = "mu_fa", CurrentPoint = 16 }
+        });
+        birth.Set("InitEquip", new List<InitEquipEntry>());
+        var actor = NpcMgr.Instance.Birth(birth);
+        NpcMgr.Instance.CultivationSystem.GetData(actor.Id).Path = PracticePath.Ling;
+        actor.GainEquip("card_fabao_jian", "long_sword");
+        return actor;
+    }
+
+    private void CloseLoadoutWindow()
+    {
+        if (loadout != null)
+        {
+            loadout.Closed -= CloseLoadoutWindow;
+            loadout.Hide();
+            loadout.QueueFree();
+            loadout = null;
+        }
+        GetNode<Control>("Menu").Show();
+        GetNode<Control>("%LeaveLoadoutSession").Visible = ownsLoadoutWorld;
+        GetNode<Button>("%CardLoadout").GrabFocus();
+    }
+
+    private void EndLoadoutSession()
+    {
+        loadoutActor = null;
+        if (!ownsLoadoutWorld) return;
+        ownsLoadoutWorld = false;
+        WorldMgr.End();
+    }
+
+    /// <summary>退出首页时释放本页建立的测试世界。</summary>
     public override void _ExitTree()
     {
         if (_settings != null) _settings.Changed -= RefreshScale;
         _settings = null;
+        if (loadout != null) loadout.Closed -= CloseLoadoutWindow;
+        EndLoadoutSession();
     }
 }

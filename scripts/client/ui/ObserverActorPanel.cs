@@ -16,6 +16,8 @@ internal sealed class ObserverActorPanel
     private readonly HBoxContainer _buffList;
     private readonly ScrollContainer _buffScroll;
     private readonly Label[] _values;
+    private readonly TextureRect portrait;
+    private readonly Texture2D? malePortrait, femalePortrait, fixturePortrait;
     // 部分真实战斗修正没有实例 ID，同一 ID 也可能出现多条；序号只用于本页命中，不写入快照。
     private readonly record struct BuffKey(string? Id, string? Definition, int Ordinal);
     private readonly Dictionary<BuffKey, (Label Label, BuffSnapshot Buff)> _buffRows = new();
@@ -23,12 +25,16 @@ internal sealed class ObserverActorPanel
     public Marker2D HeadAnchor { get; }
     internal TextureRect Image { get; }
 
-    public ObserverActorPanel(ObserverDuelActor actor, Control stats)
+    public ObserverActorPanel(ObserverDuelActor actor, Control stats, Texture2D? malePortrait, Texture2D? femalePortrait)
     {
         _actor = actor;
         PreferredLeft = actor.OffsetLeft;
         ActorSize = actor.Size;
         _name = stats.GetNode<Label>("Name");
+        portrait = stats.GetNode<TextureRect>("Portrait");
+        fixturePortrait = portrait.Texture;
+        this.malePortrait = malePortrait;
+        this.femalePortrait = femalePortrait;
         _actorName = actor.GetNode<Label>("Name");
         Image = actor.GetNode<TextureRect>("Image");
         HeadAnchor = actor.GetNode<Marker2D>("HeadAnchor");
@@ -57,7 +63,16 @@ internal sealed class ObserverActorPanel
     public void Submit(NpcSnapshot npc, bool playingDefeat = false)
     {
         string name = string.IsNullOrWhiteSpace(npc.Name) ? $"角色 {npc.Id}" : npc.Name;
+        // 头像依据本人的骨架，旧纯值样例沿用场景头像。
+        portrait.Texture = npc.Appearance?.Rig switch
+        {
+            "male" => malePortrait,
+            "female" => femalePortrait,
+            _ => npc.NpcType == null ? fixturePortrait : null
+        };
+        portrait.Visible = portrait.Texture != null;
         _name.Text = _actorName.Text = name;
+        _actorName.Hide();
         _name.TooltipText = _actorName.TooltipText = name;
         _values[0].Text = Amount(npc.Hp, npc.HpMax);
         _values[1].Text = Amount(npc.Mp, npc.MpMax);
@@ -109,6 +124,31 @@ internal sealed class ObserverActorPanel
             row.Label.Text = $"{BuffName(buff)}×{buff.Stacks}";
             if (row.Label.GetViewport().GuiGetHoveredControl() == row.Label) ShowBuff(key);
         }
+    }
+
+    /// <summary>清除上一目标的属性、状态和悬浮提示。</summary>
+    internal void Clear()
+    {
+        _name.Text = _actorName.Text = _status.Text = "";
+        portrait.Texture = null;
+        portrait.Hide();
+        _name.TooltipText = _actorName.TooltipText = "";
+        foreach (var value in _values)
+        {
+            value.Text = "—";
+            value.TooltipText = "";
+        }
+        _status.Hide();
+        if (_buffRows.Count == 0) return;
+        foreach (var row in _buffRows.Values)
+        {
+            DetailTips.Hide(row.Label);
+            _buffList.RemoveChild(row.Label);
+            row.Label.QueueFree();
+        }
+        _buffRows.Clear();
+        _buffs = System.Array.Empty<BuffSnapshot>();
+        _buffScroll.Hide();
     }
 
     internal void SetStageLabelOpacity(float alpha)

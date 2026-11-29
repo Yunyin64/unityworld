@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.Battle;
@@ -8,4 +9,8 @@ public sealed record BattlePresentationFrame(int SchemaVersion, string SessionId
     BattleSnapshot Snapshot, IReadOnlyList<CombatPresentationEvent> Events, long FirstSequence, long LastSequence)
 {
     public const int CurrentSchemaVersion = 1;
+
+    /// <summary>客户端从原有战报提取的本批直击点数，以对应的伤害事件序号为键。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<long, int>? StrikePoints { get; init; }
 }

@@ -24,6 +24,9 @@ public sealed record BattleParticipant(string TemplateId, string Team)
     /// <summary>可选的客户端换装结果，随原案例一同重开。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BattleActorLook? Appearance { get; init; }
+    /// <summary>标记本场的玩家角色。旧案例沿用名单首位。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? MainPlayer { get; init; }
 
     public BattleParticipant Copy() => this with
     {
@@ -242,10 +245,13 @@ public static class BattleCaseFactory
             }
             else throw new InvalidDataException($"不支持的参与者来源：{p.Source}。");
         }
+        if (input.Participants.Count(participant => participant.MainPlayer == true) > 1)
+            throw new InvalidDataException("同一场战斗只能有一个 mainPlayer。");
     }
 
     // Called only after WorldMgr.Initialize -> Start. Assembly order matches the original console.
-    internal static CombatScene Assemble(BattleCase input, out BattleCase assembled)
+    internal static CombatScene Assemble(BattleCase input, out BattleCase assembled, out int mainPlayerId,
+        out IReadOnlyList<int> participantOrder)
     {
         var participants = input.Participants.Select(p =>
         {
@@ -260,6 +266,10 @@ public static class BattleCaseFactory
                     frozen.TryAdd(slot, value);
             return (NpcMgr.Instance.Assemble(definition, frozen), Enum.Parse<CombatTeam>(p.Team));
         }).ToArray();
+        int playerIndex = input.Participants.Select((participant, index) =>
+            participant.MainPlayer == true ? (int?)index : null).FirstOrDefault(index => index.HasValue) ?? 0;
+        mainPlayerId = participants[playerIndex].Item1.Id;
+        participantOrder = Array.AsReadOnly(participants.Select(participant => participant.Item1.Id).ToArray());
         var scene = new CombatScene { TicksPerRow = input.TicksPerRow };
         scene.Init(input.CombatSeed, participants, input.MaxTicks);
         assembled = input with

@@ -70,7 +70,7 @@ namespace UnityWorld.Game.Domain.Combat
             foreach (var cell in oldCells) _cardCells.Remove(cell);
             foreach (var cell in destination)
             {
-                _mana.Remove(cell);
+                if (!HasManaDust(cell)) RemoveManaAt(cell);
                 _cardCells.Add(cell, id);
             }
 
@@ -80,7 +80,7 @@ namespace UnityWorld.Game.Domain.Combat
                 _movedPastScan[id] = Round;
             else
                 _movedPastScan.Remove(id);
-            PresentationOwner?.Scene?.MarkPresentationEffect();
+            Owner?.Scene?.MarkPresentationEffect();
 
             // 占格和扫描状态已提交。从被位移一侧报告结果。
             var moved = new APIContext { Caster = card.Owner, SourceCard = card, Scene = card.Scene };
@@ -128,7 +128,7 @@ namespace UnityWorld.Game.Domain.Combat
             for (int x = 0; x < Width; x++)
             {
                 var cells = card.BaseData.Shape.Select(c => new BackpackCell(x + c.X, y + c.Y)).ToArray();
-                if (cells.All(c => _validCells.Contains(c) && !_cardCells.ContainsKey(c) && (allowMana || !_mana.ContainsKey(c))))
+                if (cells.All(c => _validCells.Contains(c) && !_cardCells.ContainsKey(c) && (allowMana || !_mana.ContainsKey(c) || HasManaDust(c))))
                     return Array.AsReadOnly(cells);
             }
             return null;
@@ -139,8 +139,10 @@ namespace UnityWorld.Game.Domain.Combat
         {
             if (_placements.ContainsKey(card.Id)) throw new InvalidOperationException("卡牌已在背包中。");
             var cells = FindPlacement(card, replaceMana) ?? throw new InvalidOperationException($"无法容纳完整卡牌形状：{card.DefineId}。布局违反完整放置的设计约束，请修正数据。");
-            var replaced = cells.Where(_mana.ContainsKey).ToArray();
-            foreach (var cell in cells) { _mana.Remove(cell); _cardCells.Add(cell, card.Id); }
+            // 卡牌和尘可以重叠。只有真正让位的灵元才进入回放。
+            var replaced = cells.Where(c => _mana.ContainsKey(c) && !HasManaDust(c)).ToArray();
+            foreach (var cell in replaced) RemoveManaAt(cell);
+            foreach (var cell in cells) _cardCells.Add(cell, card.Id);
             _placements.Add(card.Id, Array.AsReadOnly(cells.OrderBy(c => c.Y).ThenBy(c => c.X).ToArray()));
             // 锚点只写本场布局；运行时新增卡及 Field 标记也只进入本场卡数据。
             _layout.PlacedCards.Add(new()

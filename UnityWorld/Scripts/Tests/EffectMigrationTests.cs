@@ -110,13 +110,13 @@ namespace UnityWorld.Tests
             var empty = npc.Backpack.EmptyCells();
             npc.Backpack.PlaceMana(empty[0], ElementType.Jin); npc.Backpack.PlaceMana(empty[1], ElementType.Huo);
             var ctx = Ctx(npc); ctx.Set("Element", "None"); ctx.Set("MaxAmount", 3);
-            CombatBaseFunc.Convert(ctx); Check(npc.Backpack.Mana.Count == 2, "MP满回收0个实体");
+            CombatBaseFunc.Convert(ctx); Check(npc.Backpack.Mana.Count == 5 && npc.Backpack.Mana.Values.Count(e => e.Equals(ElementType.Dust)) == 3, "MP满回收0个实体，三尘两灵仍在");
             npc.ReduceMP(1); var before = npc.GetMp(); CombatBaseFunc.Convert(ctx);
-            Check(npc.Backpack.Mana.Count == 1 && npc.GetMp() == before + 1, "仅差1MP只回收一个");
+            Check(npc.Backpack.Mana.Count == 4 && npc.GetMp() == before + 1, "仅差1MP只回收一个");
             Check(System.Convert.ToInt32(card.env["changes"]) == 2, "一次回收只发送一次MP变化，满MP回收不发送");
             Check(card.LitCount == 3, "回收保护卡上点亮");
-            ctx.Set("MaxAmount", -1); CombatBaseFunc.Convert(ctx); Check(npc.Backpack.Mana.Count == 1, "非正请求不删除");
-            ctx.Set("Amount", 3); CombatBaseFunc.ReduceMana(ctx);
+            ctx.Set("MaxAmount", -1); CombatBaseFunc.Convert(ctx); Check(npc.Backpack.Mana.Count == 4, "非正请求不删除");
+            ctx.Set("Amount", 5); CombatBaseFunc.ReduceMana(ctx);
             Check(npc.Backpack.Mana.Count == 0 && card.LitCount == 3, "减灵部分成功且不影响卡上资源");
             npc.ReduceMP(3);
             empty = npc.Backpack.EmptyCells();
@@ -183,7 +183,7 @@ namespace UnityWorld.Tests
                 var rejected = false; try { action(ctx); } catch (NotSupportedException e) { rejected = e.Message.Contains("Pending"); }
                 Check(rejected, "待定神修操作明确拒绝");
             }
-            Check(snapshot == string.Join(";", npc.Backpack.Placements.Select(p => $"{p.Key}:{string.Join(',', p.Value)}")) && npc.GetSp() == sp && npc.GetMp() == mp && ReferenceEquals(npc.PendingSlot, pending) && npc.Backpack.Mana.Count == 1 && npc.Backpack.Mana[new(5, 4)].Equals(ElementType.Huo), "拒绝后位置SP资源待发完全不变");
+            Check(snapshot == string.Join(";", npc.Backpack.Placements.Select(p => $"{p.Key}:{string.Join(',', p.Value)}")) && npc.GetSp() == sp && npc.GetMp() == mp && ReferenceEquals(npc.PendingSlot, pending) && npc.Backpack.Mana.Values.Count(e => e.IsBasic) == 1 && npc.Backpack.Mana[new(5, 4)].Equals(ElementType.Huo), "拒绝后位置SP资源待发完全不变");
             scene.Cleanup();
         }
 

@@ -1,0 +1,116 @@
+using Godot;
+using System;
+using System.Globalization;
+using System.Linq;
+using UnityWorld.Game.Data;
+using UnityWorld.Game.Domain;
+
+namespace Xianxia.Client.UI;
+
+/// <summary>角色境界、资源和单门功法的修行进度。</summary>
+public partial class PlayerLoadoutAttributes : VBoxContainer
+{
+    private static readonly Color Jade = new("#3d685d");
+    private static readonly Color Gold = new("#926740");
+    private static readonly Color Ink = new("#263d38");
+    private Control marks = null!;
+    private ProgressBar progress = null!;
+    private CultivationDefine? method;
+    private int points;
+
+    public override void _Ready()
+    {
+        marks = GetNode<Control>("%Milestones");
+        progress = GetNode<ProgressBar>("%MethodBar");
+        marks.Draw += DrawMilestones;
+        marks.Resized += marks.QueueRedraw;
+        marks.GuiInput += OnMilestoneInput;
+        var tabs = GetNode<TabBar>("%AttributeTabs");
+        tabs.AddTab("主要属性");
+        // TODO：由后续属性设计决定天赋与额外属性字段。
+        tabs.AddTab("天赋属性");
+        tabs.AddTab("额外属性");
+        tabs.SetTabDisabled(1, true);
+        tabs.SetTabDisabled(2, true);
+    }
+
+    /// <summary>接收可用的角色总修为读数，缺值时保留占位。</summary>
+    internal void ShowCharacter(Npc actor, PlayerLoadoutView layout, int? totalCultivation = null, int? target = null)
+    {
+        var gongfa = layout.MainCardId is int id ? GongFaMgr.Instance?.GetById(id) : null;
+        method = gongfa == null ? null : CultivationDefineMgr.Instance?.Get(gongfa.DefineId);
+        points = gongfa?.CurrentPoint ?? 0;
+        var realmLevel = actor.PracticeData.CurrentRealmLevel;
+        var realm = RealmDefineMgr.Instance?.GetByPathAndLevel(actor.GetPath(), realmLevel);
+        // TODO：用按道途与境界配置的专属图标和艺术字替换文字印记。
+        GetNode<Label>("%Path").Text = method?.PathType switch
+        {
+            PracticePath.Ling => "灵",
+            PracticePath.Wu => "武",
+            PracticePath.Hun => "魂",
+            _ => "—"
+        };
+        GetNode<Label>("%Realm").Text = realm?.DisplayName ?? (realmLevel > 0 ? $"境界 {realmLevel}" : "未入境");
+        var total = GetNode<ProgressBar>("%CultivationBar");
+        bool known = totalCultivation is >= 0 && target is > 0;
+        total.MaxValue = known ? target!.Value : 1;
+        total.Value = known ? totalCultivation!.Value : 0;
+        GetNode<Label>("%CultivationValue").Text = known ? $"总修为 {totalCultivation} / {target}"
+            : $"总修为 {totalCultivation?.ToString(CultureInfo.InvariantCulture) ?? "—"} · 待接入";
+        GetNode<Label>("%MethodValue").Text = method == null ? "未置入功法" : $"{method.DisplayName}   {points} / {method.MaxPoint}";
+        progress.MaxValue = Math.Max(1, method?.MaxPoint ?? 1);
+        progress.Value = points;
+        marks.TooltipText = "";
+        marks.QueueRedraw();
+
+        // HP 和 MP 的当前值由战斗实例持有。世界角色有明确的上限。
+        GetNode<Label>("%Hp").Text = $"— / {actor.GetHpMax()}";
+        GetNode<Label>("%Mp").Text = $"— / {actor.GetMpMax()}";
+        GetNode<Label>("%Sp").Text = $"{layout.UsedSp} / {layout.SpMax}";
+        int[] values = [actor.GetQiXue(), actor.GetTiPo(), actor.GetQiGan(), actor.GetLingJi(),
+            actor.GetShenShi(), actor.GetWuXing(), actor.GetJiYuan(), actor.GetMeiLi()];
+        for (int i = 0; i < values.Length; i++)
+            GetNode<Label>($"%Value{i / 4 + 1}{i % 4 + 1}").Text = values[i].ToString(CultureInfo.InvariantCulture);
+    }
+
+    internal static string RewardName(CultivationPointDefine node)
+    {
+        if (node.Type == CultivationPointType.Card)
+            return CardDefineMgr.Instance?.Get(node.RefId)?.DisplayName ?? node.RefId;
+        string type = node.Type switch
+        {
+            CultivationPointType.Modifier => "属性",
+            CultivationPointType.BehaviorCard => "行动",
+            CultivationPointType.Story => "事件",
+            _ => ""
+        };
+        return $"{type} {node.RefId}".Trim();
+    }
+
+    private float NodeX(CultivationPointDefine node) =>
+        Mathf.Clamp(node.Threshold / (float)Math.Max(1, method?.MaxPoint ?? 1), 0, 1) * marks.Size.X;
+
+    private void DrawMilestones()
+    {
+        if (method == null) return;
+        var font = marks.GetThemeDefaultFont();
+        foreach (var node in method.Points)
+        {
+            float x = NodeX(node);
+            var diamond = new Vector2[] { new(x, 0), new(x + 5, 5), new(x, 10), new(x - 5, 5) };
+            marks.DrawColoredPolygon(diamond, node.Threshold <= points ? Gold : new Color("#f6f1e6"));
+            marks.DrawPolyline([.. diamond, diamond[0]], Jade, 1, true);
+            marks.DrawString(font, new Vector2(Mathf.Clamp(x - 17, 0, Math.Max(0, marks.Size.X - 34)), 24),
+                node.Threshold.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center, 34, 12, Ink);
+        }
+    }
+
+    private void OnMilestoneInput(InputEvent input)
+    {
+        if (input is not InputEventMouseMotion motion || method == null) return;
+        var node = method.Points.OrderBy(candidate => Math.Abs(NodeX(candidate) - motion.Position.X)).FirstOrDefault();
+        marks.TooltipText = node != null && Math.Abs(NodeX(node) - motion.Position.X) < 12
+            ? $"{node.Threshold} 点 · {RewardName(node)} · {(node.Threshold <= points ? "已解锁" : "待解锁")}" : "";
+    }
+}
+

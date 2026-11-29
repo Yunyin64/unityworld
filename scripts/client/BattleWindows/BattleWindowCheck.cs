@@ -33,11 +33,15 @@ public partial class BattleWindowCheck : Control
             _results = Path.GetFullPath(path);
             Directory.CreateDirectory(_results);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            _case = BattleCaseCatalog.Load(ProjectSettings.GlobalizePath("res://assets/testing/battle_cases.json")) with
+            string? caseId = ObserverSessionOutput.Argument("--battle-window-case-id=");
+            bool checkSpeed = OS.GetCmdlineUserArgs().Contains("--battle-window-speed-check");
+            string catalog = ProjectSettings.GlobalizePath("res://assets/testing/battle_cases.json");
+            _case = caseId == null ? BattleCaseCatalog.Load(catalog) with
             {
                 Id = "window-nondefault", Name = "双窗口验收", WorldSeed = 4521,
                 CombatSeed = 7324, MaxTicks = 16
-            };
+            } : BattleCaseCatalog.Load(catalog, caseId);
+            if (checkSpeed && _case.MaxTicks < 100) _case = _case with { MaxTicks = 100 };
             _case = BattleCaseFactory.VerifyVersion(_case, BattleCaseFactory.Fingerprint(GameBootstrap.ResolveDataRoot()).Sha256);
             File.WriteAllText(Path.Combine(_results, "case.json"), _case.ToJson());
             var caller = GetNode<Button>("Caller");
@@ -61,12 +65,48 @@ public partial class BattleWindowCheck : Control
                 GD.Print($"WINDOW_CHECK_PARENT_READY child={originalPid}");
                 return;
             }
-            var initial = BattleJson.SerializeSnapshot(View.DisplayedSession!.CurrentSnapshot);
+            if (checkSpeed)
+            {
+                var view = View;
+                var layout = view.Layout!;
+                string speedResult = await ObserverVerificationDriver.VerifyPlaybackSpeeds(layout, view.DisplayedSession!,
+                    () => view.PresentationSeconds);
+                ObserverVerificationDriver.Click(layout.Restart);
+                await Wait(() => View.WorkerPid != originalPid && View.DisplayedSession?.CurrentSnapshot.Tick == 0, true);
+                var restarted = view.DisplayedSession!;
+                Check(layout.PlaybackSpeed == 3 && !restarted.IsPlaying, "重开应该保留倍率和初始暂停状态。");
+                ObserverVerificationDriver.Click(layout.Play);
+                await Wait(() => restarted.IsPlaying && restarted.CanAdvance, true);
+                await ToSignal(GetTree().CreateTimer(.60), SceneTreeTimer.SignalName.Timeout);
+                ObserverVerificationDriver.Click(layout.Pause);
+                await Wait(() => !restarted.IsPlaying && restarted.CanAdvance, true);
+                int restartTicks = restarted.CurrentSnapshot.Tick;
+                Check(Math.Abs(restartTicks - .60 * 3 * BattleObserverSession.TicksPerSecond) <= 2,
+                    "重开后的后台进程未应用选定倍率。");
+                await ReturnToCaller();
+                speedResult += " restart=3";
+                File.WriteAllText(Path.Combine(_results, "speed-result.txt"), speedResult);
+                GD.Print(speedResult);
+                GetTree().Quit();
+                return;
+            }
+            var first = View.DisplayedSession!.CurrentSnapshot;
+            Check(first.ParticipantOrder?.Count == _case.Participants.Count && first.Participants.Count == _case.Participants.Count,
+                "后台快照缺少参战者或装配顺序。");
+            int playerIndex = _case.Participants.Select((participant, index) =>
+                participant.MainPlayer == true ? (int?)index : null).FirstOrDefault(index => index.HasValue) ?? 0;
+            Check(first.MainPlayerId == first.ParticipantOrder![playerIndex] && first.CombatSeed == _case.CombatSeed,
+                "后台快照的玩家或战斗种子与案例不符。");
+            Check(first.CurrentTargetId is int targetId && first.Participants.Any(actor =>
+                actor.Id == targetId && actor.Status == "Active" && actor.Team != _case.Participants[playerIndex].Team),
+                "后台快照缺少玩家的真实开场目标。");
+            var initial = BattleJson.SerializeSnapshot(first);
             var callerCount = _callerUpdates;
             await ToSignal(GetTree().CreateTimer(0.22), SceneTreeTimer.SignalName.Timeout);
             Check(_callerUpdates == callerCount && initial == BattleJson.SerializeSnapshot(View.DisplayedSession.CurrentSnapshot),
                 "暂停中调用页或战斗仍在推进。");
             await CompleteBattle(false);
+            int totalTicks = View.DisplayedSession.CurrentSnapshot.Tick;
             SaveRun("current-step");
             string terminal = BattleJson.SerializeSnapshot(View.DisplayedSession.CurrentSnapshot);
             for (int i = 0; i < 2; i++)
@@ -102,7 +142,7 @@ public partial class BattleWindowCheck : Control
             await Wait(() => _closeReceived && Visible && !IsRunning(closePid));
             GetTree().AutoAcceptQuit = true;
             await CheckSeparateWindow();
-            string summary = $"BATTLE_WINDOW_OK caller={System.Environment.ProcessId} mode=CurrentWindow,NewWindow ticks={_case.MaxTicks} restarts=2 results={_results}";
+            string summary = $"BATTLE_WINDOW_OK caller={System.Environment.ProcessId} mode=CurrentWindow,NewWindow case={_case.Id} ticks={totalTicks} restarts=2 results={_results}";
             GD.Print(summary);
             File.WriteAllText(Path.Combine(_results, "result.txt"), summary);
             GetTree().Quit();
@@ -136,7 +176,8 @@ public partial class BattleWindowCheck : Control
                 await Wait(() => View.DisplayedSession.CurrentSnapshot.Tick == tick + 1 &&
                     (View.DisplayedSession.CanAdvance || View.DisplayedSession.CurrentSnapshot.IsFinished), true);
             }
-            else await Wait(() => View.DisplayedSession!.CurrentSnapshot.IsFinished, true);
+            else await Wait(() => View.DisplayedSession!.CurrentSnapshot.IsFinished, true,
+                Math.Max(40, _case.MaxTicks / BattleObserverSession.TicksPerSecond + 15));
         }
     }
 
@@ -213,14 +254,14 @@ public partial class BattleWindowCheck : Control
         Check(JsonNode.DeepEquals(first, other), "两种窗口模式初始状态不同。");
     }
 
-    private async Task Wait(Func<bool> condition, bool requireHealthy = false)
+    private async Task Wait(Func<bool> condition, bool requireHealthy = false, double timeoutSeconds = 40)
     {
         var watch = Stopwatch.StartNew();
         while (true)
         {
             if (requireHealthy && View.Failure != null) throw new InvalidOperationException(View.Failure);
             if (condition()) return;
-            if (watch.Elapsed.TotalSeconds > 40) throw new TimeoutException("观察验收等待超时。");
+            if (watch.Elapsed.TotalSeconds > timeoutSeconds) throw new TimeoutException("观察验收等待超时。");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }

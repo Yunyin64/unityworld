@@ -39,6 +39,8 @@ namespace UnityWorld.Game.Domain
         public static ElementType Huo = new ElementType(BaseElementType.Huo,"Huo");
         /// <summary>基础元素土</summary>
         public static ElementType Tu = new ElementType(BaseElementType.Tu,"Tu");
+        /// <summary>扫描吸收后留在原格的扩展灵元。</summary>
+        public static readonly ElementType Dust = new(BaseElementType.Extra, "Dust");
         /// <summary>扩展元素 Mix</summary>
         public static ElementType Mix = new ElementType(BaseElementType.Extra,"Mix");
         /// <summary>兼容旧配置的 Min 标识</summary>

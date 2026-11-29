@@ -11,12 +11,16 @@ public partial class ObserverBackpackView : Control
 {
     /// <summary>实际尘格使用的静态图标。</summary>
     [Export] public Texture2D DustIcon { get; set; } = null!;
+    /// <summary>软尘及格上灵元实际移除时共用的消散材质。</summary>
+    [Export] public Shader DissolveShader { get; set; } = null!;
+    private readonly Dictionary<PresentationCue, TextureRect> dissolves = new();
     private Node2D foreground = null!;
     private ObserverManaAuraLayer auras = null!;
     private NpcSnapshot? _npc;
     private ObserverArtCatalog? _art;
     private StyleBoxFlat? _cellStyle;
     private float _fromLine, _targetLine, _line, _elapsed = 1;
+    private double playbackSpeed = 1;
     private int _scanRound = -1;
     private readonly Dictionary<int, float> _flashes = new();
     private readonly HashSet<int> _hidden = new();
@@ -41,10 +45,19 @@ public partial class ObserverBackpackView : Control
     }
 
     /// <summary>卡面消费局部表现状态；扫描时钟独立读取最新已提交快照，不等待动画。</summary>
-    public void Submit(NpcSnapshot npc, int ticksPerRow, bool playing, BackpackSnapshot? liveScan = null, int battleSeed = 0, int tick = 0)
+    public void Submit(NpcSnapshot npc, int ticksPerRow, bool playing, BackpackSnapshot? liveScan = null, int battleSeed = 0,
+        int tick = 0, double speed = 1)
     {
+        playbackSpeed = speed;
         var scan = liveScan ?? npc.Backpack;
         float next = (scan.Row + (float)(scan.ScanProgress / Math.Max(1, ticksPerRow))) / Math.Max(1, scan.Height);
+        if (_npc?.Id != npc.Id)
+        {
+            _line = _fromLine = _targetLine = next;
+            _scanRound = scan.Round;
+            _elapsed = 1;
+            auras.Clear();
+        }
         if (Math.Abs(next - _targetLine) > 0.00001f || scan.Round != _scanRound)
         {
             _fromLine = _scanRound == scan.Round ? _line : 0;
@@ -54,8 +67,24 @@ public partial class ObserverBackpackView : Control
         _scanRound = scan.Round;
         bool changed = !ReferenceEquals(_npc, npc);
         _npc = npc;
-        auras.Submit(npc, _art!, battleSeed, tick, playing);
+        auras.Submit(npc, _art!, battleSeed, tick, playing, speed);
         if (changed && _hoverPosition.HasValue) UpdateTip(_hoverPosition.Value);
+        QueueRedraw();
+    }
+
+    /// <summary>目标为空时立即清除盘面、光效与旧卡提示。</summary>
+    internal void Clear()
+    {
+        if (_npc == null) return;
+        SetRemovals(Array.Empty<PresentationCue>());
+        _npc = null;
+        _scanRound = -1;
+        _line = _fromLine = _targetLine = 0;
+        _flashes.Clear();
+        _hidden.Clear();
+        auras.Clear();
+        DetailTips.Hide(this);
+        foreground.QueueRedraw();
         QueueRedraw();
     }
 
@@ -70,10 +99,53 @@ public partial class ObserverBackpackView : Control
         QueueRedraw();
     }
 
+    /// <summary>只为后端已提交的移除记录保留残影，由回放时间线控制寿命。</summary>
+    internal void SetRemovals(IReadOnlyList<PresentationCue> active)
+    {
+        foreach (var old in dissolves.Keys.Where(c => !active.Contains(c) || c.Event.NpcId != NpcId).ToArray())
+        {
+            dissolves[old].Hide();
+            dissolves[old].QueueFree();
+            dissolves.Remove(old);
+        }
+        if (_npc == null) return;
+        var cellSize = Size / new Vector2(_npc.Backpack.Width, _npc.Backpack.Height);
+        foreach (var cue in active)
+        {
+            var fact = cue.Event;
+            if (fact.NpcId != _npc.Id || fact.ManaRemoved is not { } removed) continue;
+            bool dust = removed.Element == "Dust";
+            if (!dissolves.TryGetValue(cue, out var icon))
+            {
+                var material = new ShaderMaterial { Shader = DissolveShader };
+                material.SetShaderParameter("seed", (float)((fact.Sequence * 31 + fact.NpcId * 7L) & 65535));
+                var texture = dust ? DustIcon : _art!.Mana(removed.Element);
+                icon = new TextureRect { Texture = texture ?? DustIcon, Material = material,
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, MouseFilter = MouseFilterEnum.Ignore };
+                if (texture == null) icon.SelfModulate = _art!.ManaColor(removed.Element);
+                AddChild(icon);
+                MoveChild(icon, foreground.GetIndex());
+                dissolves.Add(cue, icon);
+            }
+            var bounds = ResourceBounds(removed.Cell.X, removed.Cell.Y, cellSize, dust, removed.CoveredByCard);
+            icon.Position = bounds.Position;
+            icon.Size = bounds.Size;
+            ((ShaderMaterial)icon.Material).SetShaderParameter("progress", cue.Progress);
+        }
+    }
+
+    // 静态图标和刚消散的第一帧使用同一位置，卡面上的尘从角标处散开。
+    private static Rect2 ResourceBounds(int x, int y, Vector2 cellSize, bool dust, bool covered)
+    {
+        var center = (new Vector2(x, y) + Vector2.One * (dust && covered ? 0.78f : 0.5f)) * cellSize;
+        var size = dust ? Vector2.One * Math.Min(cellSize.X, cellSize.Y) * (covered ? 0.38f : 0.64f) : cellSize * 0.64f;
+        return new Rect2(center - size / 2, size);
+    }
+
     public override void _Process(double delta)
     {
         if (_elapsed >= 0.095f || _npc == null) return;
-        _elapsed += (float)delta;
+        _elapsed += (float)(delta * playbackSpeed);
         _line = Mathf.Lerp(_fromLine, _targetLine, Mathf.Clamp(_elapsed / 0.095f, 0, 1));
         QueueRedraw();
     }
@@ -118,7 +190,7 @@ public partial class ObserverBackpackView : Control
             DetailTips.Hide(this);
             var mana = _npc.Backpack.Mana.FirstOrDefault(m => m.X == x && m.Y == y);
             string detail = mana != null ? $"{ObserverArtCatalog.ElementName(mana.Element)}灵元 · 仍在原格"
-                : _npc.Backpack.ManaDust.Contains(new CellSnapshot(x, y)) ? "软尘 · 下次扫回此格时消散" : "";
+                : _npc.Backpack.ManaDust.Contains(new CellSnapshot(x, y)) ? "软尘 · 扫回此格或减灵抽中时消散" : "";
             TooltipText = $"格 ({x + 1}, {y + 1})" + (detail.Length == 0 ? "" : "\n" + detail);
         }
     }
@@ -147,9 +219,7 @@ public partial class ObserverBackpackView : Control
             // 飞行开始前仍在显示旧灵元。尘只在其离格后可见；卡覆盖时用小角标。
             if (pack.Mana.Any(m => m.X == cell.X && m.Y == cell.Y)) continue;
             bool covered = _npc.Cards.Any(c => c.Cells.Contains(cell));
-            float side = Math.Min(cw, ch) * (covered ? 0.38f : 0.64f);
-            var center = covered ? new Vector2((cell.X + 0.78f) * cw, (cell.Y + 0.78f) * ch) : CellCenter(cell.X, cell.Y);
-            DrawTextureRect(DustIcon, new Rect2(center - Vector2.One * side / 2, Vector2.One * side), false);
+            DrawTextureRect(DustIcon, ResourceBounds(cell.X, cell.Y, new Vector2(cw, ch), true, covered), false);
         }
         foreground.QueueRedraw();
     }
@@ -172,7 +242,7 @@ public partial class ObserverBackpackView : Control
         float glow = Mathf.Clamp(1 - Mathf.Abs(center.Y - _line * Size.Y) / (ch * 0.55f), 0, 1);
         var color = _art!.ManaColor(mana.Element);
         var texture = _art!.Mana(mana.Element);
-        var area = new Rect2(center - new Vector2(cw, ch) * 0.32f, new Vector2(cw, ch) * 0.64f);
+        var area = ResourceBounds(mana.X, mana.Y, new Vector2(cw, ch), false, false);
         if (texture != null) foreground.DrawTextureRect(texture, area, false, new Color(1 + glow * 0.4f, 1 + glow * 0.4f, 1 + glow * 0.4f));
         else
         {

@@ -180,8 +180,9 @@ public static partial class PresentationPlayerChecks
         checks.Drain(player);
         checks.Check(shots.Count == 3 && shots[0].ContinuesOnStage && shots[1].ContinuesOnStage && !shots[2].ContinuesOnStage,
             "only the final shot disengages, even across dissimilar techniques");
-        checks.Check(shots[2].PreviousExchange == shots[1].Exchange && shots[2].Exchange?.ApproachHistory.SequenceEqual(new[] { dodge, smash }) == true,
-            "counter retains the first exchange's pressure through the dodge");
+        checks.Check(shots[2].PreviousExchange == shots[1].Exchange &&
+            shots[2].Motion?.First.Start == shots[1].Motion?.First.Landing,
+            "counter begins at the actual previous landing");
         checks.Check(shots[0].Duration > shots[1].Duration / .66,
             "a winning heavy attack leaves more time to recover than a successful dodge");
     }

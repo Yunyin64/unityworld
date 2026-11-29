@@ -108,7 +108,7 @@ namespace UnityWorld.Tests
             npc.Backpack.PlaceMana(new(5, 0), ElementType.Jin);
             To(scene, 10);
             Check(Card(scene, a, ca).UseCount == 1 && Card(scene, a, cb).UseCount == 0, "左灵元先供右卡");
-            Check(Card(scene, a, cb).LitCount == 1 && npc.Backpack.Mana.Count == 0, "机会用完继续分配右灵元");
+            Check(Card(scene, a, cb).LitCount == 1 && npc.Backpack.Mana.Values.All(e => e.Equals(ElementType.Dust)), "机会用完继续分配右灵元");
             To(scene, 50); Check(Card(scene, a, cb).UseCount == 0, "迟到补满本轮不追补");
             To(scene, 60); Check(Card(scene, a, cb).UseCount == 1, "下一轮再次扫完整才使用");
             scene.Cleanup();
@@ -154,7 +154,7 @@ namespace UnityWorld.Tests
                     To(scene, (round - 1) * scene.TicksPerRow * owner.Backpack.Height);
                     actual.Add(mp - owner.GetMp());
                     mp = owner.GetMp();
-                    Check(owner.Backpack.Mana.Count == actual[^1] && !owner.GetField().Any(c => c.HasKeyword("Wound")),
+                    Check(owner.Backpack.Mana.Values.Count(e => e.IsBasic) == actual[^1] && !owner.GetField().Any(c => c.HasKeyword("Wound")),
                         "当轮只为实际落格扣 MP，软尘占满时没有耗灵伤");
                 }
                 Check(actual.SequenceEqual(expected), $"留 {free} 格，前三轮实补 {string.Join("、", actual)}");

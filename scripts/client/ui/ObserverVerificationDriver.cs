@@ -76,6 +76,17 @@ internal sealed class ObserverVerificationDriver
         try
         {
             if (_session.Diagnostic != null) throw new InvalidOperationException(_session.Diagnostic);
+            if (_verifyMode == "speed")
+            {
+                _finishedVerification = true;
+                string result = await VerifyPlaybackSpeeds(_layout, _session, () => _player.PresentationSeconds);
+                await Capture("speed");
+                File.WriteAllText(Path.Combine(_verifyDir, "speed-result.txt"), result);
+                GD.Print(result);
+                _view.StopForVerification();
+                GetTree().Quit();
+                return;
+            }
             if (_verifyStage == 0)
             {
                 _pauseWait += delta;
@@ -127,6 +138,72 @@ internal sealed class ObserverVerificationDriver
             File.WriteAllText(Path.Combine(_verifyDir, $"failure-{_verifyMode}-{_runIndex}.txt"), exception.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    /// <summary>通过同一套 Godot 按钮验收独立会话和当前窗口后台的播放倍率。</summary>
+    internal static async Task<string> VerifyPlaybackSpeeds(ObserverBattleLayout layout, IBattleObserverState session,
+        Func<double> presentationSeconds)
+    {
+        var tree = layout.Canvas.GetTree();
+        async Task WaitFor(Func<bool> condition)
+        {
+            ulong deadline = Time.GetTicksMsec() + 5000;
+            while (!condition())
+            {
+                if (session.Diagnostic != null || Time.GetTicksMsec() >= deadline)
+                    throw new InvalidOperationException(session.Diagnostic ?? "等待倍率验收的播放状态超时。");
+                await layout.Canvas.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            }
+        }
+
+        const double duration = .60;
+        if (layout.PlaybackSpeed != 1 || session.IsPlaying)
+            throw new InvalidOperationException("新观察窗口应暂停在默认 ×1。");
+        string input = session.Case.ToJson();
+        int stopped = session.CurrentSnapshot.Tick;
+        Click(layout.Slower);
+        var presentation = new List<double>();
+        foreach (double speed in BattleObserverSession.PlaybackSpeeds)
+        {
+            if (layout.PlaybackSpeed != speed || layout.Slower.Disabled != (speed == .5) ||
+                layout.Faster.Disabled != (speed == 3))
+                throw new InvalidOperationException("倍率按钮未切换到预期档位。");
+            double before = presentationSeconds();
+            await layout.Canvas.ToSignal(tree.CreateTimer(duration), SceneTreeTimer.SignalName.Timeout);
+            double change = presentationSeconds() - before;
+            if (session.CurrentSnapshot.Tick != stopped || Math.Abs(change - duration * speed) > .18 * speed)
+                throw new InvalidOperationException($"倍率 {speed} 的表现时钟不符。实际 {change:0.000} 秒。");
+            presentation.Add(change);
+            if (!layout.Faster.Disabled) Click(layout.Faster);
+        }
+
+        // 先测空闲表现时钟，再实际播放各档，避免验收时被事件积压的追赶速率影响。
+        for (int index = BattleObserverSession.PlaybackSpeeds.Count - 1; index > 0; index--)
+            Click(layout.Slower);
+        var ticks = new List<int>();
+        foreach (double speed in BattleObserverSession.PlaybackSpeeds)
+        {
+            Click(layout.Play);
+            await WaitFor(() => session.IsPlaying && session.CanAdvance);
+            int before = session.CurrentSnapshot.Tick;
+            await layout.Canvas.ToSignal(tree.CreateTimer(duration), SceneTreeTimer.SignalName.Timeout);
+            Click(layout.Pause);
+            await WaitFor(() => !session.IsPlaying && session.CanAdvance);
+            int change = session.CurrentSnapshot.Tick - before;
+            if (Math.Abs(change - duration * speed * BattleObserverSession.TicksPerSecond) > 2 ||
+                ticks.Count > 0 && change <= ticks[^1])
+                throw new InvalidOperationException($"倍率 {speed} 的逻辑推进不符。实际推进 {change} Tick。");
+            ticks.Add(change);
+            if (!layout.Faster.Disabled) Click(layout.Faster);
+        }
+
+        int beforeStep = session.CurrentSnapshot.Tick;
+        Click(layout.Step);
+        await WaitFor(() => session.CurrentSnapshot.Tick > beforeStep && session.CanAdvance);
+        if (session.CurrentSnapshot.Tick != beforeStep + 1 || session.IsPlaying || session.Case.ToJson() != input)
+            throw new InvalidOperationException("×3 单步应只推进一个 Tick，回放输入应保持一致。");
+        return $"BATTLE_SPEED_OK default=1 rates=0.5,1,2,3 ticks={string.Join(",", ticks)} " +
+            $"presentationSeconds={string.Join(",", presentation.Select(seconds => seconds.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)))} step=1";
     }
 
     private async Task Capture(string name)
@@ -246,12 +323,13 @@ internal sealed class ObserverVerificationDriver
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 int available = capture?.GetFramesAvailable() ?? 0;
                 if (available > 0) audio.AddRange(capture!.GetBuffer(available));
-                var shot = followStage ? _player.ActiveCues.FirstOrDefault(c => c.Exchange != null) : null;
+                var shot = followStage ? _player.ActiveCues.FirstOrDefault(c => c.IsCloseUp) ??
+                    _player.ActiveCues.FirstOrDefault(c => c.Exchange != null) : null;
                 bool sceneEnded = followStage && (shot == null ||
                     previousShot.HasValue && previousShot != shot.Event.Sequence && !shot.StartsOnStage);
                 ulong now = Time.GetTicksUsec();
                 if (followStage && !sceneEnded && now < nextSample) continue;
-                // 实战保留整个近景，连续招式延伸到最后的回场。采样上限避免长连招积压图像内存。
+                // 连续采样到交手收招落稳，以便对照实际站位和技能提示。
                 nextSample = Math.Max(nextSample + 33_333, now);
                 if (shot != null) previousShot = shot.Event.Sequence;
                 int frame = images.Count;
@@ -260,17 +338,19 @@ internal sealed class ObserverVerificationDriver
                 {
                     frame, elapsedMs = (now - started) / 1000.0, tick = _session.CurrentSnapshot.Tick, displayTick = _player.DisplaySnapshot.Tick,
                     playing = _session.IsPlaying,
-                    scan = _packs.Select((pack, i) => new { side = i, line = pack.ScanLineFraction,
-                        core = _session.CurrentSnapshot.Participants.OrderBy(p => p.Team, StringComparer.Ordinal).ElementAt(i).Backpack }),
+                    scan = _packs.Select((pack, i) => new { side = i, pack.NpcId, line = pack.ScanLineFraction,
+                        core = _session.CurrentSnapshot.Participants.FirstOrDefault(npc => npc.Id == pack.NpcId)?.Backpack }),
                     active = _player.ActiveCues.Select(c => new { c.Event.Sequence, kind = c.Event.Kind.ToString(), c.Progress,
-                        c.StartsOnStage, c.ContinuesOnStage, c.Event }),
+                        c.StartsOnStage, c.ContinuesOnStage, c.IsCloseUp, c.Event }),
                     stage = new { zoom = arena.Scale.X, sceneEnded, holding = _player.IsHoldingApproach, holdingImpact = _player.IsHoldingImpact,
                         backpackOpacity = stage.BackpackOpacity, cardOpacity = stage.ContestCardsOpacity, readoutY = stage.ContestReadoutAt.Y,
-                        sounds = stage.SoundHistory,
-                        actors = Enumerable.Range(0, 2).Select(side =>
+                        sounds = stage.SoundHistory, centerLine = stage.CenterLine, focusOpponent = stage.FocusOpponentId,
+                        actors = _player.DisplaySnapshot.Participants.Where(npc => stage.IndexOf(npc.Id) >= 0).Select(npc =>
                     {
+                        int side = stage.IndexOf(npc.Id);
                         var foot = stage.FootAt(side);
-                        return new { x = foot.X, y = foot.Y, pose = stage.PoseAt(side),
+                        var ground = stage.GroundFeet?.GetValueOrDefault(npc.Id);
+                        return new { npc.Id, npc.Team, npc.Status, x = foot.X, y = foot.Y, groundX = ground?.X, groundY = ground?.Y, pose = stage.PoseAt(side),
                             alpha = stage.AlphaAt(side), height = stage.HeightAt(side) };
                     }) },
                     pending = Enumerable.Range(0, 2).Select(side => new

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Xianxia.Client.Battle;
 
@@ -36,6 +37,12 @@ public sealed record NpcSnapshot(int Id, string Name, string Team, string Status
     public int? MpMax { get; init; }
     public int? SpMax { get; init; }
     public string? StatReadError { get; init; }
+    /// <summary>该角色装配时解析出的外观副本。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BattleActorLook? Appearance { get; init; }
+    /// <summary>角色类型，用于没有完整装束时挑选演出轮廓。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NpcType { get; init; }
 }
 /// <summary>One participant's explicit core result.</summary>
 public sealed record CombatantResultSnapshot(int NpcId, string Team, string Status);
@@ -45,6 +52,18 @@ public sealed record BattleResultSnapshot(string Reason, string WinnerTeam, int 
 public sealed record BattleSnapshot(int Tick, int WorldTick, int TicksPerRow, bool IsFinished,
     IReadOnlyList<NpcSnapshot> Participants, BattleResultSnapshot? Result, string? Error)
 {
+    /// <summary>本场视角所属的玩家实例编号。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? MainPlayerId { get; init; }
+    /// <summary>玩家当前有效对手的实例编号。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CurrentTargetId { get; init; }
+    /// <summary>供可重复演出使用的案例战斗种子。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int CombatSeed { get; init; }
+    /// <summary>用于舞台初始站位的参战者装配顺序。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<int>? ParticipantOrder { get; init; }
     /// <summary>Value state before successful initialization.</summary>
     public static BattleSnapshot Empty { get; } = new(0, 0, 10, false, Array.Empty<NpcSnapshot>(), null, null);
 }

@@ -6,7 +6,7 @@ using UnityWorld.Game.Domain.Combat;
 namespace UnityWorld.Tests
 {
     /// <summary>真实 JSON + 世界管理器的背包模型断言；异常使控制台返回失败。</summary>
-    public static class BackpackModelTests
+    public static partial class BackpackModelTests
     {
         private static int _assertions;
         private static void Check(bool condition, string message)
@@ -48,6 +48,7 @@ namespace UnityWorld.Tests
         {
             _assertions = 0;
             Layouts();
+            CombatLoadValidatesPlacement();
             IsolationAndCarry();
             TargetSelection();
             CardManaLifecycle();
@@ -202,7 +203,7 @@ namespace UnityWorld.Tests
             var injectedSource = other.Backpack.EmptyCells()[0];
             other.Backpack.PlaceMana(injectedSource, ElementType.Jin);
             Check(other.Backpack.AssignManaAt(injectedSource, other.GetField()).Id == right.Id &&
-                !other.Backpack.Mana.ContainsKey(injectedSource) && Find(other, right).LitCount == 1, "实际分配沿用注入距离并只转移一次");
+                other.Backpack.HasManaDust(injectedSource) && Find(other, right).LitCount == 1, "实际分配沿用注入距离并只转移一次");
         }
 
         /// <summary>卡持有混合元素蓄灵，离场清空，重新放入后只能从空状态开始。</summary>
@@ -225,7 +226,7 @@ namespace UnityWorld.Tests
                 {
                     var cell = npc.Backpack.EmptyCells()[0];
                     npc.Backpack.PlaceMana(cell, element);
-                    Check(npc.Backpack.TryAssign(cell, card) && !npc.Backpack.Mana.ContainsKey(cell), "分配成功只保留卡上资源");
+                    Check(npc.Backpack.TryAssign(cell, card) && npc.Backpack.HasManaDust(cell), "分配成功后原元素进卡，源格留下软尘");
                 }
                 Assign(ElementType.Huo); Assign(ElementType.Jin);
                 Check(card.LitCount == 2 && !card.HasActivationResources() && card.CanAcceptMana(ElementType.Huo) &&

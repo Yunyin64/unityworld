@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -29,7 +30,11 @@ public partial class BattleObserverView : Control
         {
             _layout = new ObserverBattleLayout(this,
                 () => ControlSession("play"), () => ControlSession("pause"), () => ControlSession("step"),
-                () => RestartObserver(false));
+                () => RestartObserver(false), ChangePlaybackSpeed);
+            if (_source == null && int.TryParse(ObserverSessionOutput.Argument("--observer-speed-index="),
+                NumberStyles.None, CultureInfo.InvariantCulture, out int speedIndex) &&
+                speedIndex < BattleObserverSession.PlaybackSpeeds.Count)
+                ChangePlaybackSpeed(_layout.SetPlaybackSpeed(speedIndex));
             _layout.Return.Visible = _source != null;
             if (_source != null)
             {
@@ -75,11 +80,18 @@ public partial class BattleObserverView : Control
             else _session.Update(delta);
             if (_viewError != null) return;
             // 暂停或正常结束只停逻辑；已经交付的表现继续走客户端时钟。
-            _player.Update(delta);
+            _player.Update(delta * _layout.PlaybackSpeed);
             Refresh();
             _verification?.Update(delta);
         }
         catch (Exception exception) { ShowFailure(exception); }
+    }
+
+    /// <summary>选档只影响会话和演出的现实时间进度。</summary>
+    private void ChangePlaybackSpeed(int index)
+    {
+        _session.PlaybackSpeed = BattleObserverSession.PlaybackSpeeds[index];
+        _remote?.SetPlaybackSpeed(index);
     }
 
     private void Refresh()
@@ -123,6 +135,8 @@ public partial class BattleObserverView : Control
             File.WriteAllText(restartPath, frozen.ToJson(), new UTF8Encoding(false));
             var args = BattleLauncher.ObserverArguments(restartPath, _dataRoot);
             if (!_player.AnimationsEnabled) args.Add("--observer-no-animations");
+            if (_layout is { } layout && layout.PlaybackSpeedIndex != BattleObserverSession.DefaultSpeedIndex)
+                args.Add("--observer-speed-index=" + layout.PlaybackSpeedIndex.ToString(CultureInfo.InvariantCulture));
             if (verification && _output != null)
             {
                 args.Add("--observer-verify=" + _output.VerifyDirectory);

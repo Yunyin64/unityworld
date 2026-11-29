@@ -6,8 +6,8 @@ namespace UnityWorld.Game.Domain.Combat
     public sealed partial class CombatBackpack
     {
         // 背包状态及只读查询；所有 partial 文件共享这一份状态。
-        /// <summary>背包所属的回放角色</summary>
-        internal CombatNpc PresentationOwner { get; set; }
+        /// <summary>背包所属的战斗角色，供玩法通知和回放记录使用</summary>
+        internal CombatNpc Owner { get; set; }
         /// <summary>本场备战布局副本</summary>
         private readonly NpcBackpackData _layout;
         /// <summary>本场选牌数据副本</summary>
@@ -25,8 +25,6 @@ namespace UnityWorld.Game.Domain.Combat
         private readonly Dictionary<int, IReadOnlyList<BackpackCell>> _placements = new();
         /// <summary>按所在格索引的盘面灵元</summary>
         private readonly Dictionary<BackpackCell, ElementType> _mana = new();
-        // 软尘只限制补灵；卡牌和伤口的空间索引仍只记录实际占格。
-        private readonly HashSet<BackpackCell> manaDust = new();
         /// <summary>背包矩形边界宽度</summary>
         public int Width => _layout.Width;
         /// <summary>背包矩形边界高度</summary>
@@ -79,10 +77,10 @@ namespace UnityWorld.Game.Domain.Combat
             ? cells : Array.Empty<BackpackCell>();
 
         /// <summary>当前格是否留有本方扫描产生的软尘。</summary>
-        public bool HasManaDust(BackpackCell cell) => manaDust.Contains(cell);
+        public bool HasManaDust(BackpackCell cell) => _mana.TryGetValue(cell, out var element) && element.Equals(ElementType.Dust);
 
         private bool CanPlaceMana(BackpackCell cell) => _validCells.Contains(cell) && !_cardCells.ContainsKey(cell)
-            && !_mana.ContainsKey(cell) && !HasManaDust(cell);
+            && !_mana.ContainsKey(cell);
 
         /// <summary>按行列列出本次能实际补入灵元的位置。</summary>
         public List<BackpackCell> EmptyCells() => _validCells.Where(CanPlaceMana)

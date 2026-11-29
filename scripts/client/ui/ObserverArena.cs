@@ -16,6 +16,9 @@ public partial class ObserverArena : TextureRect
     [Export(PropertyHint.Range, "4,60,1")] public float CloudCycleSeconds { get; set; } = 20f;
     /// <summary>每秒切换的云层采样帧数。</summary>
     [Export(PropertyHint.Range, "1,60,1")] public int CloudFramesPerSecond { get; set; } = 18;
+    /// <summary>背景原图上石台可落脚的后沿与前沿，取归一化纵坐标。</summary>
+    [Export] public Vector2 GroundDepth { get; set; } = new(.69f, .85f);
+    private TextureRect floorImage = null!;
     private ShaderMaterial _sky = null!;
     private ShaderMaterial _mountains = null!;
     private double _elapsed;
@@ -29,8 +32,20 @@ public partial class ObserverArena : TextureRect
     {
         var sky = GetNode<TextureRect>("Sky");
         var mountains = GetNode<TextureRect>("Mountains");
+        floorImage = GetNode<TextureRect>("Stage");
         sky.Material = _sky = (ShaderMaterial)sky.Material.Duplicate();
         mountains.Material = _mountains = (ShaderMaterial)mountains.Material.Duplicate();
+    }
+
+    /// <summary>在镜头缩放前，求地面带在背景控件内的实际位置。</summary>
+    internal Vector2 GroundDepthInArena()
+    {
+        var imageSize = floorImage.Texture.GetSize();
+        // 地面图居中裁切以覆盖控件，脚点也要应用同样的比例和裁切。
+        float scale = Math.Max(floorImage.Size.X / imageSize.X, floorImage.Size.Y / imageSize.Y);
+        float height = imageSize.Y * scale;
+        float top = floorImage.Position.Y + (floorImage.Size.Y - height) / 2;
+        return new Vector2(top, top) + GroundDepth * height;
     }
 
     /// <summary>连续滚动山脉，并按固定帧率更新两片原图云纹。</summary>

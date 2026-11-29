@@ -46,7 +46,7 @@ namespace UnityWorld.Game.Domain.Combat
             combatNpc.Stats = npc.Stats.Snapshot();
             combatNpc.Owner = npc;
             combatNpc.Backpack = new CombatBackpack(npc.GetBackpackSnapshot(), npc.GetCombatCardSnapshot());
-            combatNpc.Backpack.PresentationOwner = combatNpc;
+            combatNpc.Backpack.Owner = combatNpc;
             combatNpc._initialCards.UnionWith(combatNpc.CardData.AllCardIds);
             // 先从世界卡快照取装备底值，随后所有招式读本场装备。
             combatNpc.SnapshotEquipment(npc);
@@ -191,7 +191,7 @@ namespace UnityWorld.Game.Domain.Combat
                 Backpack.ScannedColumn = x;
                 var cell = new BackpackCell(x, Backpack.Row);
                 // 清尘监听可在原格补灵。本次访问不能立即吃掉回调刚放入的灵元。
-                if (!Backpack.ClearManaDustAt(cell, this))
+                if (!Backpack.ClearManaDustAt(cell))
                 {
                     Backpack.AssignManaAt(cell, Field);
                 }

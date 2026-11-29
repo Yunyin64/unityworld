@@ -13,13 +13,13 @@ internal sealed class ObserverPendingPanel
     internal PendingSnapshot? Card(int side) => _entries[side].Card;
     internal PresentationCue? Flight(int side) => _entries[side].Flight;
 
-    internal void Submit(IReadOnlyList<NpcSnapshot> participants, IReadOnlyList<PresentationCue> cues)
+    internal void Submit(IReadOnlyList<NpcSnapshot?> participants, IReadOnlyList<PresentationCue> cues)
     {
         for (int side = 0; side < _entries.Length; side++)
         {
             _entries[side] = default;
-            if (side >= participants.Count || participants[side].Pending is not { } card) continue;
-            int npcId = participants[side].Id;
+            if (side >= participants.Count || participants[side] is not { Pending: { } card } npc) continue;
+            int npcId = npc.Id;
             var flight = cues.FirstOrDefault(c => c.Event.NpcId == npcId && c.Event.Pending is { Entered: true } &&
                 c.Event.Card is { Cells.Count: > 0 } source && source.Id == card.CardId);
             _entries[side] = (card, flight);

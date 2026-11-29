@@ -5,563 +5,593 @@ using System.Linq;
 using UnityWorld.Game.Domain.Combat;
 using UnityWorld.Game.Data;
 using Xianxia.Client.Battle;
+using GroundPoint = System.Numerics.Vector2;
 
 namespace Xianxia.Client.UI;
 
-/// <summary>用事实驱动舞台镜头、角色姿态和位置。面板继续使用原来的场景锚点。</summary>
+/// <summary>将战斗回放的落点、人物和特效投影到同一个舞台。</summary>
 public partial class ObserverDuelStage : Control
 {
     internal const float CastRelease = .42f;
-    internal const float ReturnJump = .86f;
-    private const float ReturnFadeStart = .78f;
-    private const float ReturnSettled = .95f;
-    private const float HeavyFollowThrough = 26;
-    private const float MinimumWithdrawStep = 31;
     internal enum Pose { Ready, Strike, Guard, Recoil, Cast, Advance, Withdraw, Slash, Smash, Shot, Evade, Kneel, Departed, Windup, FollowThrough, Brace, Land }
-    private readonly record struct ActorFrame(Vector2 Foot, Vector2 Home, Vector2 Departure, float Height,
-        Pose Pose, float Alpha, float Tilt, Color Tint);
-    private readonly record struct PoseClock(PresentationCue? Cue, Pose Pose, float Since);
-    private readonly record struct StageSpace(Vector2 Left, Vector2 Right, float Min, float Width, float Unit)
-    {
-        internal float Center => Min + Width / 2;
-        internal float Floor => (Left.Y + Right.Y) / 2;
-        internal float Gap => Mathf.Clamp(Width * .13f, 38, 174);
-        private float Edge => Math.Min(101 * Unit + 12, Width * .27f);
-        internal Vector2 Home(int side) => side == 0 ? Left : Right;
-        internal float ClampFoot(float x) => Mathf.Clamp(x, Min + Edge, Min + Width - Edge);
-    }
-    private readonly record struct FootworkAtContact(Vector2 Point, float Push, float FollowThrough,
-        bool Victim, bool Stagger, Pose Technique)
-    {
-        internal bool Defending => Technique is Pose.Guard or Pose.Evade;
-        internal bool Ranged => Technique == Pose.Shot;
-        internal bool Melee => !Victim && Technique is Pose.Strike or Pose.Slash or Pose.Smash;
-        internal float Shift(float recoil, float follow) => Push * recoil + FollowThrough * follow;
 
-        internal Vector2 Settled(StageSpace space, int outward) =>
-            new(space.ClampFoot(Point.X + outward * Shift(1, 1)), Point.Y);
-    }
-
-    private static readonly Color[] Ink = { new("8ce3cc"), new("f6ab79") };
-    private readonly ActorFrame[] _actors = new ActorFrame[2];
-    private readonly ClientAssetPool.Lease<DuelSpineActor>?[] _spineActors = new ClientAssetPool.Lease<DuelSpineActor>?[2];
-    private readonly string?[] _spineTeams = new string?[2];
-    private readonly PoseClock[] _poseClocks = new PoseClock[2];
-    private readonly float[] _poseSeconds = new float[2];
-    private IReadOnlyDictionary<string, BattleActorLook?> _looks = new Dictionary<string, BattleActorLook?>();
+    private readonly record struct ActorFrame(Vector2 Foot, float Height, Pose Pose, float Alpha, float Tilt, Color Tint,
+        float Time, PresentationCue? Action, float Skid);
+    private readonly record struct ActorPosition(GroundPoint Ground, PresentationCue? Action, bool Moves, float SideShift);
+    private readonly record struct PoseClock(PresentationCue? Cue, Pose Pose, float Start);
+    private static readonly Color[] Ink = [new("8ce3cc"), new("f6ab79")];
+    private readonly Dictionary<int, ClientAssetPool.Lease<DuelSpineActor>> spineActors = new();
+    private readonly Dictionary<int, double> defeatTimes = new();
+    private Dictionary<int, int> actorIndices = new();
+    private ActorFrame[] actors = Array.Empty<ActorFrame>();
+    private ActorPosition[] positions = Array.Empty<ActorPosition>();
+    private PoseClock[] poseClocks = Array.Empty<PoseClock>();
+    private (PresentationCue? Cue, string? Element)[] casts = Array.Empty<(PresentationCue?, string?)>();
+    private IReadOnlyList<NpcSnapshot> participants = Array.Empty<NpcSnapshot>();
+    private IReadOnlyList<PresentationCue> exchanges = Array.Empty<PresentationCue>();
+    private BattlePresentationPlayer? playback;
     private NpcAppearanceCatalog? wardrobe;
-    private float _idleSeconds;
-    private int _poseGeneration = -1;
-    private readonly (PresentationCue? Cue, string? Element)[] _casts = new (PresentationCue?, string?)[2];
-    private IReadOnlyList<NpcSnapshot> _participants = Array.Empty<NpcSnapshot>();
-    private IReadOnlyList<PresentationCue> _cues = Array.Empty<PresentationCue>();
-    private BattleResultSnapshot? _settledResult;
-    private int? _departedNpcId;
     private ObserverBattleLayout? _layout;
-    private ObserverArena? _arena;
-    private ColorRect? _shade;
-    private readonly Control[] _sidePanels = new Control[2];
-    private readonly Color[] _sidePanelColors = new Color[2];
+    private ObserverArena? arena;
+    private ColorRect? shade;
     private ObserverContestCard[] _contestCards = Array.Empty<ObserverContestCard>();
-    private Color _baseShade;
+    private Color baseShade;
     private PresentationCue? _shot;
-    private int _count, _source = -1, _target = -1, _defeatedSide = -1;
-    private bool _contestLeftIsPlayer;
-    private bool _contact;
-    private float _focus, _impact, _unit;
-    private float _skid;
-    private float _collapse, _dissolve;
-    private Vector2 _contactPoint;
+    private int? playerId, targetId;
+    private string leftTeam = "TeamA";
+    private int generation = -1;
+    private double frameSeconds;
+    private float cameraZoom = 1;
+    private float stageFocus;
+    private float idleTime;
+    private Vector2 cameraOffset;
+    private float _unit;
     internal Vector2 ContestReadoutAt { get; private set; }
     internal Vector2 TextLimits { get; private set; }
     internal float BackpackOpacity { get; private set; } = 1;
     internal float ContestCardsOpacity { get; private set; }
     internal bool IsFighting => _shot != null;
-    internal bool IsReturning => _shot is { ContinuesOnStage: false, Progress: >= ReturnFadeStart };
-    internal bool HoldsDamage(CombatPresentationEvent fact) => _shot is { IsHoldingImpact: true } &&
-        (fact == _shot.Event || fact.ContestId is { } id && id == _shot.Event.ContestId);
+    internal bool HoldsDamage(CombatPresentationEvent fact) => exchanges.Any(cue => cue.IsHoldingImpact &&
+        (fact == cue.Event || fact.ContestId is { } id && id == cue.Event.ContestId));
 
     internal void Configure(ObserverBattleLayout layout)
     {
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         _layout = layout;
-        _arena = layout.Canvas.GetNode<ObserverArena>("Arena");
-        _shade = layout.Canvas.GetNode<ColorRect>("Shade");
-        _baseShade = _shade.Color;
+        arena = layout.Canvas.GetNode<ObserverArena>("Arena");
+        shade = layout.Canvas.GetNode<ColorRect>("Shade");
+        baseShade = shade.Color;
         _contestCards = [GetNode<ObserverContestCard>("LeftContestCard"), GetNode<ObserverContestCard>("RightContestCard")];
-        for (int side = 0; side < 2; side++)
-        {
-            _sidePanels[side] = layout.Packs[side].GetParent<Control>();
-            _sidePanelColors[side] = _sidePanels[side].Modulate;
-        }
         foreach (var actor in layout.Actors) actor.Image.Hide();
         ConfigureAudio();
     }
 
-    internal void SetAppearances(IReadOnlyDictionary<string, BattleActorLook?> looks, NpcAppearanceCatalog catalog)
-    {
-        _looks = looks;
-        wardrobe = catalog;
-        ReleaseActors();
-    }
+    internal void SetAppearanceCatalog(NpcAppearanceCatalog catalog) => wardrobe = catalog;
 
-    /// <summary>退出舞台时归还正在展示的演员。</summary>
+    /// <summary>退出时归还本场租用的全部演员。</summary>
     public override void _ExitTree() => ReleaseActors();
 
     private void ReleaseActors()
     {
-        Array.Clear(_spineTeams);
-        for (int side = 0; side < _spineActors.Length; side++)
-            ReleaseActor(side);
+        foreach (var lease in spineActors.Values) lease.Dispose();
+        spineActors.Clear();
     }
 
-    private void ReleaseActor(int side)
+    internal void Submit(IReadOnlyList<NpcSnapshot> roster, int? mainPlayer, int? currentTarget,
+        BattlePresentationPlayer player, bool isPlaying)
     {
-        var actor = _spineActors[side];
-        _spineActors[side] = null;
-        actor?.Dispose();
-    }
+        if (generation != player.Generation)
+        {
+            generation = player.Generation;
+            frameSeconds = player.PresentationSeconds;
+            cameraZoom = 1;
+            cameraOffset = Vector2.Zero;
+            idleTime = 0;
+            Array.Clear(poseClocks);
+            defeatTimes.Clear();
+            ReleaseActors();
+        }
 
-    internal void Submit(IReadOnlyList<NpcSnapshot> participants, BattlePresentationPlayer player, bool isPlaying)
-    {
-        _participants = participants;
-        for (int side = 0; side < _spineActors.Length; side++)
+        playback = player;
+        playerId = mainPlayer;
+        targetId = currentTarget;
+        participants = roster;
+        if (roster.Any(npc => npc.Team == "TeamA")) leftTeam = "TeamA";
+        else
         {
-            string? team = side < participants.Count ? participants[side].Team : null;
-            if (_spineTeams[side] == team) continue;
-            _spineTeams[side] = team;
-            ReleaseActor(side);
-            if (team == null || _looks.GetValueOrDefault(team) is not { } look) continue;
-            _spineActors[side] = DuelSpineActor.Rent(look.Rig);
-            _spineActors[side]?.Instance.Equip(look, wardrobe);
+            int? first = player.DisplaySnapshot.ParticipantOrder?.FirstOrDefault();
+            leftTeam = (roster.FirstOrDefault(npc => npc.Id == first) ?? roster.FirstOrDefault())?.Team ?? "TeamA";
         }
-        if (_poseGeneration != player.Generation)
+        var allIds = roster.Select(npc => npc.Id).ToHashSet();
+        foreach (int id in spineActors.Keys.Where(id => !allIds.Contains(id)).ToArray())
         {
-            _poseGeneration = player.Generation;
-            _idleSeconds = 0;
-            Array.Clear(_poseClocks);
+            spineActors[id].Dispose();
+            spineActors.Remove(id);
         }
-        if (isPlaying && player.AnimationsEnabled) _idleSeconds = (float)(player.PresentationSeconds % 2.4);
-        _cues = player.ActiveCues;
-        _settledResult = player.DisplaySnapshot.IsFinished ? player.DisplaySnapshot.Result : null;
-        _departedNpcId = player.DepartedNpcId;
-        _arena!.PresentationFrozen = player.IsHoldingApproach || player.IsHoldingImpact;
+        foreach (var npc in roster)
+        {
+            if (npc.Status == "Defeated" && !player.IsDeparturePending(npc.Id))
+            {
+                defeatTimes.TryAdd(npc.Id, player.PresentationSeconds - (player.HasDeparted(npc.Id) ? .61 : 0));
+                if (player.PresentationSeconds - defeatTimes[npc.Id] > .60 && spineActors.Remove(npc.Id, out var departed))
+                    departed.Dispose();
+                continue;
+            }
+            if (wardrobe != null && !spineActors.ContainsKey(npc.Id) && npc.Appearance is { } look &&
+                DuelSpineActor.Rent(look.Rig) is { } lease)
+            {
+                lease.Instance.Equip(look, wardrobe);
+                spineActors.Add(npc.Id, lease);
+            }
+        }
+
+        exchanges = player.ActiveCues.Where(cue => cue.Exchange != null).ToArray();
+        _shot = exchanges.FirstOrDefault(cue => cue.IsCloseUp);
+        if (isPlaying && player.AnimationsEnabled) idleTime = (float)(player.PresentationSeconds % 2.4);
+        arena!.PresentationFrozen = player.IsHoldingApproach || player.IsHoldingImpact;
         RefreshGeometry();
         SyncAudio(player.Generation);
     }
 
+    internal int IndexOf(int npcId) => actorIndices.TryGetValue(npcId, out int index) ? index : -1;
+    internal int Facing(int index) => participants[index].Team == leftTeam ? 1 : -1;
+    internal bool IsFocused(int index) => _shot?.Exchange?.Involves(participants[index].Id) == true;
+    internal int GroupFocusCount => _shot?.Exchange == null ? 0 : 2;
+    internal int? FocusOpponentId => _shot?.Exchange is { } exchange
+        ? exchange.LeftNpcId == playerId ? exchange.RightNpcId : exchange.LeftNpcId : null;
+    internal Vector2 HeadAt(int index) => actors[index].Foot - new Vector2(0, actors[index].Height * .89f);
+    internal Vector2 FootAt(int index) => actors[index].Foot;
+    internal GroundPoint AnimatedFootAt(int index) =>
+        positions[index].Ground + new GroundPoint(positions[index].SideShift, 0);
+    internal string PoseAt(int index) => actors[index].Pose.ToString();
+    internal float AlphaAt(int index) => actors[index].Alpha;
+    internal float HeightAt(int index) => actors[index].Height;
+    internal bool UsesSpineAt(int index) => index < participants.Count && spineActors.ContainsKey(participants[index].Id);
+    internal float? CenterLine => playback?.Footwork?.CenterLine;
+    internal IReadOnlyDictionary<int, GroundPoint>? GroundFeet => playback?.Footwork?.Feet;
+    internal bool BackgroundCoversView
+    {
+        get
+        {
+            var bounds = InStage(arena!, new Vector2(0, 0));
+            var end = InStage(arena!, arena!.Size);
+            var view = _layout!.FieldScroll;
+            return new Rect2(bounds - Vector2.One, end - bounds + 2 * Vector2.One)
+                .Encloses(new Rect2(InStage(view, Vector2.Zero), InStage(view, view.Size) - InStage(view, Vector2.Zero)));
+        }
+    }
+
     internal void RefreshGeometry()
     {
-        if (_layout == null) return;
-        var participants = _participants;
-        var cues = _cues;
-        _count = Math.Min(2, participants.Count);
-        _shot = _count == 2 ? cues.FirstOrDefault(c => BattlePresentationPlayer.OwnsDuelStage(c.Event)) : null;
-        var exchange = _shot?.Exchange;
-        var fact = exchange?.Fact;
-        var contest = fact?.Contest;
-        var damage = fact?.Damage;
-        _contestLeftIsPlayer = contest != null && contest.Left.NpcId == participants[0].Id;
-        _source = damage?.SourceNpcId == participants.FirstOrDefault()?.Id ? 0 : 1;
-        _target = 1 - _source;
-        if (damage != null && (participants[_source].Id != damage.SourceNpcId || participants[_target].Id != damage.TargetNpcId))
+        if (_layout == null || playback == null || Size.X < 2 || Size.Y < 2) return;
+        var player = playback;
+        actorIndices = participants.Select((npc, index) => (npc.Id, index)).ToDictionary(row => row.Id, row => row.index);
+        if (actors.Length != participants.Count)
         {
-            _shot = null;
-            exchange = null;
+            actors = new ActorFrame[participants.Count];
+            positions = new ActorPosition[participants.Count];
+            poseClocks = new PoseClock[participants.Count];
+            casts = new (PresentationCue?, string?)[participants.Count];
         }
-        float p = _shot?.Progress ?? 0;
-        float contactAt = _shot?.ContactProgress ?? BattlePresentationPlayer.StrikeContact;
-        _defeatedSide = exchange?.FinishingNpcId is int lost ? (participants[0].Id == lost ? 0 : 1) : -1;
-        _collapse = _defeatedSide < 0 ? 0 : Smooth(p, Mathf.Lerp(contactAt, 1, .28f), .81f);
-        _dissolve = _defeatedSide < 0 ? 0 : Smooth(p, .79f, .96f);
-        float shotDuration = (float)(_shot?.MotionDuration ?? 1);
-        const float hitLead = .008f;
-        float sinceContact = (p - contactAt) * shotDuration;
-        float releaseRecoil = _shot?.ImpactProgress ?? contactAt;
-        float reactionElapsed = (p - releaseRecoil) * shotDuration;
-        var previous = _shot?.PreviousExchange;
-        bool stays = _shot?.ContinuesOnStage == true;
-        float approachEnd = _shot?.ApproachProgress ?? contactAt - .15f;
-        float arrival = Smooth(p, previous == null ? .08f : .035f, approachEnd);
-        float retreat = stays ? 0 : Smooth(p, .72f, ReturnJump);
-        float homeward = stays ? 0 : Smooth(p, .81f, .985f);
-        float zoomIn = previous != null ? 1 : Smooth(p, .02f, .26f);
-        _focus = _shot == null ? 0 : zoomIn * (1 - homeward);
-        BackpackOpacity = 1 - Smooth(_focus, .10f, .94f);
-        ContestCardsOpacity = contest == null ? 0 : Smooth(p, .08f, .23f) * (1 - Smooth(p, .74f, .95f));
-        _contact = p >= contactAt;
-        _impact = _contact ? 1 - Smooth(sinceContact, .055f, .32f) : 0;
 
-        var left = Slot(0);
-        var right = Slot(1);
-        var packLeft = _sidePanels[0];
-        var packRight = _sidePanels[1];
-        float minX = InStage(packLeft, new Vector2(packLeft.Size.X + 8, 0)).X;
-        float maxX = InStage(packRight, new Vector2(-8, 0)).X;
-        float room = Math.Max(100, maxX - minX);
-        TextLimits = new Vector2(minX, minX + room);
-        _unit = Mathf.Clamp(room / 640, .44f, 1.2f);
-        float screenHeight = GetViewportRect().Size.Y;
-        var hit = damage ?? exchange?.ContestImpact;
-        bool heavy = HeavyHit(hit);
-        float pullback = hit is { HpDamage: > 0 }
-            ? (heavy ? .18f : .10f) * Smooth(reactionElapsed, .018f, .17f) * (1 - Smooth(reactionElapsed, .20f, .49f))
-            : 0;
-        float viewFocus = _focus * (1 - pullback);
-        // 同一块石台的远近景。镜头向下取景时，接触点和地面一起抬进画面中段。
-        const float framingDepth = .134f;
-        var framing = new Vector2(0, -screenHeight * framingDepth * viewFocus);
-        var space = new StageSpace(Feet(left), Feet(right), minX, room, _unit);
-        float center = ExchangeCenter(exchange, space);
-        float priorCenter = ExchangeCenter(previous, space);
-        float settledCenter = 0;
-        float priorSettledCenter = 0;
-        float shake = _impact * _impact * MathF.Sin((p - contactAt) * 155) * 10 * _unit;
-        float recoilTime = heavy ? .24f : .17f;
-        float recoilT = Mathf.Clamp(reactionElapsed / recoilTime, 0, 1);
-        float rearFootDown = heavy ? .145f : .107f;
-        float braceEnd = heavy ? .37f : .30f;
-        _skid = Smooth(reactionElapsed, rearFootDown - .045f, rearFootDown + .02f) *
-            (1 - Smooth(reactionElapsed, rearFootDown + .035f, braceEnd));
-        // 命中先拉开间距，后脚撑地那一拍才开始卸力和追步。
-        float coast = 1 - MathF.Pow(1 - recoilT, heavy ? 4.6f : 3.6f);
-        float follow = Smooth(p, releaseRecoil + .075f / shotDuration, Math.Max(releaseRecoil + .09f / shotDuration,
-            Math.Min(.69f, releaseRecoil + .40f / shotDuration)));
-
-        for (int side = 0; side < 2; side++)
+        float innerLeft = InStage(_layout.Packs[0], new Vector2(_layout.Packs[0].Size.X + 10, 0)).X;
+        float innerRight = InStage(_layout.Packs[1], new Vector2(-10, 0)).X;
+        if (innerRight - innerLeft < 140)
         {
-            _casts[side] = default;
-            if (side < _count)
-            {
-                int npcId = participants[side].Id;
-                foreach (var cue in cues)
-                    if (cue.Event.NpcId == npcId && _layout.Art.CastElement(cue.Event) is { } cast)
-                        _casts[side] = (cue, cast);
-            }
-            var home = space.Home(side);
-            int outward = side == 0 ? -1 : 1;
-            bool defeated = side == _defeatedSide;
-            var move = Placement(exchange, space, center, side);
-            var prior = Placement(previous, space, priorCenter, side);
-            var start = previous != null ? prior.Settled(space, outward) : home;
-            settledCenter += move.Settled(space, outward).X * .5f;
-            priorSettledCenter += start.X * .5f;
-            float anticipation = previous != null ? 0 :
-                Smooth(p, .035f, .11f) * (1 - Smooth(p, .11f, .25f)) * (move.Victim ? 5 : 27) * _unit;
-            float stride = move.Point.X - start.X;
-            bool stepping = !move.Victim && !move.Ranged && move.Technique != Pose.Evade && p >= .13f && p < approachEnd &&
-                Mathf.Abs(stride) >= 37 * _unit;
-            float stepLift = stepping ? MathF.Abs(MathF.Sin(p * shotDuration * 25)) * 6 * _unit : 0;
-            float duck = move.Technique == Pose.Evade
-                ? Smooth(p, contactAt - .10f, contactAt) * (1 - Smooth(p, contactAt + .12f, .69f)) : 0;
-            float hop = move.Stagger ? (heavy ? 17 : 8) * _unit * MathF.Sin(Mathf.Pi * recoilT) : 0;
-            float shift = move.Technique == Pose.Evade ? move.Shift(Math.Max(duck * .57f, coast), follow) : move.Shift(coast, follow);
-            var foot = start.Lerp(move.Point, arrival) + new Vector2(outward * (anticipation + shake + shift),
-                -MathF.Sin(arrival * Mathf.Pi) * (previous != null || move.Victim || move.Defending ? 4 : 20) * _unit - stepLift - hop + duck * 7 * _unit);
-            if (exchange != null)
-                foot.X = Mathf.Lerp(foot.X, space.ClampFoot(foot.X), Smooth(p, .025f, .18f));
-            // 先面朝对手退一步。受击者可能已越过原站位，回原位仍交给闪回。
-            if (!defeated && retreat > 0)
-            {
-                float behind = (home.X - foot.X) * outward;
-                float step = Mathf.Clamp(behind * .58f, MinimumWithdrawStep * _unit, space.Width * .16f);
-                foot.X = Mathf.Lerp(foot.X, space.ClampFoot(foot.X + outward * step), retreat);
-                foot.Y -= MathF.Sin(retreat * Mathf.Pi) * 8 * _unit;
-            }
-            var departure = foot;
-            float baseHeight = Math.Min(Mathf.Clamp(screenHeight * .086f, 46, 130), room * .30f);
-            float availableHeight = Math.Max(baseHeight, space.Floor + framing.Y - 30);
-            // 远景约占屏高 9%，交手时推到约 24%，窄窗口按舞台余量收住。
-            float closeupHeight = Math.Max(baseHeight, Math.Min(Math.Min(screenHeight * .236f, availableHeight), space.Gap * 3.15f));
-            float height = Mathf.Lerp(baseHeight, closeupHeight, viewFocus);
-            if (move.Victim) _contactPoint = move.Point + framing + new Vector2(-outward * 28, -height * .54f);
+            innerLeft = Size.X * .14f;
+            innerRight = Size.X * .86f;
+        }
+        float room = innerRight - innerLeft;
+        TextLimits = new Vector2(innerLeft, innerRight);
+        _unit = Mathf.Clamp(room / 640, .50f, 1.2f);
+        float baseHeight = Math.Min(Mathf.Clamp(GetViewportRect().Size.Y * .098f, 64, 128), room * .24f);
+        float horizontalInset = Math.Min(room * .16f, baseHeight * .62f);
+        var depth = arena!.GroundDepthInArena();
+        float back = InStage(_layout.Canvas, arena.Position + new Vector2(0, depth.X)).Y;
+        float front = InStage(_layout.Canvas, arena.Position + new Vector2(0, depth.Y)).Y;
+        var field = _layout.FieldScroll;
+        // 宽窗口的背景可能裁掉地面前沿。优先使用画面上实际可见的石台。
+        float visibleFront = InStage(field, field.Size).Y - 26;
+        front = Math.Min(front, Math.Max(back + 1, visibleFront));
+        ground = new Rect2(innerLeft + horizontalInset, back, room - 2 * horizontalInset, front - back);
+
+        SampleGroundPositions();
+        var elapsed = player.PresentationSeconds;
+        for (int index = 0; index < participants.Count; index++)
+        {
+            var npc = participants[index];
+            var active = positions[index].Action;
+            var foot = GroundAt(AnimatedFootAt(index));
+            var cast = player.ActiveCues.LastOrDefault(cue => cue.Event.NpcId == npc.Id && _layout.Art.CastElement(cue.Event) != null);
+            casts[index] = (cast, cast == null ? null : _layout.Art.CastElement(cast.Event));
             var pose = Pose.Ready;
-            if (exchange != null && (previous != null || p > .055f) && (stays || p < ReturnJump))
+            var color = Colors.White;
+            float opacity = 1, tilt = 0, height = baseHeight, skid = 0;
+            float time = idleTime;
+            if (active?.Exchange is { } exchange)
             {
-                if (p > .72f && !stays) pose = Pose.Withdraw;
-                else if (move.Stagger && sinceContact >= hitLead && reactionElapsed < braceEnd)
-                    pose = reactionElapsed < rearFootDown ? Pose.Recoil : Pose.Brace;
-                else if ((previous != null && arrival < .23f) || (move.Stagger && _contact) || p > .72f) pose = Pose.Guard;
-                else if (move.Melee && p >= contactAt - .185f && p < contactAt - .095f) pose = Pose.Windup;
-                else if (move.Melee && reactionElapsed >= .128f)
-                    pose = move.FollowThrough < 0 && reactionElapsed < .25f ? Pose.Advance : Pose.FollowThrough;
-                else if (stepping) pose = stride * outward < 0 ? Pose.Advance : Pose.Withdraw;
-                else if (duck > .12f) pose = Pose.Evade;
-                else if (move.Defending || move.Victim && (!_contact || damage!.ShieldAbsorbed > 0)) pose = Pose.Guard;
-                else if (!move.Victim) pose = p < contactAt - .10f ? Pose.Guard : move.Technique;
+                var fact = active.Event;
+                var hit = fact.Damage ?? exchange.ContestImpact;
+                var contest = fact.Contest;
+                var action = contest == null ? null : contest.Left.NpcId == npc.Id ? contest.Left : contest.Right;
+                var kind = action?.ContestType ?? (fact.Damage?.SourceNpcId == npc.Id ? fact.Damage.DamageType : null);
+                var move = active.Motion;
+                bool moves = move != null && (move.First.NpcId == npc.Id ? move.First.Moves : move.Second.Moves);
+                float progress = active.Progress;
+                float contact = active.ContactProgress;
+                float relative = (progress - contact) * (float)active.MotionDuration;
+                bool takesHit = hit?.TargetNpcId == npc.Id && hit.HpDamage > 0;
+                bool shielded = hit?.TargetNpcId == npc.Id && hit.ShieldAbsorbed > 0;
+                bool evades = Evades(exchange, action);
+                pose = kind switch
+                {
+                    "SheJi" => Pose.Shot,
+                    "Zhan" => Pose.Slash,
+                    "Da" => Pose.Smash,
+                    "Ci" => Pose.Strike,
+                    "Dodge" when evades => Pose.Evade,
+                    "Shield" or "Block" or "Dodge" => Pose.Guard,
+                    _ => Pose.Ready
+                };
+                if (pose is Pose.Slash or Pose.Smash or Pose.Strike)
+                {
+                    if (moves && relative < -.31f) pose = Pose.Advance;
+                    else if (relative < -.12f) pose = Pose.Windup;
+                    else if (relative > .12f) pose = Pose.FollowThrough;
+                    tilt = Facing(index) * .08f * Smooth(relative, -.30f, -.08f) * (1 - Smooth(relative, 0, .18f));
+                }
+                else if (moves && relative < -.12f) pose = Pose.Advance;
+                if (moves && progress >= .72f) pose = progress >= .90f && !active.ContinuesOnStage ? Pose.Land : Pose.Withdraw;
+
+                bool heavy = takesHit && HeavyHit(hit);
+                float rebound = (progress - active.ImpactProgress) * (float)active.MotionDuration;
+                float braceEnd = heavy ? .37f : .30f;
+                float rearFootDown = heavy ? .145f : .107f;
+                if (relative >= .008f && rebound < braceEnd && takesHit)
+                {
+                    pose = rebound < rearFootDown ? Pose.Recoil : Pose.Brace;
+                    float impact = 1 - Smooth(relative, .055f, .32f);
+                    tilt = -Facing(index) * (heavy ? .14f : .095f) * impact;
+                    color = new Color(1 + impact * .34f, 1 - impact * .28f, 1 - impact * .34f);
+                    if (moves)
+                        skid = Smooth(rebound, rearFootDown - .045f, rearFootDown + .02f)
+                            * (1 - Smooth(rebound, rearFootDown + .035f, braceEnd));
+                    if (pose == Pose.Brace) height *= 1 - .09f * skid;
+                }
+                else if (relative >= 0 && relative < .17f && shielded) pose = Pose.Guard;
+                if (pose != Pose.Ready) time = PoseTime(index, pose, active, relative);
             }
-            float castLean = 0;
-            // 结印、送出、收手共用施法时钟。同时交锋时，动作优先让给交手，法光留在人物附近。
-            if (_shot == null && _casts[side].Cue is { Progress: > .06f and < .84f } castCue)
+            else if (cast is { Progress: > .06f and < .84f })
             {
-                float cast = castCue.Progress;
-                float gather = Smooth(cast, .06f, .32f) * (1 - Smooth(cast, .34f, CastRelease + .10f));
-                float release = Smooth(cast, CastRelease, CastRelease + .083f) * (1 - Smooth(cast, .58f, .84f));
-                pose = cast < CastRelease ? Pose.Cast : cast < .63f ? Pose.Shot : Pose.Land;
-                foot += new Vector2(outward * (4 * gather - 14 * release), 4 * gather) * _unit;
-                castLean = -outward * .063f * release;
+                pose = cast.Progress < CastRelease ? Pose.Cast : cast.Progress < .63f ? Pose.Shot : Pose.Land;
+                float relative = (cast.Progress - CastRelease) * (float)cast.MotionDuration;
+                float release = Smooth(cast.Progress, CastRelease, CastRelease + .083f) * (1 - Smooth(cast.Progress, .58f, .84f));
+                tilt = Facing(index) * .063f * release;
+                time = PoseTime(index, pose, cast, relative);
             }
-            if (p >= ReturnJump && !stays && !defeated)
+
+            if (npc.Status == "Defeated" && !player.IsDeparturePending(npc.Id))
             {
-                float land = Smooth(p, ReturnJump, ReturnSettled);
-                foot = home - new Vector2(0, (1 - land) * 13 * _unit);
-                if (p < ReturnSettled) pose = Pose.Land;
-                height *= 1 - .075f * (1 - land);
+                float defeat = player.HasDeparted(npc.Id) ? .61f : (float)(elapsed - defeatTimes.GetValueOrDefault(npc.Id));
+                opacity = 1 - Smooth(defeat, .17f, .60f);
+                pose = opacity > 0 ? Pose.Kneel : Pose.Departed;
+                time = Math.Max(0, defeat);
             }
-            if (pose == Pose.Evade) height *= .89f;
-            if (pose == Pose.Brace) height *= 1 - .09f * _skid;
-            float alpha = stays ? 1 : p < ReturnJump ? 1 - Smooth(p, ReturnFadeStart, ReturnJump) : Smooth(p, ReturnJump, .924f);
-            var tint = _contact && move.Stagger ? new Color(1 + _impact * .34f, 1 - _impact * .28f, 1 - _impact * .34f)
-                : Colors.White;
-            float windup = move.Defending || move.Victim || move.Ranged ? 0 :
-                Smooth(p, contactAt - .16f, contactAt - .035f) * (1 - Smooth(p, contactAt + .035f, contactAt + .11f));
-            float tilt = outward * (shift * .00145f + anticipation * .0018f - windup * .08f) *
-                (1 - retreat) * (1 - Smooth(p, .68f, .96f)) + castLean;
-            if (defeated)
+            if (active?.Exchange?.FinishingNpcId == npc.Id && active.Progress > .72f)
             {
-                float kneel = _collapse;
-                pose = _dissolve >= 1 ? Pose.Departed : kneel > .22f ? Pose.Kneel : pose;
-                height *= 1 - .33f * kneel;
-                tilt *= 1 - kneel;
-                alpha = 1 - _dissolve;
+                defeatTimes.TryAdd(npc.Id, elapsed - .60);
+                pose = Pose.Kneel;
+                time = (active.Progress - .72f) * (float)active.MotionDuration;
+                opacity = 1 - Smooth(active.Progress, .81f, .99f);
+                height *= 1 - .33f * Smooth(active.Progress, .72f, .86f);
             }
-            else if (side < _count && !IsFighting && (_departedNpcId == participants[side].Id ||
-                _settledResult?.Combatants.Any(a => a.NpcId == participants[side].Id && a.Status == "Defeated") == true))
-            {
-                pose = Pose.Departed;
-                alpha = 0;
-                _casts[side] = default;
-            }
-            _actors[side] = new ActorFrame(foot + framing, home + framing, departure + framing, height, pose, alpha, tilt, tint);
-            _poseSeconds[side] = PoseSeconds(side, pose);
+            if (pose == Pose.Evade) height *= .90f;
+            if (_shot != null && !IsFocused(index))
+                opacity *= 1 - .36f * Smooth(_shot.Progress, .10f, .27f) * (1 - Smooth(_shot.Progress, .76f, .98f));
+            actors[index] = new ActorFrame(foot, height, pose, opacity, tilt, color, time, active, skid);
         }
-        if (contest != null)
+
+        UpdateCamera(elapsed);
+        for (int index = 0; index < actors.Length; index++)
         {
-            float contactY = (_actors[0].Departure.Y + _actors[1].Departure.Y) * .5f;
-            float averageHeight = (_actors[0].Height + _actors[1].Height) * .5f;
-            _contactPoint = new Vector2(center, contactY - averageHeight * .60f);
-            // 胜负位于接触点上方，双方点数跟随各自卡牌。
-            float gutter = Math.Min(room * .5f, 124 * _unit);
-            float x = Mathf.Clamp(center, minX + gutter, minX + room - gutter);
-            float y = _contactPoint.Y - 65 * _unit;
-            ContestReadoutAt = new Vector2(x, y);
+            var frame = actors[index];
+            actors[index] = frame with { Foot = Project(frame.Foot), Height = frame.Height * cameraZoom };
         }
-        RefreshContestCards(contest);
-        // 起镜继承上一招收势，接触后焦点才跟随双方拉开的间距。
-        float previousFocus = previous == null ? space.Center : Mathf.Lerp(priorCenter, priorSettledCenter, .66f);
-        float shotFocus = Mathf.Lerp(previousFocus, center, arrival);
-        shotFocus = Mathf.Lerp(shotFocus, settledCenter, .66f * Smooth(p, contactAt, .70f));
-        SetCamera(new Vector2(Mathf.Lerp(shotFocus, space.Center, homeward), space.Floor + screenHeight * framingDepth / .78f), viewFocus, shake);
+
+        var shotFact = _shot?.Event;
+        bool hasCards = shotFact?.Contest != null || shotFact?.Damage?.SourceCard != null || shotFact?.Card != null;
+        ContestCardsOpacity = hasCards ? Smooth(_shot!.Progress, .08f, .23f) * (1 - Smooth(_shot.Progress, .82f, .98f)) : 0;
+        ContestReadoutAt = _shot == null ? Vector2.Zero : ContactAt(_shot) - new Vector2(0, 48 * _unit);
+        RefreshContestCards(shotFact);
         QueueRedraw();
     }
 
-    private float PoseSeconds(int side, Pose pose)
+    private Rect2 ground;
+
+    private void SampleGroundPositions()
     {
-        if (pose == Pose.Ready) return _idleSeconds;
-        var cue = _shot ?? _casts[side].Cue;
-        if (cue == null) return 0;
-        float motionTime = cue.Progress * (float)cue.MotionDuration;
-        var clock = _poseClocks[side];
+        float leftFront = float.NegativeInfinity, rightFront = float.PositiveInfinity;
+        float fixedLeft = float.NegativeInfinity, fixedRight = float.PositiveInfinity;
+        for (int index = 0; index < participants.Count; index++)
+        {
+            var npc = participants[index];
+            var cue = exchanges.FirstOrDefault(action => action.Exchange!.Involves(npc.Id));
+            bool left = Facing(index) == 1;
+            var settled = GroundFeet?.GetValueOrDefault(npc.Id) ?? new GroundPoint(left ? 30 : 70, 60);
+            var foot = cue?.FootAt(npc.Id) ?? settled;
+            bool moves = cue?.Motion?.For(npc.Id)?.Moves == true;
+            positions[index] = new ActorPosition(foot, cue, moves, 0);
+            if (npc.Status != "Active" && playback?.IsDeparturePending(npc.Id) != true) continue;
+            if (left)
+            {
+                leftFront = Math.Max(leftFront, foot.X);
+                if (!moves) fixedLeft = Math.Max(fixedLeft, foot.X);
+            }
+            else
+            {
+                rightFront = Math.Min(rightFront, foot.X);
+                if (!moves) fixedRight = Math.Min(fixedRight, foot.X);
+            }
+        }
+
+        float distance = BattleStageFootwork.MinimumMeleeGap;
+        if (rightFront - leftFront >= distance) return;
+        float half = distance / 2;
+        // 并发靠近时只约束飞行中的角色，固定脚点同时限制了中间留白能移到哪里。
+        float lower = fixedLeft + half, upper = fixedRight - half;
+        if (lower > upper) return;
+        float divider = Math.Clamp((leftFront + rightFront) / 2, lower, upper);
+        for (int index = 0; index < positions.Length; index++)
+        {
+            var actor = positions[index];
+            if (!actor.Moves) continue;
+            float x = Facing(index) == 1 ? Math.Min(actor.Ground.X, divider - half) : Math.Max(actor.Ground.X, divider + half);
+            positions[index] = actor with { SideShift = x - actor.Ground.X };
+        }
+    }
+
+    private float PoseTime(int index, Pose pose, PresentationCue cue, float relative)
+    {
+        if (pose is Pose.Strike or Pose.Slash or Pose.Smash or Pose.Shot)
+            return Math.Max(0, (pose == Pose.Shot ? .08f : .10f) + relative);
+        float time = cue.Progress * (float)cue.MotionDuration;
+        var clock = poseClocks[index];
         if (clock.Cue != cue || clock.Pose != pose)
-            _poseClocks[side] = clock = new(cue, pose, motionTime);
-
-        // The impact key must line up with the existing hit stop, including held approach/release frames.
-        if (_shot != null && pose is Pose.Strike or Pose.Slash or Pose.Smash or Pose.Shot)
-            return Math.Max(0, (pose == Pose.Shot ? .08f : .10f) + (cue.Progress - cue.ContactProgress) * (float)cue.MotionDuration);
-        if (_shot == null && pose == Pose.Shot)
-            return .08f + (cue.Progress - CastRelease) * (float)cue.MotionDuration;
-        return Math.Max(0, motionTime - clock.Since);
+            poseClocks[index] = clock = new PoseClock(cue, pose, time);
+        return Math.Max(0, time - clock.Start);
     }
 
-    internal Vector2 HeadAt(int side) => _actors[side].Foot - new Vector2(0, _actors[side].Height * .89f);
-    internal Vector2 FootAt(int side) => _actors[side].Foot;
-    internal string PoseAt(int side) => _actors[side].Pose.ToString();
-    internal float AlphaAt(int side) => _actors[side].Alpha;
-    internal float HeightAt(int side) => _actors[side].Height;
-    internal bool UsesSpineAt(int side) => _spineActors[side] != null;
+    private Vector2 GroundAt(GroundPoint foot) => ground.Position + ground.Size * new Vector2(foot.X, foot.Y) / 100;
+    private Vector2 InStage(CanvasItem item, Vector2 local) => GetGlobalTransform().AffineInverse() * (item.GetGlobalTransform() * local);
 
-    private float ExchangeCenter(DuelExchange? exchange, StageSpace space)
+    private Vector2 Project(Vector2 point)
     {
-        if (exchange == null) return space.Center;
-        float currentPressure = Pressure(exchange.Fact);
-        float pressure = currentPressure;
-        float weight = .71f;
-        // 连续交锋只保留近三次的推进方向，避免反击立刻跳到舞台另一侧。
-        foreach (var prior in exchange.ApproachHistory)
-        {
-            pressure += Pressure(prior) * weight;
-            weight *= .68f;
-        }
-        float center = space.Center + Mathf.Clamp(pressure, -.20f, .20f) * space.Width;
-        // 靠边接触时给受击或闪身一侧留出脚步，避免窄窗口把整段位移夹掉。
-        float clearance = space.Width * .12f;
-        float direction = MathF.Sign(currentPressure);
-        var hit = exchange.Fact.Damage ?? exchange.ContestImpact;
-        if (HeavyHit(hit))
-        {
-            direction = hit!.TargetNpcId == _participants[0].Id ? -1 : 1;
-            clearance = Math.Max(clearance, HeavyPush(space) + (HeavyFollowThrough + MinimumWithdrawStep) * space.Unit);
-        }
-        if (direction == 0) return center;
-        float offset = direction * ((exchange.Fact.Contest == null ? 0 : space.Gap) + clearance);
-        float limit = space.ClampFoot(center + offset) - offset;
-        return offset > 0 ? Math.Min(center, limit) : Math.Max(center, limit);
+        var root = _layout!.Canvas;
+        var stageToRoot = root.GetGlobalTransform().AffineInverse() * GetGlobalTransform();
+        var origin = arena!.Position;
+        return stageToRoot.AffineInverse() * (origin + (stageToRoot * point - origin) * cameraZoom + cameraOffset);
     }
 
-    private float Pressure(CombatPresentationEvent fact)
+    private void UpdateCamera(double elapsed)
     {
-        if (fact.Damage is { } hit)
-            return (hit.TargetNpcId == _participants[0].Id ? -1f : 1f) * (hit.DamageType == "SheJi" ? .16f : .19f);
-        if (DuelExchange.Winner(fact.Contest) is not { } winner) return 0;
-        float towardLoser = winner.NpcId == _participants[0].Id ? 1f : -1f;
-        return winner.ContestType switch
+        var close = _shot?.Exchange;
+        var closeIndices = close == null ? Array.Empty<int>() : new[] { IndexOf(close.LeftNpcId), IndexOf(close.RightNpcId) };
+        var stageToRoot = _layout!.Canvas.GetGlobalTransform().AffineInverse() * GetGlobalTransform();
+        var origin = arena!.Position;
+        float zoom = 1;
+        var offset = Vector2.Zero;
+        float closeUp = 0;
+        Rect2? focusBounds = null, visibleBounds = null;
+        if (closeIndices.Length == 2 && closeIndices.All(index => index >= 0))
         {
-            "Dodge" => towardLoser * -.10f,
-            "Shield" or "Block" => towardLoser * .06f,
-            "Da" => towardLoser * .15f,
-            _ => towardLoser * .10f
-        };
+            var actorA = actors[closeIndices[0]];
+            var actorB = actors[closeIndices[1]];
+            // 留出攻击轮廓、头顶文字及一定的拉镜余量。
+            var min = stageToRoot * new Vector2(
+                Math.Min(actorA.Foot.X - actorA.Height * .57f, actorB.Foot.X - actorB.Height * .57f),
+                Math.Min(actorA.Foot.Y - actorA.Height * 1.22f, actorB.Foot.Y - actorB.Height * 1.22f));
+            var max = stageToRoot * new Vector2(
+                Math.Max(actorA.Foot.X + actorA.Height * .57f, actorB.Foot.X + actorB.Height * .57f),
+                Math.Max(actorA.Foot.Y, actorB.Foot.Y) + 20);
+            var view = _layout.FieldScroll;
+            var viewToRoot = _layout.Canvas.GetGlobalTransform().AffineInverse() * view.GetGlobalTransform();
+            var viewMin = viewToRoot * new Vector2(18, 24);
+            var viewMax = viewToRoot * (view.Size - new Vector2(18, 20));
+            viewMin.X = Math.Max(viewMin.X, (stageToRoot * new Vector2(TextLimits.X, 0)).X);
+            viewMax.X = Math.Min(viewMax.X, (stageToRoot * new Vector2(TextLimits.Y, 0)).X);
+            var viewSize = (viewMax - viewMin).Max(Vector2.One);
+            var bounds = (max - min).Max(Vector2.One);
+            focusBounds = new Rect2(min - origin, bounds);
+            visibleBounds = new Rect2(viewMin - origin, viewSize);
+            float fit = Mathf.Clamp(Math.Min(viewSize.X / bounds.X, viewSize.Y / bounds.Y), 1, 2.35f);
+            float approach = _shot!.StartsOnStage ? 1 : Smooth(_shot.Progress, .04f, .23f);
+            float retreat = _shot.ContinuesOnStage ? 1 : 1 - Smooth(_shot.Progress, .76f, 1);
+            closeUp = approach * retreat;
+            var hit = _shot.Event.Damage ?? close?.ContestImpact;
+            float reaction = (_shot.Progress - _shot.ImpactProgress) * (float)_shot.MotionDuration;
+            float pullback = hit is { HpDamage: > 0 }
+                ? (HeavyHit(hit) ? .18f : .10f) * Smooth(reaction, .018f, .17f) * (1 - Smooth(reaction, .20f, .49f))
+                : 0;
+            zoom = Mathf.Lerp(1, fit, closeUp * (1 - pullback));
+            var center = (min + max) / 2;
+            var desired = (viewMin + viewMax) / 2;
+            offset = ((desired - origin) - (center - origin) * zoom) * closeUp;
+        }
+        else if (playerId is int id && targetId is int target)
+        {
+            // 常态保留全员，焦点略向玩家与目标的中点偏移。
+            var active = actors.Where(actor => actor.Alpha > 0).ToArray();
+            int left = IndexOf(id), right = IndexOf(target);
+            if (left >= 0 && right >= 0 && active.Length != 0)
+            {
+                float start = active.Min(actor => actor.Foot.X - actor.Height * .57f);
+                float end = active.Max(actor => actor.Foot.X + actor.Height * .57f);
+                float extent = end - start;
+                float center = (actors[left].Foot.X + actors[right].Foot.X) / 2;
+                zoom = Mathf.Clamp((TextLimits.Y - TextLimits.X) / Math.Max(1, extent), 1, 1.10f);
+                float focusX = (stageToRoot * new Vector2(center, 0)).X - origin.X;
+                float screenCenterX = (stageToRoot * new Vector2((TextLimits.X + TextLimits.Y) / 2, 0)).X - origin.X;
+                float floorCenterY = (stageToRoot * ground.GetCenter()).Y - origin.Y;
+                offset = new Vector2(screenCenterX - focusX * zoom, floorCenterY * (1 - zoom));
+                float leftEdge = (stageToRoot * new Vector2(start, 0)).X - origin.X;
+                float rightEdge = (stageToRoot * new Vector2(end, 0)).X - origin.X;
+                float minX = (stageToRoot * new Vector2(TextLimits.X, 0)).X - origin.X;
+                float maxX = (stageToRoot * new Vector2(TextLimits.Y, 0)).X - origin.X;
+                focusBounds = new Rect2(leftEdge, 0, Math.Max(1, rightEdge - leftEdge), arena.Size.Y);
+                visibleBounds = new Rect2(minX, 0, Math.Max(1, maxX - minX), arena.Size.Y);
+            }
+        }
+
+        float blend = 1 - MathF.Exp(-12 * Math.Max(0, (float)(elapsed - frameSeconds)));
+        frameSeconds = elapsed;
+        cameraZoom = zoom < cameraZoom ? zoom : Mathf.Lerp(cameraZoom, zoom, blend);
+        cameraOffset = cameraOffset.Lerp(offset, blend);
+        var backgroundMin = arena.Size * (1 - cameraZoom);
+        if (focusBounds is { } group && visibleBounds is { } visible)
+        {
+            var min = (visible.Position - cameraZoom * group.Position).Max(backgroundMin);
+            var max = (visible.End - cameraZoom * group.End).Min(Vector2.Zero);
+            // 只在构图有余量时抖动。锁定对象和背景两条边都要留在视野内。
+            float afterContact = _shot == null ? -1 : _shot.Progress - _shot.ContactProgress;
+            if (afterContact >= 0)
+                cameraOffset.X += MathF.Sin(afterContact * 155) * 10 * _unit * (1 - Smooth(afterContact, 0, .13f));
+            cameraOffset = new Vector2(min.X <= max.X ? Mathf.Clamp(cameraOffset.X, min.X, max.X) : cameraOffset.X,
+                min.Y <= max.Y ? Mathf.Clamp(cameraOffset.Y, min.Y, max.Y) : cameraOffset.Y);
+        }
+        cameraOffset = cameraOffset.Clamp(backgroundMin, Vector2.Zero);
+        arena.Scale = Vector2.One * cameraZoom;
+        arena.PivotOffset = cameraZoom > 1.0001f ? cameraOffset / (1 - cameraZoom) : Vector2.Zero;
+        stageFocus = closeUp;
+        BackpackOpacity = 1 - Smooth(closeUp, .10f, .94f);
+        foreach (var pack in _layout.Packs)
+        {
+            var panel = pack.GetParent<Control>();
+            panel.Modulate = new Color(panel.Modulate, BackpackOpacity);
+            panel.Visible = BackpackOpacity > .01f;
+        }
+        shade!.Color = new Color(baseShade, baseShade.A + .43f * closeUp);
     }
 
-    private FootworkAtContact Placement(DuelExchange? exchange, StageSpace space, float center, int side)
+    private Vector2 ContactAt(PresentationCue cue)
     {
-        var home = space.Home(side);
-        if (exchange == null) return new(home, 0, 0, false, false, Pose.Ready);
-        int id = _participants[side].Id;
-        int outward = side == 0 ? -1 : 1;
-        var damage = exchange.Fact.Damage;
-        var contest = exchange.Fact.Contest;
-        bool victim = damage?.TargetNpcId == id;
-        var hit = damage ?? exchange.ContestImpact;
-        bool onTarget = hit?.TargetNpcId == id;
-        bool stagger = onTarget && hit!.HpDamage > 0;
-        bool shielded = onTarget && hit!.HpDamage == 0 && hit.ShieldAbsorbed > 0;
-        var action = contest == null ? null : contest.Left.NpcId == id ? contest.Left : contest.Right;
-        bool wins = contest?.WinnerNpcId == id;
-        bool evades = Evades(exchange, action);
-        string? kind = damage?.DamageType ?? action?.ContestType;
-        var technique = victim ? Pose.Guard : kind switch
+        var exchange = cue.Exchange!;
+        int left = IndexOf(exchange.LeftNpcId), right = IndexOf(exchange.RightNpcId);
+        if (left < 0 || right < 0) return Vector2.Zero;
+        if (cue.Motion is { } move)
         {
-            "Zhan" => Pose.Slash,
-            "Da" => Pose.Smash,
-            "SheJi" => Pose.Shot,
-            "Dodge" when evades => Pose.Evade,
-            "Shield" or "Block" or "Dodge" => Pose.Guard,
-            _ => Pose.Strike
-        };
-        bool advancing = technique is Pose.Slash or Pose.Smash or Pose.Strike;
-        bool yields = victim || contest?.WinnerNpcId != null && !wins;
-        bool presses = advancing && !yields && hit is { HpDamage: > 0, SourceNpcId: int source } && source == id;
-        bool heavy = HeavyHit(hit);
-        float push = stagger && heavy ? HeavyPush(space) :
-            (stagger ? 116 : shielded ? 14 : evades ? 66 : yields ? 36 : presses ? -18 : 12) * space.Unit;
-        float follow = (stagger ? heavy ? HeavyFollowThrough : 12 : presses ? heavy ? -49 : -31 : evades ? 16 : 0) * space.Unit;
-        var point = new Vector2(center + outward * space.Gap, space.Floor);
-        if (damage != null)
-        {
-            var targetHome = space.Home(damage.TargetNpcId == _participants[0].Id ? 0 : 1);
-            // 紧凑画面里两个出招轮廓仍要有兵器距离。
-            float reach = Mathf.Lerp(1.5f, 1.1f, Smooth(space.Unit, .75f, 1.15f));
-            point.X = victim ? center : technique == Pose.Shot ? Mathf.Lerp(home.X, point.X, .19f)
-                : center + outward * space.Gap * reach;
-            point.Y = Mathf.Lerp(targetHome.Y, space.Floor, .35f);
+            float height = (actors[left].Height + actors[right].Height) / 2;
+            var contact = move.Contact;
+            if (move.IsRanged) contact.X += positions[move.First.Moves ? left : right].SideShift;
+            else if (cue.Event.Contest != null) contact.X += (positions[left].SideShift + positions[right].SideShift) / 2;
+            return Project(GroundAt(contact)) - new Vector2(0, height * .52f);
         }
-        else if (technique == Pose.Shot)
-            point.X = Mathf.Lerp(home.X, point.X, .28f);
-        if (presses)
-        {
-            // 追步幅度以双方在接触点的间距为上限，窄窗口里也保留一段兵器距离。
-            float limit = space.Gap * .74f;
-            follow = Math.Max(follow, -limit - push);
-        }
-        point.X = space.ClampFoot(point.X);
-        return new(point, push, follow, victim, stagger, technique);
+        return (HeadAt(left) + HeadAt(right)) / 2;
     }
 
-    internal static bool HeavyHit(DamagePresentation? hit) =>
-        hit is { HpDamage: > 0 } && (hit.DamageType == "Da" || hit.HpAfter <= 0 || hit.HpDamage >= Math.Max(5, hit.HpBefore * .45f));
-
-    private static float HeavyPush(StageSpace space) => Math.Max(168 * space.Unit, space.Width * .205f);
-
-    // 闪避失败仍播放真实命中；退步姿势取决于结算结果及已确认的扣血。
     private static bool Evades(DuelExchange exchange, ContestSidePresentation? side) =>
         side is { ContestType: "Dodge" } && exchange.ContestInjuryTarget != side.NpcId &&
         (exchange.Fact.Contest?.WinnerNpcId is not int winner || winner == side.NpcId);
 
-    private void SetCamera(Vector2 midpoint, float focus, float shake)
+    internal static bool HeavyHit(DamagePresentation? hit) =>
+        hit is { HpDamage: > 0 } && (hit.DamageType == "Da" || hit.HpAfter <= 0 || hit.HpDamage >= Math.Max(5, hit.HpBefore * .45f));
+
+    private static float Smooth(float progress, float from, float to)
     {
-        var arena = _arena!;
-        var canvas = _layout!.Canvas;
-        // 只推拉背景，HUD 根节点的坐标和点击区保持在原位。
-        var pivot = canvas.GetGlobalTransform().AffineInverse() * (GetGlobalTransform() * (midpoint + new Vector2(shake, 0)));
-        arena.PivotOffset = pivot.Clamp(Vector2.Zero, arena.Size);
-        arena.Scale = Vector2.One * (1 + .78f * focus);
-        _shade!.Color = new Color(_baseShade, _baseShade.A + .34f * _focus);
-        // 推镜时储物阵和入包演出退出构图，阵盘本身仍持续接收扫描与结算。
-        for (int side = 0; side < 2; side++)
-        {
-            _sidePanels[side].Modulate = new Color(_sidePanelColors[side], _sidePanelColors[side].A * BackpackOpacity);
-            _sidePanels[side].Visible = BackpackOpacity > .01f;
-        }
+        float amount = Mathf.Clamp((progress - from) / (to - from), 0, 1);
+        return amount * amount * (3 - 2 * amount);
     }
 
-    private Rect2 Slot(int side)
-    {
-        var image = _layout!.Actors[side].Image;
-        return (GetGlobalTransform().AffineInverse() * image.GetGlobalTransform()) * new Rect2(Vector2.Zero, image.Size);
-    }
-
-    private Vector2 InStage(CanvasItem item, Vector2 local) =>
-        GetGlobalTransform().AffineInverse() * (item.GetGlobalTransform() * local);
-
-    private static Vector2 Feet(Rect2 slot) => new(slot.GetCenter().X, slot.End.Y - 3);
-    private static float Smooth(float p, float from, float to)
-    {
-        float t = Mathf.Clamp((p - from) / (to - from), 0, 1);
-        return t * t * (3 - 2 * t);
-    }
-
-    /// <summary>绘制舞台、角色、刀光和落点。文本提示在上方效果层绘制。</summary>
+    /// <summary>按脚下纵深绘制角色，所有交手的特效共享舞台投影。</summary>
     public override void _Draw()
     {
         if (_layout == null) return;
-        if (_shot != null) DrawStageLight();
-        for (int side = 0; side < _count; side++)
+        if (IsFighting) DrawStageLight();
+        foreach (int index in Enumerable.Range(0, actors.Length).OrderBy(index => actors[index].Foot.Y))
         {
-            DrawReadyCard(side);
-            DrawActor(side);
-            if (_casts[side] is { Cue: { } cast, Element: { } element })
-                DrawCast(side, cast.Progress, ObserverArtCatalog.ElementColor(element));
+            DrawActor(index);
+            if (casts[index] is { Cue: { } cast, Element: { } element })
+                DrawCast(index, cast.Progress, ObserverArtCatalog.ElementColor(element));
         }
-        if (_shot != null) DrawExchange();
+        foreach (var cue in exchanges)
+            if (cue.Exchange != null) DrawExchange(cue);
+        for (int index = 0; index < actors.Length; index++) DrawActorLabel(index);
+        for (int side = 0; side < _layout.Packs.Length; side++)
+            if (_layout.Packs[side].NpcId is int id && IndexOf(id) >= 0) DrawReadyCard(side);
     }
 
-    private void DrawActor(int side)
+    private void DrawActor(int index)
     {
-        var actor = _actors[side];
-        var spine = _spineActors[side]?.Instance;
-        var texture = spine == null ? _layout!.Actors[side].TextureFor(actor.Pose) : null;
-        if (actor.Alpha <= 0 || spine == null && (texture == null || texture.GetHeight() == 0)) return;
+        var actor = actors[index];
+        var npc = participants[index];
+        var spine = spineActors.GetValueOrDefault(npc.Id)?.Instance;
+        int facing = Facing(index);
+        bool monster = spine == null && npc.NpcType == "Monster";
+        var texture = spine == null && !monster ? _layout!.Actors[facing == 1 ? 0 : 1].TextureFor(actor.Pose) : null;
+        if (actor.Alpha <= 0 || !monster && spine == null && (texture == null || texture.GetHeight() == 0)) return;
+        var ink = Ink[facing == 1 ? 0 : 1];
         DrawSetTransform(actor.Foot + new Vector2(0, 2), 0, new Vector2(1, .20f));
-        for (int i = 0; i < 3; i++)
-            DrawCircle(Vector2.Zero, actor.Height * (.28f - i * .055f), new Color("020812", actor.Alpha * .22f), true, -1, true);
-        if (actor.Pose is Pose.Recoil or Pose.Brace) DrawSkid(actor.Foot, side == 0 ? -1 : 1);
+        for (int step = 0; step < 3; step++)
+            DrawCircle(Vector2.Zero, actor.Height * (.28f - step * .055f), new Color("020812", actor.Alpha * .22f), true, -1, true);
+        if (npc.Id == playerId || npc.Id == targetId)
+            DrawArc(Vector2.Zero, actor.Height * .28f, 0, Mathf.Tau, 24, new Color(ink, actor.Alpha * .72f), 1.5f, true);
+        if (actor.Skid > 0) DrawSkid(actor.Foot, -facing, actor.Skid);
         float width = texture == null ? 0 : actor.Height * texture.GetWidth() / texture.GetHeight();
-        float origin = actor.Pose == Pose.Strike ? side == 0 ? .35f : .65f : .5f;
+        float origin = actor.Pose == Pose.Strike ? facing == 1 ? .35f : .65f : .5f;
         var rect = new Rect2(-width * origin, -actor.Height, width, actor.Height);
-        spine?.Sample(actor.Pose.ToString(), _poseSeconds[side]);
-        if (_shot != null && (actor.Pose is Pose.Strike or Pose.Slash or Pose.Smash) && _shot.Progress < .51f)
+        spine?.Sample(actor.Pose.ToString(), actor.Time);
+        if (actor.Action is { } cue && actor.Pose is Pose.Strike or Pose.Slash or Pose.Smash)
         {
-            float tail = Smooth(_shot.Progress, .17f, .25f) * (1 - Smooth(_shot.Progress, .37f, .51f));
-            DrawSetTransform(actor.Foot + new Vector2(side == 0 ? -26 : 26, 3) * _unit);
-            var color = new Color(Ink[side], tail * .23f);
-            if (spine != null) spine.Draw(this, actor.Height, side == 1, color);
-            else DrawTextureRect(texture!, rect, false, color);
+            float tail = Smooth(cue.Progress, cue.ContactProgress - .25f, cue.ContactProgress - .12f)
+                * (1 - Smooth(cue.Progress, cue.ContactProgress - .04f, cue.ContactProgress + .08f));
+            var echo = new Color(ink, tail * actor.Alpha * .23f);
+            DrawSetTransform(actor.Foot + new Vector2(-facing * 26, 3) * _unit);
+            if (spine != null) spine.Draw(this, actor.Height, facing == -1, echo);
+            else if (texture != null) DrawTextureRect(texture, rect, false, echo);
         }
         DrawSetTransform(actor.Foot, actor.Tilt);
         var tint = new Color(actor.Tint, actor.Alpha);
-        if (spine != null) spine.Draw(this, actor.Height, side == 1, tint);
+        if (spine != null)
+        {
+            spine.Draw(this, actor.Height, facing == -1, tint);
+        }
+        else if (monster) DrawMonster(actor, facing);
         else DrawTextureRect(texture!, rect, false, tint);
         DrawSetTransform(Vector2.Zero);
+    }
+
+    private void DrawActorLabel(int index)
+    {
+        var actor = actors[index];
+        if (actor.Alpha <= .02f) return;
+        var ink = Ink[Facing(index) == 1 ? 0 : 1];
+        var font = GetThemeDefaultFont();
+        const int fontSize = 16;
+        string label = participants[index].Name;
+        var at = actor.Foot + new Vector2(-font.GetStringSize(label, fontSize: fontSize).X / 2, 20);
+        DrawStringOutline(font, at, label, HorizontalAlignment.Left, -1, fontSize, 4, new Color("14232a", actor.Alpha));
+        DrawString(font, at, label, HorizontalAlignment.Left, -1, fontSize, new Color(ink, actor.Alpha));
+    }
+
+    // 尚无骨架的妖兽用兽形占位，避免套上另一名参战者的人形外观。
+    private void DrawMonster(ActorFrame actor, int facing)
+    {
+        float gait = actor.Pose is Pose.Advance or Pose.Withdraw ? MathF.Sin(actor.Time * 28) * 6 : 0;
+        float lean = actor.Pose is Pose.Strike or Pose.Smash or Pose.Slash ? 10 : actor.Pose == Pose.Recoil ? -8 : 0;
+        float crouch = actor.Pose is Pose.Kneel or Pose.Brace ? 10 : 0;
+        float scale = actor.Height / 100;
+        DrawSetTransform(actor.Foot, actor.Tilt, new Vector2(facing * scale, scale));
+        var body = new Color("354556", actor.Alpha);
+        var fur = new Color("627786", actor.Alpha);
+        DrawPolyline([new(-19, -38 + crouch), new(-27 + gait, -17), new(-22 + gait, -2)], body, 6, true);
+        DrawPolyline([new(15, -37 + crouch), new(14 - gait, -17), new(17 - gait, -2)], body, 6, true);
+        DrawColoredPolygon([new(-28, -34 + crouch), new(-44, -35 + crouch), new(-59, -48),
+            new(-46, -43), new(-32, -45 + crouch), new(-18, -50 + crouch), new(18, -52 + crouch),
+            new(27 + lean, -61 + crouch), new(27 + lean, -76 + crouch), new(35 + lean, -65 + crouch),
+            new(44 + lean, -66 + crouch), new(46 + lean, -59 + crouch), new(58 + lean, -55 + crouch),
+            new(56 + lean, -48 + crouch), new(37 + lean, -47 + crouch), new(25, -34 + crouch),
+            new(13, -27 + crouch), new(-14, -30 + crouch)], fur);
+        DrawPolyline([new(-11, -32 + crouch), new(-17 - gait, -13), new(-12 - gait, 0)], fur, 6, true);
+        DrawPolyline([new(21, -33 + crouch), new(25 + gait, -13), new(29 + gait, 0)], fur, 6, true);
+        DrawCircle(new Vector2(43 + lean, -58 + crouch), 2, new Color("ffc887", actor.Alpha), true, -1, true);
     }
 }

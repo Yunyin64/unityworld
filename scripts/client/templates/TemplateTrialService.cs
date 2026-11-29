@@ -32,7 +32,11 @@ public static class TemplateTrialService
     {
         settings ??= new();
         catalog.AssertDiskUnchanged();
-        var selfParticipant = BattleParticipant.FromSnapshot(self, "TeamA", selfSnapshotId) with { Appearance = appearance };
+        var selfParticipant = BattleParticipant.FromSnapshot(self, "TeamA", selfSnapshotId) with
+        {
+            Appearance = appearance,
+            MainPlayer = true
+        };
         var input = new BattleCase
         {
             Id = "template-trial-" + Guid.NewGuid().ToString("N"),

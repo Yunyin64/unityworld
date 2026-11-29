@@ -41,7 +41,7 @@ namespace UnityWorld.Game.Domain.Combat
                 throw new InvalidOperationException($"灵元无法占据格 ({cell.X + 1},{cell.Y + 1})。");
             if (element.Equals(ElementType.None)) throw new InvalidOperationException("灵元必须有元素。");
             _mana.Add(cell, element);
-            PresentationOwner?.Scene?.MarkPresentationEffect();
+            Owner?.Scene?.MarkPresentationEffect();
         }
 
         /// <summary>将源格灵元充入卡牌，并在原格留下软尘。</summary>
@@ -55,8 +55,7 @@ namespace UnityWorld.Game.Domain.Combat
                 ? CombatScene.PresentationCopy(card.AssignedElements.Select(e => e.ToString())) : null;
             // 任一监听者开始补灵前，蓄灵、移除和落尘都已经提交。
             if (!card.TryReceiveMana(element)) return false;
-            _mana.Remove(cell);
-            manaDust.Add(cell);
+            _mana[cell] = ElementType.Dust;
             var owner = card.Owner;
             if (before != null)
                 scene.RecordPresentation(CombatPresentationKind.ManaAssigned, card.Owner, card,
@@ -68,28 +67,52 @@ namespace UnityWorld.Game.Domain.Combat
                 var ctx = new APIContext { Caster = owner, SourceCard = card, Scene = scene };
                 ctx.Set("CellX", cell.X);
                 ctx.Set("CellY", cell.Y);
-                ctx.Set("ChargedElement", element.Kind.ToString());
+                ctx.Set("ChargedElement", element.ToString());
                 scene.TriggerCombatEvent("OnManaDustCreated", ctx);
             }
             return true;
         }
 
         /// <summary>扫回有尘格时先清尘再广播。返回值标记本次访问已经处理过该格资源。</summary>
-        internal bool ClearManaDustAt(BackpackCell cell, CombatNpc owner)
+        internal bool ClearManaDustAt(BackpackCell cell)
         {
-            if (!manaDust.Remove(cell)) return false;
-            var ctx = new APIContext { Caster = owner, Scene = owner.Scene };
+            if (!HasManaDust(cell)) return false;
+            RemoveManaAt(cell);
+            DispatchDustCleared(cell);
+            return true;
+        }
+
+        // 按格提交实际移除，记录原图标的位置。充能直接替换为尘，单独播放飞行。
+        private void RemoveManaAt(BackpackCell cell)
+        {
+            if (!_mana.Remove(cell, out var element)) return;
+            var scene = Owner?.Scene;
+            if (scene?.PresentationRecordingEnabled == true)
+                scene.RecordPresentation(CombatPresentationKind.ManaRemoved, Owner,
+                    removed: new PresentationManaCell(new PresentationCell(cell.X, cell.Y), element.ToString(), _cardCells.ContainsKey(cell)));
+            scene?.MarkPresentationEffect();
+        }
+
+        private void DispatchDustCleared(BackpackCell cell)
+        {
+            var scene = Owner?.Scene;
+            if (scene == null) return;
+            var ctx = new APIContext { Caster = Owner, Scene = scene };
             ctx.Set("CellX", cell.X);
             ctx.Set("CellY", cell.Y);
-            owner.Scene.TriggerCombatEvent("OnManaDustCleared", ctx);
-            return true;
+            scene.TriggerCombatEvent("OnManaDustCleared", ctx);
         }
 
         /// <summary>从格上实体稳定排序后不放回抽取并移除，数量不足部分成功，不触碰卡上点亮。</summary>
         public IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> RemoveMana(int amount, ElementType? element, SoulData soul)
+            => RemoveMana(amount, element, soul, includeDust: true);
+
+        // 随机减灵包含软尘。回收为 MP 时沿用原有可回收范围。
+        internal IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> RemoveMana(int amount, ElementType? element,
+            SoulData soul, bool includeDust)
         {
             if (amount <= 0) return Array.Empty<KeyValuePair<BackpackCell, ElementType>>();
-            var candidates = _mana.Where(p => !element.HasValue || p.Value.Equals(element.Value))
+            var candidates = _mana.Where(p => (includeDust || !p.Value.Equals(ElementType.Dust)) && (!element.HasValue || p.Value.Equals(element.Value)))
                 .OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X).ToList();
             var count = Math.Min(amount, candidates.Count);
             var removed = new List<KeyValuePair<BackpackCell, ElementType>>(count);
@@ -98,10 +121,12 @@ namespace UnityWorld.Game.Domain.Combat
                 var index = soul.Random(0, candidates.Count);
                 var selected = candidates[index];
                 candidates.RemoveAt(index);
-                _mana.Remove(selected.Key);
+                RemoveManaAt(selected.Key);
                 removed.Add(selected);
             }
-            if (removed.Count > 0) PresentationOwner?.Scene?.MarkPresentationEffect();
+            // 批量移除全部提交后才广播。监听者新补入的灵元不会被这批移除再次选中。
+            foreach (var pair in removed)
+                if (pair.Value.Equals(ElementType.Dust)) DispatchDustCleared(pair.Key);
             return removed.AsReadOnly();
         }
     }

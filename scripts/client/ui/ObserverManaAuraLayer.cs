@@ -17,11 +17,13 @@ public partial class ObserverManaAuraLayer : Control
     private int clockTick = -1;
     private float fraction;
     private bool playing;
+    private double playbackSpeed = 1;
 
     /// <summary>同步真实格上灵元；持续留格的灵元保留其材质和表现种子。</summary>
-    internal void Submit(NpcSnapshot npc, ObserverArtCatalog art, int battleSeed, int tick, bool isPlaying)
+    internal void Submit(NpcSnapshot npc, ObserverArtCatalog art, int battleSeed, int tick, bool isPlaying, double speed)
     {
         playing = isPlaying;
+        playbackSpeed = speed;
         var pack = npc.Backpack;
         if (clockTick == tick && ReferenceEquals(shown, pack.Mana)) return;
         if (clockTick != tick)
@@ -58,11 +60,26 @@ public partial class ObserverManaAuraLayer : Control
         SetPhase();
     }
 
+    /// <summary>切换主人时释放旧灵元的材质与显示相位。</summary>
+    internal void Clear()
+    {
+        foreach (var light in lights.Values)
+        {
+            light.Hide();
+            light.QueueFree();
+        }
+        lights.Clear();
+        shown = null;
+        clockTick = -1;
+        fraction = 0;
+        playing = false;
+    }
+
     /// <summary>在连续两次逻辑提交之间平滑插值；暂停保留当前相位。</summary>
     public override void _Process(double delta)
     {
         if (!playing || fraction >= 1) return;
-        fraction = Math.Min(1, fraction + (float)(delta * BattleObserverSession.TicksPerSecond));
+        fraction = Math.Min(1, fraction + (float)(delta * BattleObserverSession.TicksPerSecond * playbackSpeed));
         SetPhase();
     }
 

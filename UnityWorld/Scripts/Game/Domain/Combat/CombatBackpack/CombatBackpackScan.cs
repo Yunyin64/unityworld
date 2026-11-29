@@ -9,13 +9,13 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>加速按真实 Tick 延时，不叠加倍率。</summary>
         public void AddHaste(int ticks)
         {
-            if (ticks > 0) { HasteTicks = checked(HasteTicks + ticks); PresentationOwner?.Scene?.MarkPresentationEffect(); }
+            if (ticks > 0) { HasteTicks = checked(HasteTicks + ticks); Owner?.Scene?.MarkPresentationEffect(); }
         }
 
         /// <summary>减速按真实 Tick 延时，不抵消加速时长。</summary>
         public void AddSlow(int ticks)
         {
-            if (ticks > 0) { SlowTicks = checked(SlowTicks + ticks); PresentationOwner?.Scene?.MarkPresentationEffect(); }
+            if (ticks > 0) { SlowTicks = checked(SlowTicks + ticks); Owner?.Scene?.MarkPresentationEffect(); }
         }
 
         /// <summary>使背包停止自然推进，重复眩晕取较长的剩余时长。</summary>
@@ -23,14 +23,14 @@ namespace UnityWorld.Game.Domain.Combat
         {
             if (ticks <= StunTicks) return;
             StunTicks = ticks;
-            PresentationOwner?.Scene?.MarkPresentationEffect();
+            Owner?.Scene?.MarkPresentationEffect();
         }
 
         /// <summary>充能增加正常速度折算的进度，不应用速度倍率或消耗持续时间。</summary>
         public void Charge(double baselineTicks)
         {
             if (!double.IsFinite(baselineTicks)) throw new ArgumentOutOfRangeException(nameof(baselineTicks));
-            if (baselineTicks > 0) { _scanProgress += (decimal)baselineTicks; PresentationOwner?.Scene?.MarkPresentationEffect(); }
+            if (baselineTicks > 0) { _scanProgress += (decimal)baselineTicks; Owner?.Scene?.MarkPresentationEffect(); }
         }
 
         /// <summary>真实 Tick 开始时调用一次；随后新加的速度效果从下个自然 Tick 生效。</summary>

@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using UnityWorld.Game.Domain.Combat;
 using Xianxia.Client.Battle;
 
@@ -8,7 +9,13 @@ public partial class ObserverDuelStage
 {
     internal Rect2 ReadyCardBounds(int side)
     {
-        var actor = _actors[side];
+        int index = _layout?.Packs[side].NpcId is int id ? IndexOf(id) : -1;
+        return ReadyCardBounds(side, index);
+    }
+
+    private Rect2 ReadyCardBounds(int side, int index)
+    {
+        var actor = index >= 0 ? actors[index] : default;
         float height = Mathf.Clamp(GetViewportRect().Size.Y * .082f, 53, 88);
         float width = height * .73f;
         int outward = side == 0 ? -1 : 1;
@@ -22,7 +29,14 @@ public partial class ObserverDuelStage
     {
         if (_layout!.Pending.Card(side) is not { } pending || _layout.Pending.Flight(side) != null) return;
         // 起镜时小牌沿人物外侧放大，已经打出的牌随镜头结束离场。
-        float opacity = _shot?.Event.Contest == null ? 1 : _shot.Progress < .32f ? 1 - ContestCardsOpacity : 0;
+        var fact = _shot?.Event;
+        var contest = fact?.Contest;
+        var id = _layout.Packs[side].NpcId;
+        var action = contest?.Left.NpcId == id ? contest?.Left : contest?.Right.NpcId == id ? contest?.Right : null;
+        var source = action?.Card;
+        if (fact?.Damage is { } impact && impact.SourceNpcId == id)
+            source = impact.SourceCard ?? fact.Card;
+        float opacity = BackpackOpacity * (source?.Id == pending.CardId ? 1 - ContestCardsOpacity : 1);
         if (opacity > .01f) DrawPreparedCard(this, pending, ReadyCardBounds(side), opacity);
     }
 
@@ -41,37 +55,76 @@ public partial class ObserverDuelStage
             HorizontalAlignment.Center, bounds.Size.X - 6, fontSize, new Color("f0e9d5", alpha));
     }
 
-    private void RefreshContestCards(ContestPresentation? contest)
+    private void RefreshContestCards(CombatPresentationEvent? fact)
     {
-        if (contest == null || ContestCardsOpacity <= .01f)
+        if (fact == null || ContestCardsOpacity <= .01f)
         {
             foreach (var card in _contestCards) card.Hide();
             return;
         }
-        var left = _contestLeftIsPlayer ? contest.Left : contest.Right;
-        var right = _contestLeftIsPlayer ? contest.Right : contest.Left;
-        PlaceContestCard(left, 0, contest.WinnerNpcId);
-        PlaceContestCard(right, 1, contest.WinnerNpcId);
+        if (fact.Contest is { } contest)
+        {
+            int first = IndexOf(contest.Left.NpcId), second = IndexOf(contest.Right.NpcId);
+            if (first >= 0 && second >= 0)
+            {
+                bool firstIsLeft = actors[first].Foot.X <= actors[second].Foot.X;
+                PlaceContestCard(firstIsLeft ? contest.Left : contest.Right, 0, contest.WinnerNpcId);
+                PlaceContestCard(firstIsLeft ? contest.Right : contest.Left, 1, contest.WinnerNpcId);
+                return;
+            }
+        }
+        else if (fact.Damage is { SourceNpcId: int sourceId } damage && (damage.SourceCard ?? fact.Card) is { } source)
+        {
+            int attacker = IndexOf(sourceId), defender = IndexOf(damage.TargetNpcId);
+            if (attacker >= 0 && defender >= 0)
+            {
+                int side = actors[attacker].Foot.X <= actors[defender].Foot.X ? 0 : 1;
+                _contestCards[1 - side].Hide();
+                var bounds = ContestCardBounds(attacker, side);
+                _contestCards[side].Submit(_layout!.Art, source, damage, _shot?.Exchange?.StrikePoints,
+                    bounds, ContestCardsOpacity, side == 0);
+                return;
+            }
+        }
+        foreach (var card in _contestCards) card.Hide();
     }
 
     private void PlaceContestCard(ContestSidePresentation action, int side, int? winner)
     {
         var card = _contestCards[side];
-        var actor = _actors[side];
-        var preferred = card.PreferredSize;
+        int index = IndexOf(action.NpcId);
+        var bounds = ContestCardBounds(index, side);
+        card.Submit(_layout!.Art, action, bounds, ContestCardsOpacity, side == 0,
+            _shot!.Progress >= _shot.ContactProgress && winner == action.NpcId);
+    }
+
+    private Rect2 ContestCardBounds(int index, int side)
+    {
+        var actor = actors[index];
+        var preferred = _contestCards[side].PreferredSize;
         // 卡面的默认宽高由其场景决定。窄窗口按同一比例收窄，留足正文行高。
-        float width = preferred.X * Mathf.Clamp(Size.X * .167f / 322, 172f / 322, 1);
+        float width = Mathf.Clamp(Size.X * .167f, Math.Min(112, Size.X * .19f), Math.Min(preferred.X, Size.X * .38f));
         float height = preferred.Y * Mathf.Clamp(width / preferred.X, 101f / 132, 1);
-        float mid = Mathf.Clamp((_actors[0].Foot.X + _actors[1].Foot.X) * .5f, width + 30, Size.X - width - 30);
+        float mid = Mathf.Clamp(ContactAt(_shot!).X, width + 30, Math.Max(width + 30, Size.X - width - 30));
         float inset = actor.Height * .37f + 19;
         float left = side == 0 ? Mathf.Clamp(actor.Foot.X - inset - width, 20, mid - width - 10)
             : Mathf.Clamp(actor.Foot.X + inset, mid + 10, Size.X - width - 20);
         float top = Mathf.Clamp(actor.Foot.Y - actor.Height - height * .62f, 20, Size.Y - height - 18);
         var size = new Vector2(width, height);
-        var readyAt = ReadyCardBounds(side).GetCenter() - size / 2;
+        var readyAt = ReadyCardBounds(side, index).GetCenter() - size / 2;
+        // 窄窗口的远程接招可能贴近背包。牌面横向搭到背包时提升到其上沿。
+        foreach (var pack in _layout!.Packs)
+        {
+            var container = pack.GetParent<Control>();
+            var packStart = InStage(container, Vector2.Zero);
+            var packEnd = InStage(container, container.Size);
+            if (Math.Min(left, readyAt.X) >= packEnd.X || Math.Max(left, readyAt.X) + width <= packStart.X) continue;
+            float abovePack = Math.Max(20, packStart.Y - height - 12);
+            top = Math.Min(top, abovePack);
+            readyAt.Y = Math.Min(readyAt.Y, abovePack);
+        }
         // 牌面从相同的待发位置展开，此后沿该人物的轮廓外侧跟随。
-        var bounds = new Rect2(readyAt.Lerp(new Vector2(left, top), Smooth(_shot!.Progress, .08f, .26f)), size);
-        card.Submit(_layout!.Art, action, bounds, ContestCardsOpacity, side == 0, _contact && winner == action.NpcId);
+        return new Rect2(readyAt.Lerp(new Vector2(left, top), Smooth(_shot!.Progress, .08f, .26f)), size);
     }
 
     internal static void DrawCardArt(Control surface, ObserverArtCatalog catalog, string defineId, string type,

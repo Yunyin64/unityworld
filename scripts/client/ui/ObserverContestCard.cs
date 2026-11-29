@@ -22,7 +22,8 @@ public partial class ObserverContestCard : Control
     private bool _won;
     private string _contestType = "Zhan";
     private Color _element = ObserverArtCatalog.ElementColor("Jin");
-    private ContestSidePresentation? _action;
+    private CombatPresentationCard? shownCard;
+    private bool directStrike;
     private ObserverArtCatalog? _art;
 
     internal Vector2 PreferredSize { get; private set; }
@@ -59,6 +60,20 @@ public partial class ObserverContestCard : Control
     }
 
     internal void Submit(ObserverArtCatalog art, ContestSidePresentation action, Rect2 bounds, float opacity, bool left, bool won)
+        => Submit(art, action.Card, action.ContestType, action.Element, action.Value.ToString(),
+            bounds, opacity, left, won, direct: false);
+
+    internal void Submit(ObserverArtCatalog art, CombatPresentationCard source, DamagePresentation impact, int? strikePoints,
+        Rect2 bounds, float opacity, bool left)
+    {
+        // 旧回放只有实际结算，保留可核对的伤害数字。
+        string value = strikePoints is int points ? points.ToString()
+            : $"结算 {(long)impact.HpDamage + impact.ShieldAbsorbed}";
+        Submit(art, source, impact.DamageType, impact.Element, value, bounds, opacity, left, won: false, direct: true);
+    }
+
+    private void Submit(ObserverArtCatalog art, CombatPresentationCard source, string type, string element,
+        string value, Rect2 bounds, float opacity, bool left, bool won, bool direct)
     {
         bool resized = Size != bounds.Size;
         Position = bounds.Position;
@@ -72,20 +87,26 @@ public partial class ObserverContestCard : Control
             _face.AddThemeStyleboxOverride("panel", won ? _winningFace : _normalFace);
             _points.AddThemeColorOverride("font_color", won ? WinningPoints : _normalPoints);
         }
-        if (!ReferenceEquals(_action, action))
+        if (!ReferenceEquals(shownCard, source) || directStrike != direct || _contestType != type ||
+            _element != ObserverArtCatalog.ElementColor(element))
         {
             _art = art;
-            _action = action;
+            shownCard = source;
+            directStrike = direct;
             _picture.Texture = null;
-            _contestType = action.ContestType;
-            _element = ObserverArtCatalog.ElementColor(action.Element);
+            _contestType = type;
+            _element = ObserverArtCatalog.ElementColor(element);
             _artFrame.BorderColor = new Color(_element, _artFrame.BorderColor.A);
-            _title.Text = ObserverArtCatalog.CardName(action.Card.Name, action.Card.DefineId);
-            _description.Text = string.IsNullOrWhiteSpace(action.Card.Description)
-                ? $"发起{ObserverArtCatalog.ContestName(_contestType)}拼点" : action.Card.Description;
-            _points.Text = action.Value.ToString();
+            _title.Text = ObserverArtCatalog.CardName(source.Name, source.DefineId);
+            _description.Text = string.IsNullOrWhiteSpace(source.Description)
+                ? $"发起{ObserverArtCatalog.ContestName(_contestType)}{(direct ? "直击" : "拼点")}" : source.Description;
             _picture.QueueRedraw();
             _typeIcon.QueueRedraw();
+            resized = true;
+        }
+        if (_points.Text != value)
+        {
+            _points.Text = value;
             resized = true;
         }
         if (resized) AdjustFonts();
@@ -110,8 +131,8 @@ public partial class ObserverContestCard : Control
 
     private void DrawPicture()
     {
-        if (_art != null && _action != null)
-            ObserverDuelStage.DrawCardArt(_picture, _art, _action.Card.DefineId, _contestType,
+        if (_art != null && shownCard != null)
+            ObserverDuelStage.DrawCardArt(_picture, _art, shownCard.DefineId, _contestType,
                 new Rect2(Vector2.Zero, _picture.Size), _element, 1);
     }
 

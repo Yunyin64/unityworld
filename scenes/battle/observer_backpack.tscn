@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/client/ui/ObserverBackpackView.cs" id="grid"]
 [ext_resource type="Script" path="res://scripts/client/ui/ObserverManaAuraLayer.cs" id="auras"]
 [ext_resource type="Shader" path="res://assets/presentation/mana_aura.gdshader" id="aura_shader"]
+[ext_resource type="Shader" path="res://assets/presentation/mana_dissolve.gdshader" id="dissolve_shader"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/mana/mana_dust.png" id="dust"]
 
 [ext_resource type="Texture2D" uid="uid://csgwgadfmi5bs" path="res://assets/art/ui/backpack_base.png" id="backpack"]
@@ -65,6 +66,7 @@ mouse_filter = 0
 clip_contents = true
 script = ExtResource("grid")
 DustIcon = ExtResource("dust")
+DissolveShader = ExtResource("dissolve_shader")
 
 [node name="GridPreview" type="Panel" parent="Grid"]
 offset_right = 230.0

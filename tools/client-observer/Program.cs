@@ -24,6 +24,11 @@ try
         NpcAppearanceChecks.Run(root);
         return 0;
     }
+    if (args.Contains("--check-stage-footwork"))
+    {
+        BattleStageFootworkChecks.Run();
+        return 0;
+    }
     var inputPath = Option("--case-input");
     var input = inputPath.Length == 0
         ? BattleCaseCatalog.Load(Path.Combine(root, "assets/testing/battle_cases.json"), Option("--case-id", "console-basic-template"))

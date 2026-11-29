@@ -21,6 +21,7 @@ public partial class BattleObserverView
 
     internal IBattleObserverState? DisplayedSession => _source == null ? _session : _remote;
     internal ObserverBattleLayout? Layout => _layout;
+    internal double PresentationSeconds => _player.PresentationSeconds;
     internal int WorkerPid => _remote?.ProcessId ?? _replacement?.ProcessId ?? 0;
     internal string? Failure => _viewError;
     internal string? WorkerLogPath => _remote?.Directory;
@@ -108,8 +109,10 @@ public partial class BattleObserverView
             _remote?.Dispose();
             _remote = _replacement;
             _replacement = null;
+            if (_layout!.PlaybackSpeedIndex != BattleObserverSession.DefaultSpeedIndex)
+                _remote.SetPlaybackSpeed(_layout.PlaybackSpeedIndex);
             _player.Reset();
-            _layout!.Log.Reset();
+            _layout.Log.Reset();
             _player.Submit(initial);
             _layout.Restart.Disabled = false;
             GD.Print($"[BattleObserver] current-window ready case={_remote.Case.Id} pid={_remote.ProcessId} logs={_remote.Directory}");

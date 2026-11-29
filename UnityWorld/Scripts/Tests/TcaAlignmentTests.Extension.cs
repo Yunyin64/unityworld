@@ -88,11 +88,11 @@ public static partial class TcaAlignmentTests
             observer.ScanLuaHooks();
 
             var watchedCell = new BackpackCell(1, 0);
-            bool sourceWasFree = false;
+            bool sourceHeldDust = false;
             var manaIn = Track("OnManaCharged", ctx =>
             {
                 if (ctx.SourceCard == artifact && ctx.GetStringValue("ChargedElement") == "Mu")
-                    sourceWasFree = !owner.Backpack.Mana.ContainsKey(watchedCell);
+                    sourceHeldDust = owner.Backpack.HasManaDust(watchedCell);
             });
             var payment = Track("OnManaUsed");
             var activated = Track("OnArtifactActivated");
@@ -118,8 +118,8 @@ public static partial class TcaAlignmentTests
             owner.Backpack.PlaceMana(watchedCell, ElementType.Mu);
             owner.Backpack.Charge(scene.TicksPerRow);
             scene.Tick();
-            Check(manaIn.Count == 2 && sourceWasFree && manaIn[1].GetValue("IsFullyCharged", false)
-                && manaIn[1].GetValue("LitCount", 0) == 2, "扫描灵元先释放源格，再报告已充满");
+            Check(manaIn.Count == 2 && sourceHeldDust && manaIn[1].GetValue("IsFullyCharged", false)
+                && manaIn[1].GetValue("LitCount", 0) == 2, "扫描灵元先把源格转成软尘，再报告已充满");
             Check(activated.Count == 1 && renewed.Count == 0 && deactivated.Count == 0 && artifact.Phase == CombatCardPhase.Active,
                 "法宝首次发动只产生激活");
             var firstUse = uses.Single(ctx => ctx.SourceCard == artifact);
@@ -148,7 +148,7 @@ public static partial class TcaAlignmentTests
             Fill(watchedCell, ElementType.Mu);
             strip.Call(artifactCtx, "Self", "Mu", 2);
             Check(artifactCtx.GetValue("RemovedCount", 0) == 1 && artifact.AssignedElements.SequenceEqual([ElementType.Huo])
-                && !artifact.HasActivationResources() && !owner.Backpack.Mana.ContainsKey(watchedCell),
+                && !artifact.HasActivationResources() && owner.Backpack.HasManaDust(watchedCell),
                 "剥离实际木灵元，不返格或改变其余蓄灵");
             Fill(watchedCell, ElementType.Mu);
             owner.Backpack.Charge(scene.TicksPerRow * owner.Backpack.Height);

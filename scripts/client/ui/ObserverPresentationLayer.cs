@@ -35,6 +35,7 @@ public partial class ObserverPresentationLayer : Control
             if (_layout.Pending.Card(i) is { } pending)
                 hidden = hidden.Append(pending.CardId);
             _layout.Packs[i].SetEffects(flashes, hidden);
+            _layout.Packs[i].SetRemovals(cues);
         }
         QueueRedraw();
     }
@@ -50,11 +51,11 @@ public partial class ObserverPresentationLayer : Control
                 if (cue.Event.ManaAssigned != null) DrawMana(cue, backpackOpacity);
                 if (cue.Event.CardAdded != null) DrawAddedCard(cue, backpackOpacity);
             }
-        }
-        for (int side = 0; side < _layout.Packs.Length; side++)
-        {
-            if (_layout.Pending.Flight(side) is { } flight && _layout.Pending.Card(side) is { } prepared)
-                DrawPreparedFlight(side, flight, prepared);
+            for (int side = 0; side < _layout.Packs.Length; side++)
+            {
+                if (_layout.Pending.Flight(side) is { } flight && _layout.Pending.Card(side) is { } prepared)
+                    DrawPreparedFlight(side, flight, prepared, backpackOpacity);
+            }
         }
         // 同一击产生入包卡片时，结算数值始终在飞入的卡片上方。
         foreach (var cue in _cues)
@@ -63,7 +64,7 @@ public partial class ObserverPresentationLayer : Control
             if (cue.Event.Damage != null) DrawDamage(cue);
     }
 
-    private void DrawPreparedFlight(int side, PresentationCue cue, PendingSnapshot prepared)
+    private void DrawPreparedFlight(int side, PresentationCue cue, PendingSnapshot prepared, float opacity)
     {
         var layout = _layout!;
         var pack = layout.Packs[side];
@@ -76,7 +77,7 @@ public partial class ObserverPresentationLayer : Control
         var center = from.GetCenter().Lerp(to.GetCenter(), progress);
         center.Y -= MathF.Sin(progress * Mathf.Pi) * Math.Min(72, from.GetCenter().DistanceTo(to.GetCenter()) * .21f);
         var size = from.Size.Lerp(to.Size, progress);
-        stage.DrawPreparedCard(this, prepared, new Rect2(center - size / 2, size), 1);
+        stage.DrawPreparedCard(this, prepared, new Rect2(center - size / 2, size), opacity);
     }
 
     private void DrawMana(PresentationCue cue, float opacity)
@@ -106,7 +107,7 @@ public partial class ObserverPresentationLayer : Control
     {
         var fact = cue.Event;
         var pack = Pack(fact.NpcId);
-        int side = Side(fact.NpcId);
+        int side = _layout!.Stage.IndexOf(fact.NpcId);
         if (pack == null || fact.Card == null || side < 0) return;
         var card = _participants.SelectMany(n => n.Cards).FirstOrDefault(c => c.Id == fact.Card.Id)
             ?? cue.AfterSnapshot.Participants.SelectMany(n => n.Cards).FirstOrDefault(c => c.Id == fact.Card.Id);
@@ -119,7 +120,7 @@ public partial class ObserverPresentationLayer : Control
         float lane = ((int)(fact.Sequence % 3) - 1) * 31;
         bool fromStage = stage.IsFighting;
         var start = fromStage
-            ? From(stage, stage.FootAt(side) + new Vector2((side == 0 ? -1 : 1) * 54 + lane, 20))
+            ? From(stage, stage.FootAt(side) + new Vector2(-stage.Facing(side) * 54 + lane, 20))
             : From(stage, stage.HeadAt(side)) + new Vector2(lane, 68);
         float p = (float)cue.Progress;
         float travel = Ease(Mathf.Clamp((p - 0.23f) / 0.65f, 0, 1));
@@ -137,24 +138,21 @@ public partial class ObserverPresentationLayer : Control
     {
         var damage = cue.Event.Damage!;
         if (damage.HpDamage <= 0 && damage.ShieldAbsorbed <= 0) return;
-        int side = Side(damage.TargetNpcId);
+        var stage = _layout!.Stage;
+        int side = stage.IndexOf(damage.TargetNpcId);
         if (side < 0) return;
         float p = (float)cue.Progress;
         bool direct = BattlePresentationPlayer.IsDirectStrike(cue.Event);
         if (direct && p < BattlePresentationPlayer.StrikeContact) return;
         if (direct) p = (p - BattlePresentationPlayer.StrikeContact) / (1 - BattlePresentationPlayer.StrikeContact);
-        var stage = _layout!.Stage;
         if (!direct && stage.HoldsDamage(cue.Event)) p = .027f;
         bool heavy = ObserverDuelStage.HeavyHit(damage);
         float pop = p < .18f ? 1 + MathF.Sin(p / .18f * MathF.PI) * (heavy ? .42f : .29f) : 1;
         int lane = _textLanes.GetValueOrDefault((cue.Generation, cue.Event.Sequence));
-        // 命中数字跟随当前受击位置。回场时降低透明度，避免数字跟着人物突然跳回。
-        float fade = (direct ? Math.Max(.83f * (1 - p), Fade(p)) : Fade(p)) *
-            (direct ? 1 - Ease(Mathf.Clamp((cue.Progress - .78f) / (ObserverDuelStage.ReturnJump - .78f), 0, 1))
-                : stage.IsReturning ? .44f : 1);
-        float spread = stage.IsFighting ? (side == 0 ? -1 : 1) * (stage.HeightAt(side) * .43f + 18 * p) : -55;
+        float fade = direct ? Math.Max(.83f * (1 - p), Fade(p)) : Fade(p);
+        float spread = -stage.Facing(side) * (stage.IsFocused(side) ? stage.HeightAt(side) * .43f + 18 * p : 32);
         // 拼点牌在角色肩线上方。伤害字从外侧胸口往上飘，避开脸和卡面。
-        float baseline = stage.IsFighting ? stage.HeightAt(side) * .42f : 32;
+        float baseline = stage.IsFocused(side) ? stage.HeightAt(side) * .42f : 16;
         var at = stage.HeadAt(side) + new Vector2(lane % 2 == 0 ? spread : -spread, baseline + (lane / 2) * 54 - p * 27);
         if (damage.HpDamage > 0)
             StageText($"−{damage.HpDamage}", at, (int)((heavy ? 46 : 37) * pop), new Color(heavy ? "ffd2aa" : "ffad98"), fade, heavy ? 8 : 6);
@@ -184,12 +182,12 @@ public partial class ObserverPresentationLayer : Control
     private void DrawApplied(PresentationCue cue)
     {
         if (cue.Event.Card == null) return;
-        int side = Side(cue.Event.NpcId);
+        var stage = _layout!.Stage;
+        int side = stage.IndexOf(cue.Event.NpcId);
         if (side < 0) return;
         float p = (float)cue.Progress;
         int lane = _textLanes.GetValueOrDefault((cue.Generation, cue.Event.Sequence));
-        var stage = _layout!.Stage;
-        float textY = stage.IsFighting ? 27 : -18;
+        float textY = stage.IsFocused(side) ? -28 : -18;
         if (_layout!.Art.CastElement(cue.Event) is { } element)
         {
             if (p < ObserverDuelStage.CastRelease) return;
@@ -197,15 +195,6 @@ public partial class ObserverPresentationLayer : Control
             var actual = stage.HeadAt(side) + new Vector2(0, textY - lane * 24 - p * 11);
             StageText(ObserverArtCatalog.CardName(cue.Event.Card.Name, cue.Event.Card.DefineId) + " · 生效",
                 actual, 21, ObserverArtCatalog.ElementColor(element).Lerp(Colors.White, .43f), Fade(p), 3);
-            return;
-        }
-        if (stage.IsFighting)
-        {
-            var limits = stage.TextLimits;
-            var foot = stage.FootAt(side);
-            float x = Mathf.Lerp(limits.X, limits.Y, side == 0 ? .24f : .76f);
-            StageText(ObserverArtCatalog.CardName(cue.Event.Card.Name, cue.Event.Card.DefineId) + " · 生效",
-                new Vector2(x, foot.Y + 24 + lane * 19), 16, new Color("e2ce9c"), Fade(p) * .82f, 3);
             return;
         }
         var at = stage.HeadAt(side) + new Vector2(0, textY - lane * 24 - p * 10);
@@ -244,11 +233,6 @@ public partial class ObserverPresentationLayer : Control
     }
 
     private ObserverBackpackView? Pack(int npcId) => _layout!.Packs.FirstOrDefault(p => p.NpcId == npcId);
-    private int Side(int npcId)
-    {
-        for (int i = 0; i < Math.Min(2, _participants.Count); i++) if (_participants[i].Id == npcId) return i;
-        return -1;
-    }
     // 所有落点从控件转换到统一效果画布；窗口缩放不改变零基格坐标。
     private Vector2 From(CanvasItem control, Vector2 local) => GetGlobalTransform().AffineInverse() * (control.GetGlobalTransform() * local);
     private static float Ease(float p) => p * p * (3 - 2 * p);
