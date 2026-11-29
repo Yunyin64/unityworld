@@ -5,10 +5,25 @@
 
 → 本文件为战斗系统的一部分。另见：
 → 战斗/战斗_核心机制.txt（设计原则、Tick驱动、待发槽、对拼、血量伤势、Mana）
-→ 战斗/战斗_TCA体系.txt（卡牌模型、TCA架构、Action原子、API注册表）
+→ 战斗/战斗_TCA体系（废弃）.txt（卡牌模型、TCA架构、Action原子、API注册表）
 → 战斗/战斗_机制原子清单.txt（数值操控、状态控制、卡组操作、Keyword Effect）
 
 ---
+
+## 现行用法
+
+角色状态按定义挂载，用 Lua Hook 处理数值、时机与特殊效果。当前配卡从 [TCA 动作目录](TCA工作区/资料/现有TCA.md#a--动作模板及入口) 查入口，定义与脚本集中在 [战斗状态目录](../../Data/Modifier/CombatModifierDefines/)。
+
+- 拼点和伤害 Buff 分持续及单次，层数带正负号。拼点在生成匹配拼点时改变点数，伤害在出伤或入伤阶段修正。单次版按命中对应结算条件消费。
+- 治疗量、灵盾获得量和 MP 回复量用三条配置入口，选择用途、点数及有效期。MP 回复量调整作用于直接回复，格上灵元回收保持每枚 1 MP。
+- 法宝供能是角色轮首 Buff。公开轮首事件派发后，Buff Lua 为符合条件的法宝直接补灵，然后才进行基础补灵。
+- 加速、减速、充能、眩晕属于背包扫描时钟，冻结属于卡牌末格状态。按效果所处的时机查[背包战斗现行设计](背包战斗现行设计.md)。
+
+例如，「格」用 8 点赢过 6 点攻击时，可给持有者挂 2 层单次全攻击强化。接下来的 4 点防御不消耗它，随后一次 4 点攻击得到 6 点。 [拼点词条规则](../../openspec/changes/defense-contests-and-card-shapes/specs/combat-contest-scheduling/spec.md) · [数值 Buff](../../openspec/changes/standardize-combat-value-buffs/proposal.md) · [配卡入口合并](../../openspec/changes/simplify-combat-buff-actions/proposal.md)
+
+## 2026-04-15 设计旧稿
+
+以下四块能力模型、宿主及机制映射为当时的讨论记录。新增状态从上方现行入口查起。
 
 ## 一、设计背景
 

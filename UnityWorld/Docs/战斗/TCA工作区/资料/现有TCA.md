@@ -1,12 +1,12 @@
 # 现有 TCA
 
-资料版本 `TCA-E-2026-11-25.1` · 已发布 · 2026-11-25（北京时间）
+资料版本 `TCA-E-2026-11-28.1` · 2026-11-28（北京时间）
 
-项目基线 `master` / `19d4d33ec3f2fee56d76bfd33f0b25ae1de85541`
+项目基线 `5a60264`
 
 [玩法与接口索引](玩法与接口索引.md) · [发布状态、验证与反馈](变更与反馈.md) · [现行目录规格](../../../../openspec/specs/combat-tca-catalog/spec.md)
 
-目录共 **32 个 Ready T、21 个 Ready C、72 个 Ready A 模板**，含两个空节点和 35 个动作函数。另保留 **8 个 Pending 条目**。14 个进阶节点权重为 0，可手动选用。T 配置 34 行，按 ID 去重后 34 项。表中目录、实卡、回归均以页首主线为准。Ready 的模板与 Lua 注册已通过目录回归。当前随机生成器在单次 Buff 模板的显示阶段会报错，具体见[本版验证](变更与反馈.md#本版验证与双向反查)。 [目录校验](../../../../Scripts/Tests/TcaAlignmentTests.Catalog.cs)
+目录共 **124 个唯一 ID**。Ready 为 **32 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。目录状态读取 JSON，实际执行由运行时和脚本决定。 [本版核对](变更与反馈.md#2026-11-28-现行目录)
 
 随机组合另用 `trigger_none` 表示无额外触发，并复用 `cond_none` 表示无条件。两者按 JSON 权重抽取。 [抽样规则与组合问题](../随机组合试验/组合规则与问题.md)
 
@@ -113,7 +113,7 @@
 
 | 模板 ID / 函数 | 玩家语义 | 参数 | 设计、模板与实卡 | 主线实现 |
 | --- | --- | --- | --- | --- |
-| `action_atk` / `Attack` | 生成待发攻击拼点，伤害待对拼或轮末处理 | 五行 Element、Zhan/Ci/Da/SheJi、AttackValue | [拼点模板](../../../../Data/Action/ActionTemplate_Contest.json)；[剑刺](../../../../Data/Card/Lua/card_form_jian_ci.lua) Contest，读取装备元素和攻击底值 | [CombatBaseContest.Attack](../../../../Scripts/Game/Domain/!Global/API/Combat/Contest/CombatBaseContest.cs) → `TryPushToPendingSlot` |
+| `action_atk` / `Attack` | 生成待发攻击拼点，伤害待对拼或轮末处理 | 五行 Element、Zhan/Ci/Da/SheJi、AttackValue | [拼点模板](../../../../Data/Action/ActionTemplate_Contest.json)；[刺](../../../../Data/Card/Lua/card_form_ci.lua) Contest，读取装备元素和攻击底值 | [CombatBaseContest.Attack](../../../../Scripts/Game/Domain/!Global/API/Combat/Contest/CombatBaseContest.cs) → `TryPushToPendingSlot` |
 | `action_defend` / `Defend` | 生成待发防御拼点 | Shield/Block/Dodge、DefendValue | 同上；[回归卡 bp_guard](../../../../Data/Card/Lua/bp_guard.lua) Contest 走 Block。Shield 拼点与持久盾分别记账 | 同文件 `Defend` → `TryPushToPendingSlot` |
 | `action_gain_shield` / `GainShield` | 增加现有持久灵盾，减伤后优先消耗 | Domain、Amount | 4 盾受 3 点伤害后余 1 盾，再受 2 点则扣余盾及 1 HP。[伤害回归 VerifyDamageDefense](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs) | [防御模板](../../../../Data/Action/ActionTemplate_Defense.json) · [GainShield → ChangeShield](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
 | `action_add_armor` / `AddArmor` | 获得一次性护甲，仅敌方正向伤害消费 | Domain、Amount | 护甲 2 遇 5 点敌方伤害，进入后续结算的伤害剩 3。[伤害回归 VerifyDamageDefense](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs) | 同上 · [AddArmor → CombatNpc.AddArmor](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
@@ -141,11 +141,12 @@
 | `action_add_stat_buff` / `AddStatBuff` | 加持久属性修正 | Domain、StatId（HpMax）、Value、ModifierType（Flat）；Lua 可传 SourceId | 同上；[兽肉](../../../../Data/Card/Lua/card_monster_meat.lua) Apply 带 SourceId，定义标 Unmigrated | `CombatBaseAction.AddStatBuff` → `CombatNpc.AddStatBuff`，旧 Min/Max/ManaAdj 系列会拒绝 |
 | `action_add_card_stat_buff` / `AddCardStatBuff` | 给选卡加卡牌属性修正 | 卡牌 Domain、StatId（AmountMaxAdd）、Value | 同上；金针 Lua 传卡对象并尝试 ManaAdj_Jin，卡定义标 Deprecated，禁止当作可用样例 | [CombatCDAction.AddCardStatBuff](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatCDAction.cs) → `CardModifier.StatBuff`，工厂设 Never。效果测试通过废弃属性拒绝断言 |
 | `Charge` / `Charge` | 增加整包基准扫描进度 | Self/Target、ReduceTick | [时序模板](../../../../Data/Action/ActionTemplate_CardCD.json)；[爆燃](../../../../Data/Card/Lua/card_huo_burst.lua) Apply 调用，定义标 Migrated | `CombatCDAction.Charge` → `Backpack.Charge`；时序、效果子项 |
+| `action_stun` / `Stun` | 停止目标背包自然推进，保留已有进度并接受充能 | Self/Target、DurationTicks | [时序模板](../../../../Data/Action/ActionTemplate_CardCD.json) · [眩晕脚本](../../../../Data/Card/Lua/card_tu_stun.lua)。卡牌装配费用仍为 Pending | `CombatCDAction.Stun` → `CombatBackpack.AddStun` |
 | `action_freeze` / `Freeze` | 冻结有扫描资格且未冻结、未受免疫保护的主动卡，消耗卡还须有库存，目标下次完整扫描跳过发动并解冻 | 卡牌 Domain、FreezeTime（兼容占位） | 同上；[水系冻结](../../../../Data/Card/Lua/card_shui_freeze.lua) Apply 随机冻敌卡 | `CombatCDAction.Freeze` → `CombatCard.Freeze`，随机前筛掉无效目标 |
 | `action_slow` / `Slow` | 整包半速，同类延时 | Self/Target、DurationTicks | 同上；[土系减速](../../../../Data/Card/Lua/card_tu_slow.lua) Apply | `CombatCDAction.Slow` → `Backpack.AddSlow`；时序、效果子项 |
 | `action_haste` / `Haste` | 整包双速，同类延时 | Self/Target、DurationTicks | 同上；[木系加速](../../../../Data/Card/Lua/card_mu_haste.lua) Apply | `CombatCDAction.Haste` → `Backpack.AddHaste`；时序、效果子项 |
 | `action_remove_wound` / `RemoveRandomWound` | 随机选一张场上伤口排队移除 | Domain、Size、Exact（true 等于，false 至多） | [卡组模板](../../../../Data/Action/ActionTemplate_Deck.json)；Exact=true 选等体量，false 选至多该体量。[伤势选择回归](../../../../Scripts/Tests/TcaAlignmentTests.Targeting.cs)，实卡调用待证 | `CombatBaseAction.RemoveRandomWound` → `HealWound` → `DealFieldChange` |
-| `action_convert` / `Convert` | 灵元转化／回收格上灵元为 MP，1 个回 1 点 | Domain、Element（None 任意）、MaxAmount | [灵元模板](../../../../Data/Action/ActionTemplate_Mana.json)；[迁移规格](../../../../openspec/specs/combat-mana-manipulation/spec.md)；本版通过满 MP、MP 空缺、指定元素、保护已点亮测试 | [CombatManaAction.Convert](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatManaAction.cs) → `RemoveMana`、`RestoreMP`。维持 1:1，回复量 Buff 在此保留 |
+| `action_convert` / `Convert` | 灵元转化／回收格上灵元为 MP，1 个回 1 点 | Domain、Element（None 任意）、MaxAmount | [灵元模板](../../../../Data/Action/ActionTemplate_Mana.json)；[迁移规格](../../../../openspec/specs/combat-mana-manipulation/spec.md)；本版通过满 MP、MP 空缺、指定元素、保护已点亮测试 | [CombatManaAction.Convert](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatManaAction.cs) → `RemoveMana`、`RestoreMP`。固定 1:1，单次回复量 Buff 留给直接回复 |
 | `action_recover_mp` / `RecoverMP` | 直接回复 MP，吃回复量修正，最后受 MP 上限限制 | Domain、Amount | [MP 模板](../../../../Data/Action/ActionTemplate_MP.json)；浩瀚在基础补灵前按层回复 | CombatManaAction.RecoverMP → CombatNpc.RecoverMP |
 | `action_reduce_mp` / `ReduceMP` | 直接减少 MP，最低降至零 | Domain、Amount | 同上；石化在基础补灵前按层削减 | CombatManaAction.ReduceMP → CombatNpc.ReduceMP |
 | `action_draw` / `Draw` | 立刻将 MP 放成格上灵元，按实际入格扣款，余额不足时只补可支付部分 | Domain、Amount | [灵元模板](../../../../Data/Action/ActionTemplate_Mana.json)；[回灵](../../../../Data/Card/Lua/card_huo_drain.lua) Apply 抽 3；效果测试通过 Draw 链 | `CombatManaAction.Draw` → `CombatNpc.DrawMana`。主动 Draw 不发耗尽伤口 |
@@ -180,11 +181,11 @@
 
 ### 保留的待接入动作
 
-旧线性位移、候补部署和召回保留为 Pending。四向滑移由独立节点提供。
+候补部署和召回模板为 Pending。旧线性位移模板已移除，兼容接口保留拒绝行为。新卡用四向滑移。
 
 | Pending ID / 函数 | 原设计与参数 | 主线接口状态 |
 | --- | --- | --- |
-| `action_displace` / `Displace` | 旧线性位移，DoMain、Position（First/Last/Random）。 [模板](../../../../Data/Action/ActionTemplate_Deck.json) | 兼容入口拒绝执行。 [CombatBaseFunc.Displace](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
+| `Displace`（旧入口） | 旧线性位移 | 模板已撤下，兼容入口拒绝执行。 [兼容接口](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
 | `action_deploy` / `Deploy` | 从候补池部署指定卡，Domain、CardId。 [模板](../../../../Data/Action/ActionTemplate_Reserve.json) | 兼容入口拒绝执行。 [CombatBaseFunc.Deploy](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatReserveAction.cs) |
 | `action_recall` / `Recall` | 从运转池召回指定卡，Domain、CardId。 [模板](../../../../Data/Action/ActionTemplate_Reserve.json) | 兼容入口拒绝执行。 [CombatBaseFunc.Recall](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatReserveAction.cs) |
 
@@ -195,4 +196,4 @@
 | 持久加盾 | [测试卡 bp_focus](../../../../Data/Card/Lua/bp_focus.lua) 的 Apply 内联 `self.m_Owner:ChangeShield(2)`，新效果可使用上表的 GainShield 模板。 |
 | 长剑下次招式对拼 +1 | [长剑脚本](../../../../Data/Card/Lua/card_fabao_jian.lua) 的 `OnContestOverflow`、`OnBeforePairedContest`、`OnPassiveDeactivated` 串联卡专用规则。拼点消费与法宝失活清理均有回归 |
 | 基础补灵与灵力耗尽 | 开场及本方每轮基础补灵按空格和扣费前 MP 结算。应补量大于可用 MP 时，本次生成一张临时伤势，当前没有单独的 TCA 动作模板。可用 OnWoundGained 监听实际落格。 [补灵规则与代码](玩法与接口索引.md#基础补灵通用费用与卡形) |
-| 灵元改色／换色、指定格换位 | [纳音设计](../../../../Data/Card/NayinDesign.md) 有设计来源。改色可组合 C# 两个操作，指定格换位缺核心操作。详见 [背包格能力](玩法与接口索引.md#背包格能力) |
+| 灵元改色／换色、指定格换位 | 改色可组合两个格上资源操作，指定格换位仍缺整体布局操作。详见 [背包格能力](玩法与接口索引.md#背包格能力) |

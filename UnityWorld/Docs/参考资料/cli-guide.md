@@ -58,7 +58,7 @@ list-files
 ```
 返回示例：
 ```json
-{"workspace":"F:\\Openclaw\\UnityWorld\\Data\\Card","count":10,"files":["FaBao","FormBase","GongFaBase","CardBaseHuo","Item_Monster","CardBaseJin","CardBaseMu","CardBaseShui","CardBaseTu","Wound"]}
+{"workspace":"C:\\Unity\\Game\\unityworld\\UnityWorld\\Data\\Card","count":13,"files":["BackpackTest","CardBaseHuo","CardBaseJin","CardBaseMu","CardBaseShui","CardBaseTu","FaBao","FormBase","Form_Monster","GongFaBase","Item_Monster","TrainingDummy","Wound"]}
 ```
 有未保存文件时额外返回 `"dirty":["FaBao","FormBase"]`。
 

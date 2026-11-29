@@ -63,7 +63,7 @@ var position = NpcMgr.Instance.PositionSystem.GetPosition(npc.Id);
 
 规则：`PositionSystem.GetVisibleTiles(id)`读取真实位置和半径，委托`plane.TileSystem.GetTilesInRange(center, radius)`。范围查询筛选实际Tile并返回独立观察副本，不携带活动Modifier引用，不再复制一套NPC版地图摘要。元气、环境和水文副本的修改不会影响真实地块。
 
-数字例子：默认5圈内陆最多91格，加值1后6圈127格；5.9取5，0只自己，超大半径最多为位面实际地块数。途中仍围绕出发格，到达才换中心。画面放大125%不改变查询范围或行动候选；Godot缩放接入仍属后续工作。
+数字例子：默认5圈内陆最多91格，加值1后6圈127格；5.9取5，0只自己，超大半径最多为位面实际地块数。途中仍围绕出发格，到达才换中心。画面放大125%不改变查询范围或行动候选；Godot 探索地图已有独立缩放控件，仅改变展示。 [探索客户端](../../README_GODOT.md#2d-探索试玩)
 
 ## 时间与结果
 

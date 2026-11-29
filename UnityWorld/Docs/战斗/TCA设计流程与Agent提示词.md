@@ -276,4 +276,4 @@ C 的工程预测 / 实际触及范围 / 原因 / 影响的既有行为
 | B 的意见是“换位只须先移除、再插入，建议直接做” | C 查看实际插入签名和选位过程，发现它自行找空位。向制作人报告“指定两张卡互换位置”的局部能力缺口，据此调排期。 | 仅从 `Insert` 的名字推出换位已支持，或因为工程上贵就把好玩度改低。 |
 | 假设制作人拍板“削弱本次正式对拼”，D 开工后发现要动核心 | D 在独立交付版本完成原意并提交全量差异，C 的旧预测保留。若制作人看过后决定暂缓，E 在反馈里记原因，正式能力目录维持已合入基线。 | 自行换成削弱待发槽。要求策划返工后才继续。只展示核心片段。把候选分支登记成主线可用。 |
 
-演练依据可定位到 [纳音设计中的改色规则](../../Data/Card/NayinDesign.md)、[背包灵元读取与放置](../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs)、[背包选位与插入](../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) 和[正式对拼取出待发槽的时机](../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs)。正式使用时以当轮项目版本复核。
+演练依据可定位到 [纳音设计中的改色规则](https://github.com/Yunyin64/unityworld/blob/f2a9749d8a528e62b727f2fb12aff79b23e478b5/UnityWorld/Data/Card/NayinDesign.md)、[背包灵元读取与放置](../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs)、[背包选位与插入](../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) 和[正式对拼取出待发槽的时机](../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs)。正式使用时以当轮项目版本复核。

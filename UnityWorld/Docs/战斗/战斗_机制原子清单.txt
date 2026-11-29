@@ -1,5 +1,5 @@
 > **暂时废弃**（2026-11-12）：本文为旧战斗说明，保留供参考，暂不作为当前实现或新增内容的依据。
-> 现行战斗规则见[背包规则](../../openspec/specs/combat-backpack/spec.md)、[扫描规则](../../openspec/specs/combat-backpack-scan/spec.md)、[对拼排程](../../openspec/specs/combat-contest-scheduling/spec.md)，并以当前代码为准。
+> 现行设计和配卡入口见[《背包战斗现行设计》](背包战斗现行设计.md)，包含装配、扫描、灵元、对拼、状态与招式。
 
 # 战斗系统 · 机制原子清单
 ### Base 卡之上的第二层机制原子：数值操控、状态挂载、卡生命周期、条件解锁
@@ -8,7 +8,7 @@
 
 → 本文件为战斗系统的一部分。另见：
 → 战斗/战斗_核心机制.txt（设计原则、Tick驱动、待发槽、对拼、血量伤势、Mana）
-→ 战斗/战斗_TCA体系.txt（卡牌模型、TCA架构、Action原子）
+→ 战斗/战斗_TCA体系（废弃）.txt（卡牌模型、TCA架构、Action原子）
 → 战斗/CardOverview.md（当前 Base 卡速览）
 
 ---

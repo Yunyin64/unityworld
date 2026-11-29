@@ -1,5 +1,7 @@
 # 探索画面素材
 
+本文记录 2D 探索的基础地形和 HUD 素材。地标图片使用 [外置地标图片](../../../src/landmarks/) 与地标定义中的显示配置。同格有多个可见地标时，详情读取整组；隐藏地标从观察列表中排除。3D 探索可在导航区开启「水墨模式」。地形样板中选「山门近景」，可看栖霞山门和盘旋的应龙。资源来源见 [三维地形素材](../../../assets/art/exploration/terrain3d/SOURCES.md) 与 [Tideborn 水墨素材](../../../assets/art/exploration/terrain3d/tideborn/SOURCES.md)。 [地标可见性规则](../世界/创世地标生成需求.md)
+
 人物、日期和选中地点的摆位参考[玩家标注图](../../openspec/changes/archive/2026-11-12-add-exploration-core-ui/references/user-blank-regions.png)。地图铺满 HUD 下方。右下缩放、模式与手动「继续」沿用现有边饰；头像下方、右侧状态与底部行为面板仍留白，可见地形或灰雾。
 
 | 画面 | 来源与制作要求 |
