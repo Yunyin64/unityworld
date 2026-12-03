@@ -203,12 +203,20 @@ public static partial class TcaAlignmentTests
     {
         // 首行的横卡左侧是主功法。右侧和第二格下方各放一张阻挡牌，逐一移除以开放方向。
         var owner = BackpackModelTests.CreateNpc();
-        var wide = BackpackModelTests.Place(owner, "bp_wound_wide", 1, 0);
+        var wide = CardMgr.Instance.InstantiateFromDefine(new CardDefine
+        {
+            ID = "tca-random-slide-wide", Size = 2, Keywords = ["Passive"]
+        });
+        owner.GainCard(wide);
+        owner.PlaceBackpackCardInternal(wide.Id, 1, 0);
         var rightBlock = BackpackModelTests.Place(owner, "bp_focus", 3, 0);
         var downBlock = BackpackModelTests.Place(owner, "bp_focus", 2, 1);
-        BackpackModelTests.Place(owner, "bp_focus", 2, 2);
+        var movable = BackpackModelTests.Place(owner, "bp_focus", 2, 2);
+        var enemy = BackpackModelTests.CreateNpc();
+        var enemyWound = BackpackModelTests.Place(enemy, "bp_wound_wide", 1, 0);
+        var enemyMovable = BackpackModelTests.Place(enemy, "bp_focus", 1, 1);
         var scene = new CombatScene();
-        scene.Init(7355, [(owner, CombatTeam.TeamA), (BackpackModelTests.CreateNpc(), CombatTeam.TeamB)]);
+        scene.Init(7355, [(owner, CombatTeam.TeamA), (enemy, CombatTeam.TeamB)]);
         var moves = new List<APIContext>();
         var listener = new DelegateEventListener((_, _, args) => moves.Add((APIContext)args));
         EventMgr.Instance.RegisterEvent("tca-random-slide", "OnCardDisplaced", ScopeKey.Global, listener);
@@ -247,6 +255,26 @@ public static partial class TcaAlignmentTests
                 npc.SlideCombatCard(card, direction == "Right" ? CombatCardSlideType.Left : CombatCardSlideType.Up);
             }
             Check(directions.SetEquals(["Right", "Down"]), "固定种子下既能抽到三格的右方，也能抽到一格的下方");
+
+            card.GetKeywords().Add("Fixed");
+            npc.GetField().Single(candidate => candidate.Id == npc.Backpack.MainCardId).GetKeywords().Add("Fixed");
+            moves.Clear();
+            slide.Call(ctx, "Random", "Right");
+            Check(moves.Count == 1 && npc.Backpack.GetCardPosition(movable.Id) == new BackpackPosition(6, 3) &&
+                npc.Backpack.GetCardPosition(card.Id) == new BackpackPosition(2, 1), "己方随机先排除固定候选");
+            moves.Clear();
+            slide.Call(ctx, "All", "Left");
+            Check(moves.Count == 1 && npc.Backpack.GetCardPosition(movable.Id) == new BackpackPosition(1, 3) &&
+                npc.Backpack.GetCardPosition(card.Id) == new BackpackPosition(2, 1), "全体位移跳过固定横卡");
+            Find(movable).GetKeywords().Add("Fixed");
+            moves.Clear();
+            slide.Call(ctx, "Random", "Right");
+            Check(moves.Count == 0 && !ctx.GetValue("Ret", true), "全固定候选不产生位移事件");
+
+            var rival = scene.GetCombatants()[enemy.Id];
+            slide.Call(ctx, "TargetRandom", "Right");
+            Check(moves.Count == 1 && rival.Backpack.GetCardPosition(enemyMovable.Id) == new BackpackPosition(6, 2) &&
+                rival.Backpack.GetCardPosition(enemyWound.Id) == new BackpackPosition(2, 1), "对手随机位移保留固定重伤位置");
         }
         finally
         {

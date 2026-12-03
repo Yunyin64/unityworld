@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityWorld.Core;
+using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain.Combat
 {
@@ -52,8 +53,18 @@ namespace UnityWorld.Game.Domain.Combat
         internal void CollectCardSettlement(CombatantResult result)
         {
             result.GainedWounds = CardData.AllCards
-                .Where(card => !_initialCards.Contains(card.Id) && card.HasKeyword("Wound") && !card.HasKeyword("Temp"))
-                .Select(card => card.DefineId).ToArray();
+                .OfType<CombatCard>()
+                .Where(card => !_initialCards.Contains(card.Id) && !card.MarkedForDestruction &&
+                    card.HasKeyword("Wound") && !card.HasKeyword("Temp"))
+                .Select(card =>
+                {
+                    if (Backpack.GetCardPosition(card.Id) is not { } position)
+                        return (card.Id, card.DefineId, (BackpackCell?)null);
+                    var cell = BackpackCoordinates.ToCell(position);
+                    return (card.Id, card.DefineId, (BackpackCell?)
+                        new BackpackCell(cell.X - BackpackData.MainOrigin.X, cell.Y - BackpackData.MainOrigin.Y));
+                })
+                .ToArray();
         }
 
         /// <summary>汇总本场各消耗卡的初始及剩余次数</summary>
@@ -85,7 +96,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>把带原因和回放来源的卡牌移除请求入队</summary>
         internal void QueueCardRemoval(CombatCard card, string reason)
         {
-            if (card.IsMainCard() || card.IsVitalCard()) return;
+            if (card.IsMainCard() || card.IsVitalCard() || Backpack.IsEquipped(card.Id)) return;
             _changes.Enqueue((CombatFieldChangeType.Remove, card, Scene.CapturePresentationOrigin(), reason));
             if (Field.Contains(card)) Scene.MarkPresentationEffect();
         }

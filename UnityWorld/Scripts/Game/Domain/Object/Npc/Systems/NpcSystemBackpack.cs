@@ -109,15 +109,51 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>提交角色的出战选择与布局</summary>
-        private void Commit(Npc npc, NpcCardData cards, NpcBackpackData layout)
+        internal void Commit(Npc npc, NpcCardData cards, NpcBackpackData layout)
         {
             NpcMgr.Instance.CardSystem.Register(npc, cards);
             Register(npc, layout);
         }
 
+        /// <summary>在候选布局中先还原位，再从各伤口剩余的完整合法落点中抽选。</summary>
+        internal static bool PlacePendingWounds(NpcCardData cards, NpcBackpackData layout, Func<int, int> randomIndex)
+        {
+            if (layout.PendingWounds.Count == 0 || !cards.MainGongFaCardId.HasValue) return false;
+            var occupied = GetPlacements(layout, cards).Values.SelectMany(cells => cells).ToHashSet();
+            var pending = cards.AllCards.Where(card => layout.PendingWounds.ContainsKey(card.Id) &&
+                card.BaseData.CompatibilityStatus == "Migrated").ToArray();
+            bool Fits(Card card, BackpackPosition position) =>
+                position.X > 0 && position.Y > 0 &&
+                CellsFromPosition(card, position).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell));
+            void Place(Card card, BackpackPosition position)
+            {
+                occupied.UnionWith(CellsFromPosition(card, position));
+                layout.PendingWounds.Remove(card.Id);
+                cards.Reserve.Remove(card.Id);
+                if (!cards.Field.Contains(card.Id)) cards.Field.Add(card.Id);
+                SetPosition(layout, card.Id, position);
+            }
+
+            int before = layout.PendingWounds.Count;
+            foreach (var card in pending)
+            {
+                if (layout.PendingWounds[card.Id] is not { } origin) continue;
+                var position = BackpackCoordinates.ToPosition(new(origin.X + layout.MainOrigin.X, origin.Y + layout.MainOrigin.Y));
+                if (Fits(card, position)) Place(card, position);
+            }
+            foreach (var card in pending.Where(card => layout.PendingWounds.ContainsKey(card.Id)))
+            {
+                var positions = layout.Cells.Values.OrderBy(cell => cell.Y).ThenBy(cell => cell.X)
+                    .Select(BackpackCoordinates.ToPosition).Where(position => Fits(card, position)).ToArray();
+                if (positions.Length > 0)
+                    Place(card, positions[positions.Length == 1 ? 0 : randomIndex(positions.Length)]);
+            }
+            return layout.PendingWounds.Count < before;
+        }
+
         /// <summary>校验窗口给出的最终配装，通过后登记新增招式并一次写回。</summary>
-        public void SaveDraft(Npc npc, NpcCardData cards, NpcBackpackData layout,
-            IEnumerable<(int Id, int ParentId, string DefineId)> newForms)
+        public bool SaveDraft(Npc npc, NpcCardData cards, NpcBackpackData layout,
+            IEnumerable<(int Id, int ParentId, string DefineId)> newForms, bool replenishWounds = false)
         {
             var cardSystem = NpcMgr.Instance.CardSystem;
             var currentCards = cardSystem.GetWorldData(npc);
@@ -130,14 +166,18 @@ namespace UnityWorld.Game.Domain
             var forms = newForms.Select(form => new DraftFormCard(form.Id, form.ParentId,
                 CardDefineMgr.Instance.Get(form.DefineId) ?? throw new InvalidOperationException($"找不到招式 {form.DefineId}。"))).ToArray();
             foreach (var form in forms) cardSystem.GainCard(cards, form);
+            BackpackValidation.EnsureResidents(layout, cards, allowPendingWounds: replenishWounds);
             if (cards.MainGongFaCardId.HasValue)
             {
                 BackpackValidation.EnsureEquipmentForms(layout, cards);
                 BackpackValidation.Validate(layout, cards);
-                BackpackValidation.ValidateCapacity(npc, cards, layout.Cells.Count);
+                if (!replenishWounds) BackpackValidation.ValidateCapacity(npc, cards, layout.Cells.Count);
             }
             else if (cards.Field.Count != 0 || layout.PlacedCards.Count != 0)
                 throw new InvalidOperationException("请先将功法放入丹田。");
+
+            if (replenishWounds && !PlacePendingWounds(cards, layout, count => npc.Soul.Random(0, count)))
+                return false;
 
             var created = new List<int>();
             try
@@ -161,6 +201,7 @@ namespace UnityWorld.Game.Domain
             }
             if (cards.MainGongFaCardId is int mainId && currentCards.MainGongFaCardId != mainId)
                 NpcMgr.Instance.CultivationSystem.SelectMainForPracticeIfEmpty(npc, mainId);
+            return true;
         }
 
         private sealed class DraftFormCard : Card

@@ -33,8 +33,7 @@ namespace UnityWorld.Game.Domain
             foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
             {
                 var owner = card.Owner;
-                if (owner != null && !card.IsMainCard() && !card.IsVitalCard() &&
-                    (owner.GetField().Contains(card) || owner.GetReserve().Contains(card)))
+                if (owner != null && (owner.GetField().Contains(card) || owner.GetReserve().Contains(card)))
                     owner.QueueCardRemoval(card, reason);
             }
             return ctx;
@@ -48,8 +47,18 @@ namespace UnityWorld.Game.Domain
             var direction = CombatBackpack.ReadSlideDirection(ctx.GetObject("Direction"));
             var domain = ctx.GetStringValue("Domain");
             var randomTarget = domain == "TargetRandom";
-            var candidates = APIMgr.Instance.GetTargetCard(randomTarget ? "TargetAll" : domain, ctx)
-                .Distinct().ToArray();
+            var candidates = APIMgr.Instance.GetTargetCard(domain switch
+            {
+                "TargetRandom" => "TargetAll",
+                "Random" => "All",
+                _ => domain
+            }, ctx).Where(card => !card.HasKeyword("Fixed")).Distinct().ToArray();
+            // 己方随机只选一次。对手随机沿用逐个尝试，直到有一张真的移得动。
+            if (domain == "Random" && candidates.Length > 0)
+            {
+                Array.Sort(candidates, (left, right) => left.Id.CompareTo(right.Id));
+                candidates = [candidates[ctx.Caster.Scene.Soul.Random(0, candidates.Length)]];
+            }
             int movedCount = 0;
             for (int i = 0; i < candidates.Length; i++)
             {

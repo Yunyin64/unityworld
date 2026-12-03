@@ -105,7 +105,9 @@ namespace UnityWorld.Game.Domain
         {
             var data = GetWorldData(npc);
             GuardMainCard(data, card.Id);
-            NpcMgr.Instance.BackpackSystem.RemovePlacement(npc, card.Id);
+            var backpack = NpcMgr.Instance.BackpackSystem;
+            backpack.RemovePlacement(npc, card.Id);
+            backpack.GetData(npc.Id).PendingWounds.Remove(card.Id);
             data = GetWorldData(npc);
             data.AllCardIds.Remove(card.Id);
             data.AllCards.Remove(card);

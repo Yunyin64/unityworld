@@ -18,7 +18,8 @@
     "Cooldown": 40,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -38,7 +39,8 @@
     "Cooldown": 40,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -58,7 +60,8 @@
     "Cooldown": 40,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -78,7 +81,8 @@
     "Cooldown": 40,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -98,7 +102,8 @@
     "Cooldown": 60,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -118,7 +123,8 @@
     "Cooldown": 60,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -138,7 +144,8 @@
     "Cooldown": 60,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -158,7 +165,8 @@
     "Cooldown": 60,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -178,7 +186,8 @@
     "Cooldown": 60,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident"
     ],
     "ManaCost": {},
     "Tags": [
@@ -198,7 +207,9 @@
     "Cooldown": 50,
     "Keywords": [
       "Passive",
-      "Wound"
+      "Wound",
+      "Resident",
+      "Fixed"
     ],
     "ManaCost": {},
     "Tags": [

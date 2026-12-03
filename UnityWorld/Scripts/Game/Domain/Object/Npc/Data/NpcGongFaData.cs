@@ -65,9 +65,9 @@ namespace UnityWorld.Game.Domain
     public partial class Npc
     {
         /// <summary>获取所有持有的 GongFa 实例</summary>
-        public List<GongFa> GetAllSlots() => GongFa.GetAllGongFa();
+        public List<GongFa> GetAllSlots() => GongFaData.GetAllGongFa();
 
         /// <summary>获取所有激活的 GongFa 实例</summary>
-        public List<GongFa> GetActiveSlots() => GongFa.GetActiveGongFa();
+        public List<GongFa> GetActiveSlots() => GongFaData.GetActiveGongFa();
     }
 }

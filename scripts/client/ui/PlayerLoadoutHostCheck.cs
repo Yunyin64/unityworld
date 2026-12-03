@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.Domain.Combat;
@@ -538,10 +539,72 @@ internal static class PlayerLoadoutHostCheck
         var cards = ReadView(other).Cards;
         Check(cards.Count > 0 && cards.All(card => secondIds.Contains(card.Id) && !firstIds.Contains(card.Id)),
             "从同一宿主打开另一个角色时沿用了上一位角色的卡。");
+        CheckResidentWounds(other, second);
         other.Close();
         await Frames(game, 2);
         host.QueueFree();
         GD.Print($"PLAYER_LOADOUT_EMBEDDED_OK actor={actor.Id} other={second.Id} input=blocked_then_restored isolated=true");
+    }
+
+    private static void CheckResidentWounds(PlayerCardLoadout overlay, Npc actor)
+    {
+        actor.Stats.AddModifier("SpMax",
+            StatModifier.Override(actor.GetBackpackSnapshot().Cells.Count - 1, "常驻伤口验收"));
+        var fixedWound = actor.GainCard("bp_wound_wide");
+        var light = actor.GainCard("bp_wound_small");
+        var sameName = actor.GainCard("bp_wound_small");
+        BackpackPosition FindSpace(Card card)
+        {
+            var layout = actor.GetBackpackSnapshot();
+            var occupied = actor.GetBackpackPlacements().Values.SelectMany(cells => cells).ToHashSet();
+            return layout.Cells.Values.Select(BackpackCoordinates.ToPosition).First(position =>
+                NpcSystemBackpack.CellsFromPosition(card, position)
+                    .All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)));
+        }
+        BackpackPosition Display(BackpackPosition position)
+        {
+            var offset = ReadView(overlay).FieldOffset;
+            return new(position.X + offset.X, position.Y + offset.Y);
+        }
+
+        var fixedAt = FindSpace(fixedWound);
+        actor.PlaceBackpackCard(fixedWound.Id, fixedAt.X, fixedAt.Y);
+        var lightAt = FindSpace(light);
+        actor.PlaceBackpackCard(light.Id, lightAt.X, lightAt.Y);
+        overlay.Open(actor);
+        overlay.TakeOff(overlay.FindCard(fixedWound.Id)!);
+        overlay.Place(fixedWound.Id, Display(FindSpace(fixedWound)), "board");
+        overlay.TakeOff(overlay.FindCard(ReadView(overlay).MainCardId!.Value)!);
+        Check(overlay.FindCard(fixedWound.Id)!.BoardPosition == Display(fixedAt) && ReadView(overlay).MainCardId.HasValue,
+            "固定重伤不能拖动、取下或随主功法收起。");
+
+        var movedLight = FindSpace(light);
+        overlay.Place(light.Id, Display(movedLight), "board");
+        Press(overlay.GetNode<Button>("%SaveButton"));
+        Check(actor.GetBackpackCardPosition(light.Id) == lightAt &&
+            overlay.GetNode<Label>("%Notice").Text.Contains(sameName.Id.ToString()), "漏装同名常驻实例时保留原布局并报出实例。");
+        overlay.Place(sameName.Id, Display(lightAt), "board");
+        Press(overlay.GetNode<Button>("%SaveButton"));
+        Check(actor.GetBackpackCardPosition(light.Id) == movedLight && actor.GetBackpackCardPosition(sameName.Id) == lightAt,
+            "两张同名伤都装上后，轻伤的新位置可以保存。");
+
+        var pending = actor.GainCard("bp_wound_wide");
+        var origin = FindSpace(pending);
+        var liveLayout = NpcMgr.Instance.BackpackSystem.GetData(actor.Id);
+        var cell = BackpackCoordinates.ToCell(origin);
+        liveLayout.PendingWounds.Add(pending.Id, new(cell.X - liveLayout.MainOrigin.X, cell.Y - liveLayout.MainOrigin.Y));
+        overlay.Open(actor);
+        Check(overlay.GetNode<Label>("%Notice").Text.Contains("等待腾位"), "打开窗口时显示待装配重伤。");
+        overlay.Place(pending.Id, Display(origin), "board");
+        Check(actor.GetBackpackCardPosition(pending.Id) == null, "玩家不能自行摆放待装配重伤。");
+        overlay.TakeOff(overlay.FindCard(sameName.Id)!);
+        Check(actor.GetBackpackCardPosition(pending.Id) == null && actor.GetBackpackCardPosition(sameName.Id) == lightAt,
+            "自动补放不能提交漏装另一张常驻伤口的草稿。");
+        overlay.Place(sameName.Id, Display(lightAt), "board");
+        Check(actor.GetBackpackCardPosition(pending.Id) == origin, "合法草稿触发自动补位并提交重伤。");
+        overlay.Open(actor);
+        Check(overlay.FindCard(pending.Id)!.BoardPosition == Display(origin), "重载配装时保留自动落位坐标。");
+        GD.Print("PLAYER_LOADOUT_RESIDENT_WOUNDS_OK");
     }
 
     private static async Task CheckCultivationWeek(PlayerCardLoadout overlay, Npc actor)

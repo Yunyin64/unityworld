@@ -22,7 +22,205 @@ public static class CombatManaRuleTests
         RandomDustRemoval();
         ArtifactPower();
         Settlement();
+        ResidentWoundPlacement();
+        ResidentWoundFallback();
+        WoundCoordinatesAndRetry();
         Console.WriteLine("COMBAT_MANA_RULES_OK");
+    }
+
+    private static void ResidentWoundPlacement()
+    {
+        var definitions = CardDefineMgr.Instance.Query(define => define.Keywords.Contains("Wound"));
+        Check(definitions.Count(define => define.Keywords.Contains("Resident")) == 12 &&
+            definitions.Where(define => define.Keywords.Contains("Fixed")).Select(define => define.ID).ToHashSet()
+                .SetEquals(["bp_wound_wide", "card_wound_severe"]) &&
+            CardDefineMgr.Instance.Get(Exhausted).Keywords.SequenceEqual(["Passive", "Wound", "Temp"]),
+            "两份重伤有固定，非临时伤口有常驻，灵力耗尽沿用配置");
+
+        var npc = Character();
+        npc.Stats.SetBase("ShenShi", 20);
+        var manager = NpcMgr.Instance;
+        var layout = manager.BackpackSystem.GetData(npc.Id);
+        foreach (var cell in layout.Cells.Keys.Where(cell => cell.Y > 3 || cell.Y == 3 && cell.X > 2).ToArray())
+            layout.Cells.Remove(cell);
+        var first = new BackpackCell(1, 0);
+        var second = new BackpackCell(2, 0);
+        var blockerOrigin = new BackpackCell(5, 2);
+        var empty = new HashSet<BackpackCell> { first, second, new(0, 3) };
+        Card blocker = null;
+        foreach (var cell in layout.Cells.Values.Where(cell => !cell.IsMainCard && !empty.Contains(cell)))
+        {
+            var held = Fixture(npc, "wound-placement-fill", 1, new(), ["Passive"], cell.X, cell.Y);
+            if (cell == blockerOrigin) blocker = held;
+        }
+        Check(npc.GetFieldSize() == 18 && npc.GetSpMax() == 20, "待装配用例初始为 18/20");
+
+        var listener = new DelegateEventListener((_, _, args) =>
+        {
+            var ctx = (APIContext)args;
+            if (ctx.Caster.Id != npc.Id || ctx.Caster.Backpack.Round != 1) return;
+            var wound = ctx.Caster.AddWound("bp_wound_wide");
+            ctx.Caster.DealFieldChange();
+            Check(ctx.Caster.Backpack.GetCardPosition(wound.Id) == BackpackCoordinates.ToPosition(first),
+                "重伤以完整卡形占据唯一原位");
+            npc.PlaceBackpackCardInternal(blocker.Id, first.X, first.Y);
+        });
+        EventMgr.Instance.RegisterEvent("resident-settle", "OnRoundStart", ScopeKey.Global, listener);
+        var opponent = Character();
+        try { CombatMgr.Instance.RunCombat(npc, opponent); }
+        finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, listener); }
+
+        var woundCard = npc.GetAllCards().Single(card => card.DefineId == "bp_wound_wide");
+        layout = manager.BackpackSystem.GetData(npc.Id);
+        Check(layout.PendingWounds[woundCard.Id] == first && npc.GetBackpackCardPosition(woundCard.Id) == null,
+            "战后保留待装配重伤，原位被占、只有散格时不顶掉已有卡");
+        try
+        {
+            CombatMgr.Instance.RunCombat(npc, opponent);
+            throw new InvalidOperationException("漏装重伤应禁止直接进战");
+        }
+        catch (InvalidOperationException error) when (error.Message.Contains("常驻卡尚未装配")) { }
+
+        var draftCards = manager.CardSystem.GetData(npc.Id).CloneSelection();
+        var draftLayout = layout.Clone();
+        draftLayout.PlacedCards.Single(entry => entry.CardId == blocker.Id).Position =
+            BackpackCoordinates.ToPosition(blockerOrigin);
+        Check(manager.BackpackSystem.SaveDraft(npc, draftCards, draftLayout, [], replenishWounds: true) &&
+            npc.GetBackpackCardPosition(woundCard.Id) == BackpackCoordinates.ToPosition(first) &&
+            npc.GetFieldSize() == 20, "候选腾位后自动补进原位并提交至 20/20");
+        var next = Start(npc, opponent);
+        try
+        {
+            var combatNpc = next.GetCombatants()[npc.Id];
+            var wound = combatNpc.GetField().Single(card => card.Id == woundCard.Id);
+            Check(!combatNpc.SlideCombatCard(wound, CombatCardSlideType.Down), "直接请求不能移动固定重伤");
+            var ctx = new APIContext { Caster = combatNpc, SourceCard = wound, Scene = next };
+            ctx.Set("Direction", "Down");
+            foreach (var domain in new[] { "Self", "Selected" })
+            {
+                ctx.CardTargets = [wound];
+                ctx.Set("Domain", domain);
+                CombatBaseFunc.SlideCard(ctx);
+                Check(ctx.GetValue("MovedCount", -1) == 0, "位移 Action 排除指定的固定重伤");
+            }
+            ctx.Set("Domain", "Self");
+            ctx.Set("Size", 2);
+            ctx.Set("Exact", true);
+            CombatBaseFunc.RemoveRandomWound(ctx);
+            combatNpc.DealFieldChange();
+            Check(!combatNpc.GetField().Contains(wound), "固定重伤仍可作为治愈目标");
+        }
+        finally { next.Cleanup(); }
+
+        // 扩展成有完整空位的布局后，结算可以把 SP 由 19 推到 21。
+        npc.UnassignCard(blocker.Id);
+        layout = manager.BackpackSystem.GetData(npc.Id);
+        layout.Cells.Add((1, 4), new(1, 4));
+        layout.Cells.Add((2, 4), new(2, 4));
+        var oversp = new DelegateEventListener((_, _, args) =>
+        {
+            var ctx = (APIContext)args;
+            if (ctx.Caster.Id != npc.Id || ctx.Caster.Backpack.Round != 1) return;
+            ctx.Caster.AddWound("bp_wound_wide");
+            ctx.Caster.DealFieldChange();
+        });
+        Check(npc.GetFieldSize() == 19, "超限结算用例初始为 19/20");
+        EventMgr.Instance.RegisterEvent("resident-oversp", "OnRoundStart", ScopeKey.Global, oversp);
+        try { CombatMgr.Instance.RunCombat(npc, opponent); }
+        finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, oversp); }
+        Check(npc.GetFieldSize() == 21 && manager.BackpackSystem.GetData(npc.Id).PendingWounds.Count == 0,
+            "装齐的重伤以 21/20 提交，不因超限丢失卡位");
+        try
+        {
+            CombatMgr.Instance.RunCombat(npc, opponent);
+            throw new InvalidOperationException("超限角色应禁止直接进战");
+        }
+        catch (InvalidOperationException error) when (error.Message.Contains("SP 容量错误")) { }
+    }
+
+    private static void ResidentWoundFallback()
+    {
+        var npc = Character();
+        var blocker = Fixture(npc, "resident-fallback-blocker", 1, new(), ["Passive"], 1, 0);
+        var light = npc.GainCard("bp_wound_small");
+        var heavy = npc.GainCard("bp_wound_wide");
+        var twin = npc.GainCard("bp_wound_small");
+        var manager = NpcMgr.Instance;
+        var layout = manager.BackpackSystem.GetData(npc.Id);
+        // 模拟合包后的主包偏移，待回填坐标允许在主包原点左侧或上方。
+        layout.MainOrigin = new(1, 1);
+        layout.PendingWounds.Add(light.Id, new(0, -1));
+        layout.PendingWounds.Add(heavy.Id, new(1, -1));
+        layout.PendingWounds.Add(twin.Id, new(3, -1));
+        Check(manager.BackpackSystem.SaveDraft(npc, manager.CardSystem.GetData(npc.Id), layout, [], replenishWounds: true),
+            "原位冲突时可以自动补放");
+        Check(npc.GetBackpackCardPosition(heavy.Id) == new BackpackPosition(3, 1) &&
+            npc.GetBackpackCardPosition(twin.Id) == new BackpackPosition(5, 1) &&
+            npc.GetBackpackCardPosition(blocker.Id) == new BackpackPosition(2, 1) &&
+            npc.GetBackpackCardPosition(light.Id) != null, "随机补位使用剩余空间，优先保住其他伤口的原位");
+
+        var crowded = Character();
+        var first = crowded.GainCard("bp_wound_wide");
+        var second = crowded.GainCard("bp_wound_wide");
+        layout = manager.BackpackSystem.GetData(crowded.Id);
+        foreach (var cell in layout.Cells.Keys.Where(cell => cell.Y != 0 || cell.X > 2).ToArray())
+            layout.Cells.Remove(cell);
+        layout.PendingWounds.Add(first.Id, null);
+        layout.PendingWounds.Add(second.Id, null);
+        Check(manager.BackpackSystem.SaveDraft(crowded, manager.CardSystem.GetData(crowded.Id), layout, [], replenishWounds: true) &&
+            crowded.GetBackpackCardPosition(first.Id) == new BackpackPosition(2, 1) &&
+            manager.BackpackSystem.GetData(crowded.Id).PendingWounds.ContainsKey(second.Id),
+            "唯一合法位置只补放一张，另一张继续待装配");
+    }
+
+    private static void WoundCoordinatesAndRetry()
+    {
+        var npc = Character();
+        var other = Character();
+        var participants = new[] { (npc, CombatTeam.TeamA), (other, CombatTeam.TeamB) };
+        var scene = new CombatScene();
+        scene.Init(4711, participants, 1);
+        scene.PreStart();
+        scene.Start();
+        BackpackPosition firstPosition;
+        BackpackPosition secondPosition;
+        try
+        {
+            var owner = scene.GetCombatants()[npc.Id];
+            var first = owner.AddWound("bp_wound_small");
+            var second = owner.AddWound("bp_wound_small");
+            owner.DealFieldChange();
+            Check(owner.SlideCombatCard(first, CombatCardSlideType.Down), "普通伤口可在战斗内移动");
+            firstPosition = owner.Backpack.GetCardPosition(first.Id).Value;
+            secondPosition = owner.Backpack.GetCardPosition(second.Id).Value;
+            scene.Tick();
+        }
+        finally { scene.Cleanup(); }
+
+        var result = scene.GetResult();
+        var outcomes = result.Get<List<CombatantResult>>("Combatants");
+        outcomes.RemoveAll(outcome => outcome.NpcId == other.Id);
+        outcomes.Add(new CombatantResult
+        {
+            NpcId = other.Id, Team = CombatTeam.TeamB,
+            Consumption = [new CombatConsumptionResult(-1, 1, 0, 0)]
+        });
+        var commit = typeof(CombatResult).GetMethod("CommitToWorld",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        object[] arguments = [participants, (Func<int, int>)scene.RandomIndex];
+        try
+        {
+            commit.Invoke(result, arguments);
+            throw new InvalidOperationException("错误的消耗账目应拒绝结算");
+        }
+        catch (System.Reflection.TargetInvocationException error) when (error.InnerException is InvalidOperationException) { }
+        Check(npc.GetAllCards().All(card => !card.HasKeyword("Wound")), "后一个参战者校验失败时前一个仍未得伤");
+        outcomes.RemoveAll(outcome => outcome.NpcId == other.Id);
+        commit.Invoke(result, arguments);
+        commit.Invoke(result, arguments);
+        var settled = npc.GetAllCards().Where(card => card.DefineId == "bp_wound_small").ToArray();
+        Check(settled.Length == 2 && settled.Select(card => npc.GetBackpackCardPosition(card.Id)).ToHashSet()
+            .SetEquals([firstPosition, secondPosition]), "重试一次结算两张同名新伤，并保存不同的战末坐标");
     }
 
     private static void Check(bool condition, string message)
@@ -428,7 +626,8 @@ public static class CombatManaRuleTests
                     && CardMgr.Instance.GetById(id) == null, "临时卡未带回世界");
             var commit = typeof(CombatResult).GetMethod("CommitToWorld",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            commit!.Invoke(result, [new[] { (a, CombatTeam.TeamA), (b, CombatTeam.TeamB) }]);
+            Func<int, int> unexpectedRandom = _ => throw new InvalidOperationException("重复结算不应重新抽取位置");
+            commit!.Invoke(result, [new[] { (a, CombatTeam.TeamA), (b, CombatTeam.TeamB) }, unexpectedRandom]);
             Check(a.GetAllCards().Count(c => c.HasKeyword("Wound")) == 2, "重复提交伤口不翻倍");
         }
         finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, opening); }

@@ -52,7 +52,7 @@ public partial class PlayerCardLoadout : Control
         libraryTabs.CurrentTab = 0;
         Show();
         Refresh();
-        notice.Text = "";
+        notice.Text = PendingWoundNotice();
     }
 
     private void BeginDraft(Npc character)
@@ -66,6 +66,13 @@ public partial class PlayerCardLoadout : Control
         positions = new PlayerLoadoutPositions();
         positions.CopyFrom(PositionsByActor.GetValue(character, _ => new PlayerLoadoutPositions()));
         dirty = false;
+    }
+
+    private string PendingWoundNotice()
+    {
+        var wounds = draftCards.AllCards.Where(card => draftLayout.PendingWounds.ContainsKey(card.Id))
+            .Select(card => card.DisplayName);
+        return draftLayout.PendingWounds.Count == 0 ? "" : $"等待腾位：{string.Join("、", wounds)}";
     }
 
     /// <summary>关闭窗口并回收详情。未保存的摆放草稿随窗口关闭丢弃。</summary>
@@ -149,6 +156,7 @@ public partial class PlayerCardLoadout : Control
         {
             BeginDraft(actor);
             Refresh();
+            notice.Text = PendingWoundNotice();
         }
         else if (!changed && SyncOwnedCards()) Refresh();
     }
@@ -232,7 +240,8 @@ public partial class PlayerCardLoadout : Control
             var returning = ApplyPlacement(cardId, position, zone);
             dirty = true;
             Refresh(returning);
-            notice.Text = "未保存";
+            notice.Text = draftLayout.PendingWounds.Count > 0 ? PendingWoundNotice() : "未保存";
+            if (zone == "board" && draftLayout.PendingWounds.Count > 0) Save(replenishWounds: true);
         }
         catch (InvalidOperationException error) { notice.Text = error.Message; }
     }
@@ -245,7 +254,8 @@ public partial class PlayerCardLoadout : Control
             var returning = RemovePlacement(card.Id);
             dirty = true;
             Refresh(returning);
-            notice.Text = "未保存";
+            notice.Text = draftLayout.PendingWounds.Count > 0 ? PendingWoundNotice() : "未保存";
+            if (draftLayout.PendingWounds.Count > 0) Save(replenishWounds: true);
         }
         catch (InvalidOperationException error) { notice.Text = error.Message; }
     }
@@ -280,6 +290,8 @@ public partial class PlayerCardLoadout : Control
     private string Describe(PlayerLoadoutCardView card)
     {
         var lines = new List<string> { $"{PlayerLoadoutView.CategoryLabel(card.Category)}  ·  {card.Shape.Count} 格" };
+        if (card.Card?.HasKeyword("Resident") == true) lines.Add("常驻 · 必须随身出战");
+        if (card.Card?.HasKeyword("Fixed") == true) lines.Add("固定 · 落位后无法移动");
         int width = card.Shape.Select(cell => cell.X + 1).DefaultIfEmpty().Max();
         int height = card.Shape.Select(cell => cell.Y + 1).DefaultIfEmpty().Max();
         for (int y = 0; y < height; y++)

@@ -5,6 +5,17 @@ namespace UnityWorld.Game.Domain
     /// <summary>在模板与进战入口诊断完整的背包装配。</summary>
     public static class BackpackValidation
     {
+        /// <summary>从全部持有卡检查必带卡是否已选中并完整落位。</summary>
+        internal static void EnsureResidents(NpcBackpackData layout, NpcCardData cards, bool allowPendingWounds = false)
+        {
+            var missing = cards.AllCards.Where(card => (card.HasKeyword("Resident") || layout.PendingWounds.ContainsKey(card.Id)) &&
+                (!cards.MainGongFaCardId.HasValue || !cards.Field.Contains(card.Id) || !layout.GetPosition(card.Id).HasValue) &&
+                !(allowPendingWounds && layout.PendingWounds.ContainsKey(card.Id)))
+                .Select(card => $"{card.DisplayName}（{card.Id}）").ToArray();
+            if (missing.Length > 0)
+                throw new InvalidOperationException($"常驻卡尚未装配：{string.Join("、", missing)}。");
+        }
+
         // 纯布局计算只使用传入参数，普通装配与独立战斗副本共用同一套规则。
         /// <summary>从已经解析的装配参数恢复空间定义，供世界和战斗共用。</summary>
         public static BackpackLevelDefine GetDefinition(NpcBackpackData data, NpcCardData cards) => new()

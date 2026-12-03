@@ -44,7 +44,7 @@ namespace UnityWorld.Game.Domain.Combat
         {
             if (!ReferenceEquals(card?.Owner?.Backpack, this)) return false;
             var id = card.Id;
-            if (card.IsMainCard() || card.IsVitalCard() || card.IsRooted ||
+            if (card.HasKeyword("Fixed") || card.IsMainCard() || card.IsVitalCard() || card.IsRooted ||
                 card.CheckPhase(CombatCardPhase.InPending) || ReferenceEquals(card.Owner.PendingSlot?.SourceCard, card) ||
                 !_placements.TryGetValue(id, out var oldCells)) return false;
 

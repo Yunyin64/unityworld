@@ -13,6 +13,8 @@ public partial class PlayerCardLoadout
     {
         if (actor == null || snapshot == null) return null;
         var card = RequireEditableCard(cardId);
+        if (zone == "board" && draftLayout.PendingWounds.ContainsKey(cardId))
+            throw new InvalidOperationException($"{card.Name} 等待自动落位，请先腾出空间。");
         if (zone != "board")
         {
             if (card.ShelfPosition == null || card.IsPhysical != (zone == "bag"))
@@ -48,6 +50,7 @@ public partial class PlayerCardLoadout
             RebuildDraftSpace(cards, layout, cultivation.GetBackpackDefinition(1));
             SetDraftPosition(cards, layout, cardId, BackpackCoordinates.ToPosition(PlayerLoadoutView.MainAnchor(layout)));
             RefreshDraftEquipment(cards, layout);
+            CheckFixedCards(cards, draftLayout, layout);
             positions.Preparation.Remove(cardId);
         }
         else
@@ -62,6 +65,7 @@ public partial class PlayerCardLoadout
             {
                 SetDraftPosition(cards, layout, cardId, snapshot.ToFieldPosition(position));
                 UpdateDraftLayout(cards, layout, cardId);
+                CheckFixedCards(cards, draftLayout, layout);
                 positions.Preparation.Remove(cardId);
             }
             else
@@ -69,6 +73,7 @@ public partial class PlayerCardLoadout
                 if (card.IsEquipmentForm) throw new InvalidOperationException("招式只能在功法区内移动。");
                 TakeDraftCard(cards, layout, cardId);
                 UpdateDraftLayout(cards, layout);
+                CheckFixedCards(cards, draftLayout, layout);
                 positions.Preparation[cardId] = snapshot.ToPreparationCell(position);
             }
         }
@@ -96,7 +101,7 @@ public partial class PlayerCardLoadout
             cards.MainGongFaLevel = 1;
             cards.Field.Clear();
             cards.EquippedFaBao.Clear();
-            layout = new NpcBackpackData();
+            layout = new NpcBackpackData { PendingWounds = new(layout.PendingWounds) };
         }
         else if (card.IsField)
         {
@@ -105,6 +110,7 @@ public partial class PlayerCardLoadout
         }
 
         cards.Reserve.RemoveAll(returning.Contains);
+        CheckFixedCards(cards, draftLayout, layout);
         foreach (int id in returning) positions.Preparation.Remove(id);
         draftCards = cards;
         draftLayout = layout;
@@ -224,7 +230,23 @@ public partial class PlayerCardLoadout
     private static IEnumerable<BackpackCell> DraftCells(BackpackPosition position, IReadOnlyList<BackpackCell> shape)
         => shape.Select(cell => new BackpackCell(position.X - 1 + cell.X, position.Y - 1 + cell.Y));
 
-    private void Save()
+    private static void CheckFixedCards(NpcCardData cards, NpcBackpackData previous, NpcBackpackData layout)
+    {
+        foreach (var card in cards.AllCards.Where(card => card.HasKeyword("Fixed")))
+        {
+            if (previous.GetPosition(card.Id) is not { } before) continue;
+            // 合包时坐标可能整体平移。固定卡锁的是它相对主包的格子。
+            if (layout.GetPosition(card.Id) is not { } after ||
+                before.X - previous.MainOrigin.X != after.X - layout.MainOrigin.X ||
+                before.Y - previous.MainOrigin.Y != after.Y - layout.MainOrigin.Y ||
+                NpcSystemBackpack.CellsFromPosition(card, after).Any(cell => !layout.Cells.ContainsKey((cell.X, cell.Y))))
+                throw new InvalidOperationException($"固定卡 {card.DisplayName} 必须保留原位。");
+        }
+    }
+
+    private void Save() => Save(replenishWounds: false);
+
+    private void Save(bool replenishWounds)
     {
         if (actor == null || !dirty) return;
         try
@@ -236,6 +258,7 @@ public partial class PlayerCardLoadout
                 throw new InvalidOperationException("角色的配装已在别处变动，请重新打开功法背包。");
 
             SyncOwnedCards();
+            CheckFixedCards(draftCards, sourceLayout, draftLayout);
             var main = PlayerLoadoutView.MainAnchor(draftLayout);
             var occupied = new HashSet<BackpackCell>();
             foreach (var (id, at) in positions.Preparation)
@@ -253,13 +276,17 @@ public partial class PlayerCardLoadout
 
             var newForms = previewForms.Where(form => draftCards.Field.Contains(form.Id))
                 .Select(form => (form.Id, form.ParentId, form.Definition.ID));
-            manager.BackpackSystem.SaveDraft(actor, draftCards, draftLayout, newForms);
+            if (!manager.BackpackSystem.SaveDraft(actor, draftCards, draftLayout, newForms, replenishWounds)) return;
             PositionsByActor.GetValue(actor, _ => new PlayerLoadoutPositions()).CopyFrom(positions);
             BeginDraft(actor);
             Refresh();
-            notice.Text = "已保存";
+            notice.Text = draftLayout.PendingWounds.Count > 0 ? PendingWoundNotice() : "已保存";
         }
-        catch (InvalidOperationException error) { notice.Text = error.Message; }
+        catch (InvalidOperationException error)
+        {
+            // 自动补伤会等草稿腾出合法空间，手动保存时才展示具体校验错误。
+            if (!replenishWounds) notice.Text = error.Message;
+        }
     }
 
     private PlayerLoadoutCardView RequireEditableCard(int cardId)

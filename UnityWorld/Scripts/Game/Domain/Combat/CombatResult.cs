@@ -1,3 +1,4 @@
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain.Combat
@@ -31,8 +32,8 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>本场战斗内共行动的回合数</summary>
         public int TurnsActed { get; set; }
 
-        /// <summary>本场新获的普通伤口定义，每张保留一项。</summary>
-        internal IReadOnlyList<string> GainedWounds { get; set; } = Array.Empty<string>();
+        /// <summary>本场仍在场的新伤实例、定义及相对主包原点的战末坐标。</summary>
+        internal IReadOnlyList<(int CardId, string DefineId, BackpackCell? Origin)> GainedWounds { get; set; } = [];
 
         /// <summary>参战消耗卡的次数结算，含已离场卡。</summary>
         public IReadOnlyList<CombatConsumptionResult> Consumption { get; init; } = Array.Empty<CombatConsumptionResult>();
@@ -50,39 +51,65 @@ namespace UnityWorld.Game.Domain.Combat
         private bool _committed;
 
         /// <summary>先核对所有参战者，再提交消耗次数和普通伤口。</summary>
-        internal void CommitToWorld(IReadOnlyList<(Npc npc, CombatTeam team)> participants)
+        internal void CommitToWorld(IReadOnlyList<(Npc npc, CombatTeam team)> participants, Func<int, int> randomIndex)
         {
             lock (_commitLock)
             {
                 if (_committed) return;
-                var changes = new List<(Npc Npc, Card Card, CombatConsumptionResult Entry)>();
-                var gained = new List<(Npc Npc, CardDefine Define)>();
-                foreach (var outcome in Get<List<CombatantResult>>("Combatants"))
+                var changes = new List<(Card Card, int Count)>();
+                var candidates = new List<(Npc Npc, NpcCardData Cards, NpcBackpackData Layout)>();
+                var created = new List<int>();
+                var npcManager = NpcMgr.Instance;
+                var backpack = npcManager.BackpackSystem;
+                try
                 {
-                    var npc = participants.Single(item => item.npc.Id == outcome.NpcId).npc;
-                    var held = NpcMgr.Instance.CardSystem.GetWorldData(npc).AllCards.ToDictionary(card => card.Id);
-                    foreach (var defineId in outcome.GainedWounds)
+                    foreach (var outcome in Get<List<CombatantResult>>("Combatants"))
                     {
-                        var define = CardDefineMgr.Instance.Get(defineId)
-                            ?? throw new InvalidOperationException($"缺少待提交的伤口定义 {defineId}。");
-                        gained.Add((npc, define));
-                    }
-                    foreach (var entry in outcome.Consumption)
-                    {
-                        if (!held.TryGetValue(entry.CardId, out var card) || !card.HasKeyword("Consume") ||
-                            card.GetStack() != entry.InitialCount || entry.FinalCount < 0 || entry.FinalCount > card.GetStackMax())
-                            throw new InvalidOperationException($"卡 {entry.CardId} 的世界消耗数据在战斗期间发生变化。");
-                        changes.Add((npc, card, entry));
-                    }
-                }
+                        if (outcome.Consumption.Count == 0 && outcome.GainedWounds.Count == 0) continue;
+                        var npc = participants.Single(item => item.npc.Id == outcome.NpcId).npc;
+                        var cards = npcManager.CardSystem.GetWorldData(npc).CloneSelection();
+                        var layout = backpack.GetData(npc.Id).Clone();
+                        var held = cards.AllCards.ToDictionary(card => card.Id);
+                        var exhausted = new HashSet<int>();
+                        foreach (var entry in outcome.Consumption)
+                        {
+                            if (!held.TryGetValue(entry.CardId, out var card) || !card.HasKeyword("Consume") ||
+                                card.GetStack() != entry.InitialCount || entry.FinalCount < 0 || entry.FinalCount > card.GetStackMax())
+                                throw new InvalidOperationException($"卡 {entry.CardId} 的世界消耗数据在战斗期间发生变化。");
+                            changes.Add((card, entry.FinalCount));
+                            // 已装备法宝保持原位。归零仍写回次数，由下一次进战校验处理。
+                            if (entry.FinalCount == 0 && !cards.EquippedFaBao.Contains(card.Id))
+                                exhausted.Add(card.Id);
+                        }
 
-                // 先核对全部实例，再提交次数；零次只清备战位置和选中标记，保留持有。
-                foreach (var (npc, card, entry) in changes)
-                {
-                    if (entry.FinalCount == 0) npc.UnassignCard(card.Id);
-                    card.BaseData.Stack = entry.FinalCount;
+                        // 消耗殆尽先腾出原占格，供新伤落位。
+                        cards.Field.RemoveAll(exhausted.Contains);
+                        cards.Reserve.RemoveAll(exhausted.Contains);
+                        layout.PlacedCards.RemoveAll(entry => exhausted.Contains(entry.CardId));
+                        foreach (var wound in outcome.GainedWounds.OrderBy(wound => wound.CardId))
+                        {
+                            var define = CardDefineMgr.Instance.Get(wound.DefineId)
+                                ?? throw new InvalidOperationException($"缺少待提交的伤口定义 {wound.DefineId}。");
+                            var card = CardMgr.Instance.InstantiateFromDefine(define);
+                            created.Add(card.Id);
+                            NpcSystemCard.ValidateCard(card);
+                            npcManager.CardSystem.GainCard(cards, card);
+                            layout.PendingWounds.Add(card.Id, wound.Origin);
+                        }
+                        candidates.Add((npc, cards, layout));
+                    }
+
+                    // 所有参战者的输入都已核对，再抽取补位坐标并发布结果。
+                    foreach (var (_, cards, layout) in candidates)
+                        NpcSystemBackpack.PlacePendingWounds(cards, layout, randomIndex);
                 }
-                foreach (var (npc, define) in gained) npc.GainCard(CardMgr.Instance.InstantiateFromDefine(define));
+                catch
+                {
+                    foreach (var id in created) CardMgr.Instance.UnregisterCard(id);
+                    throw;
+                }
+                foreach (var (npc, cards, layout) in candidates) backpack.Commit(npc, cards, layout);
+                foreach (var (card, count) in changes) card.BaseData.Stack = count;
                 _committed = true;
             }
         }

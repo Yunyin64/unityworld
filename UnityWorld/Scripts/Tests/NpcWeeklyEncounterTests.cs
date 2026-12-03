@@ -302,8 +302,8 @@ public static partial class NpcMovementTests
             methods[0].CurrentPoint == 40, "已死亡角色跳过修炼");
         GongFaMgr.Instance.Remove(methods[0].Id);
         npc.RemoveCard(npc.GetAllCards().Single(card => card.Id == methods[0].Id));
-        Check(!npc.GongFa.AllSlotCardIds.Contains(methods[0].Id) &&
-            !npc.GongFa.ActiveSlotCardIds.Contains(methods[0].Id) &&
+        Check(!npc.GongFaData.AllSlotCardIds.Contains(methods[0].Id) &&
+            !npc.GongFaData.ActiveSlotCardIds.Contains(methods[0].Id) &&
             npc.PracticeData.NowGongFaCardIds.Count == 0, "功法对象已经移除时，删卡仍清理全部功法索引");
         manager.Remove(npc.Id);
         manager.Remove(other.Id);

@@ -373,6 +373,32 @@ namespace UnityWorld.Tests
                 "只给首次压格的法宝发招式");
             Check(npc.GetFieldSize() == sp + 3 && forms.All(card => npc.GetFieldIds().Contains(card.Id)) &&
                 npc.GetCombatCardSnapshot().EquippedFaBao.SequenceEqual([swords[0].Id]), "长剑末格压装备格自动摆放，只有命中的实例生效");
+            var battle = new CombatScene();
+            battle.Init(8123, [(npc, CombatTeam.TeamA), (BackpackModelTests.CreateNpc(), CombatTeam.TeamB)]);
+            var departed = new List<int>();
+            var leave = new DelegateEventListener((_, _, args) => departed.Add(((APIContext)args).SourceCard.Id));
+            EventMgr.Instance.RegisterEvent("martial-leave-protection", "OnCardLeave", ScopeKey.Global, leave);
+            try
+            {
+                battle.PreStart();
+                battle.Start();
+                var owner = battle.GetCombatants()[npc.Id];
+                var equipped = owner.GetField().Single(card => card.Id == swords[0].Id);
+                var unequipped = owner.GetField().Single(card => card.Id == swords[1].Id);
+                var remove = new APIContext { Caster = owner, Scene = battle, SourceCard = equipped, CardTargets = [equipped, unequipped] };
+                remove.Set("Domain", "Selected");
+                CombatBaseFunc.RemoveCard(remove);
+                owner.DealFieldChange();
+                Check(departed.SequenceEqual([unequipped.Id]) &&
+                    owner.GetField().Contains(equipped) && !owner.GetField().Contains(unequipped) &&
+                    forms.All(form => owner.Backpack.Placements.ContainsKey(form.Id)),
+                    "离场 Action 保留已装备法宝和它的招式，普通法宝仍可离场");
+            }
+            finally
+            {
+                EventMgr.Instance.RemoveEvent("OnCardLeave", ScopeKey.Global, leave);
+                battle.Cleanup();
+            }
             var free = npc.GetBackpackSnapshot().ValidCells.First(cell => npc.GetBackpackPlacements().Values.All(cells => !cells.Contains(cell)));
             var at = BackpackCoordinates.ToPosition(free);
             npc.PlaceBackpackCard(forms[0].Id, at.X, at.Y);
@@ -383,6 +409,25 @@ namespace UnityWorld.Tests
             ExpectInvalid(() => npc.PlaceBackpackCard(swords[0].Id, 3, 1), "放不下整套招式时原子拒绝", "SP");
             Check(npc.GetBackpackCardPosition(swords[0].Id) == new BackpackPosition(1, 5) &&
                 forms.All(card => npc.GetBackpackCardPosition(card.Id) == null), "失败保留原位和持有实例");
+
+            npc.Stats.AddModifier("SpMax", StatModifier.Override(sp + 3));
+            var sword = swords[0];
+            sword.GetKeywords().Add("Consume");
+            sword.BaseData.StackMax = sword.BaseData.Stack = 1;
+            npc.PlaceBackpackCard(sword.Id, 3, 1);
+            var opening = new DelegateEventListener((_, _, args) =>
+            {
+                var ctx = (APIContext)args;
+                if (ctx.Caster.Id != npc.Id || ctx.Caster.Backpack.Round != 1) return;
+                Check(ctx.Caster.GetField().Single(card => card.Id == sword.Id).TryConsume(), "战斗中耗尽装备次数");
+            });
+            EventMgr.Instance.RegisterEvent("martial-equipped-consume", "OnRoundStart", ScopeKey.Global, opening);
+            try { CombatMgr.Instance.RunCombat(npc, BackpackModelTests.CreateNpc()); }
+            finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, opening); }
+            Check(sword.GetStack() == 0 && npc.GetBackpackCardPosition(sword.Id) == new BackpackPosition(3, 1) &&
+                forms.All(card => npc.GetBackpackCardPosition(card.Id).HasValue),
+                "消耗装备的边界测试只回写次数，法宝和招式保留原位");
+            ExpectInvalid(() => npc.GetCombatCardSnapshot(), "下场仍要检查已装备卡的消耗次数", "剩余 0/1");
 
             var stationary = Copy(NpcDefineMgr.Instance.Get("test_npc_a"));
             stationary.InitCardPlacements[2].Value = new(4, 5);
@@ -469,7 +514,9 @@ namespace UnityWorld.Tests
                     var owner = scene.GetCombatants()[right.Id];
                     var vital = owner.GetField().Single(item => item.Id == vitalId);
                     Check(!owner.SlideCombatCard(vital, CombatCardSlideType.Up), "战斗内不能滑动本命物");
-                    owner.RemoveCombatCard(vital);
+                    var remove = new APIContext { Caster = owner, Scene = scene, SourceCard = vital };
+                    remove.Set("Domain", "Self");
+                    CombatBaseFunc.RemoveCard(remove);
                     owner.DealFieldChange();
                     Check(owner.Backpack.GetCardCells(vitalId).Count == 3 &&
                         !owner.Backpack.IsValid(new(7, 0)) && owner.Backpack.Capacity == 31, "战斗内锁定本命与有效空间");
