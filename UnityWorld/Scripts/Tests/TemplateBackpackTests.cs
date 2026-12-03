@@ -36,11 +36,37 @@ namespace UnityWorld.Tests
             InstanceAndSnapshotIsolation();
             GeneratedAndPlayerCardSources();
             RejectAndRollback();
+            PracticeSelection();
             FormalTemplates();
             PathModifiers();
             MartialPlacement();
             VitalItemLayouts();
             Console.WriteLine($"TEMPLATE_BACKPACK_TESTS_OK assertions={_assertions}");
+        }
+
+        private static void PracticeSelection()
+        {
+            var manager = NpcMgr.Instance;
+            var template = Basic();
+            template.InitCardPlacements.Insert(0, new() { Key = "mu_fa", Value = new(2, 1) });
+            template.InitGongFa[0] = new() { DefineId = "jin_fa", CurrentPoint = 100, PlacementIndex = 2 };
+            var npc = manager.Assemble(template);
+            try
+            {
+                Check(npc.GetNowGongFaData()?.DefineId == "jin_fa" && npc.GetAllCards().Count == 4,
+                    "模板按显式主功法补选，与功法列表顺序无关，初始卡不重复发放");
+                var gold = npc.GetNowGongFaData();
+                var wood = npc.GetAllSlots().Single(method => method.DefineId == "mu_fa");
+                Check(npc.TrySetPracticeGongFa(null), "清空修炼选择");
+                ExpectInvalid(() => npc.SelectMainGongFa(int.MaxValue), "无效主功法无法设置");
+                Check(npc.GetNowGongFaData() == null, "正式换装失败保留空选择");
+                npc.SelectMainGongFa(gold.Id);
+                Check(npc.GetNowGongFaData() == gold, "正式设置主功法补选空列表");
+                Check(npc.TrySetPracticeGongFa(wood.Id), "改练副功法");
+                npc.SelectMainGongFa(gold.Id);
+                Check(npc.GetNowGongFaData() == wood, "正式设置主功法保留已有修炼选择");
+            }
+            finally { manager.Remove(npc.Id); }
         }
 
         private static void ConfiguredShapes()

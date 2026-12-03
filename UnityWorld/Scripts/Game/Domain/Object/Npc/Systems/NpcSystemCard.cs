@@ -100,7 +100,7 @@ namespace UnityWorld.Game.Domain
                 throw new InvalidOperationException("不能移除或候补当前主功法，请先显式选择另一主功法。");
         }
 
-        /// <summary>删除持有卡和分组标记；背包系统仅配合清理空间位置。</summary>
+        /// <summary>移除持有卡，同步清理摆放、分组与修炼索引。</summary>
         public void RemoveCard(Npc npc, Card card)
         {
             var data = GetWorldData(npc);
@@ -112,6 +112,11 @@ namespace UnityWorld.Game.Domain
             data.Field.Remove(card.Id);
             data.Reserve.Remove(card.Id);
             data.EquippedFaBao.Remove(card.Id);
+
+            // 功法索引使用同一个卡实例 ID，功法对象已移除时也要清理。
+            npc.GongFaData.AllSlotCardIds.Remove(card.Id);
+            npc.GongFaData.ActiveSlotCardIds.Remove(card.Id);
+            npc.PracticeData.NowGongFaCardIds.RemoveAll(id => id == card.Id);
         }
 
         /// <summary>更新上场标记；已选主功法时要求背包已有卡位。</summary>

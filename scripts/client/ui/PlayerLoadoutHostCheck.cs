@@ -135,6 +135,29 @@ internal static class PlayerLoadoutHostCheck
         await Drag(tree, Position(bag, sword.ShelfPosition), Position(board, outside));
         SaveLoadout(overlay);
         Check(actor.GetFieldSize() == 2, "保存后，应只有金法和木法上场。");
+        Check(actor.GetNowGongFaData()?.Id == gold.Id, "保存首本主功法后自动选为当前修炼功法。");
+        overlay.ShowDetails(library, gold, true);
+        overlay.ShowDetails(library, wood, true);
+        await Frames(tree, 3);
+        CheckButton Practice(string name) => layer!.GetChildren().OfType<Control>()
+            .Single(panel => panel.IsVisibleInTree() && panel.GetNode<Label>("%Title").Text == name)
+            .GetNode<CheckButton>("%Practice");
+        var goldPractice = Practice(gold.Name);
+        var woodPractice = Practice(wood.Name);
+        Check(goldPractice.Visible && goldPractice.ButtonPressed && woodPractice.Visible && !woodPractice.ButtonPressed,
+            "两个固定详情显示各自的修炼状态。");
+        Click(tree.Root, woodPractice.GetGlobalTransformWithCanvas() * (woodPractice.Size / 2));
+        Check(actor.GetNowGongFaData()?.Id == wood.Id && woodPractice.ButtonPressed && !goldPractice.ButtonPressed &&
+            actor.GetCombatCardSnapshot().MainGongFaCardId == gold.Id, "点木法同步取消金法，出战主功法保持金法。");
+        Click(tree.Root, woodPractice.GetGlobalTransformWithCanvas() * (woodPractice.Size / 2));
+        Check(actor.GetNowGongFaData() == null && !woodPractice.ButtonPressed, "再次点击已勾选的功法后停练。");
+        DetailTips.ClearPinnedCards(overlay);
+        await Frames(tree, 1);
+        overlay.ShowDetails(library, gold, true);
+        await Frames(tree, 3);
+        Check(!Practice(gold.Name).ButtonPressed, "重开功法详情仍处于停练状态。");
+        DetailTips.ClearPinnedCards(overlay);
+        await Frames(tree, 1);
         var cross = new BackpackPosition(3, 4);
         await Drag(tree, Position(board, outside), Position(board, cross));
         SaveLoadout(overlay);
@@ -182,6 +205,7 @@ internal static class PlayerLoadoutHostCheck
         SaveLoadout(overlay);
         Check(actor.GetCombatCardSnapshot().MainGongFaCardId == gold.Id &&
             actor.GetBackpackCardPosition(sword.Id) == new BackpackPosition(1, 1), "换主保存失败时改变了实际出战配置。");
+        Check(actor.GetNowGongFaData() == null, "普通保存、获得新书与失败的换主保存都保留停练状态。");
         await Drag(tree, Position(library, gold.ShelfPosition), Position(board, ReadView(overlay).Dantian));
         SaveLoadout(overlay);
         actor.RemoveCard(incompatible);
@@ -493,6 +517,7 @@ internal static class PlayerLoadoutHostCheck
         Click(game.Root, eventPosition);
         await Frames(game, 1);
         Check(pressed == 0, "配装打开时点击穿透到宿主。");
+        await CheckCultivationWeek(overlay, actor);
         overlay.Close();
         await Frames(game, 2);
         Click(game.Root, eventPosition);
@@ -517,6 +542,36 @@ internal static class PlayerLoadoutHostCheck
         await Frames(game, 2);
         host.QueueFree();
         GD.Print($"PLAYER_LOADOUT_EMBEDDED_OK actor={actor.Id} other={second.Id} input=blocked_then_restored isolated=true");
+    }
+
+    private static async Task CheckCultivationWeek(PlayerCardLoadout overlay, Npc actor)
+    {
+        var tree = overlay.GetTree();
+        var library = overlay.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
+        var gold = ReadView(overlay).Cards.Single(card => card.DefineId == "jin_fa");
+        overlay.ShowDetails(library, gold, true);
+        await Frames(tree, 3);
+        var panel = tree.Root.GetNode<DetailTips>("ClientDetailTips").GetChildren().OfType<Control>()
+            .Single(control => control.IsVisibleInTree());
+        var practice = panel.GetNode<CheckButton>("%Practice");
+        Click(tree.Root, practice.GetGlobalTransformWithCanvas() * (practice.Size / 2));
+        Check(actor.GetNowGongFaData()?.Id == gold.Id, "从固定详情选中金法后开始准备过周。");
+
+        var manager = NpcMgr.Instance;
+        var plane = PlaneMgr.Instance.MainPlane;
+        var tile = plane.Tiles.Keys.First(plane.TileSystem.CanWalk);
+        Check(manager.PositionSystem.TryPlace(actor.Id, plane.Id.Value, tile), "把玩家放进实际世界周。");
+        actor.Stats.SetBase("WuXing", 10);
+        var before = actor.PracticeData.RealmProgress;
+        Check(manager.BehaviorSystem.TryStartWork(actor.Id) && WorldMgr.AdvanceWeek().Complete, "通过世界入口结算工作周。");
+        Check(actor.GetNowGongFaData()?.CurrentPoint == 50 && actor.PracticeData.RealmProgress == before + 10 &&
+            ReadView(overlay).Cards.Any(card => card.DefineId == "card_jin_needle") &&
+            panel.GetNode<Label>("%Description").Text.Contains("50/100"),
+            "世界周刷新已固定的功法进度，并将节点奖励显示在持有卡中。");
+        Click(tree.Root, practice.GetGlobalTransformWithCanvas() * (practice.Size / 2));
+        Check(!practice.ButtonPressed && actor.GetNowGongFaData() == null && manager.BehaviorSystem.TryStartWork(actor.Id) &&
+            WorldMgr.AdvanceWeek().Complete && actor.PracticeData.RealmProgress == before + 10, "停练后下一周修为不变。");
+        GD.Print("PLAYER_LOADOUT_CULTIVATION_WEEK_OK node=50 stopped=true");
     }
 
     private static void Click(Viewport viewport, Vector2 position, MouseButton button = MouseButton.Left)

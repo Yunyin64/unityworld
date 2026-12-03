@@ -120,7 +120,8 @@ namespace UnityWorld.Game.Domain
             IEnumerable<(int Id, int ParentId, string DefineId)> newForms)
         {
             var cardSystem = NpcMgr.Instance.CardSystem;
-            if (!cardSystem.GetWorldData(npc).AllCardIds.ToHashSet().SetEquals(cards.AllCardIds))
+            var currentCards = cardSystem.GetWorldData(npc);
+            if (!currentCards.AllCardIds.ToHashSet().SetEquals(cards.AllCardIds))
                 throw new InvalidOperationException("角色持有的卡牌已变化，请重新打开功法背包。");
 
             cards = cards.CloneSelection();
@@ -158,6 +159,8 @@ namespace UnityWorld.Game.Domain
                 foreach (int id in created) CardMgr.Instance.UnregisterCard(id);
                 throw;
             }
+            if (cards.MainGongFaCardId is int mainId && currentCards.MainGongFaCardId != mainId)
+                NpcMgr.Instance.CultivationSystem.SelectMainForPracticeIfEmpty(npc, mainId);
         }
 
         private sealed class DraftFormCard : Card
@@ -322,6 +325,7 @@ namespace UnityWorld.Game.Domain
             if (oldPath != PracticePath.None && layout.Path == PracticePath.None)
                 cards.EquippedFaBao.Clear();
             ApplyPlacement(npc, cards, layout, beforeCommit);
+            NpcMgr.Instance.CultivationSystem.SelectMainForPracticeIfEmpty(npc, cardId);
         }
 
         /// <summary>显式摆放持有卡，更新 Field/Reserve 标记；失败不提交任何候选数据。</summary>

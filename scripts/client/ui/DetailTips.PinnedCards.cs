@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 
@@ -8,7 +9,8 @@ public partial class DetailTips
     private readonly Dictionary<(Control Owner, string Key), PinnedCard> pinnedCards = new();
 
     /// <summary>固定一张实例详情，重复打开时将原窗口置前。</summary>
-    public static void PinCard(Control owner, string key, string title, string description, Texture2D? art = null)
+    public static void PinCard(Control owner, string key, string title, string description, Texture2D? art = null,
+        Action? togglePractice = null, bool practicing = false)
     {
         if (!owner.IsVisibleInTree() || owner.GetViewport().GuiIsDragging()) return;
         var layer = GetLayer(owner, true)!;
@@ -22,6 +24,7 @@ public partial class DetailTips
             pin.Header.GuiInput += input => layer.MovePin(pin, input);
         }
         pin.UpdateContent(title, description, art);
+        pin.UpdatePractice(togglePractice, practicing);
         if (layer._source != null && layer._key == key &&
             (layer._source == owner || owner.IsAncestorOf(layer._source)))
             layer.Clear();
@@ -31,11 +34,15 @@ public partial class DetailTips
     }
 
     /// <summary>刷新已经固定的卡详情，保留窗口位置。</summary>
-    public static void UpdatePinnedCard(Control owner, string key, string title, string description, Texture2D? art = null)
+    public static void UpdatePinnedCard(Control owner, string key, string title, string description, Texture2D? art = null,
+        Action? togglePractice = null, bool practicing = false)
     {
         var layer = GetLayer(owner);
         if (layer != null && layer.pinnedCards.TryGetValue((owner, key), out var pin))
+        {
             pin.UpdateContent(title, description, art);
+            pin.UpdatePractice(togglePractice, practicing);
+        }
     }
 
     /// <summary>回收一个已失效或不再需要的实例详情。</summary>
@@ -200,6 +207,8 @@ public partial class DetailTips
         public Vector2 InitialMouse;
         private readonly Label title;
         private readonly TextureRect image;
+        private readonly CheckButton practice;
+        private Action? togglePractice;
 
         public PinnedCard(Control panel, Vector2 openAt)
         {
@@ -215,6 +224,8 @@ public partial class DetailTips
             title = panel.GetNode<Label>("%Title");
             Body = panel.GetNode<Label>("%Description");
             image = panel.GetNode<TextureRect>("%Image");
+            practice = panel.GetNode<CheckButton>("%Practice");
+            practice.Pressed += () => togglePractice?.Invoke();
             Header = title.GetParent<Control>();
             Header.MouseFilter = Control.MouseFilterEnum.Stop;
             Header.MouseDefaultCursorShape = Control.CursorShape.Move;
@@ -232,9 +243,11 @@ public partial class DetailTips
                 MouseForcePassScrollEvents = false,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             };
-            Body.GetParent().AddChild(BodyScroll);
+            var content = Body.GetParent();
+            content.AddChild(BodyScroll);
             Body.Owner = null;
             Body.Reparent(BodyScroll, false);
+            content.MoveChild(BodyScroll, practice.GetIndex());
             Body.Owner = panel;
             Body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         }
@@ -244,6 +257,14 @@ public partial class DetailTips
             if (title.Text == name && Body.Text == description && image.Texture == art) return;
             SetCardContent(title, Body, image, name, description, art);
             BodyScroll.Visible = description.Length != 0;
+        }
+
+        /// <summary>绑定当前详情的修炼开关与选中状态。</summary>
+        public void UpdatePractice(Action? action, bool practicing)
+        {
+            togglePractice = action;
+            practice.Visible = action != null;
+            practice.SetPressedNoSignal(practicing);
         }
     }
 }

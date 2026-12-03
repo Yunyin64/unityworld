@@ -274,6 +274,7 @@ namespace UnityWorld.Game.Domain
             data.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, data);
             BackpackSystem.Register(npc, templateSpace);
             npc.ValidateBackpackLayout();
+            CultivationSystem.SelectMainForPracticeIfEmpty(npc, mains[0].Id);
         }
 
         /// <summary>清理模板装配失败留下的角色及系统数据</summary>

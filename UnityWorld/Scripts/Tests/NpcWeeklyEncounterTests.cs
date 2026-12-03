@@ -68,6 +68,7 @@ public static partial class NpcMovementTests
             RewardTravelAndWork(plane, center);
             LocalFindings(plane, center);
             SameWeekActions(plane, center);
+            WeeklyCultivation(plane, center);
             StationaryLifecycle(plane, center);
         }
         finally
@@ -135,20 +136,35 @@ public static partial class NpcMovementTests
         Check(first.Action == "move" && first.Kind == "moving" && first.After.Progress == 50
             && arrival.Kind == "arrived" && arrival.After.CurrentTile == destination && arrival.After.State == "idle"
             && arrival.EventId == null && cards.GetCards(npc.Id).Count == 1, "拿卡以后明确走两周，途经必中奖地形也不触发探索");
-        CultivationMgr.Instance.AddCultivation(npc, "jin_fa", 25);
+        CultivationMgr.Instance.AddCultivation(npc, "jin_fa", 20);
         Check(CultivationMgr.Instance.SwitchCultivation(npc, "jin_fa"), "为工作验收选定未修满的实际功法");
         var gongFa = npc.GetNowGongFaData();
         var oldPoints = gongFa.CurrentPoint;
         var realmProgress = npc.PracticeData.RealmProgress;
+        int weeklyPoints = npc.GetWuXing();
+        int slashes = npc.GetAllCards().Count(card => card.DefineId == "card_jin_slash");
         var workDate = WorldTime.CurrentDate;
         Check(actions.TryStartWork(npc.Id) && actions.GetAction(npc.Id).State == "work" && WorldTime.CurrentDate == workDate,
             "显式工作只登记待执行状态");
-        var work = Week().Npcs.Single();
+        var cultivationReads = new List<(int Points, int Realm, int Cards)>();
+        void ReadCultivation(WorldWeekResult _) => cultivationReads.Add((gongFa.CurrentPoint, npc.PracticeData.RealmProgress,
+            npc.GetAllCards().Count(card => card.DefineId == "card_jin_slash")));
+        WorldMgr.WeekCompleted += ReadCultivation;
+        WorldMgr.WeekCompleted += ReadCultivation;
+        NpcWeekResult work;
+        try { work = Week().Npcs.Single(); }
+        finally { WorldMgr.WeekCompleted -= ReadCultivation; WorldMgr.WeekCompleted -= ReadCultivation; }
         Check(work.Action == "work" && work.Kind == "worked" && work.EventId == null && work.GrantedCardId == null
             && work.After.CurrentTile == destination && work.After.State == "idle"
-            && npc.PracticeData.RealmProgress == realmProgress && gongFa.CurrentPoint == oldPoints
             && cards.GetCards(npc.Id).Count == 1 && granted.UsageCount == 0,
-            "同样的必中奖地形上，工作一周不判探索、不授卡、不加修炼收益");
+            "工作行动不触发探索或授予行为卡");
+        ReadCultivation(WorldMgr.LastWeekResult);
+        Check(cultivationReads.Count == 3 &&
+            cultivationReads.All(read => read == (oldPoints + weeklyPoints, realmProgress + weeklyPoints, slashes + 1)),
+            "工作同周练功，功法奖励与修为在通知前入账且只发一次");
+        Check(npc.TrySetPracticeGongFa(null) && actions.TryStartWork(npc.Id), "停练后可照常工作");
+        Check(Week().Npcs.Single().Kind == "worked" && gongFa.CurrentPoint == oldPoints + weeklyPoints &&
+            npc.PracticeData.RealmProgress == realmProgress + weeklyPoints, "停练后工作不增加两类进度");
 
         // 用刚才真正获得的卡来核实同名 Explore 的两种时钟，而非手动 new 旧行为代替用卡。
         cards.UseCard(npc.Id, RewardCard);
@@ -207,6 +223,11 @@ public static partial class NpcMovementTests
         var explorer = Placed(plane, center);
         var worker = Placed(plane, center);
         var traveler = Placed(plane, center);
+        foreach (var npc in new[] { explorer, worker, traveler })
+        {
+            CultivationMgr.Instance.AddCultivation(npc, "jin_fa", 0);
+            Check(CultivationMgr.Instance.SwitchCultivation(npc, "jin_fa"), "为三种周行动选择可练功法");
+        }
         var destination = center.Neighbor(0);
         Check(mgr.BehaviorSystem.TryStartExplore(explorer.Id) && mgr.BehaviorSystem.TryStartWork(worker.Id),
             "不同 NPC 同时登记原地探索与工作");
@@ -218,8 +239,73 @@ public static partial class NpcMovementTests
         Check(cards.GetCards(explorer.Id).Count == 1 && cards.GetCards(worker.Id).Count == 0 && cards.GetCards(traveler.Id).Count == 0
             && week.Npcs[0].After.CurrentTile == center && week.Npcs[1].After.CurrentTile == center
             && week.Npcs[2].After.CurrentTile == destination, "同格只给探索者发卡，移动者独自换格");
+        Check(new[] { explorer, worker, traveler }.All(npc =>
+            npc.GetNowGongFaData().CurrentPoint == npc.GetWuXing() && npc.PracticeData.RealmProgress == npc.GetWuXing()),
+            "移动、探索和工作都照常结算修炼");
         mgr.Remove(explorer.Id);
         mgr.Remove(worker.Id);
         mgr.Remove(traveler.Id);
+    }
+
+    private static void WeeklyCultivation(Plane plane, TileId center)
+    {
+        var manager = NpcMgr.Instance;
+        var actions = manager.BehaviorSystem;
+        var npc = Placed(plane, center);
+        var other = manager.Birth(new BirthContext());
+        var cultivation = CultivationMgr.Instance;
+        cultivation.AddCultivation(npc, "jin_fa", 0);
+        cultivation.AddCultivation(npc, "jin_fa", 98);
+        var methods = npc.GetAllSlots();
+        Check(npc.GetNowGongFaData() == null && !other.TrySetPracticeGongFa(methods[0].Id),
+            "获得功法时保持停练，其他角色无法选中");
+        Check(npc.TrySetPracticeGongFa(methods[0].Id), "按卡实例选择第一本同名功法");
+        var copy = npc.PracticeData.Clone();
+        copy.NowGongFaCardIds.Clear();
+        Check(npc.GetNowGongFaData() == methods[0], "复制后修改列表不会影响原选择");
+
+        npc.Stats.SetBase("WuXing", 10);
+        npc.Stats.SetBase("QiGan", 19);
+        manager.CultivationSystem.GetData(npc.Id).Affinity = new ElementalAffinity
+            { Jin = 100, Mu = 100, Shui = 100, Huo = 100, Tu = 100 };
+        Check(plane.GetEffectiveAura(center).Total == 5, "闭关测试格五行有效灵气总浓度为 5");
+
+        WorldMgr.Tick(1);
+        WorldTime.AdvanceWeek();
+        Check(methods[0].CurrentPoint == 0 && npc.PracticeData.RealmProgress == 0,
+            "秒更新和纯周历都不结算修炼");
+        const string meditation = "ac_practice_meditate";
+        BehaviorCardMgr.Instance.GiveCard(npc.Id, meditation);
+        BehaviorCardMgr.Instance.UseCard(npc.Id, meditation);
+        var practice = (PracticeBehavior)actions.GetPrimary(npc.Id);
+        Check(Week().Npcs.Single().Kind == "busy" && practice.ElapsedTime == 0 &&
+            methods[0].CurrentPoint == 10 && npc.PracticeData.RealmProgress == 12, "闭关过周，12.95 取 12，功法增加 10");
+        Week();
+        Check(methods[0].CurrentPoint == 20 && npc.PracticeData.RealmProgress == 24, "闭关每周独立取整，没有余数结转");
+        plane.PlaneAuraBonus.Jin = 10;
+        Week();
+        plane.PlaneAuraBonus.Jin = 0;
+        Check(methods[0].CurrentPoint == 30 && npc.PracticeData.RealmProgress == 37, "闭关读取含位面加成的有效灵气");
+        actions.InterruptPrimary(npc.Id);
+        Check(actions.TryStartWork(npc.Id) && Week().Npcs.Single().Kind == "worked" &&
+            npc.PracticeData.RealmProgress == 47, "中断闭关后恢复日常修炼");
+        Check(actions.AddPrimary(npc.Id, new PracticeBehavior(1)), "开始可自然结束的闭关");
+        WorldMgr.Tick(1);
+        Check(npc.TrySetPracticeGongFa(methods[1].Id), "自然结束后换练另一同名实例");
+        Week();
+        Check(methods[0].CurrentPoint == 40 && methods[1].CurrentPoint == 100 &&
+            npc.PracticeData.RealmProgress == 49, "功法只剩两点，日常修为只加实际增长的两点");
+        Week();
+        Check(npc.PracticeData.RealmProgress == 49, "满功法零收益");
+        manager.BioSystem.GetData(npc.Id).IsAlive = false;
+        Check(npc.TrySetPracticeGongFa(methods[0].Id) && Week().Npcs.Single().Kind == "skipped" &&
+            methods[0].CurrentPoint == 40, "已死亡角色跳过修炼");
+        GongFaMgr.Instance.Remove(methods[0].Id);
+        npc.RemoveCard(npc.GetAllCards().Single(card => card.Id == methods[0].Id));
+        Check(!npc.GongFa.AllSlotCardIds.Contains(methods[0].Id) &&
+            !npc.GongFa.ActiveSlotCardIds.Contains(methods[0].Id) &&
+            npc.PracticeData.NowGongFaCardIds.Count == 0, "功法对象已经移除时，删卡仍清理全部功法索引");
+        manager.Remove(npc.Id);
+        manager.Remove(other.Id);
     }
 }

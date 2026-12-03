@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.World;
 
 namespace Xianxia.Client.UI;
 
@@ -101,6 +102,7 @@ public partial class PlayerCardLoadout : Control
         GetNode<Button>("%CloseButton").Pressed += Close;
         saveButton = GetNode<Button>("%SaveButton");
         saveButton.Pressed += Save;
+        WorldMgr.WeekCompleted += RefreshAfterWeek;
         if (actor != null) Refresh();
         else Hide();
     }
@@ -119,7 +121,18 @@ public partial class PlayerCardLoadout : Control
         board.CustomMinimumSize = new(0, Mathf.Clamp(Size.Y - 480, 90, 230));
     }
 
-    public override void _ExitTree() => ClearDetails();
+    public override void _ExitTree()
+    {
+        WorldMgr.WeekCompleted -= RefreshAfterWeek;
+        ClearDetails();
+    }
+
+    private void RefreshAfterWeek(WorldWeekResult week)
+    {
+        if (actor == null || !IsVisibleInTree() || !week.Npcs.Any(result => result.NpcId == actor.Id)) return;
+        SyncOwnedCards();
+        Refresh();
+    }
 
     public override void _Process(double delta)
     {
@@ -187,7 +200,8 @@ public partial class PlayerCardLoadout : Control
         {
             knownCards.Add(card.Id);
             if (card.IsEquipmentForm && !card.HasEquippedParent) continue;
-            DetailTips.UpdatePinnedCard(this, TipKey(card.Id), card.Name, Describe(card), TextureFor(card));
+            DetailTips.UpdatePinnedCard(this, TipKey(card.Id), card.Name, Describe(card), TextureFor(card),
+                PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id));
         }
 
         var abstractCards = cards.Where(card => !card.IsPhysical && !card.IsEquipmentForm).ToArray();
@@ -242,8 +256,23 @@ public partial class PlayerCardLoadout : Control
     internal void ShowDetails(Control source, PlayerLoadoutCardView card, bool pin)
     {
         if (actor == null) return;
-        if (pin) DetailTips.PinCard(this, TipKey(card.Id), card.Name, Describe(card), TextureFor(card));
+        if (pin)
+            DetailTips.PinCard(this, TipKey(card.Id), card.Name, Describe(card), TextureFor(card),
+                PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id));
         else DetailTips.ShowCard(source, TipKey(card.Id), card.Name, Describe(card), TextureFor(card));
+    }
+
+    private Action? PracticeAction(PlayerLoadoutCardView card)
+    {
+        if (!card.IsGongFa) return null;
+        return () =>
+        {
+            if (actor == null) return;
+            bool selected = actor.PracticeData.NowGongFaCardIds.Contains(card.Id);
+            if (!actor.TrySetPracticeGongFa(selected ? null : card.Id))
+                notice.Text = "这本功法已不在持有列表中。";
+            Refresh();
+        };
     }
 
     private string TipKey(int cardId) => $"{actor?.Id}/{cardId}";

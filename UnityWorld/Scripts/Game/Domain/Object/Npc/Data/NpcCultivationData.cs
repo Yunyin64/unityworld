@@ -138,7 +138,7 @@ namespace UnityWorld.Game.Domain
             Tu = (int)Stats.Get("AffinityTu")
         };
         /// <summary>角色的功法数据</summary>
-        public NpcGongFaData GongFa =>CultivationData.GongFaData;
+        public NpcGongFaData GongFaData =>CultivationData.GongFaData;
         /// <summary>角色的修炼进度数据</summary>
         public NpcPracticeData PracticeData =>CultivationData.PracticeData;
     }

@@ -67,3 +67,8 @@ autowrap_mode = 3
 theme_override_constants/line_spacing = 4
 theme_override_colors/font_color = Color(0.9, 0.89, 0.78, 1)
 mouse_filter = 2
+
+[node name="Practice" type="CheckButton" parent="Content"]
+unique_name_in_owner = true
+visible = false
+text = "修炼"

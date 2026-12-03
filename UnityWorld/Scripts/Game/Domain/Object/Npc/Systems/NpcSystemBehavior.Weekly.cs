@@ -173,8 +173,12 @@ public partial class NpcSystemBehavior
             return Result("skipped", "NPC不存在、死亡或不属于此位面。");
         }
         if (plane.State != PlaneTypes.PlaneState.Active) return Result("skipped", "位面未激活。");
+        bool canWalk = plane.TileSystem.CanWalk(position.TileId);
+        // 修炼和行动各结算一次，秒制主行为仍由原时钟推进。
+        if (canWalk)
+            CultivationMgr.Instance.SettleWeek(npc, plane, position.TileId, primary is PracticeBehavior);
         if (primary != null && weekly == null) return Result("busy", "已有秒制主行为。");
-        if (!plane.TileSystem.CanWalk(position.TileId)
+        if (!canWalk
             || weekly != null && (weekly.PlaneId != position.PlaneId || weekly.FromTile != position.TileId)
             || weekly is MoveBehavior route && !plane.TileSystem.CanWalk(route.TargetTile))
         {

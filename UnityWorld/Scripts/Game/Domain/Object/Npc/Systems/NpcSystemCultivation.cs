@@ -29,11 +29,6 @@ namespace UnityWorld.Game.Domain
         {
             data.GongFaData.AllSlotCardIds.Add(gongFa.Id);
             data.GongFaData.ActiveSlotCardIds.Add(gongFa.Id);
-            // 如果当前没有修炼功法，设为当前
-            if (data.PracticeData.GetNowGongFa() == null)
-            {
-                data.PracticeData.NowGongFaCardId = gongFa.Id;
-            }
         }
 
         /// <summary>为 NPC 移除一个功法（通过 GongFa 实例，使用 gongFa.Id 操作索引）</summary>
@@ -41,6 +36,7 @@ namespace UnityWorld.Game.Domain
         {
             data.GongFaData.AllSlotCardIds.Remove(gongFa.Id);
             data.GongFaData.ActiveSlotCardIds.Remove(gongFa.Id);
+            data.PracticeData.NowGongFaCardIds.RemoveAll(id => id == gongFa.Id);
         }
 
         /// <summary>设置 NPC 当前修炼的功法（通过 GongFa 实例）</summary>
@@ -51,7 +47,30 @@ namespace UnityWorld.Game.Domain
                 LogMgr.Instance.Warn("[NpcSystemCultivation] 无法设定当前功法 {0}，因为它未激活", gongFa.DefineId);
                 return;
             }
-            data.PracticeData.NowGongFaCardId = gongFa.Id;
+            data.PracticeData.NowGongFaCardIds.Clear();
+            data.PracticeData.NowGongFaCardIds.Add(gongFa.Id);
+        }
+
+        /// <summary>按角色持有的功法卡实例选择修炼目标，null 表示停练。</summary>
+        public bool TrySetPracticeGongFa(Npc npc, int? cardId)
+        {
+            var held = NpcMgr.Instance.CardSystem.GetWorldData(npc);
+            if (cardId is int id &&
+                (GongFaMgr.Instance.GetById(id) is not { } method ||
+                !held.AllCards.Any(card => card.Id == id && card.DefineId == method.DefineId)))
+                return false;
+
+            var selection = npc.PracticeData.NowGongFaCardIds;
+            selection.Clear();
+            if (cardId.HasValue) selection.Add(cardId.Value);
+            return true;
+        }
+
+        /// <summary>主功法成功设置后，补齐空着的修炼选择。</summary>
+        internal void SelectMainForPracticeIfEmpty(Npc npc, int cardId)
+        {
+            if (npc.PracticeData.NowGongFaCardIds.Count == 0)
+                TrySetPracticeGongFa(npc, cardId);
         }
         /// <summary>
         /// NPC 诞生时：创建修行数据，应用预置属性和功法，从 Soul 计算五行亲和
@@ -96,7 +115,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>保留角色修行数据的时步入口</summary>
         public override void OnTick(Npc npc, float deltaTime)
         {
-            // 修行数据的 Tick 逻辑由 NpcSystemPractice 驱动
+            // 战外修炼在真实世界周结算。
         }
     }
 
@@ -110,5 +129,8 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>设置当前修炼功法（接收 GongFa 实例）</summary>
         public void SetNowGongFa(GongFa gongFa) => NpcMgr.Instance.CultivationSystem.SetNowGongFa(CultivationData, gongFa);
+
+        /// <summary>选择自己持有的功法卡实例，传入 null 停练。</summary>
+        public bool TrySetPracticeGongFa(int? cardId) => NpcMgr.Instance.CultivationSystem.TrySetPracticeGongFa(this, cardId);
     }
 }

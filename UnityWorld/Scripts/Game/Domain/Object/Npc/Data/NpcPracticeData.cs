@@ -1,19 +1,17 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityWorld.Core;
-using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain
 {
-    /// <summary>NPC 修炼进度；类型名统一为 Practice，保留原有数据字段和克隆行为。</summary>
+    /// <summary>NPC 的境界进度与修炼选择。</summary>
     public class NpcPracticeData : IDomainDataBase
     {
 
         /// <summary>当前境界等级</summary>
         public int CurrentRealmLevel { get; set; } = 0;
 
-        /// <summary>当前修炼功法的卡 ID（-1 表示无）</summary>
-        public int NowGongFaCardId { get; set; } = -1;
+        /// <summary>当前修炼功法的卡实例 ID 列表。</summary>
+        public List<int> NowGongFaCardIds { get; private set; } = [];
 
         /// <summary>境界进度值（用于突破判定）</summary>
         public int RealmProgress { get; set; } = 0;
@@ -24,15 +22,16 @@ namespace UnityWorld.Game.Domain
         // ── 便捷查询 ────────────────────────────────────────
 
         /// <summary>获取当前修炼的 GongFa 实例</summary>
-        public GongFa GetNowGongFa() => NowGongFaCardId >= 0
-            ? GongFaMgr.Instance?.GetById(NowGongFaCardId) : null;
+        public GongFa GetNowGongFa() => NowGongFaCardIds.Count == 0
+            ? null : GongFaMgr.Instance?.GetById(NowGongFaCardIds[0]);
 
         // ── IDomainDataBase ─────────────────────────────────
 
-        /// <summary>浅复制修炼进度数据</summary>
+        /// <summary>复制修炼进度及独立的功法选择列表。</summary>
         public NpcPracticeData Clone()
         {
             var copy = (NpcPracticeData)MemberwiseClone();
+            copy.NowGongFaCardIds = [.. NowGongFaCardIds];
             return copy;
         }
         /// <summary>通过领域数据接口复制修炼进度</summary>

@@ -38,7 +38,7 @@ namespace UnityWorld.Game.Domain
 
         
         /// <summary>
-        /// 为 NPC 添加功法，同时激活并设为当前修炼功法（如果当前没有）。
+        /// 为 NPC 添加并激活功法。
         /// 添加后遍历功法节点，对已解锁的 Card 类型节点自动发牌到 NPC 卡组。
         /// </summary>
         public void AddCultivation(Npc npc, string defineId, int currentPoint = -1)
@@ -89,15 +89,16 @@ namespace UnityWorld.Game.Domain
         {
 
             var slot = npc.GetNowGongFaData();
-            if (slot == null) return 0;
+            if (slot == null || amount <= 0 ||
+                !NpcMgr.Instance.CardSystem.GetWorldData(npc).AllCardIds.Contains(slot.Id)) return 0;
 
             var define = CultivationDefineMgr.Instance?.Get(slot.DefineId);
             if (define == null) return 0;
 
             int oldPoint = slot.CurrentPoint;
-            int newPoint = System.Math.Min(oldPoint + amount, define.MaxPoint);
-            int delta = newPoint - oldPoint;
-            if (delta <= 0) return 0;
+            if (oldPoint >= define.MaxPoint) return 0;
+            int delta = Math.Min(amount, define.MaxPoint - oldPoint);
+            int newPoint = oldPoint + delta;
 
             slot.CurrentPoint = newPoint;
 
@@ -108,6 +109,26 @@ namespace UnityWorld.Game.Domain
                 npc, slot.DefineId, oldPoint, newPoint);
 
             return delta;
+        }
+
+        /// <summary>为参加世界周的角色结算一次功法与境界修为。</summary>
+        internal void SettleWeek(Npc npc, Plane plane, TileId tile, bool inSeclusion)
+        {
+            int progress = AddProgress(npc, npc.GetWuXing());
+            if (progress == 0) return;
+
+            if (inSeclusion)
+            {
+                var affinity = NpcMgr.Instance.CultivationSystem.GetData(npc.Id).Affinity;
+                decimal average = (affinity.Jin + affinity.Mu + affinity.Shui + affinity.Huo + affinity.Tu) / 5m;
+                decimal concentration = (decimal)plane.GetEffectiveAura(tile).Total;
+                const decimal timing = 1m;
+                decimal bonusPercent = average / 10m + npc.GetQiGan() + concentration / 10m;
+                // 闭关只放大功法实际涨点，小数在本周修为入账时舍去。
+                progress = (int)(progress * (1m + timing * bonusPercent / 100m));
+            }
+
+            npc.PracticeData.RealmProgress += progress;
         }
 
         /// <summary>
@@ -121,8 +142,7 @@ namespace UnityWorld.Game.Domain
                 LogMgr.Instance.Warn("[CultivationMgr] {0} 未激活功法 {1}，无法切换", npc, defineId);
                 return false;
             }
-            npc.SetNowGongFa(slot);
-            return true;
+            return npc.TrySetPracticeGongFa(slot.Id);
         }
 
         // ── 内部：发牌逻辑 ──────────────────────────────────
