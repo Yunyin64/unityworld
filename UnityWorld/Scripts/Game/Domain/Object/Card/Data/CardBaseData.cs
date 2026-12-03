@@ -18,6 +18,8 @@ namespace UnityWorld.Game.Domain
         public int Size { get; set; } = 1;
         /// <summary>卡牌相对锚点的占格形状</summary>
         public List<BackpackCell> Shape { get; set; } = [];
+        /// <summary>与本体共用锚点的本命扩展格。</summary>
+        public List<BackpackCell> ExpansionCells { get; set; } = [];
         /// <summary>配置中的扫描发动标记</summary>
         public bool ScanActivatable { get; set; }
         /// <summary>配置的每轮使用次数上限</summary>
@@ -77,6 +79,7 @@ namespace UnityWorld.Game.Domain
             var copy = (CardBaseData)MemberwiseClone();
             copy.ManaCost = new Dictionary<ElementType, int>(ManaCost);
             copy.Shape = [.. Shape];
+            copy.ExpansionCells = [.. ExpansionCells];
             copy.Tags = new List<string>(Tags);
             copy.Keywords = new List<string>(Keywords);
             return copy;

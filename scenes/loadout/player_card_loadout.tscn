@@ -31,36 +31,6 @@ content_margin_bottom = 0.5
 bg_color = Color(0.76, 0.72, 0.62, 0.55)
 content_margin_left = 1.0
 
-[sub_resource type="StyleBoxFlat" id="TitleSeal"]
-bg_color = Color(0.59, 0.30, 0.24, 1)
-border_color = Color(0.76, 0.59, 0.42, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-content_margin_left = 6.0
-content_margin_right = 6.0
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_left = 3
-corner_radius_bottom_right = 3
-
-[sub_resource type="StyleBoxFlat" id="AttributeTab"]
-bg_color = Color(0.96, 0.94, 0.90, 0)
-content_margin_left = 11.0
-content_margin_right = 11.0
-content_margin_top = 4.0
-content_margin_bottom = 6.0
-
-[sub_resource type="StyleBoxFlat" id="AttributeSelected"]
-bg_color = Color(0.96, 0.94, 0.90, 0)
-border_color = Color(0.24, 0.40, 0.34, 1)
-border_width_bottom = 2
-content_margin_left = 11.0
-content_margin_right = 11.0
-content_margin_top = 4.0
-content_margin_bottom = 6.0
-
 [sub_resource type="StyleBoxFlat" id="BarBack"]
 bg_color = Color(0.80, 0.77, 0.68, 1)
 
@@ -170,12 +140,6 @@ theme_override_constants/separation = 5
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Seal" type="Label" parent="Window/Padding/Frame/Header"]
-layout_mode = 2
-theme_override_styles/normal = SubResource("TitleSeal")
-theme_override_colors/font_color = Color(0.98, 0.93, 0.80, 1)
-theme_override_font_sizes/font_size = 21
-text = "丹"
 [node name="Title" type="Label" parent="Window/Padding/Frame/Header"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
@@ -187,6 +151,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.39, 0.43, 0.34, 1)
 
+[node name="SaveButton" type="Button" parent="Window/Padding/Frame/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 34)
+disabled = true
+text = "保存"
+
 [node name="CloseButton" type="Button" parent="Window/Padding/Frame/Header"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -194,7 +165,7 @@ theme_override_font_sizes/font_size = 23
 flat = true
 custom_minimum_size = Vector2(38, 34)
 text = "×"
-tooltip_text = "关闭功法背包"
+tooltip_text = "关闭功法背包，放弃未保存的改动"
 
 [node name="Rule" type="HSeparator" parent="Window/Padding/Frame"]
 layout_mode = 2
@@ -223,11 +194,6 @@ theme_override_font_sizes/font_size = 20
 size_flags_horizontal = 3
 text = "功法与法术"
 
-[node name="LibrarySize" type="Label" parent="Window/Padding/Frame/Columns/Library/Heading"]
-layout_mode = 2
-unique_name_in_owner = true
-text = "8×6"
-
 [node name="LibraryTabs" type="TabBar" parent="Window/Padding/Frame/Columns/Library"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -241,33 +207,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("2")
-
-[node name="Placed" type="Label" parent="Window/Padding/Frame/Columns/Library"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.45, 0.36, 0.23, 1)
-text = "◆ 已摆放"
-
-[node name="WoundGap" type="Control" parent="Window/Padding/Frame/Columns/Library"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 5)
-mouse_filter = 2
-
-[node name="WoundRule" type="HSeparator" parent="Window/Padding/Frame/Columns/Library"]
-layout_mode = 2
-; TODO: 伤口规则确认后接入独立空格。
-[node name="Wound" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Library"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="WoundSlot" type="Label" parent="Window/Padding/Frame/Columns/Library/Wound"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "□"
-
-[node name="WoundLabel" type="Label" parent="Window/Padding/Frame/Columns/Library/Wound"]
-layout_mode = 2
-text = "伤口\n规则待定"
 
 [node name="LeftRule" type="VSeparator" parent="Window/Padding/Frame/Columns"]
 layout_mode = 2
@@ -325,19 +264,12 @@ layout_mode = 0
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="BoardLegend" type="Label" parent="Window/Padding/Frame/Columns/Attributes/BoardGrid/BoardNotes"]
-layout_mode = 2
-unique_name_in_owner = true
-horizontal_alignment = 1
-text = "将一门功法拖入丹田"
-
 [node name="Notice" type="Label" parent="Window/Padding/Frame/Columns/Attributes/BoardGrid/BoardNotes"]
 layout_mode = 2
 unique_name_in_owner = true
 horizontal_alignment = 1
 autowrap_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "悬停看详情 · 左键固定 · 拖动摆放 · 右键取下"
 
 [node name="StatsBlock" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Attributes"]
 unique_name_in_owner = true
@@ -346,17 +278,12 @@ theme_override_constants/separation = 9
 
 [node name="AttributeRule" type="HSeparator" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
 layout_mode = 2
-[node name="AttributeTabs" type="TabBar" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
-unique_name_in_owner = true
+[node name="AttributeHeading" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
 layout_mode = 2
-theme_override_colors/font_selected_color = Color(0.24, 0.40, 0.34, 1)
-theme_override_styles/tab_selected = SubResource("AttributeSelected")
-theme_override_styles/tab_disabled = SubResource("AttributeTab")
-theme_override_styles/tab_unselected = SubResource("AttributeTab")
-theme_override_styles/tab_hovered = SubResource("AttributeTab")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "主要属性"
 
-[node name="MethodRule" type="HSeparator" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
-layout_mode = 2
 [node name="MethodHead" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
 layout_mode = 2
 
@@ -398,11 +325,13 @@ layout_mode = 2
 [node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/HpBlock/Numbers"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "HP"
+text = "生命上限"
 
 [node name="Hp" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/HpBlock/Numbers"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "— / —"
 
 [node name="Line" type="ColorRect" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/HpBlock"]
@@ -423,11 +352,13 @@ layout_mode = 2
 [node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/MpBlock/Numbers"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "MP"
+text = "法力上限"
 
 [node name="Mp" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/MpBlock/Numbers"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "— / —"
 
 [node name="Line" type="ColorRect" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/MpBlock"]
@@ -453,13 +384,15 @@ text = "SP 占用"
 [node name="Sp" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/SpBlock/Numbers"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "— / —"
 
-[node name="Line" type="ColorRect" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/SpBlock"]
+[node name="SpMeter" type="Control" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/SpBlock"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-custom_minimum_size = Vector2(0, 2)
-color = Color(0.66, 0.48, 0.28, 0.82)
+custom_minimum_size = Vector2(0, 4)
 
 [node name="StatsRule" type="HSeparator" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
 layout_mode = 2
@@ -481,6 +414,8 @@ text = "气血"
 [node name="Value11" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary11"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "—"
 
 [node name="Primary12" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1"]
@@ -495,6 +430,8 @@ text = "体魄"
 [node name="Value12" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary12"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "—"
 
 [node name="Primary13" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1"]
@@ -509,6 +446,8 @@ text = "气感"
 [node name="Value13" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary13"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "—"
 
 [node name="Primary14" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1"]
@@ -523,6 +462,8 @@ text = "灵机"
 [node name="Value14" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary14"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "—"
 
 [node name="StatsRow2" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
@@ -541,6 +482,8 @@ text = "神识"
 [node name="Value21" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary21"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "—"
 
 [node name="Primary22" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2"]
@@ -555,6 +498,8 @@ text = "悟性"
 [node name="Value22" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary22"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "—"
 
 [node name="Primary23" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2"]
@@ -569,6 +514,8 @@ text = "机缘"
 [node name="Value23" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary23"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "—"
 
 [node name="Primary24" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2"]
@@ -583,6 +530,8 @@ text = "魅力"
 [node name="Value24" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary24"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "—"
 
 [node name="RightRule" type="VSeparator" parent="Window/Padding/Frame/Columns"]
@@ -606,11 +555,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 size_flags_horizontal = 3
 text = "储物袋"
-
-[node name="BagSize" type="Label" parent="Window/Padding/Frame/Columns/Bag/Heading"]
-layout_mode = 2
-unique_name_in_owner = true
-text = "8×6"
 
 [node name="BagTabs" type="TabBar" parent="Window/Padding/Frame/Columns/Bag"]
 unique_name_in_owner = true

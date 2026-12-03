@@ -58,6 +58,7 @@ public static class TemplateEditorValidator
         bool completeSizes = true;
         BackpackLevelDefine? layout = null;
         HashSet<BackpackCell>? validCells = null;
+        NpcBackpackData? space = null;
         var mainIndices = new List<int>();
         if (string.IsNullOrWhiteSpace(template.MainGongFaId))
             Error("main.missing", "缺少 MainGongFaId。", "MainGongFaId");
@@ -71,8 +72,17 @@ public static class TemplateEditorValidator
             if (cultivation == null) Error("main.cultivation-missing", $"主功法 {template.MainGongFaId} 没有功法定义。", "MainGongFaId");
             else
             {
-                try { layout = cultivation.GetBackpackDefinition(1); validCells = layout.GetValidCells(); }
-                catch (Exception exception) { layout = null; Error("main.layout", exception.Message, "MainGongFaId"); }
+                try
+                {
+                    space = NpcMgr.ResolveTemplateSpace(template, cultivation, definitions.GetCard, definitions.GetShape);
+                    layout = BackpackValidation.GetDefinition(space, new NpcCardData());
+                    validCells = space.ValidCells.ToHashSet();
+                }
+                catch (Exception exception)
+                {
+                    string field = template.VitalItemLayout == null ? "MainGongFaId" : "VitalItemLayout";
+                    Error("main.layout", exception.Message, field);
+                }
             }
         }
 
@@ -150,7 +160,7 @@ public static class TemplateEditorValidator
 
         if (template.InitEquip == null) Error("equip.null", "装备绑定列表不能为 null。", "InitEquip");
         var equipEntries = template.InitEquip ?? [];
-        var equipBindings = new Dictionary<int, NpcSystemBackpack.EquippedForms>();
+        var equipBindings = new Dictionary<int, BackpackValidation.EquippedForms>();
         for (int i = 0; i < equipEntries.Count; i++)
         {
             var entry = equipEntries[i]; string field = $"InitEquip[{i}]";
@@ -160,7 +170,7 @@ public static class TemplateEditorValidator
             if (index is int cardIndex && equip != null && !equipBindings.TryAdd(cardIndex, new(equip.ID, equip.FormListBase)))
                 Error("equip.duplicate", "同一实例被重复绑定装备。", field, index);
         }
-        var forms = new List<NpcSystemBackpack.PlacedForm>();
+        var forms = new List<BackpackValidation.PlacedForm>();
         for (int i = 0; i < placements.Count; i++)
         {
             var entry = placements[i];
@@ -173,7 +183,12 @@ public static class TemplateEditorValidator
             if (entry.ParentPlacementIndex is int parent && (parent == i + 1 || !equipBindings.ContainsKey(parent)))
                 Error("parent.invalid", $"父装备序号 {parent} 无效、引用自身或没有有效装备绑定。", $"InitCardPlacements[{i}].ParentPlacementIndex", i + 1);
         }
-        foreach (var issue in NpcSystemBackpack.CheckEquipmentForms(equipBindings, forms))
+        var activeEquipment = equipBindings;
+        if (space is { Path: not PracticePath.None })
+            activeEquipment = equipBindings.Where(pair => space.Path == PracticePath.Wu &&
+                cellsByEntry.TryGetValue(pair.Key - 1, out var cells) && cells.Any(space.EquipmentCells.Contains))
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var issue in BackpackValidation.CheckEquipmentForms(activeEquipment, forms))
         {
             string field = issue.Code switch
             {
@@ -187,7 +202,6 @@ public static class TemplateEditorValidator
         Warning("field.age-unused", "当前出生流程未消费 InitAge；原值保留，运行时年龄仍从 0 初始化。", "InitAge");
         Warning("field.realm-unused", "当前出生流程未消费 InitCultivationLevel；不能据此预览境界加成。", "InitCultivationLevel");
         if (template.InitialTraits?.Length > 0) Warning("field.traits-unused", "当前特质系统尚未装配 InitialTraits；原列表保留。", "InitialTraits");
-        Warning("field.path-unused", "当前模板装配不按主功法写回角色道途。", "MainGongFaId");
         var projection = ProjectStats(template, definitions, issues);
         if (!projection.Sp.HasValue) Error("sp.unavailable", "SP 上限不可可靠计算，容量校验未通过。", "InitStat");
         else
@@ -200,7 +214,8 @@ public static class TemplateEditorValidator
         if (occupied > int.MaxValue) Error("sp.overflow", "占格总量超出支持范围。", "InitCardPlacements");
         return new()
         {
-            Issues = issues.AsReadOnly(), Layout = layout?.Clone(), OccupiedSp = (int)Math.Min(occupied, int.MaxValue),
+            Issues = issues.AsReadOnly(), Layout = layout, Path = space?.Path ?? PracticePath.None,
+            OccupiedSp = (int)Math.Min(occupied, int.MaxValue),
             HpMax = projection.Hp, MpMax = projection.Mp, SpMax = projection.Sp
         };
     }
@@ -243,7 +258,7 @@ public static class TemplateEditorValidator
         return issues.AsReadOnly();
     }
 
-    private static (float? Hp, float? Mp, float? Sp) ProjectStats(NpcDefine template,
+    internal static (float? Hp, float? Mp, float? Sp) ProjectStats(NpcDefine template,
         ITemplateEditorDefinitions definitions, List<TemplateIssue> issues)
     {
         void Warning(string code, string message, string field) => issues.Add(new(code, TemplateIssueSeverity.Warning, message, field));

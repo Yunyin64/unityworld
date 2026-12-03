@@ -1,12 +1,14 @@
 # 现有 TCA
 
-资料版本 `TCA-E-2026-11-28.1` · 2026-11-28（北京时间）
+资料版本 `TCA-E-2026-11-29.1` · 已发布 · 2026-11-29（北京时间）
 
-项目基线 `5a60264`
+项目基线 `master` / `a12f627a62e1f38ce853e99306731800ab4039fb`
 
 [玩法与接口索引](玩法与接口索引.md) · [发布状态、验证与反馈](变更与反馈.md) · [现行目录规格](../../../../openspec/specs/combat-tca-catalog/spec.md)
 
-11 月 28 日基线共 **124 个唯一 ID**。当时 Ready 为 **32 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。后续新增的软尘触发见下表。当前目录状态读取 JSON，实际执行由运行时和脚本决定。 [基线核对](变更与反馈.md#2026-11-28-现行目录)
+本版覆盖 **127 个唯一配置 ID**（37 T、24 C、66 A），没有重复 ID。Ready 为 **35 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。相对上版新增 `OnPreContest`、`OnManaDustCreated`、`OnManaDustCleared`。C 的模板与 ID 集合未变，A 的 `action_atk` 改了语义说明，减灵的底层候选范围已扩大。 [基线与本轮核对](变更与反馈.md#2026-11-29-主线增量)
+
+表内的 Ready、Pending 来自配置，派发及实现列定位当前主线代码，卡名表示实卡调用，测试名表示夹具证据。设计出处和规格差异集中记在[变更与反馈](变更与反馈.md#2026-11-29-主线增量)。
 
 随机组合另用 `trigger_none` 表示无额外触发，并复用 `cond_none` 表示无条件。两者按 JSON 权重抽取。 [抽样规则与组合问题](../随机组合试验/组合规则与问题.md)
 
@@ -20,11 +22,11 @@
 | --- | --- | --- | --- |
 | OnUse | 成功提交灵元和行额度后。本次动作已提交，法宝先激活或续期。事件携带发动时的占格快照 | Caster、SourceCard | [CombatCard.Use、Apply](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) |
 | OnApply | 卡自身 Apply 与词条回调完成后 | Caster、SourceCard | [CombatCard.Use、Apply](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) |
-| OnAttack | 非平局对拼的攻击侧，含败方。待发攻击直击和未配对射击也派发 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
+| OnAttack | 非平局正式配对的攻击侧（含败方）。有有效目标的待发攻击直击和未配对射击也派发，在伤害入队前 | Caster、SourceCard | [ResolveContest、ResolveUnpairedContest](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [射击回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnDefend | 非平局对拼的防御侧，含败方 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
-| OnStraight | 后招催出或轮末时，待发向有效对手走直击流程，含防御收招 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
-| OnPreContest | 候选双方已确定、尚未取槽，可以用 `ctx:CancelContest()` 取消 | ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [尝试配对](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneEvents.cs) |
-| OnContest | 双方实际配对，读取最终点数前。含射击对防御与平局 | ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
+| OnStraight | 后招催出或轮末时，待发向有效对手单方结算，含防御收招。未配对射击走 OnAttack | Caster、SourceCard、`ContestType`（字符串） | [Straight、ResolveUnpairedContest](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [射击与后招回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
+| OnPreContest | 候选双方已确定、尚未取槽和结算。`ctx:CancelContest()` 取消本次候选，取消后双方仍可参与其他候选 | Caster、SourceCard 取 A 方。ContestA/B、ContestCardA/B、ContestTypeA/B、ContestAIsDefense、ContestBIsDefense | [TryContestPair](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneEvents.cs) · [火射击及弓招共用的 SheJi 词条](../../../../Data/LuaScripts/Keywords/Contest_SheJi.lua) · [配对回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
+| OnContest | 双方实际配对，读取最终点数前。含射击对防御与平局 | ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [ResolveContest](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [射击回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnRoundStart | 本方首轮或新一轮开始，在供能和基础补灵之前 | Caster、Round | [BeginBackpackRound](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcRoundFunc.cs) |
 | OnRoundEnd | 仍在战斗的角色完成本方最后一行的拼点、直击与伤害后，轮状态到期前 | Caster、Round | [FinishScanRows](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
 | OnCardDisplaced | 四向滑移成功提交后，可用 WasCardDisplaced 限定被移动者 | Caster 为被移动卡的主人，SourceCard 与 MovedCard 均为被移动卡。Direction、OldX、OldY、NewX、NewY | [TrySlide](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) |
@@ -42,8 +44,8 @@
 | OnHeal | 实际正向回复 HP 后，结算已应用治疗与受疗修正 | Caster 为受治疗者，Amount 为实际回复量，SourceNpc 为施术者（可空） | [ApplyHeal](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
 | OnArtifactActivated / OnArtifactRenewed / OnArtifactDeactivated | 法宝分别激活、成功续期和失活 | Caster、SourceCard | [FaBao.OnScanEnd、OnPhaseChanged](../../../../Data/LuaScripts/Keywords/FaBao.lua) |
 | OnManaCharged | 一枚灵元实际充入卡 | Caster、SourceCard、ChargedElement、LitCount、IsFullyCharged | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
-| OnManaDustCreated | 扫描吸收一枚格上灵元，已向接收卡通知充入、原格已落尘，每格一次 | Caster（背包主人）、SourceCard（接收卡）、ChargedElement、CellX、CellY（从 0 起） | [背包灵元转移](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) |
-| OnManaDustCleared | 扫描或减灵实际移除一格软尘，监听者可立即向该格补灵 | Caster、CellX、CellY；无来源卡或五行 | [背包清尘](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) |
+| OnManaDustCreated | 扫描吸收格上灵元。提交充入并在原格落尘，先发 OnManaCharged，再发本事件。每次成功转移一次 | Caster（背包主人）、SourceCard（接收卡）、ChargedElement、CellX、CellY（从 0 起） | [TryAssign](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [Lua 监听夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
+| OnManaDustCleared | 扫描实际访问尘格或减灵命中软尘，每格实际清除后各发一次。清尘回调补回的资源留待下一次访问分配 | Caster、CellX、CellY（从 0 起），来源卡与五行为空 | [ClearManaDustAt、RemoveMana](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [监听与减灵夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
 | OnWoundGained / OnWoundHealed | 新伤势实际落格或因治疗释放占格 | Caster、SourceCard、WoundSize。基础补灵短缺且临时伤势「灵力耗尽」实际落格也发 OnWoundGained；战末临时清理不算治愈。治疗移除时还有 RemovalReason | [DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) |
 | OnManaUsed | 进阶。一次发动实际提交灵元支付，通用费用仍按实付五行记账 | Caster、SourceCard、Total、Kinds、各出现元素的 PaidJin / PaidMu / PaidShui / PaidHuo / PaidTu | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnElementStackChanged | 进阶。指定五行状态实际变化 | Caster、ChangedBuffId、Before、After、Delta | [五行状态层数变更](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |
@@ -83,7 +85,7 @@
 | [`cond_source_has_keyword`](../../../../Data/Condition/ConditionTemplate_Consume.json) | 事件来源卡有指定词，允许来源为空 | `HasKeyword(ctx, ctx.SourceCard, "{Keyword}")` | 布尔值 | 资源与离场 |
 | [`cond_check_contest_outcome`](../../../../Data/Condition/ConditionTemplate_Contest.json) | 指定角色在实际配对中胜、负或平，读 OnContestOverflow | `CheckContestOutcome(ctx, self.m_Owner, "{Outcome}")` | 布尔值 | 对拼 |
 | [`cond_none`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 无前置限制 | 无 | 恒真占位，无 Lua 表达式 | 目录 |
-| [`cond_all_cards_in_domain`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 选己方或对手全体场上卡 | `SelectCards(ctx, "{Domain}")` | 多目标列表 | 目标 |
+| [`cond_all_cards_in_domain`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 选己方或当前对手背包的全体场上卡 | `SelectCards(ctx, "{Domain}")` | 多目标列表 | 目标 |
 | [`cond_random_card`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 随机选己方或对手的一张场上卡 | `SelectCards(ctx, "{Domain}")` | 至多一卡的列表 | 目标 |
 | [`cond_adjacent_in_field_order`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 取场序前后各一张 | `SelectCards(ctx, "Adjacent")` | 至多两卡的列表 | 目标 |
 | [`cond_select_directional_cards`](../../../../Data/Condition/ConditionTemplate_Spatial.json) | 按占格共边选邻卡 | `SelectDirectionalCards(ctx, "{Direction}", "{Keyword}")` | 多目标列表 | 空间 |
@@ -116,7 +118,7 @@
 
 | 模板 ID / 函数 | 玩家语义 | 参数 | 设计、模板与实卡 | 主线实现 |
 | --- | --- | --- | --- | --- |
-| `action_atk` / `Attack` | 斩、刺、打进入待发。射击本行出手，获准则与防御拼点 | 五行 Element、Zhan/Ci/Da/SheJi、AttackValue | [拼点模板](../../../../Data/Action/ActionTemplate_Contest.json)；[刺](../../../../Data/Card/Lua/card_form_ci.lua) Contest，读取装备元素和攻击底值 | [CombatBaseContest.Attack](../../../../Scripts/Game/Domain/!Global/API/Combat/Contest/CombatBaseContest.cs) → `TryPushToPendingSlot` |
+| `action_atk` / `Attack` | 斩、刺、打进入待发。射击本行出手，获准可与剩余防招正式配对 | 五行 Element、Zhan/Ci/Da/SheJi、AttackValue | [拼点模板](../../../../Data/Action/ActionTemplate_Contest.json) · [火射击](../../../../Data/Card/Lua/card_huo_shot.lua) Contest 固定 5 点火射 · [弓招射](../../../../Data/Card/Lua/card_form_she.lua) Contest 读装备元素和底值 · [射击回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) | [Attack](../../../../Scripts/Game/Domain/!Global/API/Combat/Contest/CombatBaseContest.cs) → [TryPushToPendingSlot](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardFunc.cs) → [行边界](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
 | `action_defend` / `Defend` | 生成待发防御拼点 | Shield/Block/Dodge、DefendValue | 同上；[回归卡 bp_guard](../../../../Data/Card/Lua/bp_guard.lua) Contest 走 Block。Shield 拼点与持久盾分别记账 | 同文件 `Defend` → `TryPushToPendingSlot` |
 | `action_gain_shield` / `GainShield` | 增加现有持久灵盾，减伤后优先消耗 | Domain、Amount | 4 盾受 3 点伤害后余 1 盾，再受 2 点则扣余盾及 1 HP。[伤害回归 VerifyDamageDefense](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs) | [防御模板](../../../../Data/Action/ActionTemplate_Defense.json) · [GainShield → ChangeShield](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
 | `action_add_armor` / `AddArmor` | 获得一次性护甲，仅敌方正向伤害消费 | Domain、Amount | 护甲 2 遇 5 点敌方伤害，进入后续结算的伤害剩 3。[伤害回归 VerifyDamageDefense](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs) | 同上 · [AddArmor → CombatNpc.AddArmor](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
@@ -153,7 +155,7 @@
 | `action_recover_mp` / `RecoverMP` | 直接回复 MP，吃回复量修正，最后受 MP 上限限制 | Domain、Amount | [MP 模板](../../../../Data/Action/ActionTemplate_MP.json)；浩瀚在基础补灵前按层回复 | CombatManaAction.RecoverMP → CombatNpc.RecoverMP |
 | `action_reduce_mp` / `ReduceMP` | 直接减少 MP，最低降至零 | Domain、Amount | 同上；石化在基础补灵前按层削减 | CombatManaAction.ReduceMP → CombatNpc.ReduceMP |
 | `action_draw` / `Draw` | 立刻将 MP 放成格上灵元，按实际入格扣款，余额不足时只补可支付部分 | Domain、Amount | [灵元模板](../../../../Data/Action/ActionTemplate_Mana.json)；[回灵](../../../../Data/Card/Lua/card_huo_drain.lua) Apply 抽 3；效果测试通过 Draw 链 | `CombatManaAction.Draw` → `CombatNpc.DrawMana`。主动 Draw 不发耗尽伤口 |
-| `action_reduce_mana` / `ReduceMana` | 摧毁格上灵元，不足部分成功 | Domain、Element（None 任意）、Amount | [灵元模板](../../../../Data/Action/ActionTemplate_Mana.json)；效果测试真实 Lua 减灵及后续 Draw，未在生产卡中定位独立调用 | `CombatManaAction.ReduceMana` → `RemoveMana`；保留已点亮资源，MP 无变化 |
+| `action_reduce_mana` / `ReduceMana` | 移除格上灵元，不足时部分成功。当前随机池含软尘 | Domain、Element、Amount。模板有 None 和五行，脚本还可点名 Dust | [灵元模板](../../../../Data/Action/ActionTemplate_Mana.json) · [实际减灵与清尘回归](../../../../Scripts/Tests/CombatManaRuleTests.cs)。生产卡独立采用待证 | [ReduceMana](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatManaAction.cs) → [RemoveMana](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [范围与最小例](玩法与接口索引.md#灵元回收抽取和改色) |
 | `action_add_element_buff` / `AddElementBuff` | 循环施加元素状态，每次加一层 | Domain、Element、IsDebuff、Count | [五行状态模板](../../../../Data/Action/ActionTemplate_ElementBuff.json)；[锐意](../../../../Data/Modifier/CombatModifierDefines/Lua/Element_Buff_Jin.lua) 与 [中毒](../../../../Data/Modifier/CombatModifierDefines/Lua/Element_Debuff_Mu.lua) 真实 Lua。具名同族下列 | `CombatManaAction.AddElementBuff` → `AddModifier` 人物叠层；None 每次随机 |
 | `action_remove_element_buff` / `RemoveElementBuff` | 循环选匹配状态，每次减一层 | Domain、Element、IsDebuff、Count | 同上；[载德](../../../../Data/Modifier/CombatModifierDefines/Lua/Element_Buff_Tu.lua) 清减益、[灼烧](../../../../Data/Modifier/CombatModifierDefines/Lua/Element_Debuff_Huo.lua) 清增益 | `CombatManaAction.RemoveElementBuff` → `ReduceStack(1)`；None 匹配任一对应正负的五行状态 |
 

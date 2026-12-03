@@ -85,6 +85,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>把带原因和回放来源的卡牌移除请求入队</summary>
         internal void QueueCardRemoval(CombatCard card, string reason)
         {
+            if (card.IsMainCard() || card.IsVitalCard()) return;
             _changes.Enqueue((CombatFieldChangeType.Remove, card, Scene.CapturePresentationOrigin(), reason));
             if (Field.Contains(card)) Scene.MarkPresentationEffect();
         }

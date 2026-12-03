@@ -89,7 +89,8 @@ namespace UnityWorld.Game.Domain
             return new CardBaseData
             {
                 Size = cardDefine.Size,
-                Shape = cardDefine.GetShape(),
+                Shape = cardDefine.GetShape(id => ShapeDefineMgr.Instance?.Get(id), out var expansionCells),
+                ExpansionCells = expansionCells,
                 ScanActivatable = cardDefine.ScanActivatable,
                 MaxUsesPerRound = cardDefine.MaxUsesPerRound,
                 ProducesContest = cardDefine.ProducesContest,

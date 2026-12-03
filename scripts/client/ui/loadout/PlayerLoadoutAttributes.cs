@@ -17,6 +17,8 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
     private ProgressBar progress = null!;
     private CultivationDefine? method;
     private int points;
+    private Control spMeter = null!;
+    private int usedSp, maxSp;
 
     public override void _Ready()
     {
@@ -25,13 +27,9 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         marks.Draw += DrawMilestones;
         marks.Resized += marks.QueueRedraw;
         marks.GuiInput += OnMilestoneInput;
-        var tabs = GetNode<TabBar>("%AttributeTabs");
-        tabs.AddTab("主要属性");
-        // TODO：由后续属性设计决定天赋与额外属性字段。
-        tabs.AddTab("天赋属性");
-        tabs.AddTab("额外属性");
-        tabs.SetTabDisabled(1, true);
-        tabs.SetTabDisabled(2, true);
+        spMeter = GetNode<Control>("%SpMeter");
+        spMeter.Draw += DrawSp;
+        spMeter.Resized += spMeter.QueueRedraw;
     }
 
     /// <summary>接收可用的角色总修为读数，缺值时保留占位。</summary>
@@ -41,7 +39,7 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         method = gongfa == null ? null : CultivationDefineMgr.Instance?.Get(gongfa.DefineId);
         points = gongfa?.CurrentPoint ?? 0;
         var realmLevel = actor.PracticeData.CurrentRealmLevel;
-        var realm = RealmDefineMgr.Instance?.GetByPathAndLevel(actor.GetPath(), realmLevel);
+        var realm = RealmDefineMgr.Instance?.GetByPathAndLevel(layout.Path, realmLevel);
         // TODO：用按道途与境界配置的专属图标和艺术字替换文字印记。
         GetNode<Label>("%Path").Text = method?.PathType switch
         {
@@ -55,22 +53,41 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         bool known = totalCultivation is >= 0 && target is > 0;
         total.MaxValue = known ? target!.Value : 1;
         total.Value = known ? totalCultivation!.Value : 0;
-        GetNode<Label>("%CultivationValue").Text = known ? $"总修为 {totalCultivation} / {target}"
-            : $"总修为 {totalCultivation?.ToString(CultureInfo.InvariantCulture) ?? "—"} · 待接入";
+        total.Visible = known;
+        var totalLabel = GetNode<Label>("%CultivationValue");
+        totalLabel.Visible = known;
+        totalLabel.Text = known ? $"总修为 {totalCultivation} / {target}" : "";
         GetNode<Label>("%MethodValue").Text = method == null ? "未置入功法" : $"{method.DisplayName}   {points} / {method.MaxPoint}";
         progress.MaxValue = Math.Max(1, method?.MaxPoint ?? 1);
         progress.Value = points;
+        progress.Visible = marks.Visible = method != null;
         marks.TooltipText = "";
         marks.QueueRedraw();
 
         // HP 和 MP 的当前值由战斗实例持有。世界角色有明确的上限。
-        GetNode<Label>("%Hp").Text = $"— / {actor.GetHpMax()}";
-        GetNode<Label>("%Mp").Text = $"— / {actor.GetMpMax()}";
-        GetNode<Label>("%Sp").Text = $"{layout.UsedSp} / {layout.SpMax}";
+        GetNode<Label>("%Hp").Text = actor.GetHpMax().ToString(CultureInfo.InvariantCulture);
+        GetNode<Label>("%Mp").Text = actor.GetMpMax().ToString(CultureInfo.InvariantCulture);
+        usedSp = layout.UsedSp;
+        maxSp = layout.SpMax;
+        GetNode<Label>("%Sp").Text = $"{usedSp} / {maxSp}";
+        spMeter.QueueRedraw();
         int[] values = [actor.GetQiXue(), actor.GetTiPo(), actor.GetQiGan(), actor.GetLingJi(),
             actor.GetShenShi(), actor.GetWuXing(), actor.GetJiYuan(), actor.GetMeiLi()];
         for (int i = 0; i < values.Length; i++)
             GetNode<Label>($"%Value{i / 4 + 1}{i % 4 + 1}").Text = values[i].ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void DrawSp()
+    {
+        int segments = Math.Clamp(maxSp, 1, Math.Max(1, (int)(spMeter.Size.X / 5)));
+        float pitch = spMeter.Size.X / segments;
+        float fill = maxSp > 0 ? spMeter.Size.X * Mathf.Clamp((float)usedSp / maxSp, 0, 1) : 0;
+        for (int i = 0; i < segments; i++)
+        {
+            float x = i * pitch, width = Math.Max(1, pitch - 2);
+            spMeter.DrawRect(new Rect2(x, 0, width, 4), new Color("#d9d0bb"));
+            if (fill > x) spMeter.DrawRect(new Rect2(x, 0, Math.Min(width, fill - x), 4), Gold);
+        }
     }
 
     internal static string RewardName(CultivationPointDefine node)

@@ -12,7 +12,7 @@ public static partial class TcaAlignmentTests
     {
         var a = BackpackModelTests.CreateNpc();
         // 专用几何回归直接在实例上构造缺口，正式功法始终给完整矩形。
-        NpcMgr.Instance.BackpackSystem.GetData(a.Id).ValidCells.Remove(new(0, 4));
+        NpcMgr.Instance.BackpackSystem.GetData(a.Id).Cells.Remove((0, 4));
         var b = BackpackModelTests.CreateNpc();
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         b.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));

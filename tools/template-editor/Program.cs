@@ -22,7 +22,8 @@ var session = new TemplateCatalogSession();
 Check(session.Refresh(root), "目录加载失败。"); var previousCatalog = session.Current;
 Check(!session.Refresh(Path.Combine(output, "missing")) && ReferenceEquals(previousCatalog, session.Current), "失败刷新未保留目录。");
 
-var draft = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "personal_roundtrip");
+// 无专属道途的模板允许两件装备同时提供招式，便于验证重排时的实例绑定。
+var draft = TemplateDraft.New(catalog, NpcTypes.NpcType.Monster, "personal_roundtrip");
 draft.NpcFields.DisplayName = "绑定往返样例";
 draft.NpcFields.InitStat["ShenShi"] = 11; // 主功法 1 格，两把长剑各 2 格，六张招式各 1 格。
 Check(draft.TryAddCard(catalog, "jin_fa", null, out _), "功法添加失败。");
@@ -61,7 +62,7 @@ var parent = restored.InitCardPlacements[restored.InitCardPlacements[childIndex]
 Check(parent.Key == "card_fabao_jian" && parent.Value == new BackpackPosition(1, 1), "标准导出/导入串父绑定。");
 Check(restored.InitEquip.Count == 2 && restored.InitGongFa.Single().CurrentPoint == 25, "重复绑定或进度丢失。");
 
-loaded.RemoveCard(firstSword.EntryId, out _); store.Save(loaded); loaded = store.Load(loaded.DraftId);
+loaded.RemoveCard(catalog, firstSword.EntryId, out _); store.Save(loaded); loaded = store.Load(loaded.DraftId);
 Check(!TemplateDocumentConverter.Validate(loaded, catalog).IsValid && loaded.Entries.Single(e => e.EntryId == child.EntryId).ParentEntryId == firstSword.EntryId, "悬空父关联未持久化为错误。");
 MustFail(() => store.Export(loaded, catalog), "无效草稿被正式导出。");
 var blank = TemplateDraft.New(catalog, NpcTypes.NpcType.Monster, "unfinished"); store.Save(blank);
@@ -98,15 +99,16 @@ void VerifyShapes()
     var core = catalog.GetCard("jin_fa")!;
     File.WriteAllText(Path.Combine(data, "Card", "Shapes.json"), JsonSerializer.Serialize(new[]
     {
-        core,
+        core, catalog.GetCard("hun_frost_mind")!,
+        new CardDefine { ID = "shape-vital", Size = 3, SizeShape = "VitalL3", Keywords = ["Passive"] },
         new CardDefine { ID = "shape-l3", Size = 3, SizeShape = "L3", Keywords = ["Passive"] },
         new CardDefine { ID = "shape-one", Keywords = ["Passive"] },
         new CardDefine { ID = "shape-bad", Size = 3, SizeShape = "unknown", Keywords = ["Passive"] }
     }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Shape", "Basic.json"),
-        JsonSerializer.Serialize(new[] { catalog.GetShape("L3") }, TemplateJson.Options));
+        JsonSerializer.Serialize(new[] { catalog.GetShape("L3"), catalog.GetShape("VitalL3") }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Practice", "GongFa", "Core.json"),
-        JsonSerializer.Serialize(new[] { catalog.GetCultivation("jin_fa") }, TemplateJson.Options));
+        JsonSerializer.Serialize(new[] { catalog.GetCultivation("jin_fa"), catalog.GetCultivation("hun_frost_mind") }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Stat", "Stats.json"), JsonSerializer.Serialize(catalog.Stats, TemplateJson.Options));
 
     File.WriteAllText(Path.Combine(data, "ExtraElementDefines.json"), """[{"ID":"smoke-extra"}]""");
@@ -133,4 +135,27 @@ void VerifyShapes()
     Check(restored.Entries.Last().CardDefineId == "shape-bad" &&
         TemplateDocumentConverter.Validate(restored, shapes).Issues.Any(i => i.Code == "card.shape" && i.Message.Contains("unknown")),
         "无效形状草稿可保存重开并保留结构化诊断");
+
+    var soul = TemplateDraft.New(shapes, NpcTypes.NpcType.Human, "soul-fixture");
+    soul.NpcFields.InitStat["ShenShi"] = 10;
+    Check(soul.TryAddCard(shapes, "hun_frost_mind", null, out _) && soul.SetMainCard(shapes, soul.Entries[0].EntryId, out _),
+        "魂修模板可以选择主功法");
+    Check(soul.TryAddCard(shapes, "shape-vital", new(-2, 2), out _) && soul.Entries[1].IsVital &&
+        soul.MainBackpackOrigin == new BackpackPosition(4, 1), "向左拖到原主包外后归一化并认定本命");
+    Check(soul.TryAddCard(shapes, "shape-vital", new(4, 2), out _) && !soul.Entries[2].IsVital,
+        "同名卡放在主包内仍为普通卡");
+    Check(soul.TryAddCard(shapes, "shape-one", new(1, 1), out _), "可以向新增扩展格放入普通卡");
+    string vitalId = soul.Entries[1].EntryId;
+    var positions = soul.Entries.ToDictionary(entry => entry.EntryId, entry => entry.Position);
+    Check(!soul.RemoveCard(shapes, vitalId, out _) && soul.Entries.All(entry => entry.Position == positions[entry.EntryId]),
+        "移除有占用扩展格的本命物时保留原布局");
+    soul.Entries.Reverse();
+    shapeStore.Save(soul);
+    var reloaded = shapeStore.Load(soul.DraftId);
+    var definition = TemplateDocumentConverter.ToDefinition(reloaded);
+    var validation = TemplateEditorValidator.Validate(definition, shapes);
+    Check(validation.IsValid && validation.Path == PracticePath.Hun && validation.Layout?.ValidCells.Count == 31 &&
+        definition.VitalItemLayout?.PlacementIndices.Single() == reloaded.Entries.FindIndex(entry => entry.EntryId == vitalId) + 1 &&
+        TemplateDocumentConverter.FromDefinition(definition).Entries.Count(entry => entry.IsVital) == 1,
+        "重排、保存、重开和导出保持同名卡的本命实例、合成格及偏移");
 }

@@ -96,11 +96,11 @@ public static partial class TcaAlignmentTests
 
     private static void VerifyEquipmentAndAffinity(Lua lua)
     {
-        var a = NpcMgr.Instance.Assemble(new NpcDefine
+        var template = new NpcDefine
         {
-            ID = "tca-equipment", MainGongFaId = "jin_fa",
+            ID = "tca-equipment", MainGongFaId = "wu_stone_body",
             InitStat = new() { ["ShenShi"] = 12, ["QiXue"] = 10, ["QiGan"] = 20, ["TiPo"] = 10 },
-            InitGongFa = [new() { DefineId = "jin_fa", CurrentPoint = 100, PlacementIndex = 1 }],
+            InitGongFa = [new() { DefineId = "wu_stone_body", CurrentPoint = 100, PlacementIndex = 1 }],
             InitEquip =
             [
                 new() { CardID = "card_fabao_jian", EquipID = "long_sword", PlacementIndex = 2 },
@@ -108,7 +108,7 @@ public static partial class TcaAlignmentTests
             ],
             InitCardPlacements =
             [
-                new() { Key = "jin_fa", Value = new(3, 3) },
+                new() { Key = "wu_stone_body", Value = new(3, 3) },
                 new() { Key = "card_fabao_jian", Value = new(1, 4) },
                 new() { Key = "card_fabao_jian", Value = new(4, 4) },
                 new() { Key = "card_form_ci", Value = new(1, 1), ParentPlacementIndex = 2 },
@@ -118,7 +118,22 @@ public static partial class TcaAlignmentTests
                 new() { Key = "card_form_zhan", Value = new(5, 1), ParentPlacementIndex = 3 },
                 new() { Key = "card_form_ge", Value = new(4, 2), ParentPlacementIndex = 3 }
             ]
-        });
+        };
+        // 这个回归需要两件同名装备同时出战，保留原招式扫描位置。
+        var slots = CultivationDefineMgr.Instance.Get(template.MainGongFaId).BackpackLevels[0];
+        var defaultEquipmentCells = slots.CellOverrides;
+        Npc a;
+        try
+        {
+            slots.CellOverrides =
+            [
+                new() { X = 0, Y = 3, IsEquipCell = true },
+                new() { X = 1, Y = 3, IsEquipCell = true },
+                new() { X = 4, Y = 3, IsEquipCell = true }
+            ];
+            a = NpcMgr.Instance.Assemble(template);
+        }
+        finally { slots.CellOverrides = defaultEquipmentCells; }
         var b = BackpackModelTests.CreateNpc();
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(1, "tca-test"));
         b.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
@@ -190,14 +205,16 @@ public static partial class TcaAlignmentTests
             owner.Backpack.Charge(50);
             scene.Tick();
             Check(owner.Backpack.Round == 3 && thrust.GetEquipData().GetValue("Attack", 0) == weapon.AttackBase, "装备持续两轮后恢复底值");
+            VerifyBoundDefenseContest(a, b, swords);
+            VerifyBoundElements(a, b, swords[1]);
+
+            Check(owner.SlideCombatCard(swordCard, CombatCardSlideType.Up) &&
+                owner.HasCombatFormSource(thrust), "战中滑离装备格仍保留开场绑定");
             a.UnassignCard(swords[0].Id);
             var parentOffField = CombatNpc.CreateCombatNpc(a);
             parentOffField.InitDeck();
-            Check(parentOffField.GetField().All(card => card.Id != swords[0].Id) &&
-                parentOffField.GetField().Single(card => card.Id == thrust.Id).GetEquipData().GetValue("Attack", 0) == weapon.AttackBase,
-                "仍装备但未上场的父卡为招式提供同场快照");
-            VerifyBoundDefenseContest(a, b, swords);
-            VerifyBoundElements(a, b, swords[1]);
+            Check(parentOffField.GetField().All(card => card.Id != swords[0].Id && card.ParentCardId != swords[0].Id),
+                "武修战前卸装备时本体及自带招式同时离场");
         }
         finally
         {

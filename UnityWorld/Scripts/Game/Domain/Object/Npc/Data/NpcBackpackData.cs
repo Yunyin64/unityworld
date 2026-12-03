@@ -21,10 +21,33 @@ namespace UnityWorld.Game.Domain
         public int Width { get; set; }
         /// <summary>由当前主功法配置确定的高度。</summary>
         public int Height { get; set; }
-        /// <summary>已经解析的有效空间，使用内部零起始坐标。</summary>
-        public List<BackpackCell> ValidCells { get; set; } = [];
-        /// <summary>主功法的固定占格。</summary>
-        public List<BackpackCell> MainCardCells { get; set; } = [];
+        /// <summary>按内部坐标索引的有效格及其用途。</summary>
+        public Dictionary<(int X, int Y), BackpackCell> Cells { get; set; } = [];
+        /// <summary>由有效格索引投影的坐标，保留未接入新配装流程的旧写入口。</summary>
+        public List<BackpackCell> ValidCells
+        {
+            get => Cells.Values.ToList();
+            set => Cells = value.ToDictionary(cell => (cell.X, cell.Y));
+        }
+        /// <summary>由格子标记投影的主功法固定格。</summary>
+        public List<BackpackCell> MainCardCells
+        {
+            get => Cells.Values.Where(cell => cell.IsMainCard).ToList();
+            set
+            {
+                var positions = value.ToHashSet();
+                foreach (var cell in Cells.Values.ToArray())
+                    Cells[(cell.X, cell.Y)] = cell with { IsMainCard = positions.Contains(cell) };
+            }
+        }
+        /// <summary>由出战主功法确定的角色道途。</summary>
+        public PracticePath Path { get; set; }
+        /// <summary>原主包在当前布局内的内部原点。</summary>
+        public BackpackCell MainOrigin { get; set; }
+        /// <summary>从格子标记取得装备格。</summary>
+        public IEnumerable<BackpackCell> EquipmentCells => Cells.Values.Where(cell => cell.IsEquipCell);
+        /// <summary>从格子标记取得本命物提供的额外空间。</summary>
+        public IEnumerable<BackpackCell> ExpansionCells => Cells.Values.Where(cell => cell.IsExpansionCell);
         /// <summary>卡实例和锚点的摆放条目；Field 等选择标记仍由 NpcCardData 维护。</summary>
         public List<NpcBackpackEntry> PlacedCards { get; set; } = [];
         /// <summary>查询装配中的锚点；不在场或尚未放置时返回 null。</summary>
@@ -34,7 +57,8 @@ namespace UnityWorld.Game.Domain
         public NpcBackpackData Clone() => new()
         {
             Width = Width, Height = Height,
-            ValidCells = [.. ValidCells], MainCardCells = [.. MainCardCells],
+            Cells = new(Cells),
+            Path = Path, MainOrigin = MainOrigin,
             PlacedCards = PlacedCards.Select(entry => entry.Clone()).ToList()
         };
         /// <summary>通过领域数据接口复制背包布局</summary>
@@ -44,6 +68,35 @@ namespace UnityWorld.Game.Domain
         public void Log()
         {
             
+        }
+
+    }
+
+    public partial class Npc
+    {
+        /// <summary>读取独立的战前装配快照，不复制闲置持有卡。</summary>
+        public NpcBackpackData GetBackpackSnapshot() => BackpackData.Clone();
+        /// <summary>查询当前上下文的卡位；战斗子类使用本场布局。</summary>
+        public BackpackPosition? GetBackpackCardPosition(int cardId) => BackpackData.GetPosition(cardId);
+        /// <summary>取得派生的独立占格索引，不允许通过索引修改装配。</summary>
+        public Dictionary<int, List<BackpackCell>> GetBackpackPlacements() => NpcSystemBackpack.GetPlacements(BackpackData, CardData);
+        /// <summary>显式选择主功法和布局等级，失败保留原配置。</summary>
+        public void SelectMainGongFa(int cardId, int level = 1) => NpcMgr.Instance.BackpackSystem.SelectMainGongFa(this, cardId, level);
+        /// <summary>使用公开 1 起始坐标摆卡，位置归装配数据。</summary>
+        public void PlaceBackpackCard(int cardId, int x, int y) => NpcMgr.Instance.BackpackSystem.PlaceCard(this, cardId, new(x, y));
+        /// <summary>专用几何回归入口，接受内部零起始坐标。</summary>
+        public void PlaceBackpackCardInternal(int cardId, int x, int y)
+        {
+            var position = BackpackCoordinates.ToPosition(new(x, y));
+            PlaceBackpackCard(cardId, position.X, position.Y);
+        }
+        /// <summary>校验已完成的装配，包含装备自带招式和角色 SP。</summary>
+        public BackpackLevelDefine ValidateBackpackLayout()
+        {
+            BackpackValidation.EnsureEquipmentForms(BackpackData, CardData);
+            var layout = BackpackValidation.Validate(BackpackData, CardData);
+            BackpackValidation.ValidateCapacity(this, CardData, BackpackData.Cells.Count);
+            return layout;
         }
 
     }

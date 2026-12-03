@@ -10,7 +10,6 @@
     "Width": 9,
     "Height": 9,
     "TerrainLayout": {
-      "1,-4": "bamboo_forest",
       "3,-4": "bamboo_forest",
       "4,-4": "bamboo_forest",
       "-1,-3": "bamboo_forest",

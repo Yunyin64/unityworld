@@ -40,6 +40,16 @@ namespace UnityWorld.Game.Data
         public int? ParentPlacementIndex { get; set; }
     }
 
+    /// <summary>NPC 模板中用来恢复所有本命物和原主包的布局信息。</summary>
+    public sealed class VitalItemLayout
+    {
+        /// <summary>本命物对应的 InitCardPlacements 条目编号，从 1 起。</summary>
+        public List<int> PlacementIndices { get; set; } = [];
+
+        /// <summary>原主包在合成背包内的公开坐标，从 (1,1) 起。</summary>
+        public BackpackPosition MainBackpackOrigin { get; set; } = new(1, 1);
+    }
+
     /// <summary>
     /// NPC 定义/配置模板（由策划配置，用于批量创建同类 NPC）
     /// 模板只描述 NPC 在生成时的初始属性范围，运行时由 NpcMgr 随机化
@@ -71,6 +81,9 @@ namespace UnityWorld.Game.Data
         public string[] InitCardDeck { get; set; } = [];
         public string MainGongFaId { get; set; } = "";
         public List<InitCardPlacement> InitCardPlacements { get; set; } = [];
+        /// <summary>本命物条目和原主包原点。普通模板可以省略。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public VitalItemLayout? VitalItemLayout { get; set; }
 
         public Dictionary<string,int> InitStat  { get; set; } = new();
 

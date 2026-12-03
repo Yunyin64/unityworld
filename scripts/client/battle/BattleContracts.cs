@@ -19,13 +19,23 @@ public sealed record BuffSnapshot(string Id, string DefineId, string Name, int S
 /// <summary>A single card instance with copied occupancy, resources, and actual activation counters.</summary>
 public sealed record CardSnapshot(int Id, string DefineId, string Name, int Size, string Phase, bool IsFrozen,
     int UseCount, int ApplyCount, bool IsMain, bool IsWound, IReadOnlyList<CellSnapshot> Cells,
-    IReadOnlyList<string> AssignedElements, IReadOnlyList<ElementAmount> RequiredElements);
+    IReadOnlyList<string> AssignedElements, IReadOnlyList<ElementAmount> RequiredElements)
+{
+    /// <summary>此实例是战前生效的装备。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IsEquipped { get; init; }
+    /// <summary>此实例属于本命物本体。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IsVital { get; init; }
+}
 /// <summary>One participant's spatial state and independent scan clock. Row is zero-based.</summary>
 public sealed record BackpackSnapshot(int Width, int Height, int Capacity, int MainCardId, int Row, int Round,
     decimal ScanProgress, int HasteTicks, int SlowTicks, IReadOnlyList<CellSnapshot> ValidCells, IReadOnlyList<ManaSnapshot> Mana)
 {
     /// <summary>本帧已落尘的真实坐标。旧快照与旧演示数据默认无尘。</summary>
     public IReadOnlyList<CellSnapshot> ManaDust { get; init; } = Array.Empty<CellSnapshot>();
+    /// <summary>武修专用装备位。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<CellSnapshot>? EquipmentCells { get; init; }
+    /// <summary>本命物提供的可用扩展格。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<CellSnapshot>? ExpansionCells { get; init; }
 }
 /// <summary>Copied current numbers. Nullable maxima are only initial existing-cache references, never final dynamic limits.</summary>
 public sealed record NpcSnapshot(int Id, string Name, string Team, string Status, int Hp, int Mp, int Sp, int Shield,

@@ -15,6 +15,11 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>持有这张战斗卡的角色。</summary>
         public CombatNpc Owner;
 
+        /// <summary>该卡实际占据主功法固定格。</summary>
+        public bool IsMainCard() => Owner?.Backpack.IsMainCard(Id) == true;
+        /// <summary>该卡实际占据本命物本体格。</summary>
+        public bool IsVitalCard() => Owner?.Backpack.IsVitalCard(Id) == true;
+
         /// <summary>持有者所在的战斗场景。</summary>
         public CombatScene Scene
         {

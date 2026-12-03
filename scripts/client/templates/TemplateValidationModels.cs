@@ -19,6 +19,8 @@ public sealed class TemplateValidationReport
     public IReadOnlyList<TemplateIssue> Issues { get; init; } = Array.Empty<TemplateIssue>();
     public bool IsValid => Issues.All(issue => issue.Severity != TemplateIssueSeverity.Error);
     public BackpackLevelDefine? Layout { get; init; }
+    /// <summary>由模板的出战主功法解析的实际道途。</summary>
+    public PracticePath Path { get; init; }
     public int OccupiedSp { get; init; }
     public float? HpMax { get; init; }
     public float? MpMax { get; init; }

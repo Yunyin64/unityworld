@@ -50,9 +50,12 @@ internal static class ObserverCardPainter
                 view.DrawLine(cell.Position + new Vector2(4, 4), cell.End - new Vector2(4, 4), new Color("a7e6ff", alpha * 0.55f), 1);
             }
         }
+        Color outline = card.IsVital ? new Color("83c8b4") : card.IsEquipped ? new Color("f1c56f") :
+            card.IsMain ? new Color("f8df9a") : new Color("637c83");
         foreach (var edge in surface.Outline)
         {
-            view.DrawLine(edge.From, edge.To, new Color(card.IsMain ? new Color("f8df9a") : new Color("637c83"), alpha), card.IsMain ? 2 : 1);
+            if (card.IsEquipped || card.IsVital) view.DrawLine(edge.From, edge.To, new Color("334941", alpha), 4, true);
+            view.DrawLine(edge.From, edge.To, new Color(outline, alpha), card.IsMain || card.IsEquipped || card.IsVital ? 2 : 1, true);
             if (card.IsFrozen) view.DrawLine(edge.From, edge.To, new Color("91dbff", alpha), 2);
         }
         var font = view.GetThemeDefaultFont();
@@ -70,7 +73,8 @@ internal static class ObserverCardPainter
         }
         view.DrawStringOutline(font, nameAt, name, HorizontalAlignment.Center, nameArea.Size.X - 6, 13, 3, new Color("263c43", alpha));
         view.DrawString(font, nameAt, name, HorizontalAlignment.Center, nameArea.Size.X - 6, 13, new Color("f5f0d7", alpha));
-        string tag = card.IsFrozen ? "冻结" : card.IsMain ? "主功法" : card.IsWound ? "伤口" : "";
+        string tag = card.IsFrozen ? "冻结" : card.IsMain ? "主功法" : card.IsWound ? "伤口" :
+            card.IsEquipped ? "装备" : card.IsVital ? "本命" : "";
         if (tag.Length == 0) return;
         var tagArea = LabelArea(cells, true);
         var at = tagArea.Position + new Vector2(2, tagArea.Size.Y - 3);

@@ -44,7 +44,7 @@ namespace UnityWorld.Game.Domain.Combat
         {
             if (!ReferenceEquals(card?.Owner?.Backpack, this)) return false;
             var id = card.Id;
-            if (id == MainCardId || card.IsRooted ||
+            if (card.IsMainCard() || card.IsVitalCard() || card.IsRooted ||
                 card.CheckPhase(CombatCardPhase.InPending) || ReferenceEquals(card.Owner.PendingSlot?.SourceCard, card) ||
                 !_placements.TryGetValue(id, out var oldCells)) return false;
 
@@ -163,7 +163,8 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>移除非主功法卡及其占格和出战记录</summary>
         internal void RemoveCard(int cardId)
         {
-            if (cardId == MainCardId) throw new InvalidOperationException("主功法固定卡不能移除。");
+            if (IsMainCard(cardId) || IsVitalCard(cardId))
+                throw new InvalidOperationException("主功法或本命物固定卡不能移除。");
             if (!_placements.Remove(cardId, out var cells)) return;
             _movedPastScan.Remove(cardId);
             foreach (var cell in cells) _cardCells.Remove(cell);

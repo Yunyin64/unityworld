@@ -94,13 +94,13 @@ namespace UnityWorld.Tests
             Check(a.GetBackpackPlacements()[card.Id].Count == 3 && a.GetFieldIds().Count == 4, "布局及选择标记分别深拷贝");
             var duplicate = a.GetCombatCardSnapshot();
             duplicate.Field.Add(card.Id);
-            Reject(() => NpcSystemBackpack.Validate(a.GetBackpackSnapshot(), duplicate), "重复Field");
+            Reject(() => BackpackValidation.Validate(a.GetBackpackSnapshot(), duplicate), "重复Field");
             var duplicateLayout = a.GetBackpackSnapshot();
             duplicateLayout.PlacedCards.Add(duplicateLayout.PlacedCards.Single(entry => entry.CardId == card.Id).Clone());
-            Reject(() => NpcSystemBackpack.Validate(duplicateLayout, a.GetCombatCardSnapshot()), "重复摆放条目");
+            Reject(() => BackpackValidation.Validate(duplicateLayout, a.GetCombatCardSnapshot()), "重复摆放条目");
             duplicateLayout = a.GetBackpackSnapshot();
             duplicateLayout.PlacedCards.Single(entry => entry.CardId == main).Position = new(4, 1);
-            Reject(() => NpcSystemBackpack.Validate(duplicateLayout, a.GetCombatCardSnapshot()), "篡改主功法固定位置");
+            Reject(() => BackpackValidation.Validate(duplicateLayout, a.GetCombatCardSnapshot()), "篡改主功法固定位置");
             a.SelectMainGongFa(main, 2);
             Check(a.ValidateBackpackLayout().Width == 8 && a.GetBackpackPlacements()[main][0] == new BackpackCell(1, 0), "等级更新空间与固定格");
             var badDefinition = da.Clone();

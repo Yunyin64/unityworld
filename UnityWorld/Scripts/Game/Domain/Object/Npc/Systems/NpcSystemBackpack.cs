@@ -15,14 +15,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>世界结束时释放装配。</summary>
         public void Clear() => _dataTable.Clear();
 
-        // 纯布局计算只使用传入参数，普通装配与独立战斗副本共用同一套规则。
-        /// <summary>从已经解析的装配参数恢复空间定义，供世界和战斗共用。</summary>
-        public static BackpackLevelDefine GetDefinition(NpcBackpackData data, NpcCardData cards) => new()
-        {
-            Level = cards.MainGongFaLevel, Width = data.Width, Height = data.Height,
-            ValidCells = [.. data.ValidCells], MainCardCells = [.. data.MainCardCells]
-        };
-
         /// <summary>由背包的锚点和卡的形状生成占格，卡实例不再保存位置。</summary>
         public static List<BackpackCell> CellsFromPosition(Card card, BackpackPosition position)
             => BackpackCoordinates.GetCells(position, card.BaseData.Shape);
@@ -32,144 +24,80 @@ namespace UnityWorld.Game.Domain
         {
             var entries = data.PlacedCards.Where(entry => entry.Position != null).ToDictionary(entry => entry.CardId);
             // 沿用原来按持有卡顺序建立索引的行为，避免结构调整改变遍历顺序。
-            return cards.AllCards.Where(card => entries.ContainsKey(card.Id))
-                .ToDictionary(card => card.Id, card => CellsFromPosition(card, entries[card.Id].Position.Value));
+            return cards.AllCards.Where(card => entries.ContainsKey(card.Id)).ToDictionary(card => card.Id, card =>
+            {
+                var position = entries[card.Id].Position.Value;
+                if (position.X < 1 || position.Y < 1)
+                    throw new InvalidOperationException($"卡 {card.DefineId}/{card.Id} 位置 {position} 越出背包有效空间。");
+                return CellsFromPosition(card, position);
+            });
         }
 
-        /// <summary>校验完整装配；编辑候选允许非主卡暂未放置，战斗入口必须完整。</summary>
-        public static BackpackLevelDefine Validate(NpcBackpackData data, NpcCardData cards, bool requireComplete = true)
+        internal static List<int> ResolveEquipment(NpcBackpackData layout, NpcCardData cards,
+            Dictionary<int, List<BackpackCell>>? placements = null)
         {
-            var allCards = cards.AllCards;
-            if (allCards.Select(card => card.Id).Distinct().Count() != allCards.Count ||
-                cards.AllCardIds.Distinct().Count() != cards.AllCardIds.Count ||
-                !cards.AllCardIds.ToHashSet().SetEquals(allCards.Select(card => card.Id)))
-                throw new InvalidOperationException("持有卡索引重复或不一致。");
-            var byId = allCards.ToDictionary(card => card.Id);
-            if (cards.MainGongFaCardId is not int mainId || !byId.ContainsKey(mainId))
-                throw new InvalidOperationException("背包必须显式选择一张已持有的主功法卡。");
-            if (byId[mainId].HasKeyword("Consume"))
-                throw new InvalidOperationException("固定主功法不能使用消耗次数。");
-            var definition = GetDefinition(data, cards);
-            var valid = definition.GetValidCells();
-            var field = cards.Field;
-            if (field.Distinct().Count() != field.Count || cards.Reserve.Distinct().Count() != cards.Reserve.Count ||
-                field.Intersect(cards.Reserve).Any() || field.Concat(cards.Reserve).Any(id => !byId.ContainsKey(id)))
-                throw new InvalidOperationException("Field/Reserve 卡牌重复、交叉或未持有。");
-            if (!field.Contains(mainId)) throw new InvalidOperationException("主功法必须在 Field 内。");
-            foreach (var cardId in field.Concat(cards.Reserve))
-                NpcSystemCard.ValidateConsumeSelection(byId[cardId]);
-            if (data.PlacedCards.Select(entry => entry.CardId).Distinct().Count() != data.PlacedCards.Count ||
-                data.PlacedCards.Any(entry => !field.Contains(entry.CardId)))
-                throw new InvalidOperationException("摆放条目重复或不在 Field 内。");
-            var placements = GetPlacements(data, cards);
-            if (!placements.TryGetValue(mainId, out var fixedCells) || !fixedCells.ToHashSet().SetEquals(definition.MainCardCells))
-                throw new InvalidOperationException($"主功法 {byId[mainId].DefineId}/{mainId} 位置 {data.GetPosition(mainId)} 与固定格冲突，不能移动或省略。");
-            if (requireComplete && !placements.Keys.ToHashSet().SetEquals(field))
-                throw new InvalidOperationException("每张 Field 卡必须有且仅有一份摆放，Reserve 卡不能占格。");
+            if (layout.Path == PracticePath.None) return cards.EquippedFaBao.Distinct().ToList();
+            if (layout.Path != PracticePath.Wu) return [];
+            var slots = layout.EquipmentCells.ToHashSet();
+            return (placements ?? GetPlacements(layout, cards)).Where(entry => entry.Value.Any(slots.Contains) &&
+                EquipMgr.Instance.GetById(entry.Key) != null).Select(entry => entry.Key).ToList();
+        }
+
+        private void ApplyPlacement(Npc npc, NpcCardData cards, NpcBackpackData layout,
+            Action<NpcBackpackData>? beforeCommit)
+        {
+            var placements = GetPlacements(layout, cards);
+            var previous = cards.EquippedFaBao.ToHashSet();
+            var active = ResolveEquipment(layout, cards, placements);
+            var returning = cards.AllCards.Where(card => card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi &&
+                !active.Contains(card.ParentCardId)).Select(card => card.Id).ToHashSet();
+            cards.Field.RemoveAll(returning.Contains);
+            layout.PlacedCards.RemoveAll(entry => returning.Contains(entry.CardId));
+            foreach (var id in previous.Except(active)) NpcMgr.Instance.CardSystem.UnequipFaBao(cards, id);
+
+            // 用候选摆放直接建占格，招式在同一份占格上找位置。
             var occupied = new HashSet<BackpackCell>();
             foreach (var (id, cells) in placements)
             {
-                var card = byId[id];
-                NpcSystemCard.ValidateCard(card);
-                if (cells.Count != card.GetSize() || cells.Distinct().Count() != cells.Count)
-                    throw new InvalidOperationException($"卡 {id} 占格数量不等于 Size，或存在重复格。");
-                if (cells.Any(cell => !valid.Contains(cell)))
-                    throw new InvalidOperationException($"卡 {card.DefineId}/{id} 位置 {data.GetPosition(id)} 越出背包有效空间。");
+                if (returning.Contains(id)) continue;
+                var card = RequireCard(cards, id);
+                if (cells.Any(cell => !layout.Cells.ContainsKey((cell.X, cell.Y))))
+                    throw new InvalidOperationException($"卡 {card.DisplayName} 位置 {layout.GetPosition(id)} 越出背包有效空间。");
                 if (cells.Any(cell => !occupied.Add(cell)))
-                    throw new InvalidOperationException($"卡 {card.DefineId}/{id} 位置 {data.GetPosition(id)} 与其他卡重叠。");
+                    throw new InvalidOperationException($"卡 {card.DisplayName} 位置 {layout.GetPosition(id)} 与其他卡重叠。");
             }
-            return definition;
-        }
 
-        /// <summary>记录装备定义及其要求携带的招式清单</summary>
-        /// <param name="EquipDefineId">装备定义编号</param>
-        /// <param name="Forms">装备要求携带的招式定义</param>
-        public sealed record EquippedForms(string EquipDefineId, IReadOnlyList<string>? Forms);
-        /// <summary>记录实际放置的招式及其父装备绑定</summary>
-        /// <param name="EntryId">招式摆放条目编号</param>
-        /// <param name="DefineId">招式定义编号</param>
-        /// <param name="ParentEntryId">父装备的条目编号</param>
-        /// <param name="HasPosition">招式是否有合法的锚点标记</param>
-        public sealed record PlacedForm(int EntryId, string DefineId, int? ParentEntryId, bool HasPosition);
-        /// <summary>记录一项装备或招式配置问题</summary>
-        /// <param name="EntryId">出错条目编号</param>
-        /// <param name="Code">机器可读的问题编号</param>
-        /// <param name="Message">可显示的问题描述</param>
-        public sealed record EquipmentFormIssue(int EntryId, string Code, string Message);
-
-        /// <summary>按装备条目核对自带招式及坐标。条目标识由调用方提供，格子范围和重叠由布局规则检查。</summary>
-        public static IEnumerable<EquipmentFormIssue> CheckEquipmentForms(
-            IReadOnlyDictionary<int, EquippedForms> equipment, IEnumerable<PlacedForm> forms)
-        {
-            var remaining = new Dictionary<(int ParentEntryId, string DefineId), int>();
-            foreach (var (entryId, item) in equipment)
+            var ownedIds = cards.AllCardIds.ToHashSet();
+            try
             {
-                if (item.Forms == null)
+                if (layout.Path == PracticePath.Wu)
                 {
-                    yield return new(entryId, "equip.forms-invalid", $"装备 {item.EquipDefineId}/{entryId} 的招式清单无效。");
-                    continue;
-                }
-
-                foreach (var defineId in item.Forms)
-                {
-                    if (string.IsNullOrWhiteSpace(defineId))
+                    foreach (var id in active.Except(previous))
+                    foreach (var form in NpcMgr.Instance.CardSystem.EquipFaBao(cards, id))
                     {
-                        yield return new(entryId, "equip.forms-invalid", $"装备 {item.EquipDefineId}/{entryId} 的招式 ID 不能为空。");
-                        continue;
+                        if (layout.GetPosition(form.Id).HasValue) continue;
+                        NpcSystemCard.ValidateCard(form);
+                        var position = layout.Cells.Values.Select(BackpackCoordinates.ToPosition).FirstOrDefault(candidate =>
+                            CellsFromPosition(form, candidate).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)));
+                        if (position == default) throw new InvalidOperationException($"没有空位摆放招式 {form.DisplayName}。");
+                        occupied.UnionWith(CellsFromPosition(form, position));
+                        cards.Reserve.Remove(form.Id);
+                        if (!cards.Field.Contains(form.Id)) cards.Field.Add(form.Id);
+                        SetPosition(layout, form.Id, position);
                     }
-
-                    var key = (entryId, defineId);
-                    remaining[key] = remaining.GetValueOrDefault(key) + 1;
-                }
-            }
-
-            foreach (var form in forms)
-            {
-                if (form.ParentEntryId is not int parentId || parentId == form.EntryId ||
-                    !equipment.TryGetValue(parentId, out var parent))
-                {
-                    yield return new(form.EntryId, "form.parent", $"招式 {form.DefineId}/{form.EntryId} 缺少有效的已装备父卡（{form.ParentEntryId}）。");
-                    continue;
                 }
 
-                var key = (parentId, form.DefineId);
-                if (!remaining.TryGetValue(key, out int count))
-                    yield return new(form.EntryId, "form.owner", $"装备 {parent.EquipDefineId}/{parentId} 未提供招式 {form.DefineId}/{form.EntryId}。");
-                else if (!form.HasPosition)
-                    yield return new(form.EntryId, "form.position", $"装备 {parent.EquipDefineId}/{parentId} 的招式 {form.DefineId}/{form.EntryId} 缺少有效的背包坐标。");
-                else if (count == 0)
-                    yield return new(form.EntryId, "form.extra", $"装备 {parent.EquipDefineId}/{parentId} 的招式 {form.DefineId}/{form.EntryId} 超出清单数量。");
-                else
-                    remaining[key] = count - 1;
+                if (layout.Path != PracticePath.None)
+                    BackpackValidation.ValidateCapacity(npc, cards, layout.Cells.Count);
+                beforeCommit?.Invoke(layout);
+                Commit(npc, cards, layout);
             }
-
-            foreach (var (key, count) in remaining)
-                if (count > 0)
-                    yield return new(key.ParentEntryId, "equip.form-missing", $"装备 {equipment[key.ParentEntryId].EquipDefineId}/{key.ParentEntryId} 缺少 {count} 张已放置的招式 {key.DefineId}。");
-        }
-
-        // 完整的战前装配才要求装备招式齐全。编辑时允许逐张摆放。
-        /// <summary>从备战布局提取招式和装备，校验绑定及占格</summary>
-        internal static void EnsureEquipmentForms(NpcBackpackData backpack, NpcCardData cards)
-        {
-            var field = cards.Field.ToHashSet();
-            var placed = backpack.PlacedCards.Where(entry => entry.Position is { X: >= 1, Y: >= 1 })
-                .Select(entry => entry.CardId).Where(field.Contains).ToHashSet();
-            var equipped = new Dictionary<int, EquippedForms>();
-            foreach (int id in cards.EquippedFaBao.Distinct())
+            catch
             {
-                var equip = EquipMgr.Instance?.GetById(id);
-                if (equip == null || !cards.AllCardIds.Contains(id))
-                    throw new InvalidOperationException($"装备卡 {id} 未持有或没有对应的装备实例。");
-                equipped.Add(id, new(equip.DefineId, equip.FormList));
+                // 失败时丢弃候选，撤销此次创建的招式实例。
+                foreach (var id in cards.AllCardIds.Except(ownedIds)) CardMgr.Instance.UnregisterCard(id);
+                throw;
             }
-
-            var forms = cards.AllCards.Where(card => field.Contains(card.Id) &&
-                    CardKeywordRoles.RequireMain(card.BaseData.Keywords, card.DefineId) == CardMainKeyword.ZhaoShi)
-                .Select(card => new PlacedForm(card.Id, card.DefineId, card.ParentCardId, placed.Contains(card.Id)));
-            var errors = CheckEquipmentForms(equipped, forms).Select(issue => issue.Message).ToArray();
-            if (errors.Length != 0)
-                throw new InvalidOperationException(string.Join("；", errors));
         }
 
         /// <summary>复制出战选择和布局，作为待校验的编辑数据</summary>
@@ -187,24 +115,175 @@ namespace UnityWorld.Game.Domain
             Register(npc, layout);
         }
 
+        /// <summary>校验窗口给出的最终配装，通过后登记新增招式并一次写回。</summary>
+        public void SaveDraft(Npc npc, NpcCardData cards, NpcBackpackData layout,
+            IEnumerable<(int Id, int ParentId, string DefineId)> newForms)
+        {
+            var cardSystem = NpcMgr.Instance.CardSystem;
+            if (!cardSystem.GetWorldData(npc).AllCardIds.ToHashSet().SetEquals(cards.AllCardIds))
+                throw new InvalidOperationException("角色持有的卡牌已变化，请重新打开功法背包。");
+
+            cards = cards.CloneSelection();
+            layout = layout.Clone();
+            // 校验时只需要卡的基础数据，待保存通过才分配正式编号。
+            var forms = newForms.Select(form => new DraftFormCard(form.Id, form.ParentId,
+                CardDefineMgr.Instance.Get(form.DefineId) ?? throw new InvalidOperationException($"找不到招式 {form.DefineId}。"))).ToArray();
+            foreach (var form in forms) cardSystem.GainCard(cards, form);
+            if (cards.MainGongFaCardId.HasValue)
+            {
+                BackpackValidation.EnsureEquipmentForms(layout, cards);
+                BackpackValidation.Validate(layout, cards);
+                BackpackValidation.ValidateCapacity(npc, cards, layout.Cells.Count);
+            }
+            else if (cards.Field.Count != 0 || layout.PlacedCards.Count != 0)
+                throw new InvalidOperationException("请先将功法放入丹田。");
+
+            var created = new List<int>();
+            try
+            {
+                foreach (var form in forms)
+                {
+                    var card = CardMgr.Instance.InstantiateFromDefine(form.Definition);
+                    created.Add(card.Id);
+                    card.ParentCardId = form.ParentCardId;
+                    cards.AllCards[cards.AllCards.IndexOf(form)] = card;
+                    cards.AllCardIds[cards.AllCardIds.IndexOf(form.Id)] = card.Id;
+                    cards.Field[cards.Field.IndexOf(form.Id)] = card.Id;
+                    layout.PlacedCards.Single(entry => entry.CardId == form.Id).CardId = card.Id;
+                }
+                Commit(npc, cards, layout);
+            }
+            catch
+            {
+                foreach (int id in created) CardMgr.Instance.UnregisterCard(id);
+                throw;
+            }
+        }
+
+        private sealed class DraftFormCard : Card
+        {
+            public CardDefine Definition { get; }
+            public override CardBaseData BaseData { get; }
+
+            public DraftFormCard(int id, int parentId, CardDefine definition)
+            {
+                Id = id; ParentCardId = parentId; DefineId = definition.ID; DisplayName = definition.DisplayName;
+                Definition = definition;
+                BaseData = CardMgr.CreateBaseData(definition);
+            }
+        }
+
         /// <summary>取得指定持有卡，不存在时抛出异常</summary>
         private static Card RequireCard(NpcCardData cards, int cardId) => cards.AllCards.SingleOrDefault(card => card.Id == cardId)
             ?? throw new InvalidOperationException($"未持有卡 {cardId}。");
 
-        // 主功法按现有配置直接写入空间参数，战斗阶段不再查询世界功法管理器。
-        /// <summary>按选定主功法定义更新背包布局</summary>
-        private static void ApplyMainDefinition(NpcBackpackData layout, NpcCardData cards)
+        // 主功法实例决定出战规则，当前修炼进度由独立的修炼系统管理。
+        private static CultivationDefine GetMainDefinition(NpcCardData cards)
         {
             if (cards.MainGongFaCardId is not int mainId) throw new InvalidOperationException("背包必须显式选择一张已持有的主功法卡。");
             RequireCard(cards, mainId);
             var gongFa = GongFaMgr.Instance.GetById(mainId);
             var define = gongFa == null ? null : CultivationDefineMgr.Instance.Get(gongFa.DefineId);
             if (define == null) throw new InvalidOperationException($"主功法 {mainId} 没有有效功法绑定。");
-            var space = define.GetBackpackDefinition(cards.MainGongFaLevel);
-            layout.Width = space.Width; layout.Height = space.Height;
-            layout.ValidCells = space.GetValidCells().OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ToList();
-            layout.MainCardCells = [.. space.MainCardCells];
+            return define;
         }
+
+        // 主功法定原包。各本命物独立与原包接合，扩展交叠后的格子只算一次。
+        /// <summary>计算与原主包共边的本命物本体和包外扩展格。</summary>
+        public static (List<BackpackCell> Body, List<BackpackCell> Expansion)? JoinVitalItem(
+            BackpackLevelDefine main, BackpackCell origin, BackpackPosition position,
+            IReadOnlyList<BackpackCell> bodyShape, IReadOnlyList<BackpackCell> expansionShape)
+        {
+            bool InMain(long x, long y) => x >= origin.X && x < (long)origin.X + main.Width &&
+                y >= origin.Y && y < (long)origin.Y + main.Height;
+            List<BackpackCell> Translate(IReadOnlyList<BackpackCell> shape) => shape.Select(cell =>
+                new BackpackCell(checked(position.X - 1 + cell.X), checked(position.Y - 1 + cell.Y))).ToList();
+            var expansion = Translate(expansionShape).Where(cell => !InMain(cell.X, cell.Y)).ToList();
+            if (expansion.Count == 0) return null;
+            var body = Translate(bodyShape);
+            bool attached = body.Concat(expansion).Any(cell => !InMain(cell.X, cell.Y) &&
+                (InMain((long)cell.X - 1, cell.Y) || InMain((long)cell.X + 1, cell.Y) ||
+                 InMain(cell.X, (long)cell.Y - 1) || InMain(cell.X, (long)cell.Y + 1)));
+            return attached ? (body, expansion) : null;
+        }
+
+        /// <summary>合成主包和本命物的有效格，返回坐标归一化产生的位移。</summary>
+        public static BackpackCell ComposeSpace(NpcBackpackData layout, BackpackLevelDefine main,
+            IEnumerable<(List<BackpackCell> Body, List<BackpackCell> Expansion)> attachments)
+        {
+            var origin = layout.MainOrigin;
+            BackpackCell FromMain(BackpackCell cell) => new(checked(cell.X + origin.X), checked(cell.Y + origin.Y));
+            var cells = main.GetValidCells().Select(FromMain).ToDictionary(cell => (cell.X, cell.Y));
+            foreach (var cell in main.MainCardCells.Select(FromMain))
+                cells[(cell.X, cell.Y)] = cells[(cell.X, cell.Y)] with { IsMainCard = true };
+            if (layout.Path == PracticePath.Wu)
+                foreach (var cell in main.EquipmentCells.Select(FromMain))
+                    cells[(cell.X, cell.Y)] = cells[(cell.X, cell.Y)] with { IsEquipCell = true };
+
+            foreach (var (body, expansion) in attachments)
+            {
+                foreach (var cell in expansion)
+                {
+                    var position = (cell.X, cell.Y);
+                    cells[position] = cells.GetValueOrDefault(position, cell) with { IsExpansionCell = true };
+                }
+                foreach (var cell in body)
+                {
+                    var position = (cell.X, cell.Y);
+                    cells[position] = cells.GetValueOrDefault(position, cell) with { IsVitalCard = true };
+                }
+            }
+            int minX = cells.Keys.Min(cell => cell.X), minY = cells.Keys.Min(cell => cell.Y);
+            BackpackCell Normalize(BackpackCell cell) => cell with
+            {
+                X = checked(cell.X - minX),
+                Y = checked(cell.Y - minY)
+            };
+            layout.Cells = cells.Values.OrderBy(cell => cell.Y).ThenBy(cell => cell.X)
+                .Select(Normalize).ToDictionary(cell => (cell.X, cell.Y));
+            layout.Width = checked(cells.Keys.Max(cell => cell.X) - minX + 1);
+            layout.Height = checked(cells.Keys.Max(cell => cell.Y) - minY + 1);
+            layout.MainOrigin = Normalize(origin);
+            return new(checked(-minX), checked(-minY));
+        }
+
+        /// <summary>判断卡牌类型能否作为本命物。</summary>
+        public static bool CanBeVitalItem(IEnumerable<string> keywords)
+            => !keywords.Any(keyword => keyword is "Consume" or "Temp" or "ZhaoShi" or "Wound");
+
+        /// <summary>按占格的本命标记识别卡牌。扩展格上的普通卡不带本命标记。</summary>
+        public static bool IsVitalCard(NpcBackpackData layout, IReadOnlyList<BackpackCell> cells)
+            => cells.Count > 0 && cells.All(cell => layout.Cells.TryGetValue((cell.X, cell.Y), out var tile) && tile.IsVitalCard);
+
+        private static void RebuildSpace(NpcBackpackData layout, NpcCardData cards, BackpackLevelDefine main,
+            IReadOnlySet<int> vitalIds, int? editedCardId = null)
+        {
+            var attachments = new List<(List<BackpackCell> Body, List<BackpackCell> Expansion)>();
+            if (layout.Path == PracticePath.Hun)
+            {
+                foreach (var entry in layout.PlacedCards)
+                {
+                    if ((!vitalIds.Contains(entry.CardId) && entry.CardId != editedCardId) ||
+                        entry.CardId == cards.MainGongFaCardId || entry.Position is not { } position) continue;
+                    var card = RequireCard(cards, entry.CardId);
+                    if (card.BaseData.ExpansionCells.Count == 0 || !CanBeVitalItem(card.BaseData.Keywords)) continue;
+                    var attachment = JoinVitalItem(main, layout.MainOrigin, position, card.BaseData.Shape, card.BaseData.ExpansionCells);
+                    if (attachment.HasValue) attachments.Add(attachment.Value);
+                    else if (entry.CardId != editedCardId)
+                        throw new InvalidOperationException($"本命物 {card.DisplayName} 无法与原主包共边。");
+                }
+            }
+            var shift = ComposeSpace(layout, main, attachments);
+            if (shift != default)
+                foreach (var entry in layout.PlacedCards)
+                    if (entry.Position is { } position)
+                        entry.Position = new(checked(position.X + shift.X), checked(position.Y + shift.Y));
+        }
+
+        private static HashSet<int> FindVitalItems(NpcBackpackData layout, NpcCardData cards)
+            => layout.Path == PracticePath.Hun && layout.Cells.Values.Any(cell => cell.IsVitalCard)
+                ? GetPlacements(layout, cards).Where(entry => IsVitalCard(layout, entry.Value)).Select(entry => entry.Key).ToHashSet()
+                : [];
 
         /// <summary>在布局中登记或更新指定卡的摆放锚点</summary>
         private static void SetPosition(NpcBackpackData layout, int cardId, BackpackPosition position)
@@ -214,20 +293,11 @@ namespace UnityWorld.Game.Domain
             else entry.Position = position;
         }
 
-        /// <summary>模板只加载空间并校验，不自动修正模板给出的主卡位置。</summary>
-        public void InitializeTemplateLayout(Npc npc, int mainCardId)
-        {
-            var (cards, layout) = BeginEdit(npc);
-            cards.MainGongFaCardId = mainCardId;
-            ApplyMainDefinition(layout, cards);
-            NpcSystemBackpack.Validate(layout, cards);
-            Commit(npc, cards, layout);
-        }
-
         /// <summary>选择主功法，原子更新卡牌标记和固定摆放。</summary>
-        public void SelectMainGongFa(Npc npc, int cardId, int level)
+        public void SelectMainGongFa(Npc npc, int cardId, int level, Action<NpcBackpackData>? beforeCommit = null)
         {
             var (cards, layout) = BeginEdit(npc);
+            var vitalIds = FindVitalItems(layout, cards);
             if (cards.MainGongFaCardId is int oldId && oldId != cardId)
             {
                 layout.PlacedCards.RemoveAll(entry => entry.CardId == oldId);
@@ -235,66 +305,66 @@ namespace UnityWorld.Game.Domain
                 if (!cards.Reserve.Contains(oldId)) cards.Reserve.Add(oldId);
             }
             cards.MainGongFaCardId = cardId; cards.MainGongFaLevel = level;
-            ApplyMainDefinition(layout, cards);
+            var cultivation = GetMainDefinition(cards);
+            var main = cultivation.GetBackpackDefinition(level);
+            var oldPath = layout.Path;
+            layout.Path = npc.GetNpcType() == NpcTypes.NpcType.Human ? cultivation.PathType : PracticePath.None;
+            RebuildSpace(layout, cards, main, vitalIds);
             cards.Reserve.Remove(cardId);
             if (!cards.Field.Contains(cardId)) cards.Field.Add(cardId);
-            var anchor = new BackpackCell(layout.MainCardCells.Min(cell => cell.X), layout.MainCardCells.Min(cell => cell.Y));
-            SetPosition(layout, cardId, BackpackCoordinates.ToPosition(anchor));
-            NpcSystemBackpack.Validate(layout, cards, false);
-            Commit(npc, cards, layout);
+            var fixedCells = layout.MainCardCells.ToHashSet();
+            var anchor = BackpackCoordinates.ToPosition(new(fixedCells.Min(cell => cell.X), fixedCells.Min(cell => cell.Y)));
+            var mainCard = RequireCard(cards, cardId);
+            NpcSystemCard.ValidateCard(mainCard);
+            if (mainCard.HasKeyword("Consume") || !fixedCells.SetEquals(CellsFromPosition(mainCard, anchor)))
+                throw new InvalidOperationException($"主功法 {mainCard.DisplayName} 形状与固定格冲突或带有消耗次数。");
+            SetPosition(layout, cardId, anchor);
+            if (oldPath != PracticePath.None && layout.Path == PracticePath.None)
+                cards.EquippedFaBao.Clear();
+            ApplyPlacement(npc, cards, layout, beforeCommit);
         }
 
         /// <summary>显式摆放持有卡，更新 Field/Reserve 标记；失败不提交任何候选数据。</summary>
-        public void PlaceCard(Npc npc, int cardId, BackpackPosition position)
+        public void PlaceCard(Npc npc, int cardId, BackpackPosition position, Action<NpcBackpackData>? beforeCommit = null)
         {
             var (cards, layout) = BeginEdit(npc);
             if (cards.MainGongFaCardId == cardId) throw new InvalidOperationException("主功法固定卡不可移动。");
-            NpcSystemCard.ValidateCard(RequireCard(cards, cardId));
+            var card = RequireCard(cards, cardId);
+            NpcSystemCard.ValidateCard(card);
+            if (layout.Path != PracticePath.None && card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi &&
+                !ResolveEquipment(layout, cards).Contains(card.ParentCardId))
+                throw new InvalidOperationException("只能移动已装备法宝提供的招式。");
             cards.Reserve.Remove(cardId);
             if (!cards.Field.Contains(cardId)) cards.Field.Add(cardId);
+            var vitalIds = FindVitalItems(layout, cards);
             SetPosition(layout, cardId, position);
-            NpcSystemBackpack.Validate(layout, cards, false);
-            Commit(npc, cards, layout);
+            if (layout.Path == PracticePath.Hun &&
+                card.BaseData.ExpansionCells.Count > 0 && CanBeVitalItem(card.BaseData.Keywords))
+            {
+                var main = GetMainDefinition(cards).GetBackpackDefinition(cards.MainGongFaLevel);
+                RebuildSpace(layout, cards, main, vitalIds, cardId);
+            }
+            ApplyPlacement(npc, cards, layout, beforeCommit);
         }
 
-        /// <summary>配合卡牌系统卸下空间位置，不修改持有关系或任何卡牌标记。</summary>
-        internal void RemovePlacement(Npc npc, int cardId)
+        /// <summary>配合卡牌系统卸下空间位置，同时更新拼接和关联招式。</summary>
+        public void RemovePlacement(Npc npc, int cardId, Action<NpcBackpackData>? beforeCommit = null)
         {
-            npc.EnsureWorldCardOperation();
-            var layout = GetData(npc.Id).Clone();
+            var (cards, layout) = BeginEdit(npc);
+            if (layout.Path != PracticePath.None && cards.Field.Contains(cardId) &&
+                RequireCard(cards, cardId).BaseData.MainKeyword == CardMainKeyword.ZhaoShi)
+                throw new InvalidOperationException("招式随父装备收回。");
+            var vitalIds = FindVitalItems(layout, cards);
             layout.PlacedCards.RemoveAll(entry => entry.CardId == cardId);
-            Register(npc, layout);
+            cards.Field.Remove(cardId);
+            if (vitalIds.Remove(cardId))
+                RebuildSpace(layout, cards, GetMainDefinition(cards).GetBackpackDefinition(cards.MainGongFaLevel), vitalIds);
+            if (layout.Path == PracticePath.None)
+            {
+                beforeCommit?.Invoke(layout);
+                Commit(npc, cards, layout);
+            }
+            else ApplyPlacement(npc, cards, layout, beforeCommit);
         }
-    }
-
-    public partial class Npc
-    {
-        /// <summary>读取独立的战前装配快照，不复制闲置持有卡。</summary>
-        public NpcBackpackData GetBackpackSnapshot() => BackpackData.Clone();
-        /// <summary>查询当前上下文的卡位；战斗子类使用本场布局。</summary>
-        public BackpackPosition? GetBackpackCardPosition(int cardId) => BackpackData.GetPosition(cardId);
-        /// <summary>取得派生的独立占格索引，不允许通过索引修改装配。</summary>
-        public Dictionary<int, List<BackpackCell>> GetBackpackPlacements() => NpcSystemBackpack.GetPlacements(BackpackData, CardData);
-        /// <summary>显式选择主功法和布局等级，失败保留原配置。</summary>
-        public void SelectMainGongFa(int cardId, int level = 1) => NpcMgr.Instance.BackpackSystem.SelectMainGongFa(this, cardId, level);
-        /// <summary>使用公开 1 起始坐标摆卡，位置归装配数据。</summary>
-        public void PlaceBackpackCard(int cardId, int x, int y) => NpcMgr.Instance.BackpackSystem.PlaceCard(this, cardId, new(x, y));
-        /// <summary>专用几何回归入口，接受内部零起始坐标。</summary>
-        public void PlaceBackpackCardInternal(int cardId, int x, int y)
-        {
-            var position = BackpackCoordinates.ToPosition(new(x, y));
-            PlaceBackpackCard(cardId, position.X, position.Y);
-        }
-        /// <summary>校验已完成的装配，包含装备自带招式和角色 SP。</summary>
-        public BackpackLevelDefine ValidateBackpackLayout()
-        {
-            NpcSystemBackpack.EnsureEquipmentForms(BackpackData, CardData);
-            var layout = NpcSystemBackpack.Validate(BackpackData, CardData);
-            int occupied = GetFieldSize(), spMax = GetSpMax(), capacity = layout.GetValidCells().Count;
-            if (spMax > capacity || occupied > spMax)
-                throw new InvalidOperationException($"SP 容量错误：上场占格 {occupied}，SP 上限 {spMax}，背包 {capacity}。");
-            return layout;
-        }
-
     }
 }

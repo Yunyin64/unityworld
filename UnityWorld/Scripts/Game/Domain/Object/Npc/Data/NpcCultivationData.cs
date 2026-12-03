@@ -61,8 +61,6 @@ namespace UnityWorld.Game.Domain
     {
         // ── 道途与境界 ────────────────────────────────────
 
-        /// <summary>道途类型</summary>
-        public PracticePath Path { get; set; } = PracticePath.None;
         // ── 寿元 ────────────────────────────────────
 
         /// <summary>寿元上限（修行延寿后的总值）</summary>
@@ -95,7 +93,6 @@ namespace UnityWorld.Game.Domain
         public void Log()
         {
             LogMgr.Instance.Dbg("┌── CultivationData · 修行数据 ──────────────────────────");
-            LogMgr.Instance.Dbg("│  道途:          {0}", Path.ToString());
             LogMgr.Instance.Dbg("│  寿元上限:      {0:F1} 年", LifespanMax);
             LogMgr.Instance.Dbg("│  五行亲和:      金={0} 木={1} 水={2} 火={3} 土={4}",
                 Affinity.Jin, Affinity.Mu, Affinity.Shui, Affinity.Huo, Affinity.Tu);
@@ -108,7 +105,7 @@ namespace UnityWorld.Game.Domain
     public partial class Npc
     {
         /// <summary>读取角色当前修行道途</summary>
-        public PracticePath GetPath() => CultivationData.Path;
+        public PracticePath GetPath() => BackpackData.Path;
         /// <summary>读取气血属性并转为整数</summary>
         public int GetQiXue()=> (int)Stats.Get("QiXue");
         /// <summary>读取体魄属性并转为整数</summary>

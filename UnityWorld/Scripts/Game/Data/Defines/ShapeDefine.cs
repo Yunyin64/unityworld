@@ -7,5 +7,8 @@ namespace UnityWorld.Game.Data
     {
         /// <summary>形状实际占用的格子，坐标从零起。</summary>
         public List<BackpackCell> Cells { get; set; } = [];
+
+        /// <summary>本命物提供的额外有效格，沿用本体锚点并允许负偏移。</summary>
+        public List<BackpackCell> ExpansionCells { get; set; } = [];
     }
 }

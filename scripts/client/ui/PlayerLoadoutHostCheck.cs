@@ -8,6 +8,7 @@ using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.Domain.Combat;
 using UnityWorld.Game.World;
+using Xianxia.Client.Battle;
 
 namespace Xianxia.Client.UI;
 
@@ -56,8 +57,12 @@ internal static class PlayerLoadoutHostCheck
             Check(cleared.MainCardId == null && cleared.Cards.All(card => card.BoardPosition == null &&
                     (card.IsEquipmentForm ? card.ShelfPosition == null : card.ShelfPosition.HasValue)),
                 "右键取下主功法后，仍有卡留在功法盘。");
+            Check(actor.GetFieldIds().Count == 2, "取下主功法的草稿提前影响了角色。");
+            SaveLoadout(overlay);
+            Check(actor.GetFieldIds().Count == 0, "保存后主功法仍在角色的配装中。");
             GD.Print("PLAYER_LOADOUT_MAIN_REMOVAL_OK board=empty cards=returned");
             await CheckEquipmentForms(overlay, actor, sword);
+            await CheckPathDrops(overlay, actor, sword);
             Press(overlay.GetNode<Button>("%CloseButton"));
             await Frames(tree, 2);
 
@@ -121,30 +126,51 @@ internal static class PlayerLoadoutHostCheck
         await Drag(tree, Position(library, gold.ShelfPosition), Position(board, original.Dantian));
         Check(ReadView(overlay).MainCardId == gold.Id,
             $"未通过格盘拖动立主功法。中盘 {board.GetGlobalRect()} 目标 {Position(board, original.Dantian)}。拖动前后命中 {beforeDrag} / {tree.Root.GuiGetHoveredControl()?.GetPath()}。界面提示 {overlay.GetNode<Label>("%Notice").Text}");
+        await Capture(tree, "placed-shelf-card.png");
         await CheckAttributes(overlay, actor);
         await Drag(tree, Position(library, wood.ShelfPosition), Position(board, new BackpackPosition(5, 5)));
-        Check(actor.GetFieldIds().Contains(wood.Id), "木法未成为场上副功法。");
+        Check(ReadView(overlay).Cards.Single(card => card.Id == wood.Id).IsField && actor.GetFieldIds().Count == 0,
+            "木法应该只摆进草稿。");
         var outside = new BackpackPosition(1, 1);
         await Drag(tree, Position(bag, sword.ShelfPosition), Position(board, outside));
-        Check(actor.GetFieldSize() == 2, "外圈长剑计入了上场 SP。");
-        await Drag(tree, Position(board, outside), Position(board, new BackpackPosition(3, 4)));
-        Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == outside &&
-            actor.GetFieldSize() == 2, "两格长剑跨区落下后改变了备战位置或上场集合。");
+        SaveLoadout(overlay);
+        Check(actor.GetFieldSize() == 2, "保存后，应只有金法和木法上场。");
+        var cross = new BackpackPosition(3, 4);
+        await Drag(tree, Position(board, outside), Position(board, cross));
+        SaveLoadout(overlay);
+        Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == cross &&
+            actor.GetBackpackCardPosition(sword.Id) == null && overlay.GetNode<Label>("%Notice").Text.Contains("重叠"),
+            "跨区草稿应留在窗口，保存时才报告冲突。");
         float originalSpBonus = actor.Stats.GetOrCreateEntry("SpMax").AddValue;
         actor.Stats.SetBase("SpMax", originalSpBonus + 3 - actor.GetSpMax());
         try
         {
             Check(actor.GetSpMax() == 3, "没有为超出 SP 测试设置到 3 点上限。");
-            await Drag(tree, Position(board, outside), Position(board, new BackpackPosition(4, 4)));
-            Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == outside &&
-                actor.GetFieldSize() == 2 && overlay.GetNode<Label>("%Notice").Text.Contains("SP"),
-                "超出 SP 上限时没有在窗口拒绝摆放并保留备战位置。");
+            var inside = new BackpackPosition(4, 4);
+            await Drag(tree, Position(board, cross), Position(board, inside));
+            Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == inside,
+                "超出 SP 的改动应该仍在草稿中。");
+            SaveLoadout(overlay);
+            Check(actor.GetFieldSize() == 2 && overlay.GetNode<Label>("%Notice").Text.Contains("SP"),
+                "超出 SP 时保存应失败，角色仍使用旧配装。");
+            await Capture(tree, "save-rejected.png");
         }
         finally { actor.Stats.SetBase("SpMax", originalSpBonus); }
-        await Drag(tree, Position(board, outside), Position(board, new BackpackPosition(4, 4)));
-        Check(actor.GetFieldSize() == 4, "长剑移入功法区后上场 SP 不正确。");
+        SaveLoadout(overlay);
+        Check(actor.GetFieldSize() == 4, "容量恢复后应能保存原草稿。");
+        var libraryTabs = overlay.GetNode<TabBar>("%LibraryTabs");
+        libraryTabs.CurrentTab = 1;
+        await Frames(tree, 1);
         await Drag(tree, Position(library, slash.ShelfPosition), Position(board, new BackpackPosition(5, 4)));
-        Check(!actor.GetFieldIds().Contains(slash.Id) && actor.GetFieldSize() == 4, "长剑末格允许另一张卡覆盖。");
+        SaveLoadout(overlay);
+        Check(!actor.GetFieldIds().Contains(slash.Id) && actor.GetFieldSize() == 4 &&
+              overlay.GetNode<Label>("%Notice").Text.Contains("重叠"), "长剑末格发生碰撞时应阻止保存。");
+        var freeSpell = new BackpackPosition(8, 8);
+        await Drag(tree, Position(library, slash.ShelfPosition), Position(board, freeSpell));
+        Click(tree.Root, Position(board, freeSpell), MouseButton.Right);
+        SaveLoadout(overlay);
+        libraryTabs.CurrentTab = 0;
+        await Frames(tree, 1);
 
         var incompatible = actor.GainCard("bp_main_8x3");
         GongFaMgr.Instance.InstantiateFromDefine(incompatible.Id, CultivationDefineMgr.Instance.Get(incompatible.DefineId));
@@ -152,44 +178,29 @@ internal static class PlayerLoadoutHostCheck
         var beforeSwap = ReadView(overlay);
         var replacement = beforeSwap.Cards.Single(card => card.Id == incompatible.Id);
         await Drag(tree, Position(library, replacement.ShelfPosition), Position(board, beforeSwap.Dantian));
-        var afterSwap = ReadView(overlay);
-        Check(afterSwap.MainCardId == gold.Id && afterSwap.UsedSp == beforeSwap.UsedSp &&
-            afterSwap.Cards.Select(card => (card.Id, card.BoardPosition, card.ShelfPosition))
-                .SequenceEqual(beforeSwap.Cards.Select(card => (card.Id, card.BoardPosition, card.ShelfPosition))),
-            "换主发现布局冲突后改变了原配装。");
+        Check(ReadView(overlay).MainCardId == incompatible.Id, "更换主功法的草稿没有显示。");
+        SaveLoadout(overlay);
         Check(actor.GetCombatCardSnapshot().MainGongFaCardId == gold.Id &&
-            actor.GetBackpackCardPosition(sword.Id) == new BackpackPosition(1, 1), "换主失败时改变了实际出战配置。");
+            actor.GetBackpackCardPosition(sword.Id) == new BackpackPosition(1, 1), "换主保存失败时改变了实际出战配置。");
+        await Drag(tree, Position(library, gold.ShelfPosition), Position(board, ReadView(overlay).Dantian));
+        SaveLoadout(overlay);
         actor.RemoveCard(incompatible);
+        await Frames(tree, 1);
 
-        await CheckFormPlacementRejected(overlay, actor, sword.Id);
+        Check(actor.GetAllCards().All(card => card.ParentCardId != sword.Id ||
+            card.BaseData.MainKeyword != CardMainKeyword.ZhaoShi), "灵修功法区的长剑提前发放了招式。");
         Click(tree.Root, Position(board, new BackpackPosition(5, 4)), MouseButton.Right);
         await Frames(tree, 1);
         var returned = ReadView(overlay).Cards.Single(card => card.Id == sword.Id);
-        Check(returned.BoardPosition == null && returned.ShelfPosition != null && actor.GetFieldSize() == 2,
-            "右键长剑末格没有收回整张卡。");
+        Check(returned.BoardPosition == null && returned.ShelfPosition != null && actor.GetFieldSize() == 4,
+            "右键长剑末格应只收回草稿中的整张卡。");
         await Drag(tree, Position(bag, returned.ShelfPosition), Position(board, outside));
+        SaveLoadout(overlay);
+        Check(actor.GetFieldSize() == 2, "保存后长剑仍占出战 SP。");
         await Capture(tree, "equipped.png");
+        Click(tree.Root, Position(board, outside), MouseButton.Right); // 关闭前的未保存改动应丢弃。
         GD.Print("PLAYER_LOADOUT_GRID_OK hover=wood compare=two main=gold secondary=wood sp=2,4,2 right_click=sword_tail cross_zone=rejected collision=rejected over_sp=rejected swap=preserved");
         return sword.Id;
-    }
-
-    private static async Task CheckFormPlacementRejected(PlayerCardLoadout overlay, Npc actor, int swordId)
-    {
-        actor.EquipFaBao(swordId);
-        await Frames(overlay.GetTree(), 3);
-        var form = actor.GetAllCards().First(card => card.ParentCardId == swordId &&
-            card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi);
-        Check(!overlay.CanUsePayload(actor.Id, form.Id, "board"), "已装备招式被接受为独立拖放对象。");
-        // 绕过输入层校验，直接调用窗口编辑入口，确认仍无法写入布局。
-        overlay.Place(form.Id, new BackpackPosition(7, 6), "board");
-        Check(!actor.GetFieldIds().Contains(form.Id) && actor.GetBackpackCardPosition(form.Id) == null,
-            "客户端编辑入口允许在功法区手动放置招式。");
-        overlay.Place(form.Id, new BackpackPosition(1, 1), "board");
-        Check(ReadView(overlay).Cards.Where(card => card.Id == form.Id).All(card => card.BoardPosition == null),
-            "客户端编辑入口允许在备战区手动放置招式。");
-        actor.UnequipFaBao(swordId);
-        await Frames(overlay.GetTree(), 3);
-        GD.Print("PLAYER_LOADOUT_FORM_PLACEMENT_OK field=rejected preparation=rejected");
     }
 
     private static async Task CheckFilters(PlayerCardLoadout overlay, PlayerLoadoutView initial)
@@ -202,7 +213,8 @@ internal static class PlayerLoadoutHostCheck
             tabs.EnsureTabVisible(index);
             Click(tree.Root, tabs.GetGlobalTransformWithCanvas() * tabs.GetTabRect(index).GetCenter());
         }
-        Select(library, 2);
+        Check(library.TabCount == 2 && library.GetTabTitle(library.CurrentTab) == "功法", "卡栏应默认展示功法页。");
+        Select(library, 1);
         Select(bag, 3);
         await Frames(tree, 1);
         Check(library.GetTabTitle(library.CurrentTab) == "法术" && bag.GetTabTitle(bag.CurrentTab) == "法宝",
@@ -210,6 +222,7 @@ internal static class PlayerLoadoutHostCheck
         var filtered = ReadView(overlay);
         Check(initial.Cards.All(card => filtered.Cards.Single(item => item.Id == card.Id).ShelfPosition == card.ShelfPosition),
             "分类切换改写了卡栏位置。");
+        await Capture(tree, "filtered-shelf.png");
         Select(library, 0);
         Select(bag, 0);
         await Frames(tree, 1);
@@ -220,25 +233,21 @@ internal static class PlayerLoadoutHostCheck
     {
         var tree = overlay.GetTree();
         var stats = overlay.GetNode<PlayerLoadoutAttributes>("%Attributes");
-        var attributes = overlay.GetNode<TabBar>("%AttributeTabs");
         var method = overlay.GetNode<Label>("%MethodValue");
         var total = overlay.GetNode<Label>("%CultivationValue");
         var marks = overlay.GetNode<Control>("%Milestones");
         var layout = ReadView(overlay);
         Check(overlay.GetNode<Label>("%Realm").Text == "练气期" && overlay.GetNode<Label>("%Path").Text == "灵" &&
-            attributes.GetTabTitle(0) == "主要属性" && attributes.IsTabDisabled(1) && attributes.IsTabDisabled(2),
-            "境界、道途或属性页签未按角色状态显示。");
-        Check(total.Text.EndsWith("待接入", StringComparison.Ordinal) && method.Text.Contains("40 / 100"),
+            overlay.GetNode<Label>("%Hp").Text == actor.GetHpMax().ToString(),
+            "境界、道途或生命上限未按角色状态显示。");
+        Check(!total.Visible && method.Text.Contains("40 / 100"),
             "总修为缺失态或功法进度错误。");
         stats.ShowCharacter(actor, layout, 64, 100);
         Check(total.Text.Contains("64 / 100") && method.Text.Contains("40 / 100"), "总修为覆盖了主功法修行点。");
         stats.ShowCharacter(actor, layout);
         await Frames(tree, 1);
-        var midpoint = marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .5f, 5);
-        Move(tree.Root, midpoint - Vector2.One, Vector2.One);
-        await Frames(tree, 1);
-        Move(tree.Root, midpoint, Vector2.One);
-        await Frames(tree, 2);
+        await HoverUntil(tree, () => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .5f, 5),
+            () => marks.TooltipText == "50 点 · 金针 · 待解锁");
         Check(marks.TooltipText == "50 点 · 金针 · 待解锁", $"50% 节点提示错误：{marks.TooltipText}");
         GD.Print("PLAYER_LOADOUT_ATTRIBUTES_OK realm=练气期 main=40/100 total=missing_then_64/100 milestone=金针待解锁");
     }
@@ -250,8 +259,8 @@ internal static class PlayerLoadoutHostCheck
         var sword = layout.Cards.Single(card => card.Id == swordId);
         var forms = layout.Cards.Where(card => card.IsEquipmentForm && card.ParentCardId == swordId).ToArray();
         var tabs = overlay.GetNode<TabBar>("%LibraryTabs");
-        Check(tabs.TabCount == 3 && forms.Length > 0 && forms.All(card => card.ShelfPosition == null),
-            "装备招式仍被列为手动配装的卡。");
+        Check(tabs.TabCount == 2 && forms.Length == 0,
+            "未装备长剑提前发放了招式。");
         var bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
         var position = sword.ShelfPosition ?? throw new InvalidOperationException("长剑未收回储物袋。");
         Click(tree.Root, bag.GetGlobalTransformWithCanvas() * bag.GetCellCenter(position));
@@ -261,15 +270,134 @@ internal static class PlayerLoadoutHostCheck
             .Single(panel => panel.IsVisibleInTree() && panel.GetNode<Label>("%Title").Text == sword.Name)
             .GetNode<Label>("%Description");
         Check(!detail.Text.Contains("装备招式"), "未装备的剑显示了招式。");
-        actor.EquipFaBao(swordId);
-        await Frames(tree, 3);
-        Check(detail.Text.Contains("装备招式") && forms.All(form => detail.Text.Contains(form.Name)),
-            "装备后未在父装备详情自动显示招式。");
-        actor.UnequipFaBao(swordId);
-        await Frames(tree, 3);
-        Check(!detail.Text.Contains("装备招式"), "卸装后招式仍在父装备详情显示。");
         DetailTips.ClearPinnedCards(overlay);
-        GD.Print("PLAYER_LOADOUT_EQUIPMENT_FORMS_OK shelf=hidden equip=shown_in_parent unequip=hidden");
+        GD.Print("PLAYER_LOADOUT_EQUIPMENT_FORMS_OK unequipped=no_forms");
+    }
+
+    private static async Task CheckPathDrops(PlayerCardLoadout overlay, Npc actor, int swordId)
+    {
+        var tree = overlay.GetTree();
+        var board = overlay.GetNode<PlayerLoadoutGrid>("%BoardGrid");
+        var library = overlay.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
+        var bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
+        PlayerLoadoutCardView Card(int id) => ReadView(overlay).Cards.Single(card => card.Id == id);
+        Vector2 At(PlayerLoadoutGrid grid, BackpackPosition? spot) =>
+            grid.GetGlobalTransformWithCanvas() * grid.GetCellCenter(spot!.Value);
+        Card AddMethod(string id)
+        {
+            var card = actor.GainCard(id);
+            GongFaMgr.Instance.InstantiateFromDefine(card.Id, CultivationDefineMgr.Instance.Get(id));
+            return card;
+        }
+        void CheckBattle(int cardId, bool vital)
+        {
+            var opponent = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("monster_wolf_0"));
+            var combat = new CombatScene();
+            combat.Init(7482, [(actor, CombatTeam.TeamA), (opponent, CombatTeam.TeamB)], 100);
+            try
+            {
+                combat.PreStart();
+                combat.Start();
+                var fighter = combat.GetCombatants()[actor.Id];
+                var snapshot = new BattleSnapshotProjector().CopyNpc(fighter);
+                var projected = snapshot.Cards.Single(card => card.Id == cardId);
+                Check(vital
+                    ? projected.IsVital && snapshot.Backpack.ExpansionCells?.Count == 6 && snapshot.Backpack.ValidCells.Count == 37
+                    : projected.IsEquipped && snapshot.Backpack.EquipmentCells?.Count == 1,
+                    "战斗快照丢失已确认的装备或本命状态。");
+            }
+            finally { combat.Cleanup(); }
+        }
+
+        var martial = AddMethod("wu_stone_body");
+        await Frames(tree, 2);
+        await Drag(tree, At(library, Card(martial.Id).ShelfPosition), At(board, ReadView(overlay).Dantian));
+        var slot = ReadView(overlay).SpecialCells.Single(cell => cell.Value.IsEquipCell).Key;
+        var equipAt = new BackpackPosition(slot.X, slot.Y + 1); // 让长剑的末格命中装备位。
+        int registeredCards = CardMgr.Instance.GetAll().Count();
+        var mark = actor.Stats.GetOrCreateEntry("SpMax").AddValue;
+        actor.Stats.SetBase("SpMax", mark + 5 - actor.GetSpMax());
+        try
+        {
+            await Drag(tree, At(bag, Card(swordId).ShelfPosition), At(board, equipAt));
+            Check(Card(swordId).IsEquipped && ReadView(overlay).Cards.Count(card => card.IsEquipmentForm && card.Id < 0) == 3 &&
+                actor.GetBackpackCardPosition(swordId) == null && CardMgr.Instance.GetAll().Count() == registeredCards,
+                "拖放只应生成三张本地招式预览。");
+            SaveLoadout(overlay);
+            Check(actor.GetBackpackCardPosition(swordId) == null && CardMgr.Instance.GetAll().Count() == registeredCards &&
+                overlay.GetNode<Label>("%Notice").Text.Contains("SP"), "装备保存失败时留下了卡位或招式。");
+        }
+        finally { actor.Stats.SetBase("SpMax", mark); }
+        var forms = ReadView(overlay).Cards.Where(card => card.IsEquipmentForm && card.ParentCardId == swordId).ToArray();
+        Check(Card(swordId).IsEquipped && forms.Length == 3 && forms.All(card => card.BoardPosition.HasValue), "装备长剑后没有自动摆上三招。");
+        var open = ReadView(overlay).FieldCells.First(cell => ReadView(overlay).Cards.All(card =>
+            card.BoardPosition is not { } at || !BackpackCoordinates.GetCells(at, card.Shape).Contains(cell)));
+        var formAt = BackpackCoordinates.ToPosition(open);
+        await Drag(tree, At(board, forms[0].BoardPosition), At(board, formAt));
+        Check(Card(forms[0].Id).BoardPosition == formAt, "装备招式未能单独换位。");
+        SaveLoadout(overlay);
+        forms = ReadView(overlay).Cards.Where(card => card.IsEquipmentForm && card.ParentCardId == swordId).ToArray();
+        Check(forms.Length == 3 && forms.All(card => card.Id > 0) && forms.Any(card => card.BoardPosition == formAt),
+            "保存未把预览招式转成正式实例，或丢失了调整后的位置。");
+        CheckBattle(swordId, false);
+        await Capture(tree, "martial-equipment.png");
+        await Drag(tree, At(board, equipAt), At(board, new BackpackPosition(1, 1)));
+        Check(!Card(swordId).IsEquipped && forms.All(card => Card(card.Id).BoardPosition == null), "移出装备格后招式仍在场。");
+        Click(tree.Root, At(board, ReadView(overlay).Dantian), MouseButton.Right);
+        await Frames(tree, 2);
+        SaveLoadout(overlay);
+
+        var soul = AddMethod("hun_frost_mind");
+        var vital = Enumerable.Range(0, 2).Select(i =>
+        {
+            var card = CardMgr.Instance.InstantiateFromDefine(new CardDefine
+            {
+                ID = $"player-loadout-qa-vital-{i}", DisplayName = $"本命试卡{i + 1}", Size = 3, SizeShape = "VitalL3",
+                Keywords = ["Passive", "Item"]
+            });
+            actor.GainCard(card);
+            return card;
+        }).ToArray();
+        await Frames(tree, 2);
+        await Drag(tree, At(library, Card(soul.Id).ShelfPosition), At(board, ReadView(overlay).Dantian));
+        var target = new BackpackPosition(9, 5);
+        var prep = new BackpackPosition(9, 4); // 右侧拼接的第一个扩展格。
+        var blocker = actor.GetAllCards().First(card => card.DefineId == "card_jin_slash");
+        overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 1;
+        await Frames(tree, 1);
+        await Drag(tree, At(library, Card(blocker.Id).ShelfPosition), At(board, prep));
+        await Drag(tree, At(bag, Card(vital[0].Id).ShelfPosition), At(board, target));
+        Check(Card(vital[0].Id).IsVital && Card(blocker.Id).BoardPosition == prep, "草稿应保留本命与冲突备战卡的位置。");
+        SaveLoadout(overlay);
+        Check(actor.GetBackpackCardPosition(vital[0].Id) == null &&
+            overlay.GetNode<Label>("%Notice").Text.Contains("备战位置"), "本命扩格压住备战卡时保存应该失败。");
+        Click(tree.Root, At(board, prep), MouseButton.Right);
+        await Frames(tree, 2);
+        await Drag(tree, At(bag, Card(vital[1].Id).ShelfPosition), At(board, new BackpackPosition(4, 2)));
+        Check(vital.All(card => Card(card.Id).IsVital) && ReadView(overlay).FieldCells.Count == 37,
+            "两件本命物未分别拼接到原包。");
+        SaveLoadout(overlay);
+        CheckBattle(vital[0].Id, true);
+        await Capture(tree, "soul-expansion.png");
+        await Drag(tree, At(library, Card(blocker.Id).ShelfPosition), At(board, prep));
+        Click(tree.Root, At(board, Card(vital[0].Id).BoardPosition), MouseButton.Right);
+        await Frames(tree, 2);
+        SaveLoadout(overlay);
+        Check(!Card(vital[0].Id).IsVital && actor.GetBackpackCardPosition(vital[0].Id).HasValue &&
+            overlay.GetNode<Label>("%Notice").Text.Contains("越出"), "拔掉有卡的扩展区应使保存失败。");
+        Click(tree.Root, At(board, prep), MouseButton.Right);
+        await Frames(tree, 2);
+        await Drag(tree, At(bag, Card(vital[0].Id).ShelfPosition), At(board, target));
+        await Drag(tree, At(board, Card(vital[0].Id).BoardPosition), At(board, new BackpackPosition(1, 1)));
+        Check(!Card(vital[0].Id).IsVital && Card(vital[1].Id).IsVital, "拖离接缝后没有单独解除本命。");
+        SaveLoadout(overlay);
+        Check(actor.GetBackpackCardPosition(vital[0].Id) == null && actor.GetBackpackCardPosition(vital[1].Id).HasValue,
+            "保存解除本命后，世界卡位更新错误。");
+        Click(tree.Root, At(board, ReadView(overlay).Dantian), MouseButton.Right);
+        overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 0;
+        await Frames(tree, 2);
+        SaveLoadout(overlay);
+        GD.Print("PLAYER_LOADOUT_PATH_DROPS_OK");
     }
 
     private static async Task CheckShelfShapes(TestHome home, Button entry, Npc actor)
@@ -299,6 +427,7 @@ internal static class PlayerLoadoutHostCheck
         var stackAt = new BackpackPosition(6, 3);
         await Drag(tree, At(PositionOf(shaped)), At(shapedAt));
         await Drag(tree, At(PositionOf(stack)), At(stackAt));
+        SaveLoadout(overlay);
         Press(overlay.GetNode<Button>("%CloseButton"));
         await Frames(tree, 2);
         Press(entry);
@@ -306,13 +435,12 @@ internal static class PlayerLoadoutHostCheck
         overlay = home.GetChildren().OfType<PlayerCardLoadout>().Single();
         bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
         Check(PositionOf(shaped) == shapedAt && PositionOf(stack) == stackAt, "重新打开后未恢复玩家拖动的储物袋位置。");
-        Move(tree.Root, At(new BackpackPosition(6, 4)), Vector2.Zero);
-        await Frames(tree, 3);
         var layer = tree.Root.GetNode<DetailTips>("ClientDetailTips");
         Control? Hovered() => layer.GetChildren().OfType<Control>().SingleOrDefault(panel => panel.IsVisibleInTree());
+        await HoverUntil(tree, () => At(new BackpackPosition(6, 4)),
+            () => Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName);
         Check(Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName, "L 形材料末格未命中同一物件。");
-        Move(tree.Root, At(stackAt), new Vector2(0, -30));
-        await Frames(tree, 3);
+        await HoverUntil(tree, () => At(stackAt), () => Hovered()?.GetNode<Label>("%Title").Text == stack.DisplayName);
         Check(Hovered()?.GetNode<Label>("%Title").Text == stack.DisplayName &&
             Hovered()?.GetNode<Label>("%Description").Text.Contains("3") == true,
             "L 形缺角未命中单独放置的三层物件。");
@@ -398,6 +526,18 @@ internal static class PlayerLoadoutHostCheck
         Mouse(viewport, position, button, false);
     }
 
+    private static async Task HoverUntil(SceneTree scene, Func<Vector2> target, Func<bool> reached)
+    {
+        // 实窗的原生鼠标事件可能晚于布局更新，等实际命中后再断言。
+        for (int frame = 0; frame < 8 && !reached(); frame++)
+        {
+            var position = target();
+            Move(scene.Root, position - Vector2.One, -Vector2.One);
+            Move(scene.Root, position, Vector2.One);
+            await Frames(scene, 1);
+        }
+    }
+
     private static async Task Drag(SceneTree scene, Vector2 source, Vector2 destination)
     {
         var viewport = scene.Root;
@@ -436,6 +576,13 @@ internal static class PlayerLoadoutHostCheck
             Position = position, GlobalPosition = position, ButtonIndex = button, Pressed = down,
             ButtonMask = down ? (button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right) : 0
         }, true);
+    }
+
+    private static void SaveLoadout(PlayerCardLoadout overlay)
+    {
+        var button = overlay.GetNode<Button>("%SaveButton");
+        Check(!button.Disabled, "有未保存的草稿时保存按钮应可用。");
+        Click(overlay.GetTree().Root, button.GetGlobalRect().GetCenter());
     }
 
     private static void Press(Button button) => button.EmitSignal(Button.SignalName.Pressed);

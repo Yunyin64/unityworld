@@ -106,8 +106,15 @@ public partial class TemplateLoadoutPanel : Panel
 
     public void SetSummary(TemplateValidationReport? report)
     {
+        string path = report?.Path switch
+        {
+            PracticePath.Wu => "武修",
+            PracticePath.Ling => "灵修",
+            PracticePath.Hun => "魂修",
+            _ => ""
+        };
         _summary.Text = report?.Layout is { } layout
-            ? $"{layout.Width}×{layout.Height}   SP {report.OccupiedSp}/{report.SpMax?.ToString("0.##") ?? "?"}"
+            ? $"{path}  {layout.ValidCells.Count} 格   SP {report.OccupiedSp}/{report.SpMax?.ToString("0.##") ?? "?"}".TrimStart()
             : "请选择主功法";
     }
 }

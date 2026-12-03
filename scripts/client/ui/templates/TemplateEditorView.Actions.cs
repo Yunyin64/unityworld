@@ -355,7 +355,7 @@ public partial class TemplateEditorView
         if (!CanEdit()) return;
         try
         {
-            if (!_draft!.RemoveCard(entryId, out var error)) { ShowNotice(error); return; }
+            if (!_draft!.RemoveCard(Catalog, entryId, out var error)) { ShowNotice(error); return; }
             if (_selectedEntryId == entryId) _selectedEntryId = null;
             _notice = "已移除该实例；依赖它的招式保留并提示重新绑定。"; RefreshEditor();
         }

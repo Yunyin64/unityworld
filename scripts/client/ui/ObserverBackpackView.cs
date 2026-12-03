@@ -204,9 +204,18 @@ public partial class ObserverBackpackView : Control
         for (int x = 0; x < pack.Width; x++)
         {
             var rect = new Rect2(x * cw + 2, y * ch + 2, cw - 4, ch - 4);
-            bool valid = pack.ValidCells.Any(cell => cell.X == x && cell.Y == y);
+            var cell = new CellSnapshot(x, y);
+            bool valid = pack.ValidCells.Contains(cell);
+            bool expansion = pack.ExpansionCells?.Contains(cell) == true;
+            bool equipment = pack.EquipmentCells?.Contains(cell) == true;
             if (valid && _cellStyle != null) DrawStyleBox(_cellStyle, rect);
             else DrawRect(rect, valid ? new Color("d5cba8", 0.86f) : new Color("303c39", 0.7f));
+            if (expansion || equipment)
+            {
+                var color = expansion ? new Color("69a998") : new Color("c89544");
+                DrawRect(rect, new Color(color, .27f));
+                DrawRect(rect.Grow(-2), color, false, 2);
+            }
             if (!valid) DrawLine(rect.Position, rect.End, new Color("6d7062"), 1);
         }
         foreach (var card in _npc.Cards)

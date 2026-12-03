@@ -13,19 +13,22 @@ public partial class PlayerCardLoadout : Control
 {
     internal const int ShelfWidth = 8;
     private static readonly PlayerLoadoutCategory[] LibraryFilters =
-        [PlayerLoadoutCategory.All, PlayerLoadoutCategory.Technique, PlayerLoadoutCategory.Spell];
+        [PlayerLoadoutCategory.Technique, PlayerLoadoutCategory.Spell];
     private static readonly PlayerLoadoutCategory[] BagFilters =
         [PlayerLoadoutCategory.All, PlayerLoadoutCategory.Material, PlayerLoadoutCategory.SpiritStone,
             PlayerLoadoutCategory.Artifact, PlayerLoadoutCategory.Item];
-    private const string Instructions = "悬停看详情 · 左键固定 · 拖动摆放 · 右键取下";
     // TODO：接正式存档时确定两侧排序与备战坐标的保存位置。目前只随本次会话中的角色保留。
     private static readonly ConditionalWeakTable<Npc, PlayerLoadoutPositions> PositionsByActor = new();
 
     private Npc? actor;
     private PlayerLoadoutView? snapshot;
     private PlayerLoadoutPositions positions = null!;
+    private NpcCardData sourceCards = null!, draftCards = null!;
+    private NpcBackpackData sourceLayout = null!, draftLayout = null!;
+    private readonly List<PlayerLoadoutForm> previewForms = new();
+    private bool dirty;
+    private Button saveButton = null!;
     private readonly HashSet<int> knownCards = new();
-    private readonly HashSet<int> knownEquipment = new();
     private ObserverArtCatalog art = null!;
     private PlayerLoadoutGrid library = null!, board = null!, bag = null!;
     private ScrollContainer libraryScroll = null!, bagScroll = null!;
@@ -43,14 +46,28 @@ public partial class PlayerCardLoadout : Control
         if (character == null) throw new ArgumentNullException(nameof(character));
         ClearDetails();
         actor = character;
-        positions = PositionsByActor.GetValue(character, _ => new PlayerLoadoutPositions());
+        BeginDraft(character);
         if (!IsNodeReady()) return;
+        libraryTabs.CurrentTab = 0;
         Show();
         Refresh();
-        notice.Text = Instructions;
+        notice.Text = "";
     }
 
-    /// <summary>关闭窗口并回收详情。</summary>
+    private void BeginDraft(Npc character)
+    {
+        var manager = NpcMgr.Instance;
+        sourceCards = manager.CardSystem.GetData(character.Id);
+        sourceLayout = manager.BackpackSystem.GetData(character.Id);
+        draftCards = sourceCards.CloneSelection();
+        draftLayout = sourceLayout.Clone();
+        previewForms.Clear();
+        positions = new PlayerLoadoutPositions();
+        positions.CopyFrom(PositionsByActor.GetValue(character, _ => new PlayerLoadoutPositions()));
+        dirty = false;
+    }
+
+    /// <summary>关闭窗口并回收详情。未保存的摆放草稿随窗口关闭丢弃。</summary>
     public void Close()
     {
         if (actor == null) return;
@@ -82,6 +99,8 @@ public partial class PlayerCardLoadout : Control
         bagScroll.Resized += FitLayout;
         FitLayout();
         GetNode<Button>("%CloseButton").Pressed += Close;
+        saveButton = GetNode<Button>("%SaveButton");
+        saveButton.Pressed += Save;
         if (actor != null) Refresh();
         else Hide();
     }
@@ -110,9 +129,25 @@ public partial class PlayerCardLoadout : Control
             Close();
             return;
         }
-        // 外部获得或失去卡时，更新已打开的窗口与固定详情。
-        if (!knownCards.SetEquals(actor.GetAllCardIds()) ||
-            !knownEquipment.SetEquals(NpcMgr.Instance.CardSystem.GetData(actor.Id).EquippedFaBao)) Refresh();
+        var manager = NpcMgr.Instance;
+        bool changed = !ReferenceEquals(sourceLayout, manager.BackpackSystem.GetData(actor.Id)) ||
+            !ReferenceEquals(sourceCards, manager.CardSystem.GetData(actor.Id));
+        if (!dirty && changed)
+        {
+            BeginDraft(actor);
+            Refresh();
+        }
+        else if (!changed && SyncOwnedCards()) Refresh();
+    }
+
+    // 同一次编辑期间新获得的卡可直接使用，窗口里的招式预览继续保留。
+    private bool SyncOwnedCards()
+    {
+        var added = sourceCards.AllCards.Where(card => !draftCards.AllCardIds.Contains(card.Id)).ToArray();
+        if (added.Length == 0) return false;
+        draftCards.AllCards.AddRange(added);
+        draftCards.AllCardIds.AddRange(added.Select(card => card.Id));
+        return true;
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)
@@ -141,14 +176,13 @@ public partial class PlayerCardLoadout : Control
         DetailTips.Hide(library);
         DetailTips.Hide(board);
         DetailTips.Hide(bag);
-        snapshot = PlayerLoadoutView.Read(actor, positions, returning);
+        snapshot = PlayerLoadoutView.Read(actor, draftCards, draftLayout, previewForms, positions, returning);
+        saveButton.Disabled = !dirty;
         var cards = snapshot.Cards;
         foreach (int missing in knownCards.Except(cards.Where(card => !card.IsEquipmentForm || card.HasEquippedParent)
                      .Select(card => card.Id)).ToArray())
             DetailTips.ClosePinnedCard(this, TipKey(missing));
         knownCards.Clear();
-        knownEquipment.Clear();
-        knownEquipment.UnionWith(NpcMgr.Instance.CardSystem.GetData(actor.Id).EquippedFaBao);
         foreach (var card in cards)
         {
             knownCards.Add(card.Id);
@@ -161,12 +195,7 @@ public partial class PlayerCardLoadout : Control
         library.SetShelf(abstractCards, LibraryFilters[libraryTabs.CurrentTab]);
         bag.SetShelf(physicalCards, BagFilters[bagTabs.CurrentTab]);
         board.SetBoard(snapshot);
-        GetNode<Label>("%LibrarySize").Text = $"{ShelfWidth}×{library.Rows}";
-        GetNode<Label>("%BagSize").Text = $"{ShelfWidth}×{bag.Rows}";
         GetNode<Label>("%CharacterName").Text = actor.GetName();
-        GetNode<Label>("%BoardLegend").Text = snapshot.MainCardId.HasValue
-            ? $"实线  功法区    ·    虚线  备战区    ·    {snapshot.BoardWidth}×{snapshot.BoardHeight}"
-            : "将一门功法拖入丹田";
         GetNode<PlayerLoadoutAttributes>("%Attributes").ShowCharacter(actor, snapshot);
     }
 
@@ -176,7 +205,8 @@ public partial class PlayerCardLoadout : Control
     {
         if (actor?.Id != actorId || snapshot == null) return false;
         var card = snapshot.Cards.FirstOrDefault(value => value.Id == cardId);
-        if (card == null || card.IsEquipmentForm) return false;
+        if (card == null) return false;
+        if (card.IsEquipmentForm) return zone == "board" && card.IsField && card.HasEquippedParent;
         return zone == "board" || card.ShelfPosition.HasValue && (zone == "bag") == card.IsPhysical;
     }
 
@@ -185,8 +215,10 @@ public partial class PlayerCardLoadout : Control
         if (actor == null) return;
         try
         {
-            Refresh(ApplyPlacement(cardId, position, zone));
-            notice.Text = Instructions;
+            var returning = ApplyPlacement(cardId, position, zone);
+            dirty = true;
+            Refresh(returning);
+            notice.Text = "未保存";
         }
         catch (InvalidOperationException error) { notice.Text = error.Message; }
     }
@@ -196,8 +228,10 @@ public partial class PlayerCardLoadout : Control
         if (actor == null || card.BoardPosition == null) return;
         try
         {
-            Refresh(RemovePlacement(card.Id));
-            notice.Text = $"已收回 {card.Name}";
+            var returning = RemovePlacement(card.Id);
+            dirty = true;
+            Refresh(returning);
+            notice.Text = "未保存";
         }
         catch (InvalidOperationException error) { notice.Text = error.Message; }
     }
@@ -222,7 +256,7 @@ public partial class PlayerCardLoadout : Control
         for (int y = 0; y < height; y++)
             lines.Add(string.Join(" ", Enumerable.Range(0, width)
                 .Select(x => card.Shape.Contains(new BackpackCell(x, y)) ? "■" : "□")));
-        var manaCost = card.Card.GetManaCost();
+        var manaCost = card.ManaCost;
         if (manaCost.Count > 0)
             lines.Add("灵元  " + string.Join(" / ", manaCost.Select(cost => $"{ObserverArtCatalog.CostName(cost.Key.ToString())} ×{cost.Value}")));
         if (card.Stack > 0) lines.Add($"堆叠  ×{card.Stack}");
@@ -244,6 +278,8 @@ public partial class PlayerCardLoadout : Control
                 .Select(form => form.Name).ToArray();
             if (forms.Length > 0) lines.Add($"装备招式  {string.Join("、", forms)}");
         }
+        if (card.IsEquipped) lines.Add("已装备");
+        if (card.IsVital) lines.Add("本命物");
         lines.Add(card.Id == snapshot?.MainCardId ? "丹田 · 主功法"
             : card.IsField ? card.IsGongFa ? "功法区 · 副功法" : "功法区"
             : card.BoardPosition.HasValue ? "备战区"
@@ -260,7 +296,6 @@ public partial class PlayerCardLoadout : Control
         if (bag != null) DetailTips.Hide(bag);
         DetailTips.ClearPinnedCards(this);
         knownCards.Clear();
-        knownEquipment.Clear();
     }
 }
 

@@ -1,11 +1,37 @@
+using System.Text.Json.Serialization;
+
 namespace UnityWorld.Game.Data
 {
-    /// <summary>背包坐标，从左上角 (0, 0) 起，X 向右、Y 向下。</summary>
-    public readonly record struct BackpackCell(int X, int Y);
+    /// <summary>背包内部格子，从 (0,0) 起。相等比较按坐标定位，不包含用途标记。</summary>
+    [method: JsonConstructor]
+    public readonly record struct BackpackCell(int X, int Y)
+    {
+        /// <summary>该格可以让覆盖它的法宝装备。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool IsEquipCell { get; init; }
+        /// <summary>该格用于主功法固定占位。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool IsMainCard { get; init; }
+        /// <summary>该格属于本命物本体。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool IsVitalCard { get; init; }
+        /// <summary>该格是本命物提供的额外摆放空间。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool IsExpansionCell { get; init; }
 
-    /// <summary>公开的卡实例锚点，从左上角 (1, 1) 起。与内部几何坐标分离。</summary>
+        /// <summary>判断两个格子是否处在同一坐标。</summary>
+        public bool Equals(BackpackCell other) => X == other.X && Y == other.Y;
+        /// <inheritdoc/>
+        public override int GetHashCode() => HashCode.Combine(X, Y);
+        /// <inheritdoc/>
+        public override string ToString() => $"({X},{Y})";
+    }
+
+    /// <summary>公开锚点，从 (1,1) 起。</summary>
+    [method: JsonConstructor]
     public readonly record struct BackpackPosition(int X, int Y)
     {
+        /// <inheritdoc/>
         public override string ToString() => $"({X},{Y})";
     }
 
@@ -42,6 +68,14 @@ namespace UnityWorld.Game.Data
         public List<BackpackCell> ValidCells { get; set; } = [];
         public List<BackpackCell> MainCardCells { get; set; } = [];
 
+        /// <summary>原包中需要额外标记的格子，按内部坐标配置。</summary>
+        public List<BackpackCellDefine> CellOverrides { get; set; } = [];
+
+        /// <summary>从特殊格的属性读取装备格坐标。</summary>
+        [JsonIgnore]
+        public IEnumerable<BackpackCell> EquipmentCells => CellOverrides
+            .Where(cell => cell.IsEquipCell).Select(cell => new BackpackCell(cell.X, cell.Y));
+
         /// <summary>解析并校验有效空间；返回独立集合，不能修改原始定义。</summary>
         public HashSet<BackpackCell> GetValidCells()
         {
@@ -54,13 +88,29 @@ namespace UnityWorld.Game.Data
                 throw new InvalidOperationException("背包有效格重复或越界。");
             if (MainCardCells.Count == 0 || MainCardCells.Distinct().Count() != MainCardCells.Count || MainCardCells.Any(c => !cells.Contains(c)))
                 throw new InvalidOperationException("主功法固定格必须非空、不重复且位于有效空间内。");
+            if (CellOverrides == null || CellOverrides.Select(cell => (cell.X, cell.Y)).Distinct().Count() != CellOverrides.Count ||
+                CellOverrides.Any(cell => !cells.Contains(new(cell.X, cell.Y))) ||
+                EquipmentCells.Any(MainCardCells.Contains))
+                throw new InvalidOperationException("装备格重复、越界或与主功法固定格重叠。");
             return cells.ToHashSet();
         }
 
         public BackpackLevelDefine Clone() => new()
         {
             Level = Level, Width = Width, Height = Height,
-            ValidCells = [.. ValidCells], MainCardCells = [.. MainCardCells]
+            ValidCells = [.. ValidCells], MainCardCells = [.. MainCardCells], CellOverrides = CellOverrides.Select(cell => cell.Clone()).ToList()
         };
+    }
+    /// <summary>功法布局中单个特殊格的配置。</summary>
+    public sealed class BackpackCellDefine
+    {
+        /// <summary>内部横坐标。</summary>
+        public int X { get; set; }
+        /// <summary>内部纵坐标。</summary>
+        public int Y { get; set; }
+        /// <summary>是否标记为装备格。</summary>
+        public bool IsEquipCell { get; set; }
+        /// <summary>复制配置，避免调用方修改共享定义。</summary>
+        public BackpackCellDefine Clone() => (BackpackCellDefine)MemberwiseClone();
     }
 }

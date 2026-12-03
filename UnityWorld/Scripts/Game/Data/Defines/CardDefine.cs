@@ -42,8 +42,12 @@ namespace UnityWorld.Game.Data
         public List<BackpackCell> GetShape() => GetShape(id => ShapeDefineMgr.Instance?.Get(id));
 
         /// <summary>从调用方的数据目录解析形状，编辑器和战斗共用此校验。</summary>
-        public List<BackpackCell> GetShape(Func<string, ShapeDefine?> findShape)
+        public List<BackpackCell> GetShape(Func<string, ShapeDefine?> findShape) => GetShape(findShape, out _);
+
+        /// <summary>一次读取并校验同一形状的本体和扩展格。</summary>
+        public List<BackpackCell> GetShape(Func<string, ShapeDefine?> findShape, out List<BackpackCell> expansionCells)
         {
+            expansionCells = [];
             if (Size < 1) throw new InvalidOperationException($"卡 {ID} 的 Size 必须为正整数。");
             if (SizeShape == null) throw new InvalidOperationException($"卡 {ID} 的 SizeShape 必须为字符串。");
             if (SizeShape.Length > 0)
@@ -55,6 +59,10 @@ namespace UnityWorld.Game.Data
                     cells.Any(cell => cell.X < 0 || cell.Y < 0) ||
                     cells.Min(cell => cell.X) != 0 || cells.Min(cell => cell.Y) != 0)
                     throw new InvalidOperationException($"卡 {ID} 的形状 {SizeShape} 必须从外接框左上角归零、无重复且格数等于 Size {Size}。");
+                if (definition.ExpansionCells == null || definition.ExpansionCells.Distinct().Count() != definition.ExpansionCells.Count ||
+                    definition.ExpansionCells.Any(cells.Contains))
+                    throw new InvalidOperationException($"卡 {ID} 的形状 {SizeShape} 扩展格重复或与本体重叠。");
+                expansionCells = [.. definition.ExpansionCells];
                 return [.. cells];
             }
 

@@ -33,6 +33,14 @@ namespace UnityWorld.Game.Domain.Combat
         public int Capacity => _validCells.Count;
         /// <summary>主功法固定卡编号</summary>
         public int MainCardId => _cardData.MainGongFaCardId!.Value;
+        /// <summary>查询卡牌的实际占格是否属于主功法固定格。</summary>
+        public bool IsMainCard(int cardId)
+        {
+            var cells = GetCardCells(cardId);
+            return cells.Count > 0 && cells.All(cell => _layout.Cells[(cell.X, cell.Y)].IsMainCard);
+        }
+        /// <summary>查询卡牌的实际占格是否属于本命物本体。</summary>
+        public bool IsVitalCard(int cardId) => NpcSystemBackpack.IsVitalCard(_layout, GetCardCells(cardId));
         /// <summary>当前扫描轮次</summary>
         public int Round { get; private set; } = 1;
         /// <summary>当前扫描行号</summary>
@@ -56,6 +64,10 @@ namespace UnityWorld.Game.Domain.Combat
 
         /// <summary>判断格子是否属于背包有效范围</summary>
         public bool IsValid(BackpackCell cell) => _validCells.Contains(cell);
+        /// <summary>读取战前确定的格子属性。</summary>
+        public bool TryGetCell(BackpackCell cell, out BackpackCell tile) => _layout.Cells.TryGetValue((cell.X, cell.Y), out tile);
+        /// <summary>查询法宝是否在战斗开始时生效。</summary>
+        public bool IsEquipped(int cardId) => _cardData.EquippedFaBao.Contains(cardId);
         /// <summary>查找占据该格的卡牌编号</summary>
         public int? CardAt(BackpackCell cell) => _cardCells.TryGetValue(cell, out var id) ? id : null;
         /// <summary>判断当前格是否到达本轮可结算的卡牌末格</summary>

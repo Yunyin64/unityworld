@@ -29,19 +29,28 @@ internal sealed class BattleSnapshotProjector
         var pack = npc.Backpack;
         var valid = new List<CellSnapshot>();
         var dust = new List<CellSnapshot>();
+        var equipment = new List<CellSnapshot>();
+        var expansion = new List<CellSnapshot>();
         for (var y = 0; y < pack.Height; y++)
         for (var x = 0; x < pack.Width; x++)
         {
             var cell = new BackpackCell(x, y);
-            if (!pack.IsValid(cell)) continue;
+            if (!pack.TryGetCell(cell, out var tile)) continue;
             var position = new CellSnapshot(x, y);
             valid.Add(position);
+            if (tile.IsEquipCell) equipment.Add(position);
+            if (tile.IsExpansionCell) expansion.Add(position);
             if (pack.HasManaDust(cell)) dust.Add(position);
         }
         var backpack = new BackpackSnapshot(pack.Width, pack.Height, pack.Capacity, pack.MainCardId,
             pack.Row, pack.Round, pack.ScanProgress, pack.HasteTicks, pack.SlowTicks, valid.AsReadOnly(),
             ReadOnly(pack.Mana.Where(p => !p.Value.Equals(ElementType.Dust)).OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X)
-                .Select(p => new ManaSnapshot(p.Key.X, p.Key.Y, p.Value.ToString())))) { ManaDust = dust.AsReadOnly() };
+                .Select(p => new ManaSnapshot(p.Key.X, p.Key.Y, p.Value.ToString()))))
+        {
+            ManaDust = dust.AsReadOnly(),
+            EquipmentCells = equipment.Count == 0 ? null : equipment.AsReadOnly(),
+            ExpansionCells = expansion.Count == 0 ? null : expansion.AsReadOnly()
+        };
         var cards = ReadOnly(npc.GetField().OrderBy(c => c.Id).Select(card =>
         {
             if (!pack.Placements.ContainsKey(card.Id))
@@ -50,10 +59,14 @@ internal sealed class BattleSnapshotProjector
             var cells = ReadOnly(pack.GetCardCells(card.Id).Select(c => new CellSnapshot(c.X, c.Y)));
             var phase = card.Phase.ToString();
             return new CardSnapshot(card.Id, card.DefineId, card.DisplayName, card.BaseData.Size, phase,
-                card.IsFrozen, card.UseCount, card.ApplyCount, card.Id == pack.MainCardId,
+                card.IsFrozen, card.UseCount, card.ApplyCount, card.IsMainCard(),
                 card.BaseData.Keywords.Contains("Wound"), cells, ReadOnly(card.AssignedElements.Select(e => e.ToString())),
                 ReadOnly(card.BaseData.ManaCost.OrderBy(p => p.Key.ToString(), StringComparer.Ordinal)
-                    .Select(p => new ElementAmount(p.Key.ToString(), p.Value))));
+                    .Select(p => new ElementAmount(p.Key.ToString(), p.Value))))
+            {
+                IsEquipped = pack.IsEquipped(card.Id),
+                IsVital = card.IsVitalCard()
+            };
         }));
         var buffs = ReadOnly(npc.GetAllModifiers().OrderBy(m => m.Id, StringComparer.Ordinal)
             .Select(m => new BuffSnapshot(m.Id, m.DefineId, m.DisplayName ?? m.DefineId, m.CurrentStack,

@@ -31,6 +31,18 @@ public static class TemplateDocumentConverter
         draft.NpcFields.InitCardPlacements.Clear(); draft.NpcFields.InitEquip.Clear(); draft.NpcFields.InitGongFa.Clear(); draft.NpcFields.MainGongFaId = "";
         void Unresolved(string field, object raw, string reason) => draft.UnresolvedBindings.Add(new()
         { FieldPath = field, Original = JsonSerializer.SerializeToElement(raw, TemplateJson.Options), Reason = reason });
+        if (definition.VitalItemLayout is { } vital)
+        {
+            draft.MainBackpackOrigin = vital.MainBackpackOrigin;
+            var seen = new HashSet<int>();
+            foreach (int index in vital.PlacementIndices)
+            {
+                if (index < 1 || index > draft.Entries.Count || !seen.Add(index))
+                    Unresolved("VitalItemLayout.PlacementIndices", index, $"无效或重复的本命物条目 {index}。");
+                else draft.Entries[index - 1].IsVital = true;
+            }
+            draft.NpcFields.VitalItemLayout = null;
+        }
         TemplateCardEntry? Resolve(string id, int? index)
         {
             if (index.HasValue) return index > 0 && index <= draft.Entries.Count && draft.Entries[index.Value - 1].CardDefineId == id ? draft.Entries[index.Value - 1] : null;
@@ -105,6 +117,10 @@ public static class TemplateDocumentConverter
         definition.MainGongFaId = draft.Entries.FirstOrDefault(e => e.EntryId == draft.MainEntryId)?.CardDefineId ?? "";
         var indices = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < draft.Entries.Count; i++) indices.TryAdd(draft.Entries[i].EntryId, i + 1);
+        var vitalIndices = draft.Entries.Where(entry => entry.IsVital).Select(entry => indices[entry.EntryId]).ToList();
+        definition.VitalItemLayout = vitalIndices.Count > 0 || draft.MainBackpackOrigin != new BackpackPosition(1, 1)
+            ? new VitalItemLayout { MainBackpackOrigin = draft.MainBackpackOrigin, PlacementIndices = vitalIndices }
+            : null;
         for (int i = 0; i < draft.Entries.Count; i++)
         {
             var entry = draft.Entries[i];

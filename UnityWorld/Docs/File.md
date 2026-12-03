@@ -11,7 +11,7 @@
 | 设计卡牌、查事件、动作或 Buff | [现有 TCA](战斗/TCA工作区/资料/现有TCA.md) · [玩法与接口索引](战斗/TCA工作区/资料/玩法与接口索引.md) · [数值设计原则](战斗/TCA工作区/资料/数值设计原则.md) · [Modifier](战斗/战斗_Modifier系统.txt) · [变更与反馈](战斗/TCA工作区/资料/变更与反馈.md) |
 | 配置地形、地区、地标及创世数量 | [地图生成配置](世界/地图生成配置.md) · [创世地标生成需求](世界/创世地标生成需求.md) · [地标编辑器规格](../openspec/specs/landmark-editor/spec.md) · [地区编辑器规格](../openspec/specs/region-template-editor/spec.md) |
 | 查周历、出生、移动与本格探索 | [世界时间](世界/世界时间.md) · [NPC 周行动](npc-movement.md) |
-| 查道途、功法、修炼与出战装配 | [道途与境界](角色/修炼_道途与境界.txt) · [功法与装配](角色/修炼_功法系统.txt) · [NPC 修炼全貌](角色/修炼_NPC修炼全貌.txt) · [模板背包规格](../openspec/specs/npc-template-backpack/spec.md) |
+| 查道途、功法、修炼与出战装配 | [战外修炼设计](角色/战外修炼.md) · [道途与境界](角色/修炼_道途与境界.txt) · [功法与装配](角色/修炼_功法系统.txt) · [NPC 修炼全貌](角色/修炼_NPC修炼全貌.txt) · [模板背包规格](../openspec/specs/npc-template-backpack/spec.md) |
 | 查故事池、行为卡与周探索的关系 | [三池架构](叙事/叙事_三池架构.txt) · [执行与行为卡](叙事/叙事_执行与行为卡.txt) |
 | 用 Godot 看探索、编辑模板、试战或调外观 | [Godot 客户端](../../README_GODOT.md) · [探索素材清单](art/exploration_asset_manifest.md) · [NPC 外观与 Spine](../../tools/spine/NPC_ART_AND_ANIMATION.md) · [战斗表现](../../tools/client-observer/UI_PRESENTATION.md) |
 | 查数据工具、Lua 与自动配卡 | [DataManager CLI](参考资料/cli-guide.md) · [Lua 运行层](lua-runtime.md) · [TCA 设计流程](战斗/TCA设计流程与Agent提示词.md) |

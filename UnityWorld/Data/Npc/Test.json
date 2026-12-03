@@ -41,14 +41,14 @@
       "JiYuan": 10,
       "MeiLi": 10
     },
-    "MainGongFaId": "jin_fa",
+    "MainGongFaId": "wu_stone_body",
     "InitCardPlacements": [
       {
         "Value": {
           "X": 3,
           "Y": 3
         },
-        "Key": "jin_fa"
+        "Key": "wu_stone_body"
       },
       {
         "Value": {
@@ -120,7 +120,7 @@
     "InitGongFa": [
       {
         "PlacementIndex": 1,
-        "DefineId": "jin_fa",
+        "DefineId": "wu_stone_body",
         "CurrentPoint": 100
       }
     ],

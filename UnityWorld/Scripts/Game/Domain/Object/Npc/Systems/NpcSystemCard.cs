@@ -31,18 +31,15 @@ namespace UnityWorld.Game.Domain
             var initEquip = context.Get<List<InitEquipEntry>>("InitEquip");
             if (initEquip != null && initEquip.Count > 0)
             {
-                foreach (var entry in initEquip)
-                {
-                    var card = npc.GainEquip(entry.CardID, entry.EquipID);
-                    if (card != null) npc.EquipFaBao(card.Id);
-                }
+                foreach (var entry in initEquip) npc.GainEquip(entry.CardID, entry.EquipID);
             }
         }
 
         /// <summary>从定义创建卡牌并记入角色的持卡数据</summary>
         public Card GainCard(NpcCardData data, string cardDefineId)
         {
-            var card = CardMgr.Instance.InstantiateFromDefine(cardDefineId);
+            var card = CardMgr.Instance.InstantiateFromDefine(cardDefineId)
+                ?? throw new InvalidOperationException($"找不到卡定义 {cardDefineId}。");
             return GainCard(data, card);
         }
         
@@ -93,12 +90,7 @@ namespace UnityWorld.Game.Domain
         internal NpcCardData GetWorldData(Npc npc)
         {
             npc.EnsureWorldCardOperation();
-            var data = GetData(npc.Id);
-            if (data.AllCardIds.Distinct().Count() != data.AllCardIds.Count ||
-                data.AllCards.Select(card => card.Id).Distinct().Count() != data.AllCards.Count ||
-                !data.AllCardIds.ToHashSet().SetEquals(data.AllCards.Select(card => card.Id)))
-                throw new InvalidOperationException("持有卡索引重复或不一致。");
-            return data;
+            return GetData(npc.Id);
         }
 
         /// <summary>阻止移除当前主功法卡或将其调至候补</summary>
@@ -114,6 +106,7 @@ namespace UnityWorld.Game.Domain
             var data = GetWorldData(npc);
             GuardMainCard(data, card.Id);
             NpcMgr.Instance.BackpackSystem.RemovePlacement(npc, card.Id);
+            data = GetWorldData(npc);
             data.AllCardIds.Remove(card.Id);
             data.AllCards.Remove(card);
             data.Field.Remove(card.Id);
@@ -141,6 +134,7 @@ namespace UnityWorld.Game.Domain
             GuardMainCard(data, cardId);
             ValidateConsumeSelection(data.AllCards.Single(card => card.Id == cardId));
             NpcMgr.Instance.BackpackSystem.RemovePlacement(npc, cardId);
+            data = GetWorldData(npc);
             data.Field.Remove(cardId);
             if (!data.Reserve.Contains(cardId)) data.Reserve.Add(cardId);
         }
@@ -151,6 +145,7 @@ namespace UnityWorld.Game.Domain
             var data = GetWorldData(npc);
             GuardMainCard(data, cardId);
             NpcMgr.Instance.BackpackSystem.RemovePlacement(npc, cardId);
+            data = GetWorldData(npc);
             data.Field.Remove(cardId);
             data.Reserve.Remove(cardId);
         }
@@ -185,7 +180,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>
-        /// 获得法宝及其自带招式，绑定具体装备实例。位置由装配时确定。
+        /// 获得法宝并绑定装备实例。招式在装备时发放。
         /// </summary>
         public Card GainEquip(NpcCardData data, string cardDefineId, string equipDefineId)
         {
@@ -195,67 +190,45 @@ namespace UnityWorld.Game.Domain
             var card = CardMgr.Instance.InstantiateFromDefine(cardDefineId)
                 ?? throw new InvalidOperationException($"找不到装备卡定义 {cardDefineId}。");
             equip.Id = card.Id;
-            var forms = new List<Card>();
-            try
-            {
-                forms = CreateMissingEquipmentForms(data, equip);
-                EquipMgr.Instance.Add(card.Id, equip);
-            }
+            try { EquipMgr.Instance.Add(card.Id, equip); }
             catch
             {
-                foreach (var form in forms) CardMgr.Instance.UnregisterCard(form.Id);
                 CardMgr.Instance.UnregisterCard(card.Id);
                 throw;
             }
 
             GainCard(data, card);
-            foreach (var form in forms) GainCard(data, form);
             return card;
         }
 
-        /// <summary>装备法宝，按实例复用持有的招式。生效清单变化时只补发缺少的实例。</summary>
-        public void EquipFaBao(NpcCardData data, int fabaoCardId)
+        /// <summary>装备法宝并返回整套招式，复用同一父装备已有的卡实例。</summary>
+        public IReadOnlyList<Card> EquipFaBao(NpcCardData data, int fabaoCardId)
         {
             var equip = EquipMgr.Instance?.GetById(fabaoCardId);
             if (equip == null || !data.AllCardIds.Contains(fabaoCardId))
                 throw new InvalidOperationException($"不能装备未持有或没有装备实例的卡 {fabaoCardId}。");
-
-            foreach (var form in CreateMissingEquipmentForms(data, equip)) GainCard(data, form);
-            if (!data.EquippedFaBao.Contains(fabaoCardId))
-                data.EquippedFaBao.Add(fabaoCardId);
-        }
-
-        /// <summary>补齐装备清单中尚未绑定到父卡的招式</summary>
-        private static List<Card> CreateMissingEquipmentForms(NpcCardData data, Equip equip)
-        {
-            if (equip.FormList == null)
-                throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 的招式清单无效。");
-
-            var existing = data.AllCards.Where(card => card.Id != equip.Id && card.ParentCardId == equip.Id &&
-                    CardKeywordRoles.RequireMain(card.BaseData.Keywords, card.DefineId) == CardMainKeyword.ZhaoShi)
-                .GroupBy(card => card.DefineId, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+            var held = data.AllCards.Where(card => card.Id != fabaoCardId && card.ParentCardId == fabaoCardId &&
+                card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi).ToList();
             var created = new List<Card>();
+            var forms = new List<Card>();
             try
             {
-                // 每个清单条目对应一张卡，同名招式只能消耗该父装备名下的一份持有记录。
-                foreach (var defineId in equip.FormList)
+                foreach (var defineId in equip.FormList ?? throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 的招式清单无效。"))
                 {
-                    if (string.IsNullOrWhiteSpace(defineId))
-                        throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 的招式 ID 不能为空。");
-                    int count = existing.GetValueOrDefault(defineId);
-                    if (count > 0)
+                    var form = held.Find(card => card.DefineId == defineId);
+                    if (form != null) held.Remove(form);
+                    else
                     {
-                        existing[defineId] = count - 1;
-                        continue;
+                        if (string.IsNullOrWhiteSpace(defineId))
+                            throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 的招式 ID 不能为空。");
+                        var define = CardDefineMgr.Instance.Get(defineId);
+                        if (define == null || !CardKeywordRoles.TryGetMain(define.Keywords, out var main, out _) || main != CardMainKeyword.ZhaoShi)
+                            throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 缺少有效招式 {defineId}。");
+                        form = CardMgr.Instance.InstantiateFromDefine(define);
+                        form.ParentCardId = fabaoCardId;
+                        created.Add(form);
                     }
-
-                    var define = CardDefineMgr.Instance?.Get(defineId);
-                    if (define == null || !CardKeywordRoles.TryGetMain(define.Keywords, out var main, out _) || main != CardMainKeyword.ZhaoShi)
-                        throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 的招式 {defineId} 缺少有效招式定义。");
-                    var form = CardMgr.Instance.InstantiateFromDefine(define);
-                    form.ParentCardId = equip.Id;
-                    created.Add(form);
+                    forms.Add(form);
                 }
             }
             catch
@@ -263,7 +236,10 @@ namespace UnityWorld.Game.Domain
                 foreach (var form in created) CardMgr.Instance.UnregisterCard(form.Id);
                 throw;
             }
-            return created;
+
+            foreach (var form in created) GainCard(data, form);
+            if (!data.EquippedFaBao.Contains(fabaoCardId)) data.EquippedFaBao.Add(fabaoCardId);
+            return forms;
         }
 
         /// <summary>
@@ -288,7 +264,9 @@ namespace UnityWorld.Game.Domain
         public NpcCardData GetCombatCardSnapshot()
         {
             ValidateBackpackLayout();
-            return CardData.CloneSelectedCards();
+            var snapshot = CardData.CloneSelectedCards();
+            snapshot.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(BackpackData, CardData);
+            return snapshot;
         }
         /// <summary>读取卡数据中的上场标记。</summary>
         public List<int> GetFieldIds() => [.. CardData.Field];
@@ -327,12 +305,22 @@ namespace UnityWorld.Game.Domain
         public void EquipFaBao(int fabaoCardId)
         {
             EnsureWorldCardOperation();
+            if (BackpackData.Path != PracticePath.None)
+            {
+                if (BackpackData.GetPosition(fabaoCardId) is not { } at ||
+                    !NpcSystemBackpack.ResolveEquipment(BackpackData, CardData).Contains(fabaoCardId))
+                    throw new InvalidOperationException("法宝必须覆盖装备格才能装备。");
+                PlaceBackpackCard(fabaoCardId, at.X, at.Y);
+                return;
+            }
             NpcMgr.Instance.CardSystem.EquipFaBao(CardData, fabaoCardId);
         }
         /// <summary>卸装法宝</summary>
         public void UnequipFaBao(int fabaoCardId)
         {
             EnsureWorldCardOperation();
+            if (BackpackData.Path != PracticePath.None)
+                throw new InvalidOperationException("请将法宝移出装备格来卸装。");
             NpcMgr.Instance.CardSystem.UnequipFaBao(CardData, fabaoCardId);
         }
 

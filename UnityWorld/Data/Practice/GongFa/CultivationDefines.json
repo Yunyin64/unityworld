@@ -37,6 +37,9 @@
     "ID": "wu_copper_skin_art",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
+    "BackpackLevels": [
+      { "Level": 1, "Width": 5, "Height": 5, "MainCardCells": [{ "X": 2, "Y": 2 }], "CellOverrides": [{ "X": 3, "Y": 0, "IsEquipCell": true }] }
+    ],
     "DisplayName": "金刚铜皮功",
     "Desc": "铜皮期修炼功法，修炼皮肤坚如金刚铜铁。",
     "pathType": "Wu",
@@ -54,6 +57,9 @@
     "ID": "wu_iron_bone_art",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
+    "BackpackLevels": [
+      { "Level": 1, "Width": 5, "Height": 5, "MainCardCells": [{ "X": 2, "Y": 2 }], "CellOverrides": [{ "X": 3, "Y": 0, "IsEquipCell": true }] }
+    ],
     "DisplayName": "不灭铁骨功",
     "Desc": "铁骨期修炼功法，骨骼坚硬如铁，力大无穷。",
     "pathType": "Wu",
@@ -158,6 +164,9 @@
     "ID": "wu_tiger_fist",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
+    "BackpackLevels": [
+      { "Level": 1, "Width": 5, "Height": 5, "MainCardCells": [{ "X": 2, "Y": 2 }], "CellOverrides": [{ "X": 3, "Y": 0, "IsEquipCell": true }] }
+    ],
     "DisplayName": "猛虎拳经",
     "Desc": "武修拳术流功法，以虎之威猛震慑对手。",
     "pathType": "Wu",
@@ -175,6 +184,9 @@
     "ID": "wu_iron_spear",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
+    "BackpackLevels": [
+      { "Level": 1, "Width": 5, "Height": 5, "MainCardCells": [{ "X": 2, "Y": 2 }], "CellOverrides": [{ "X": 3, "Y": 0, "IsEquipCell": true }] }
+    ],
     "DisplayName": "铁枪谱",
     "Desc": "武修枪术流功法，一寸长一寸强，枪出如龙。",
     "pathType": "Wu",
@@ -192,6 +204,9 @@
     "ID": "wu_stone_body",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
+    "BackpackLevels": [
+      { "Level": 1, "Width": 5, "Height": 5, "MainCardCells": [{ "X": 2, "Y": 2 }], "CellOverrides": [{ "X": 3, "Y": 0, "IsEquipCell": true }] }
+    ],
     "DisplayName": "磐石体",
     "Desc": "武修防御流功法，身如磐石，坚不可摧。",
     "pathType": "Wu",

@@ -107,7 +107,6 @@ public partial class TestHome : Control
         });
         birth.Set("InitEquip", new List<InitEquipEntry>());
         var actor = NpcMgr.Instance.Birth(birth);
-        NpcMgr.Instance.CultivationSystem.GetData(actor.Id).Path = PracticePath.Ling;
         actor.GainEquip("card_fabao_jian", "long_sword");
         return actor;
     }

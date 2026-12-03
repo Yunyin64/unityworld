@@ -33,7 +33,7 @@ namespace UnityWorld.Game.Domain
             foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
             {
                 var owner = card.Owner;
-                if (owner != null && card.Id != owner.Backpack.MainCardId &&
+                if (owner != null && !card.IsMainCard() && !card.IsVitalCard() &&
                     (owner.GetField().Contains(card) || owner.GetReserve().Contains(card)))
                     owner.QueueCardRemoval(card, reason);
             }

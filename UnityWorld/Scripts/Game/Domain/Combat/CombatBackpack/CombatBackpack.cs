@@ -14,7 +14,7 @@ namespace UnityWorld.Game.Domain.Combat
             // 空间和卡牌选择分别复制；构造期间也不依赖世界功法管理器。
             _layout = layout.Clone();
             _cardData = cards.CloneSelectedCards();
-            var definition = NpcSystemBackpack.Validate(_layout, _cardData);
+            var definition = BackpackValidation.Validate(_layout, _cardData);
             _validCells = definition.GetValidCells();
             foreach (var (id, cells) in NpcSystemBackpack.GetPlacements(_layout, _cardData))
             {
