@@ -4,11 +4,11 @@ using UnityWorld.Game.Data;
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
-    /// Trait 运行时管理器：管理所有 NPC 的 Trait 实例集合。
+    /// Trait 运行时管理器：按对象类型和编号管理持有实例与属性贡献。
     /// <para>
     /// 设计约定：<br/>
     /// - 静态定义数据由 <see cref="TraitDefineMgr"/> 负责，本类只管运行时实例。<br/>
-    /// - 同一 TraitId 在一个 NPC 上最多存在一个实例，层数用 <see cref="Trait.Stacks"/> 表示。<br/>
+    /// - 同一 TraitId 在一个对象上最多存在一个实例，层数用 <see cref="Trait.Stacks"/> 表示。<br/>
     /// - AddTrait / RemoveTrait 时立即写入 / 撤销 StatModifier。
     /// </para>
     /// </summary>
@@ -23,9 +23,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>管理器说明，当前为空</summary>
         public string Desc => "";
 
-        // int → 该 NPC 当前持有的 Trait 实例表（TraitId → Trait）
-        /// <summary>各角色持有的特质实例表</summary>
-        private readonly Dictionary<int, Dictionary<TraitId, Trait>> _traitTable = new();
+        // 登记对象已有的表，同一对象只存一份持有数据。
+        private readonly Dictionary<(string Type, int Id), (StatBlock? Stats, Dictionary<TraitId, Trait> Traits)> _traitTable = new();
 
         // 特质定义数据源（由外部注入）
         /// <summary>提供特质配置的数据管理器</summary>
@@ -37,117 +36,158 @@ namespace UnityWorld.Game.Domain
             Instance = this;
         }
 
-        /// <summary>保留管理器初始化入口</summary>
-        public void Init()
-        {
-             
-        }
+        /// <summary>连接当前加载的特质目录。</summary>
+        public void Init() => _traitDefineMgr ??= TraitDefineMgr.Instance;
 
         /// <summary>注入特质定义数据源</summary>
         public void SetDefineMgr(IDataMgrBase<TraitDefine> traitDefineMgr) => _traitDefineMgr = traitDefineMgr;
 
         // ── 注册 ──────────────────────────────────────────
 
-        /// <summary>为 NPC 初始化空的 Trait 槽（NPC 创建时调用）</summary>
-        public void Register(int id)
-            => _traitTable.TryAdd(id, new Dictionary<TraitId, Trait>());
+        /// <summary>登记对象、属性块及其持有表。</summary>
+        public void Register(string type, int id, StatBlock? stats, Dictionary<TraitId, Trait> traits)
+            => _traitTable.Add((type, id), (stats, traits));
 
-        /// <summary>NPC 销毁时释放数据</summary>
-        public void Unregister(int id)
-            => _traitTable.Remove(id);
+        /// <summary>释放对象记录并撤销其特质属性贡献。</summary>
+        public void Unregister(string type, int id)
+        {
+            if (!_traitTable.Remove((type, id), out var owner)) return;
+            foreach (var trait in owner.Traits.Values)
+                RevokeModifiers(owner.Stats, trait);
+        }
 
         // ── 添加 ──────────────────────────────────────────
 
-        /// <summary>
-        /// 给 NPC 添加一个 Trait 实例，属性修正应用仍待接入。
-        /// 若已持有同 ID 的 Trait，则忽略（层数由外部调用 Trait.AddStack 管理）。
-        /// </summary>
-        /// <returns>true=添加成功，false=已存在或 NPC 未注册</returns>
-        public bool AddTrait(Npc npc, TraitId traitId)
+        /// <summary>授予特质并施加属性修正。由对象入口处理额外的玩法贡献。</summary>
+        internal bool AddTrait(string type, int id, TraitId traitId)
         {
-            if (!_traitTable.TryGetValue(npc.Id, out var dict)) return false;
-            if (dict.ContainsKey(traitId)) return false;
+            if (!_traitTable.TryGetValue((type, id), out var owner) || owner.Traits.ContainsKey(traitId)) return false;
+            var define = Find(traitId);
+            if (define == null)
+            {
+                LogMgr.Instance.Warn("Trait {0}：定义不存在。", traitId);
+                return false;
+            }
+            if (!Validate(type, owner.Stats, define)) return false;
+            var conflict = GetDefinitions(type, id).FirstOrDefault(held => Conflicts(held, define));
+            if (conflict != null)
+            {
+                LogMgr.Instance.Warn("Trait {0} 与已有特质 {1} 冲突。", define.ID, conflict.ID);
+                return false;
+            }
 
-            var trait = new Trait(traitId, npc.Id);
-            dict[traitId] = trait;
-            ApplyModifiers(npc.Stats, trait);
+            var trait = new Trait(define.ID, id, define.DurationWeeks) { OwnerType = type };
+            ApplyModifiers(owner.Stats, define, trait);
+            owner.Traits.Add(trait.Id, trait);
             return true;
         }
 
         // ── 移除 ──────────────────────────────────────────
 
-        /// <summary>
-        /// 移除 NPC 的某个 Trait，并立即撤销其 StatModifier。
-        /// </summary>
-        /// <returns>true=移除成功，false=不存在</returns>
-        public bool RemoveTrait(Npc npc, TraitId traitId)
+        /// <summary>移除对象持有的特质并按来源撤销属性修正。</summary>
+        internal bool RemoveTrait(string type, int id, TraitId traitId)
         {
-            if (!_traitTable.TryGetValue(npc.Id, out var dict)) return false;
-            if (!dict.Remove(traitId, out var trait)) return false;
-
-            RevokeModifiers(npc.Stats, trait);
+            if (!_traitTable.TryGetValue((type, id), out var owner) || !owner.Traits.Remove(traitId, out var trait)) return false;
+            RevokeModifiers(owner.Stats, trait);
             return true;
         }
 
         // ── 查询 ──────────────────────────────────────────
 
-        /// <summary>获取 NPC 持有的某个 Trait 实例（不存在返回 null）</summary>
-        public Trait? GetTrait(int id, TraitId traitId)
-            => _traitTable.TryGetValue(id, out var dict) && dict.TryGetValue(traitId, out var t)
-                ? t : null;
+        /// <summary>获取对象持有的指定特质实例。</summary>
+        public Trait? GetTrait(string type, int id, TraitId traitId)
+            => _traitTable.TryGetValue((type, id), out var owner) ? owner.Traits.GetValueOrDefault(traitId) : null;
 
-        /// <summary>获取 NPC 当前持有的所有 Trait 实例（只读快照）</summary>
-        public IReadOnlyCollection<Trait> GetTraits(int id)
-            => _traitTable.TryGetValue(id, out var dict)
-                ? dict.Values
-                : Array.Empty<Trait>();
+        /// <summary>获取对象当前持有的特质实例快照。</summary>
+        public IReadOnlyCollection<Trait> GetTraits(string type, int id)
+            => _traitTable.TryGetValue((type, id), out var owner) ? owner.Traits.Values.ToArray() : [];
 
-        /// <summary>NPC 是否持有指定 Trait</summary>
-        public bool HasTrait(int id, TraitId traitId)
-            => _traitTable.TryGetValue(id, out var dict) && dict.ContainsKey(traitId);
+        /// <summary>查询对象是否持有指定特质。</summary>
+        public bool HasTrait(string type, int id, TraitId traitId) => GetTrait(type, id, traitId) != null;
+
+        /// <summary>获取当前持有特质的定义，供显示和玩法读取描述、标记与参数。</summary>
+        public IReadOnlyList<TraitDefine> GetDefinitions(string type, int id)
+            => _traitTable.TryGetValue((type, id), out var owner)
+                ? owner.Traits.Keys.Select(traitId => Find(traitId)).OfType<TraitDefine>().ToArray() : [];
+
+        /// <summary>查询对象的有效特质是否提供指定标记。</summary>
+        public bool HasFlag(string type, int id, string flag)
+            => _traitTable.TryGetValue((type, id), out var owner) && owner.Traits.Keys.Any(traitId =>
+                Find(traitId)?.Flags.Contains(flag, StringComparer.OrdinalIgnoreCase) == true);
+
+        internal TraitDefine? Find(string id) => _traitDefineMgr!.Get(id);
+        internal IEnumerable<TraitDefine> Definitions => _traitDefineMgr!.GetAll();
 
         // ── 存档恢复 ──────────────────────────────────────
 
-        /// <summary>
-        /// 重新应用 NPC 所有 Trait 的属性修正（存档加载后调用）。
-        /// 当前仅撤销旧修正，写入新修正待接入。
-        /// </summary>
-        public void ReapplyAll(Npc npc)
+        /// <summary>根据当前定义重建对象已持有特质的属性修正。</summary>
+        public void ReapplyAll(string type, int id)
         {
-            if (!_traitTable.TryGetValue(npc.Id, out var dict)) return;
-
-            foreach (var trait in dict.Values)
-                RevokeModifiers(npc.Stats, trait);
-
-            foreach (var trait in dict.Values)
-                ApplyModifiers(npc.Stats, trait);
+            if (!_traitTable.TryGetValue((type, id), out var owner)) return;
+            foreach (var trait in owner.Traits.Values)
+            {
+                RevokeModifiers(owner.Stats, trait);
+                if (Find(trait.Id) is { } define && Validate(type, owner.Stats, define))
+                    ApplyModifiers(owner.Stats, define, trait);
+            }
         }
 
         // ── Tick ──────────────────────────────────────────
 
-        /// <summary>驱动所有 Trait 计时（每帧调用）</summary>
-        public void OnTick(Npc npc, float deltaTime)
+        /// <summary>累计指定对象特质的秒计时。</summary>
+        public void OnTick(string type, int id, float deltaTime)
         {
-            if (!_traitTable.TryGetValue(npc.Id, out var dict)) return;
+            if (!_traitTable.TryGetValue((type, id), out var owner)) return;
 
-            foreach (var trait in dict.Values)
+            foreach (var trait in owner.Traits.Values)
                 trait.TickTime(deltaTime);
+        }
+
+        internal IEnumerable<Trait> TimedTraits() => _traitTable.Values.SelectMany(owner => owner.Traits.Values)
+            .Where(trait => trait.RemainingWeeks > 0);
+
+        internal void AdvanceWeek(IEnumerable<Trait> previous)
+        {
+            foreach (var trait in previous)
+                if (ReferenceEquals(GetTrait(trait.OwnerType, trait.OwnerId, trait.Id), trait) && trait.AdvanceWeek())
+                    TraitSystemEffect.RemoveExpired(trait);
         }
 
         // ── 内部工具 ──────────────────────────────────────
 
-        /// <summary>检查特质定义是否有修正，实际应用逻辑预留</summary>
-        private void ApplyModifiers(StatBlock stats, Trait trait)
-        {
-            if (_traitDefineMgr == null) return;
-            var define = _traitDefineMgr.Get(trait.Id.Value);
-            if (define == null || !define.HasModifiers) return;
+        internal static bool Conflicts(TraitDefine left, TraitDefine right)
+            => left.Conflicts.Contains(right.ID, StringComparer.OrdinalIgnoreCase) ||
+                right.Conflicts.Contains(left.ID, StringComparer.OrdinalIgnoreCase);
 
+        internal bool Validate(string type, StatBlock? stats, TraitDefine define)
+        {
+            string? field = null;
+            if (string.IsNullOrWhiteSpace(type) || define.Type != type) field = nameof(define.Type);
+            else if (string.IsNullOrWhiteSpace(define.Category)) field = nameof(define.Category);
+            else if (define.DurationWeeks < -1 || define.DurationWeeks == 0) field = nameof(define.DurationWeeks);
+            else if (define.Conflicts.Any(id => string.Equals(id, define.ID, StringComparison.OrdinalIgnoreCase) ||
+                Find(id) == null)) field = nameof(define.Conflicts);
+            else if (define.Numbers.Values.Any(value => !float.IsFinite(value))) field = nameof(define.Numbers);
+            else if (define.StatModifiers.Any(item => stats?.FindDefinition(item.StatId)?.Type != type ||
+                (!IsPercent(item) && !string.Equals(item.Type, "flat", StringComparison.OrdinalIgnoreCase)) ||
+                !float.IsFinite(item.Value))) field = nameof(define.StatModifiers);
+            if (field == null) return true;
+            LogMgr.Instance.Warn("Trait {0} 的 {1} 配置对 {2} 无效。", define.ID, field, type);
+            return false;
+        }
+
+        private static bool IsPercent(TraitModifierData item) => string.Equals(item.Type, "percent", StringComparison.OrdinalIgnoreCase);
+
+        private static void ApplyModifiers(StatBlock? stats, TraitDefine define, Trait trait)
+        {
+            var source = $"trait:{trait.Id.Value}";
+            foreach (var item in define.StatModifiers)
+                stats!.AddModifier(item.StatId, IsPercent(item) ? StatModifier.Percent(item.Value, source) : StatModifier.Flat(item.Value, source));
         }
 
         /// <summary>按特质来源键移除相关属性修正</summary>
-        private static void RevokeModifiers(StatBlock stats, Trait trait)
-            => stats.RemoveModifiersBySource($"trait:{trait.Id.Value}");
+        private static void RevokeModifiers(StatBlock? stats, Trait trait)
+            => stats?.RemoveModifiersBySource($"trait:{trait.Id.Value}");
 
         
 
@@ -177,10 +217,11 @@ namespace UnityWorld.Game.Domain
              
         }
 
-        /// <summary>保留世界结束回调</summary>
+        /// <summary>释放本世界的对象登记。</summary>
         public void End()
         {
-             
+            _traitTable.Clear();
+            Instance = null;
         }
 
     /// <summary>结束存档流程，当前无写入</summary>

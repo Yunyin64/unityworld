@@ -41,9 +41,14 @@ namespace UnityWorld.Game.World
                 // 世界只快照各位面成员；不建立全局参与名单或逐NPC移动计划。
                 var planes = PlaneMgr.Instance.GetAll().OrderBy(plane => plane.Id.Value)
                     .Select(plane => (Plane: plane, Npcs: plane.NpcSystem.GetWeeklyNpcIds())).ToArray();
+                var npcs = NpcMgr.Instance;
+                var traits = TraitMgr.Instance!;
+                var tickingTraits = traits.TimedTraits().Where(trait => trait.OwnerType != nameof(Npc) ||
+                    npcs.GetById(trait.OwnerId) != null && npcs.BioSystem.GetData(trait.OwnerId).IsAlive).ToArray();
                 var transition = WorldTime.AdvanceWeek();
                 committed = true;
                 foreach (var item in planes) item.Plane.NpcSystem.AdvanceWeek(week, item.Npcs, results);
+                traits.AdvanceWeek(tickingTraits);
                 LastWeekResult = new(transition.Before, transition.After, true, results.AsReadOnly(), "");
                 var observers = WeekCompleted;
                 if (observers != null)
@@ -94,6 +99,7 @@ namespace UnityWorld.Game.World
             try
             {
                 _domains.Add(new LogMgr(seed));
+                _domains.Add(new GlobalSettingMgr(baseDir));
                 _domains.Add(new LuaMgr(baseDir));
                 _domains.Add(new APIMgr());
                 _domains.Add(new EventMgr());
@@ -115,6 +121,7 @@ namespace UnityWorld.Game.World
             
             
                 _domains.Add(new StatMgr(seed));
+                _domains.Add(new TraitMgr());
                 _domains.Add(new NpcMgr(seed));
                 _domains.Add(new TileMgr());
                 _domains.Add(new RegionMgr());

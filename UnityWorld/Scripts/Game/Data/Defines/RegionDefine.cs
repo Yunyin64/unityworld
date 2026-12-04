@@ -81,8 +81,6 @@ public class RegionDefine : DefineBase
     public List<RegionRiverPort> RiverPorts { get; set; } = new();
     /// <summary>供通行组引用的地区内部关键位置。</summary>
     public List<RegionKeyPoint> KeyPoints { get; set; } = new();
-    /// <summary>旧锚点类型限制的显式迁移；非空时按对应类型的环境条件判定。</summary>
-    public List<string> PlacementTypeIds { get; set; } = new();
     /// <summary>旧调用兼容属性；实际生成以 MinCount 为准。</summary>
     [JsonIgnore] public bool IsGuaranteed { get => MinCount > 0; set { if (value) MinCount = Math.Max(1, MinCount); } }
 }

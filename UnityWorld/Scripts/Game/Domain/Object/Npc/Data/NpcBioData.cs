@@ -10,11 +10,6 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>名字数据（含完整显示名，未来扩展道号/绰号/称号）</summary>
         public NpcNameData NameData { get; set; } = new();
-        // ── 外观 ────────────────────────────────────
-
-        /// <summary>外观配置引用（ AppearanceData）</summary>
-        public NpcAppearanceData AppearanceData { get; set; } = new();
-
         /// <summary>名字（只读代理，返回 NameData.Name 拼接结果）</summary>
         public string Name { get => NameData.Name; }
         /// <summary>含道号的角色全名</summary>
@@ -49,12 +44,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>死亡时的 Tick（null = 活着）</summary>
         public int DeathTick { get; set; }
 
-        /// <summary>复制生理数据及独立的姓名、外观副本</summary>
+        /// <summary>复制生理数据及独立的姓名副本</summary>
         public NpcBioData Clone()
         {
             var copy = (NpcBioData)MemberwiseClone();
             copy.NameData = NameData.Clone();
-            copy.AppearanceData = AppearanceData.Clone();
             return copy;
         }
         /// <summary>通过领域数据接口复制生理数据</summary>
@@ -70,7 +64,6 @@ namespace UnityWorld.Game.Domain
             LogMgr.Instance.Dbg("│  年龄(累计):    {0:F2} 年", AgeAccumulated);
             LogMgr.Instance.Dbg("│  出生Tick:      {0}", BirthTick);
             LogMgr.Instance.Dbg("│  基础移速:      {0:F2}", BaseMoveSpeed);
-            LogMgr.Instance.Dbg("│  [=外观=]");            AppearanceData.Log();
             LogMgr.Instance.Dbg("│  存活:          {0}", IsAlive.ToString());
             LogMgr.Instance.Dbg("│  死亡Tick:      {0}", DeathTick.ToString());
             LogMgr.Instance.Dbg("└───────────────────────────────────────────");
@@ -85,8 +78,5 @@ namespace UnityWorld.Game.Domain
         public NpcTypes.Gender GetGender() => BioData.Gender;
         /// <summary>读取角色种族类型</summary>
         public NpcTypes.NpcType GetNpcType() => BioData.NpcType;
-        /// <summary>角色的外观数据</summary>
-        public NpcAppearanceData AppearanceData => BioData.AppearanceData;
-
     }
 }

@@ -20,8 +20,6 @@ namespace UnityWorld.Game.Domain
         public List<BackpackCell> Shape { get; set; } = [];
         /// <summary>与本体共用锚点的本命扩展格。</summary>
         public List<BackpackCell> ExpansionCells { get; set; } = [];
-        /// <summary>配置中的扫描发动标记</summary>
-        public bool ScanActivatable { get; set; }
         /// <summary>配置的每轮使用次数上限</summary>
         public int MaxUsesPerRound { get; set; } = 1;
         /// <summary>配置的拼点生成标记</summary>

@@ -23,7 +23,8 @@ public static class NpcAppearanceChecks
         var reportDirectory = Directory.CreateTempSubdirectory("xianxia-appearance-regression-").FullName;
         var baseline = Observe(root, reportDirectory, "baseline", input);
         var changed = Observe(root, reportDirectory, "appearance", input with { Participants = custom });
-        Check(baseline.Frames.SequenceEqual(changed.Frames), "改外观影响了战斗快照、随机序列或结算。");
+        Check(baseline.Frames.Select(WithoutAppearance).SequenceEqual(changed.Frames.Select(WithoutAppearance)),
+            "改外观影响了战斗状态、随机序列或结算。");
         Check(baseline.Heights.SequenceEqual(changed.Heights), "改外观影响了身高生成。");
         var selected = changed.Case.Participants[0].Appearance!;
         Check(selected.Parts["hairFront"].Dye == "#555555" && selected.Parts["hairRear"].Id == "hair/rear/braid",
@@ -61,6 +62,14 @@ public static class NpcAppearanceChecks
         Console.WriteLine($"NPC_APPEARANCE_OK frames={changed.Frames.Count} slots={selected.Parts.Count}");
     }
 
+    // 比较玩法时去掉预期会变化的肖像，重开检查仍比较完整帧。
+    private static string WithoutAppearance(string json)
+    {
+        var frame = JsonSerializer.Deserialize<BattleVerificationFrame>(json, BattleJson.Options)!;
+        var participants = frame.Snapshot.Participants.Select(npc => npc with { Appearance = null }).ToArray();
+        return BattleJson.SerializeFrame(frame with { Snapshot = frame.Snapshot with { Participants = participants } });
+    }
+
     private static Observation Observe(string root, string directory, string name, BattleCase battle)
     {
         string input = Path.Combine(directory, name + ".case.json");
@@ -87,7 +96,7 @@ public static class NpcAppearanceChecks
         session.Initialize(BattleCase.FromJson(File.ReadAllText(input)), Path.Combine(root, "UnityWorld"));
         Check(session.Diagnostic == null, session.Diagnostic ?? "初始化失败。");
         float[] heights = session.CurrentSnapshot.Participants
-            .Select(npc => NpcMgr.Instance.BioSystem.GetData(npc.Id).AppearanceData.Height).ToArray();
+            .Select(npc => NpcMgr.Instance.AppearanceSystem.GetData(npc.Id).Height).ToArray();
         Check(heights.Length == 2, "未取得装配角色的身高。");
         while (session.CanAdvance) Check(session.Step(), session.Diagnostic ?? "试战未推进。");
         Check(session.CurrentSnapshot.Result != null, "缺少对照结算。");

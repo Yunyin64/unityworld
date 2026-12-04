@@ -85,8 +85,6 @@ public static partial class WorldMapGenerator
         }
         MapEnvironment anchorEnv = environment.GetValueOrDefault(anchor) ?? c.World.Cells[anchor].Environment;
         if (!EnvironmentMatches(def.AnchorEnvironment, anchorEnv)) return Reject("anchor-environment");
-        if (def.PlacementTypeIds.Count > 0 && !def.PlacementTypeIds.Any(x => EnvironmentMatches(c.Catalog.Tiles[x].Environment, anchorEnv)))
-            return Reject("legacy-placement-environment");
         foreach (var key in def.KeyEnvironment)
         {
             int i = c.Index(origin + new TileId(key.Dq, key.Dr));

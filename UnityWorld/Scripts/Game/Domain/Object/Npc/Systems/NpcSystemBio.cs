@@ -33,12 +33,6 @@ namespace UnityWorld.Game.Domain
             var npc = context.MainNpc;
             var gender = context.GetEmValue<NpcTypes.Gender>("Gender");
             var npcType = context.GetEmValue<NpcTypes.NpcType>("NpcType", NpcTypes.NpcType.Human);
-            string template = context.GetValue("AppearanceTemplate");
-            string rig = NpcAppearanceCatalog.RigFor(npcType, gender, template, npc.Id);
-            var appearance = (GameDataMgr.Instance?.Appearance ?? NpcAppearanceCatalog.Default).Resolve(
-                rig, context.Get<Dictionary<string, string>>("Appearance"), npc.Id,
-                issue => LogMgr.Instance?.Warn("[NpcAppearance] {0}/{1}：{2}", template, issue.Slot, issue.Message));
-            appearance.Height = npc.Soul.Random(155f, 190f);
 
             var data = new NpcBioData
             {
@@ -54,7 +48,6 @@ namespace UnityWorld.Game.Domain
                     GivenName = context.GetValue("GivenName"),
                     DaoTitle = context.GetValue("DaoTitle"),
                 },
-                AppearanceData = appearance,
             };
 
             Register(npc, data);

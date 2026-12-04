@@ -78,6 +78,7 @@ namespace UnityWorld.Game.Data
         /// 这是模板默认值，运行时可通过 NpcSystemTrait 动态增减。
         /// </summary>
         public string[] InitialTraits { get; set; } = [];
+
         public string[] InitCardDeck { get; set; } = [];
         public string MainGongFaId { get; set; } = "";
         public List<InitCardPlacement> InitCardPlacements { get; set; } = [];

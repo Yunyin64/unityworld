@@ -67,6 +67,7 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         // HP 和 MP 的当前值由战斗实例持有。世界角色有明确的上限。
         GetNode<Label>("%Hp").Text = actor.GetHpMax().ToString(CultureInfo.InvariantCulture);
         GetNode<Label>("%Mp").Text = actor.GetMpMax().ToString(CultureInfo.InvariantCulture);
+        GetNode<Label>("%BaseManaDraw").Text = $"基础补灵 {actor.GetBaseManaDraw()}";
         usedSp = layout.UsedSp;
         maxSp = layout.SpMax;
         GetNode<Label>("%Sp").Text = $"{usedSp} / {maxSp}";

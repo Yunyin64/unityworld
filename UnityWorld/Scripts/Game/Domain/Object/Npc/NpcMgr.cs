@@ -16,6 +16,8 @@ namespace UnityWorld.Game.Domain
         // ── 子系统 ────────────────────────────────────────
         /// <summary>角色生理系统</summary>
         public NpcSystemBio BioSystem { get; } = new();
+        /// <summary>角色基础外观及显示外观。</summary>
+        public NpcSystemAppearance AppearanceSystem { get; } = new();
         /// <summary>角色修行系统</summary>
         public NpcSystemCultivation CultivationSystem { get; } = new();
         /// <summary>角色持卡系统</summary>
@@ -62,10 +64,10 @@ namespace UnityWorld.Game.Domain
 
             }
         }
-        /// <summary>保留管理器初始化入口</summary>
+        /// <summary>初始化普通 NPC 共用的 Trait 生成规则。</summary>
         public override void Init()
         {
-            
+            TraitSystem.LoadInitialTraitCounts(GlobalSettingMgr.Instance!.GetList("InitialTraitCounts"));
         }
 
         /// <summary>保留世界启动回调</summary>
@@ -129,6 +131,9 @@ namespace UnityWorld.Game.Domain
                 npc = ctx.MainNpc = new Npc(Soul.NewId());
                 InitializeSystems(ctx);
                 AssembleTemplateBackpack(npc, define, templateSpace);
+                TraitSystem.OnEntityBorn(ctx);
+                CultivationSystem.SyncPracticePath(npc, templateSpace.Path);
+                npc.ValidateBackpackLayout();
                 return npc;
             }
             catch (Exception ex)
@@ -148,6 +153,7 @@ namespace UnityWorld.Game.Domain
             try
             {
                 InitializeSystems(ctx);
+                TraitSystem.OnEntityBorn(ctx);
                 return ctx.MainNpc;
             }
             catch
@@ -160,9 +166,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>依次初始化角色的生理、位置及其余领域数据</summary>
         private void InitializeSystems(BirthContext ctx)
         {
-            BioSystem.OnEntityBorn(ctx); PositionSystem.OnEntityBorn(ctx);
+            BioSystem.OnEntityBorn(ctx);
+            AppearanceSystem.OnEntityBorn(ctx);
+            PositionSystem.OnEntityBorn(ctx);
             BackpackSystem.OnEntityBorn(ctx);
-            TraitSystem.OnEntityBorn(ctx); CardSystem.OnEntityBorn(ctx);
+            CardSystem.OnEntityBorn(ctx);
             CultivationSystem.OnEntityBorn(ctx); PersonalitySystem.OnEntityBorn(ctx);
             BehaviorSystem.OnEntityBorn(ctx);
         }
@@ -272,8 +280,7 @@ namespace UnityWorld.Game.Domain
             data.MainGongFaCardId = mains[0].Id;
             templateSpace.PlacedCards = backpack.PlacedCards;
             data.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, data);
-            BackpackSystem.Register(npc, templateSpace);
-            npc.ValidateBackpackLayout();
+            BackpackSystem.Commit(npc, data, templateSpace);
             CultivationSystem.SelectMainForPracticeIfEmpty(npc, mains[0].Id);
         }
 
@@ -301,7 +308,8 @@ namespace UnityWorld.Game.Domain
                     CardMgr.Instance?.UnregisterCard(card.Id);
             // 探索获得的行为卡由持卡管理器保存，角色注销时一并释放。
             BehaviorCardMgr.Instance?.RemoveNpcCards(id);
-            BioSystem.Unregister(id); PositionSystem.Unregister(id); TraitSystem.Unregister(id);
+            BioSystem.Unregister(id); AppearanceSystem.Unregister(id);
+            PositionSystem.Unregister(id); TraitSystem.Unregister(id);
             CardSystem.Unregister(id); CultivationSystem.Unregister(id);
             BackpackSystem.Unregister(id);
             PersonalitySystem.Unregister(id); BehaviorSystem.Unregister(id);
@@ -322,15 +330,18 @@ namespace UnityWorld.Game.Domain
             // 2. 玩法系统介入：铭刻姓名、性别等简单键值到 ctx kv
             GlyphMgr.Instance.GeneratorNpc(ctx);
 
-            // 3. 各系统 OnEntityBorn（与 Tick 顺序一致）
+            // 3. 各系统依次初始化角色数据
             BioSystem.OnEntityBorn(ctx);
+            AppearanceSystem.OnEntityBorn(ctx);
             PositionSystem.OnEntityBorn(ctx);
-            TraitSystem.OnEntityBorn(ctx);
             BackpackSystem.OnEntityBorn(ctx);
             CardSystem.OnEntityBorn(ctx);
             CultivationSystem.OnEntityBorn(ctx);
             PersonalitySystem.OnEntityBorn(ctx);
             BehaviorSystem.OnEntityBorn(ctx);
+
+            // 初始 Trait 可能发卡，等持卡、背包和修炼数据就绪后再授予。
+            TraitSystem.OnEntityBorn(ctx);
 
             // 4. 注册到 _allEntities，NPC 正式进入世界接受 Tick
             Add(ctx.MainNpc.Id, ctx.MainNpc);

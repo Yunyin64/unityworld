@@ -57,45 +57,6 @@ namespace UnityWorld.Game.Data
         [JsonPropertyName("OnTimer")]
         public StoryTimerRule OnTimer { get; set; }
 
-        // ── 兼容旧数据：将 storyIds/storyTags 映射为 OnStart ──────────────
-
-        /// <summary>
-        /// [已废弃] 直接指定触发的 StoryDefine ID 列表
-        /// 兼容旧 JSON，自动迁移至 OnStart.StoryIds
-        /// </summary>
-        [JsonPropertyName("storyIds")]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public List<string> LegacyStoryIds
-        {
-            get => null; // 序列化时不输出
-            set
-            {
-                if (value != null && value.Count > 0)
-                {
-                    OnStart ??= new StoryTriggerRule();
-                    OnStart.StoryIds = value;
-                }
-            }
-        }
-
-        /// <summary>
-        /// [已废弃] TagBag 动态匹配用 Tag 列表
-        /// 兼容旧 JSON，自动迁移至 OnStart.StoryTags
-        /// </summary>
-        [JsonPropertyName("storyTags")]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public List<string> LegacyStoryTags
-        {
-            get => null; // 序列化时不输出
-            set
-            {
-                if (value != null && value.Count > 0)
-                {
-                    OnStart ??= new StoryTriggerRule();
-                    OnStart.StoryTags = value;
-                }
-            }
-        }
     }
 
     /// <summary>

@@ -136,8 +136,8 @@ public partial class PlayerCardLoadout : Control
 
     private void RefreshAfterWeek(WorldWeekResult week)
     {
-        if (actor == null || !IsVisibleInTree() || !week.Npcs.Any(result => result.NpcId == actor.Id)) return;
-        SyncOwnedCards();
+        if (actor == null || !IsVisibleInTree()) return;
+        SyncWorldLoadout();
         Refresh();
     }
 
@@ -149,16 +149,25 @@ public partial class PlayerCardLoadout : Control
             Close();
             return;
         }
+        if (SyncWorldLoadout()) Refresh();
+        GetNode<Label>("%BaseManaDraw").Text = $"基础补灵 {actor.GetBaseManaDraw()}";
+    }
+
+    private bool SyncWorldLoadout()
+    {
         var manager = NpcMgr.Instance;
+        var currentCards = manager.CardSystem.GetData(actor!.Id);
         bool changed = !ReferenceEquals(sourceLayout, manager.BackpackSystem.GetData(actor.Id)) ||
-            !ReferenceEquals(sourceCards, manager.CardSystem.GetData(actor.Id));
-        if (!dirty && changed)
+            !ReferenceEquals(sourceCards, currentCards);
+        bool lostCards = draftCards.AllCardIds.Except(currentCards.AllCardIds).Any();
+        if ((!dirty && changed) || lostCards)
         {
+            bool discarded = dirty && lostCards;
             BeginDraft(actor);
-            Refresh();
-            notice.Text = PendingWoundNotice();
+            notice.Text = discarded ? "角色已失去持有卡，已重新读取当前配装。" : PendingWoundNotice();
+            return true;
         }
-        else if (!changed && SyncOwnedCards()) Refresh();
+        return !changed && SyncOwnedCards();
     }
 
     // 同一次编辑期间新获得的卡可直接使用，窗口里的招式预览继续保留。
@@ -311,6 +320,8 @@ public partial class PlayerCardLoadout : Control
             lines.Add(string.Join("  ", define.Points.Select(node => $"{node.Threshold} · {PlayerLoadoutAttributes.RewardName(node)}")));
         }
         else if (!string.IsNullOrWhiteSpace(description)) lines.Add(description);
+        lines.AddRange(CardMgr.Instance.GetTraitDefinitions(card.Id)
+            .Select(trait => trait.Description).Where(text => !string.IsNullOrWhiteSpace(text)));
         if (card.ParentCardId is int sourceId && snapshot?.Cards.FirstOrDefault(value => value.Id == sourceId) is { } parent)
             lines.Add($"来源  {parent.Name}");
         if (card.IsPhysical && snapshot != null)

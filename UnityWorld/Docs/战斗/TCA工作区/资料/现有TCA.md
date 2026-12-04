@@ -1,14 +1,14 @@
 # 现有 TCA
 
-资料版本 `TCA-E-2026-11-29.1` · 已发布 · 2026-11-29（北京时间）
+资料版本 `TCA-E-2026-12-04.1` · 已发布 · 2026-12-04（北京时间）
 
-项目基线 `master` / `a12f627a62e1f38ce853e99306731800ab4039fb`
+项目基线 `master` / `36349784b0b41bb0bfa307536ae74f2714990430`
 
 [玩法与接口索引](玩法与接口索引.md) · [发布状态、验证与反馈](变更与反馈.md) · [现行目录规格](../../../../openspec/specs/combat-tca-catalog/spec.md)
 
-本版覆盖 **127 个唯一配置 ID**（37 T、24 C、66 A），没有重复 ID。Ready 为 **35 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。相对上版新增 `OnPreContest`、`OnManaDustCreated`、`OnManaDustCleared`。C 的模板与 ID 集合未变，A 的 `action_atk` 改了语义说明，减灵的底层候选范围已扩大。 [基线与本轮核对](变更与反馈.md#2026-11-29-主线增量)
+本版覆盖 **127 个唯一配置 ID**（37 T、24 C、66 A），没有重复 ID。Ready 为 **35 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。本次配置与参数表沿用上版。旧节点需重看四向滑移、清伤、消耗归零和实际离场，三道与伤口的新规则见 [本轮交接](变更与反馈.md#2026-12-04-主线增量与交接)。
 
-表内的 Ready、Pending 来自配置，派发及实现列定位当前主线代码，卡名表示实卡调用，测试名表示夹具证据。设计出处和规格差异集中记在[变更与反馈](变更与反馈.md#2026-11-29-主线增量)。
+Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应实卡，测试名对应夹具证据。当前设计出处见 [本轮主线增量](变更与反馈.md#2026-12-04-主线增量与交接)，射击和软尘的落地沿革见 [11 月 29 日基线](变更与反馈.md#2026-11-29-主线增量)。
 
 随机组合另用 `trigger_none` 表示无额外触发，并复用 `cond_none` 表示无条件。两者按 JSON 权重抽取。 [抽样规则与组合问题](../随机组合试验/组合规则与问题.md)
 
@@ -34,8 +34,8 @@
 | OnAmmoExhausted | 本次实扣使余弹由正数变为零 | Caster、SourceCard、Amount（实际扣弹） | [CurrentAmount、TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) |
 | OnConsumed | 实际扣除一批物品份数 | Caster、SourceCard、Amount、Stack | [CurrentAmount、TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) |
 | OnFlexible | 灵活的请求已使卡实际离场，格子与 SP 可用 | Caster、SourceCard、RemovalReason | [Flexible.OnLeave](../../../../Data/LuaScripts/Keywords/Flexible.lua) |
-| OnExhausted | 本次扣除使消耗由正数变为零 | Caster、SourceCard、Amount、Stack | [CurrentAmount、TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) |
-| OnCardLeave | 场上或候补实际移除后。被移除卡先执行局部 Hook OnLeave | Caster、SourceCard、RemovalReason | [DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) |
+| OnExhausted | 本次扣除使消耗由正数变为零。被保护的已装备法宝归零仍留场 | Caster、SourceCard、Amount、Stack | [TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) · [零次写回](../../../../Scripts/Game/Domain/Combat/CombatResult.cs) |
+| OnCardLeave | 场上或候补实际移除后。被移除卡先执行局部 OnLeave。主功法、本命物和已装备法宝受离场保护 | Caster、SourceCard、RemovalReason | [QueueCardRemoval、DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) · [保护回归](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
 | OnContestOverflow | 确定对拼结果后、两卡 Apply 前 | 双方角色、卡、类型、最终点数、IsDraw、Overflow。有胜负时附带 Winner、Loser 及各自卡、类型、类型名和点数，Caster、SourceCard 为胜方。平局时 Caster、SourceCard 取配对 A 方 | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
 | OnBaseManaDraw | 开场和后续本方新一轮开始，供能结束后、基础补灵放灵元前 | Caster 为补灵方 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) |
 | OnManaDraw | 基础补灵或主动 Draw 实际放入灵元并扣 MP 后 | Caster 为补灵方 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) |
@@ -46,7 +46,7 @@
 | OnManaCharged | 一枚灵元实际充入卡 | Caster、SourceCard、ChargedElement、LitCount、IsFullyCharged | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnManaDustCreated | 扫描吸收格上灵元。提交充入并在原格落尘，先发 OnManaCharged，再发本事件。每次成功转移一次 | Caster（背包主人）、SourceCard（接收卡）、ChargedElement、CellX、CellY（从 0 起） | [TryAssign](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [Lua 监听夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
 | OnManaDustCleared | 扫描实际访问尘格或减灵命中软尘，每格实际清除后各发一次。清尘回调补回的资源留待下一次访问分配 | Caster、CellX、CellY（从 0 起），来源卡与五行为空 | [ClearManaDustAt、RemoveMana](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [监听与减灵夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
-| OnWoundGained / OnWoundHealed | 新伤势实际落格或因治疗释放占格 | Caster、SourceCard、WoundSize。基础补灵短缺且临时伤势「灵力耗尽」实际落格也发 OnWoundGained；战末临时清理不算治愈。治疗移除时还有 RemovalReason | [DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) |
+| OnWoundGained / OnWoundHealed | 新伤实际落格或因治疗释放占格，覆盖合格的固定伤口。临时「灵力耗尽」实际落格也发 OnWoundGained；战末临时清理不派发治愈 | Caster、SourceCard、WoundSize。治疗移除时附 RemovalReason | [DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) · [战后常驻与固定](玩法与接口索引.md#常驻固定与伤口结算) |
 | OnManaUsed | 进阶。一次发动实际提交灵元支付，通用费用仍按实付五行记账 | Caster、SourceCard、Total、Kinds、各出现元素的 PaidJin / PaidMu / PaidShui / PaidHuo / PaidTu | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnElementStackChanged | 进阶。指定五行状态实际变化 | Caster、ChangedBuffId、Before、After、Delta | [五行状态层数变更](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |
 | OnShieldExhausted | 进阶。灵盾从正数降到零 | Caster、SourceCard、SourceNpc、Before、Reason（Damage/Effect） | [CombatNpc.DispatchShieldExhausted](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcData.cs) |
@@ -128,7 +128,7 @@
 | `action_change_affinity` / `ChangeAffinity` | 修改目标战斗抽灵权重 | Domain、Element、Delta、Rounds | 当前只有木权重为正时，抽取全部是木灵元。[亲和回归 VerifyEquipmentAndAffinity](../../../../Scripts/Tests/TcaAlignmentTests.RoundAndEquipment.cs) | [亲和与供能模板](../../../../Data/Action/ActionTemplate_BattleAffinity.json) · [ChangeAffinity → ChangeBattleAffinity](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatManaAction.cs) |
 | `action_add_artifact_power` / `AddNpcBuff` | 给目标挂供能 Buff，轮首随机为场上法宝补灵 | Domain、Element、Amount、Rounds | 火供能 2 层每轮最多补 2 火，优先填指定火缺口。第 2 轮中段施加 2 轮，第 3 轮首结算，第 3 轮末到期。[供能回归](../../../../Scripts/Tests/TcaAlignmentTests.RoundAndEquipment.cs) | [供能模板](../../../../Data/Action/ActionTemplate_BattleAffinity.json) · [Buff Lua](../../../../Data/LuaScripts/ArtifactPower.lua) |
 | `action_refill_ammo` / `RefillAmmo` | 补充余弹至有效上限 | Domain、Amount | [弹药模板](../../../../Data/Action/ActionTemplate_Ammo.json) · [弹药 Lua 回归](../../../../Scripts/Tests/TcaAlignmentTests.Consumables.cs) | [CombatBaseFunc.RefillAmmo](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) → `CombatCard.RefillAmount` |
-| `action_slide_card` / `SlideCard` | 沿四向滑到障碍前，灵元可穿越，终点灵元让位 | Domain、Direction | 作用于完整卡形，保持蓄灵与 SP。[空间回归 VerifySpatialEffects、VerifyRandomSlide](../../../../Scripts/Tests/TcaAlignmentTests.Spatial.cs) | [位移模板](../../../../Data/Action/ActionTemplate_Spatial.json) · [SlideCard → TrySlide](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
+| `action_slide_card` / `SlideCard` | 沿四向滑到障碍前，灵元可穿越，终点普通灵元让位。选目标时先排除固定词 | Domain、Direction | 作用于完整卡形，保持蓄灵与 SP。固定卡直传也会被拦，失败时无位移事件。[空间回归 VerifySpatialEffects、VerifyRandomSlide](../../../../Scripts/Tests/TcaAlignmentTests.Spatial.cs) | [位移模板](../../../../Data/Action/ActionTemplate_Spatial.json) · [SlideCard → TrySlide](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) · [随机域及移动边界](玩法与接口索引.md#指定格换位) |
 | `action_heal` / `Heal` | 先修正施术者治疗量，再修正目标受疗量，按目标缺血截断 | Domain、HealValue | [效果模板](../../../../Data/Action/ActionTemplate_Effect.json)；[再生](../../../../Data/Modifier/CombatModifierDefines/Lua/Element_Buff_Mu.lua) 用于基础补灵 | [CombatBaseAction.Heal](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) → `ApplyHeal`，实际回复后派发 OnHeal |
 | `action_adjust_heal` / `AddNpcBuff` | 提高自己施加的治疗量，或降低对手受到的治疗量 | 用途、点数、有效期 | [动作模板](../../../../Data/Action/ActionTemplate_Buff.json) · [治疗 Buff](../../../../Data/Modifier/CombatModifierDefines/Heal_Changed.json) | [ApplyHeal](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
 | `action_adjust_shield_gain` / `AddNpcBuff` | 提高自己的灵盾获得量，或降低对手的灵盾获得量 | 用途、点数、有效期 | [动作模板](../../../../Data/Action/ActionTemplate_Buff.json) · [资源 Buff](../../../../Data/Modifier/CombatModifierDefines/Resource_Changed.json) | [ChangeShield](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcData.cs) |
@@ -150,7 +150,7 @@
 | `action_freeze` / `Freeze` | 冻结有扫描资格且未冻结、未受免疫保护的主动卡，消耗卡还须有库存，目标下次完整扫描跳过发动并解冻 | 卡牌 Domain、FreezeTime（兼容占位） | 同上；[水系冻结](../../../../Data/Card/Lua/card_shui_freeze.lua) Apply 随机冻敌卡 | `CombatCDAction.Freeze` → `CombatCard.Freeze`，随机前筛掉无效目标 |
 | `action_slow` / `Slow` | 整包半速，同类延时 | Self/Target、DurationTicks | 同上；[土系减速](../../../../Data/Card/Lua/card_tu_slow.lua) Apply | `CombatCDAction.Slow` → `Backpack.AddSlow`；时序、效果子项 |
 | `action_haste` / `Haste` | 整包双速，同类延时 | Self/Target、DurationTicks | 同上；[木系加速](../../../../Data/Card/Lua/card_mu_haste.lua) Apply | `CombatCDAction.Haste` → `Backpack.AddHaste`；时序、效果子项 |
-| `action_remove_wound` / `RemoveRandomWound` | 随机选一张场上伤口排队移除 | Domain、Size、Exact（true 等于，false 至多） | [卡组模板](../../../../Data/Action/ActionTemplate_Deck.json)；Exact=true 选等体量，false 选至多该体量。[伤势选择回归](../../../../Scripts/Tests/TcaAlignmentTests.Targeting.cs)，实卡调用待证 | `CombatBaseAction.RemoveRandomWound` → `HealWound` → `DealFieldChange` |
+| `action_remove_wound` / `RemoveRandomWound` | 随机选一张场上伤口排队移除，允许选中符合尺寸的固定伤口 | Domain、Size、Exact（true 等于，false 至多） | [卡组模板](../../../../Data/Action/ActionTemplate_Deck.json)；[目标回归](../../../../Scripts/Tests/TcaAlignmentTests.Targeting.cs) · [固定伤口回归](../../../../Scripts/Tests/CombatManaRuleTests.cs)，实卡脚本调用待证 | [RemoveRandomWound](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) → [HealWound、DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) |
 | `action_convert` / `Convert` | 灵元转化／回收格上灵元为 MP，1 个回 1 点 | Domain、Element（None 任意）、MaxAmount | [灵元模板](../../../../Data/Action/ActionTemplate_Mana.json)；[迁移规格](../../../../openspec/specs/combat-mana-manipulation/spec.md)；本版通过满 MP、MP 空缺、指定元素、保护已点亮测试 | [CombatManaAction.Convert](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatManaAction.cs) → `RemoveMana`、`RestoreMP`。固定 1:1，单次回复量 Buff 留给直接回复 |
 | `action_recover_mp` / `RecoverMP` | 直接回复 MP，吃回复量修正，最后受 MP 上限限制 | Domain、Amount | [MP 模板](../../../../Data/Action/ActionTemplate_MP.json)；浩瀚在基础补灵前按层回复 | CombatManaAction.RecoverMP → CombatNpc.RecoverMP |
 | `action_reduce_mp` / `ReduceMP` | 直接减少 MP，最低降至零 | Domain、Amount | 同上；石化在基础补灵前按层削减 | CombatManaAction.ReduceMP → CombatNpc.ReduceMP |
@@ -201,4 +201,5 @@
 | 持久加盾 | [测试卡 bp_focus](../../../../Data/Card/Lua/bp_focus.lua) 的 Apply 内联 `self.m_Owner:ChangeShield(2)`，新效果可使用上表的 GainShield 模板。 |
 | 长剑下次招式对拼 +1 | [长剑脚本](../../../../Data/Card/Lua/card_fabao_jian.lua) 的 `OnContestOverflow`、`OnBeforePairedContest`、`OnPassiveDeactivated` 串联卡专用规则。拼点消费与法宝失活清理均有回归 |
 | 基础补灵与灵力耗尽 | 开场及本方每轮基础补灵按空格和扣费前 MP 结算。应补量大于可用 MP 时，本次生成一张临时伤势，当前没有单独的 TCA 动作模板。可用 OnWoundGained 监听实际落格。 [补灵规则与代码](玩法与接口索引.md#基础补灵通用费用与卡形) |
+| 常驻／固定（Resident／Fixed） | 两个普通关键词，由装配、滑移和结算入口执行。Lua `HasKeyword` 可检查词名，现成条件模板的枚举尚未列这两项。 [主线规则与样例](玩法与接口索引.md#常驻固定与伤口结算) · [条件模板](../../../../Data/Condition/ConditionTemplate_Consume.json) |
 | 灵元改色／换色、指定格换位 | 改色可组合两个格上资源操作，指定格换位仍缺整体布局操作。详见 [背包格能力](玩法与接口索引.md#背包格能力) |

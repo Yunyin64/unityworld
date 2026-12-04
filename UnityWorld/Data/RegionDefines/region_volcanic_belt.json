@@ -8,6 +8,6 @@
       "0,0": "natural_volcanic_pillar"
     },
     "ExtraTerrainIds": ["volcanic_zone"], "AuraProfile": {"Jin": 0.0, "Mu": 0.0, "Shui": 0.0, "Huo": 3.0, "Tu": 1.0},
-    "Tags": ["火", "荒漠", "危险", "东荒"], "SchemaVersion": 2, "MinCount": 0, "PlacementTypeIds": []
+    "Tags": ["火", "荒漠", "危险", "东荒"], "SchemaVersion": 2, "MinCount": 0
   }
 ]

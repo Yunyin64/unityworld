@@ -38,8 +38,11 @@ namespace UnityWorld.Game.Domain
     }
     public partial class Npc
     {
-        /// <summary>读取角色外观的身高</summary>
-        public float GetHeight() => AppearanceData.Height;
+        /// <summary>按当前持有特质计算角色显示外观。</summary>
+        public NpcAppearanceData AppearanceData => NpcMgr.Instance.AppearanceSystem.GetAppearance(Id, TraitData);
+
+        /// <summary>读取角色生成时的身高。</summary>
+        public float GetHeight() => NpcMgr.Instance.AppearanceSystem.GetData(Id).Height;
     }
         
 }

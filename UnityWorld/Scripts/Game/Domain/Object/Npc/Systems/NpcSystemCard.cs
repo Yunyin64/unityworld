@@ -93,32 +93,32 @@ namespace UnityWorld.Game.Domain
             return GetData(npc.Id);
         }
 
-        /// <summary>阻止移除当前主功法卡或将其调至候补</summary>
+        /// <summary>主功法不能通过普通卸卡操作取消上场或转入候补。</summary>
         private static void GuardMainCard(NpcCardData data, int cardId)
         {
             if (data.MainGongFaCardId == cardId)
-                throw new InvalidOperationException("不能移除或候补当前主功法，请先显式选择另一主功法。");
+                throw new InvalidOperationException("不能卸下或候补当前主功法，请先显式选择另一主功法。");
         }
 
-        /// <summary>移除持有卡，同步清理摆放、分组与修炼索引。</summary>
-        public void RemoveCard(Npc npc, Card card)
+        /// <summary>移除角色持有的卡实例，清理配装、修炼索引和实例登记。</summary>
+        public void RemoveCard(Npc npc, int cardId)
         {
             var data = GetWorldData(npc);
-            GuardMainCard(data, card.Id);
-            var backpack = NpcMgr.Instance.BackpackSystem;
-            backpack.RemovePlacement(npc, card.Id);
-            backpack.GetData(npc.Id).PendingWounds.Remove(card.Id);
-            data = GetWorldData(npc);
-            data.AllCardIds.Remove(card.Id);
-            data.AllCards.Remove(card);
-            data.Field.Remove(card.Id);
-            data.Reserve.Remove(card.Id);
-            data.EquippedFaBao.Remove(card.Id);
+            if (!data.AllCardIds.Contains(cardId)) return;
 
-            // 功法索引使用同一个卡实例 ID，功法对象已移除时也要清理。
-            npc.GongFaData.AllSlotCardIds.Remove(card.Id);
-            npc.GongFaData.ActiveSlotCardIds.Remove(card.Id);
-            npc.PracticeData.NowGongFaCardIds.RemoveAll(id => id == card.Id);
+            var manager = NpcMgr.Instance;
+            bool clearedLoadout = manager.BackpackSystem.ClearLoadoutIfEquipped(npc, cardId);
+            data = GetWorldData(npc);
+            data.AllCardIds.Remove(cardId);
+            data.AllCards.RemoveAll(card => card.Id == cardId);
+            data.Reserve.Remove(cardId);
+            data.EquippedFaBao.Remove(cardId);
+            npc.GongFaData.AllSlotCardIds.Remove(cardId);
+            npc.GongFaData.ActiveSlotCardIds.Remove(cardId);
+            npc.PracticeData.NowGongFaCardIds.RemoveAll(id => id == cardId);
+            CardMgr.Instance.UnregisterCard(cardId);
+
+            if (clearedLoadout) manager.CultivationSystem.SyncPracticePath(npc, PracticePath.None);
         }
 
         /// <summary>更新上场标记；已选主功法时要求背包已有卡位。</summary>
@@ -304,7 +304,7 @@ namespace UnityWorld.Game.Domain
         public void RemoveCard(Card card)
         {
             EnsureWorldCardOperation();
-            NpcMgr.Instance.CardSystem.RemoveCard(this, card);
+            NpcMgr.Instance.CardSystem.RemoveCard(this, card.Id);
         }
         /// <summary>汇总本角色所有持有卡的体量</summary>
         public int GetAllCardSize() => NpcMgr.Instance.CardSystem.GetAllCardSize(CardData);

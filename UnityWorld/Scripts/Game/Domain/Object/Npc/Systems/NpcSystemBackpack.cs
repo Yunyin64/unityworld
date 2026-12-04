@@ -108,7 +108,7 @@ namespace UnityWorld.Game.Domain
             return (cards.CloneSelection(), GetData(npc.Id).Clone());
         }
 
-        /// <summary>提交角色的出战选择与布局</summary>
+        /// <summary>提交出战选择和布局。</summary>
         internal void Commit(Npc npc, NpcCardData cards, NpcBackpackData layout)
         {
             NpcMgr.Instance.CardSystem.Register(npc, cards);
@@ -157,6 +157,7 @@ namespace UnityWorld.Game.Domain
         {
             var cardSystem = NpcMgr.Instance.CardSystem;
             var currentCards = cardSystem.GetWorldData(npc);
+            var previousPath = GetData(npc.Id).Path;
             if (!currentCards.AllCardIds.ToHashSet().SetEquals(cards.AllCardIds))
                 throw new InvalidOperationException("角色持有的卡牌已变化，请重新打开功法背包。");
 
@@ -199,8 +200,10 @@ namespace UnityWorld.Game.Domain
                 foreach (int id in created) CardMgr.Instance.UnregisterCard(id);
                 throw;
             }
+            var cultivation = NpcMgr.Instance.CultivationSystem;
+            if (previousPath != layout.Path) cultivation.SyncPracticePath(npc, layout.Path);
             if (cards.MainGongFaCardId is int mainId && currentCards.MainGongFaCardId != mainId)
-                NpcMgr.Instance.CultivationSystem.SelectMainForPracticeIfEmpty(npc, mainId);
+                cultivation.SelectMainForPracticeIfEmpty(npc, mainId);
             return true;
         }
 
@@ -366,7 +369,9 @@ namespace UnityWorld.Game.Domain
             if (oldPath != PracticePath.None && layout.Path == PracticePath.None)
                 cards.EquippedFaBao.Clear();
             ApplyPlacement(npc, cards, layout, beforeCommit);
-            NpcMgr.Instance.CultivationSystem.SelectMainForPracticeIfEmpty(npc, cardId);
+            var cultivationSystem = NpcMgr.Instance.CultivationSystem;
+            if (oldPath != layout.Path) cultivationSystem.SyncPracticePath(npc, layout.Path);
+            cultivationSystem.SelectMainForPracticeIfEmpty(npc, cardId);
         }
 
         /// <summary>显式摆放持有卡，更新 Field/Reserve 标记；失败不提交任何候选数据。</summary>
@@ -392,7 +397,7 @@ namespace UnityWorld.Game.Domain
             ApplyPlacement(npc, cards, layout, beforeCommit);
         }
 
-        /// <summary>配合卡牌系统卸下空间位置，同时更新拼接和关联招式。</summary>
+        /// <summary>卸下位置，按正常配装规则校验剩余布局。</summary>
         public void RemovePlacement(Npc npc, int cardId, Action<NpcBackpackData>? beforeCommit = null)
         {
             var (cards, layout) = BeginEdit(npc);
@@ -403,13 +408,36 @@ namespace UnityWorld.Game.Domain
             layout.PlacedCards.RemoveAll(entry => entry.CardId == cardId);
             cards.Field.Remove(cardId);
             if (vitalIds.Remove(cardId))
-                RebuildSpace(layout, cards, GetMainDefinition(cards).GetBackpackDefinition(cards.MainGongFaLevel), vitalIds);
+            {
+                var main = GetMainDefinition(cards).GetBackpackDefinition(cards.MainGongFaLevel);
+                RebuildSpace(layout, cards, main, vitalIds);
+            }
             if (layout.Path == PracticePath.None)
             {
                 beforeCommit?.Invoke(layout);
                 Commit(npc, cards, layout);
             }
             else ApplyPlacement(npc, cards, layout, beforeCommit);
+        }
+
+        /// <summary>失去已装配的卡时清空整套配装，等待角色重新选择主功法。</summary>
+        internal bool ClearLoadoutIfEquipped(Npc npc, int cardId)
+        {
+            var layout = GetData(npc.Id);
+            var held = NpcMgr.Instance.CardSystem.GetData(npc.Id);
+            layout.PendingWounds.Remove(cardId);
+            if (held.MainGongFaCardId != cardId && !held.Field.Contains(cardId) &&
+                !held.EquippedFaBao.Contains(cardId) && layout.GetPosition(cardId) == null)
+                return false;
+
+            var cards = held.CloneSelection();
+            cards.MainGongFaCardId = null;
+            cards.MainGongFaLevel = 1;
+            cards.Field.Clear();
+            cards.Reserve.Clear();
+            cards.EquippedFaBao.Clear();
+            Commit(npc, cards, new NpcBackpackData { PendingWounds = new(layout.PendingWounds) });
+            return true;
         }
     }
 }

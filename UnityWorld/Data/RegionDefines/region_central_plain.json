@@ -41,6 +41,6 @@
       "PreferredElevation": 0.32, "PreferredMoisture": 0.48, "PreferredTemperature": 0.58, "PreferenceStrength": 3
     },
     "RequiredEnvironmentFraction": 0.65, "KeyEnvironment": [], "EnvironmentAdjustments": [], "RiverCells": [],
-    "RiverPorts": [], "KeyPoints": [{"ID": "center", "Dq": 0, "Dr": 0}], "PlacementTypeIds": []
+    "RiverPorts": [], "KeyPoints": [{"ID": "center", "Dq": 0, "Dr": 0}]
   }
 ]

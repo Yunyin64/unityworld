@@ -66,6 +66,19 @@ namespace UnityWorld.Game.Domain
             return true;
         }
 
+        /// <summary>出战道途变化后，更新角色持有的道途 Trait。</summary>
+        internal void SyncPracticePath(Npc npc, PracticePath path)
+        {
+            const string prefix = "PracticePath_";
+            var traits = NpcMgr.Instance.TraitSystem;
+            foreach (var trait in traits.GetTraits(npc.Id))
+                if (trait.Id.Value.StartsWith(prefix, StringComparison.Ordinal))
+                    traits.RemoveTrait(npc, trait.Id);
+
+            if (path != PracticePath.None && !traits.AddTrait(npc, $"{prefix}{path}"))
+                throw new InvalidOperationException($"无法授予道途 Trait {prefix}{path}。");
+        }
+
         /// <summary>主功法成功设置后，补齐空着的修炼选择。</summary>
         internal void SelectMainForPracticeIfEmpty(Npc npc, int cardId)
         {

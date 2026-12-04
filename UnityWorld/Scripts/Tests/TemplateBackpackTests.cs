@@ -35,6 +35,10 @@ namespace UnityWorld.Tests
             ConfiguredShapeBattle();
             InstanceAndSnapshotIsolation();
             GeneratedAndPlayerCardSources();
+            GlobalInitialTraitCounts();
+            PersonalityTraitsPreserveOriginalValues();
+            TraitAppearanceUsesBaseLook();
+            TraitCardUsesNormalRemoval();
             RejectAndRollback();
             PracticeSelection();
             FormalTemplates();
@@ -259,6 +263,149 @@ namespace UnityWorld.Tests
                 "非模板装备重复装配只复用本件装备的自带招式");
         }
 
+        private static void GlobalInitialTraitCounts()
+        {
+            var manager = NpcMgr.Instance;
+            var traits = manager.TraitSystem;
+            var original = GlobalSettingMgr.Instance!;
+            var fixtureRoot = Directory.CreateTempSubdirectory("npc-trait-quota-");
+            var fixtureData = fixtureRoot.CreateSubdirectory("Data");
+            string fixturePath = Path.Combine(fixtureData.FullName, "GlobalSetting.json");
+            var settings = new GlobalSettingMgr(fixtureRoot.FullName);
+            var actors = new List<Npc>();
+            try
+            {
+                File.WriteAllText(fixturePath, """[{"Key":"InitialTraitCounts","ListValue":[{"Category":"personality","Count":1}]}]""");
+                settings.Init();
+                manager.Init();
+                var generated = manager.AssembleGenerated(new NpcDefine { ID = "generated-trait-quota" });
+                actors.Add(generated);
+                Check(traits.GetTraits(generated.Id, "personality").Count == 1, "普通 NPC 按全局配置补一项性格");
+
+                var preset = new NpcDefine { ID = "preset-trait-quota", InitialTraits = ["brave"] };
+                var generatedWithPreset = manager.AssembleGenerated(preset);
+                actors.Add(generatedWithPreset);
+                Check(traits.GetTraits(generatedWithPreset.Id, "personality").Count == 1 && generatedWithPreset.HasTrait("brave"),
+                    "预设性格占用生成名额");
+
+                var player = manager.AssembleGenerated(new NpcDefine { ID = "player-without-trait-quota" }, NpcAssemblySource.Player);
+                actors.Add(player);
+                var template = manager.Assemble(Basic());
+                actors.Add(template);
+                Check(traits.GetTraits(player.Id, "personality").Count == 0 && traits.GetTraits(template.Id, "personality").Count == 0,
+                    "手工装配的玩家和试战模板不从全局配置补抽");
+
+                Check(traits.AddTrait(generatedWithPreset, "generous") && traits.GetTraits(generatedWithPreset.Id, "personality").Count == 2,
+                    "后天获得性格不占用生成配额");
+            }
+            finally
+            {
+                foreach (var actor in actors) manager.Remove(actor.Id);
+                settings.End();
+                original.Init();
+                manager.Init();
+                File.Delete(fixturePath);
+                fixtureData.Delete();
+                fixtureRoot.Delete();
+            }
+        }
+
+        private static void PersonalityTraitsPreserveOriginalValues()
+        {
+            var manager = NpcMgr.Instance;
+            var npc = manager.Assemble(Basic());
+            try
+            {
+                var personality = manager.PersonalitySystem.GetData(npc.Id);
+                float[] ReadPersonality() =>
+                [
+                    npc.GetBoldness(), npc.GetCompassion(), npc.GetGreed(), npc.GetHonor(),
+                    npc.GetRationality(), npc.GetSociability(), npc.GetVengefulness(), npc.GetZeal()
+                ];
+
+                var original = ReadPersonality();
+                Check(manager.TraitSystem.AddTrait(npc, "brave") && ReadPersonality().SequenceEqual(original),
+                    "持有勇敢时八维性格沿用出生值");
+                Check(ReferenceEquals(personality, manager.PersonalitySystem.GetPersonality(npc.Id)),
+                    "性格系统返回角色原有性格数据");
+                Check(manager.TraitSystem.RemoveTrait(npc, "brave") && ReadPersonality().SequenceEqual(original),
+                    "移除勇敢时八维性格沿用出生值");
+            }
+            finally
+            {
+                manager.Remove(npc.Id);
+            }
+        }
+
+        private static void TraitAppearanceUsesBaseLook()
+        {
+            var manager = NpcMgr.Instance;
+            var low = TraitDefineMgr.Instance.Get("brave");
+            var high = TraitDefineMgr.Instance.Get("generous");
+            var originalLow = low.Appearance;
+            var originalHigh = high.Appearance;
+            var npc = manager.Assemble(Basic());
+            try
+            {
+                var basis = manager.AppearanceSystem.GetData(npc.Id);
+                var original = basis.Parts["hairFront"];
+                var alternatives = GameDataMgr.Instance.Appearance.Parts(basis.Rig)
+                    .Where(part => part.Slot == "hairFront" && part.Address != original.Address).Take(2).ToArray();
+                low.Appearance = [new(basis.Rig, "hairFront", alternatives[0].Address, 1)];
+                high.Appearance = [new(basis.Rig, "hairFront", alternatives[1].Address, 2)];
+                Check(manager.TraitSystem.AddTrait(npc, low.ID) && manager.TraitSystem.AddTrait(npc, high.ID),
+                    "为同一插槽挂两个外观贡献");
+                Check(npc.AppearanceData.Parts["hairFront"].Address == alternatives[1].Address &&
+                    basis.Parts["hairFront"] == original, "按优先级显示且基础外观保留");
+
+                manager.TraitSystem.RemoveTrait(npc, high.ID);
+                Check(npc.AppearanceData.Parts["hairFront"].Address == alternatives[0].Address, "撤销后露出剩余外观");
+                manager.TraitSystem.RemoveTrait(npc, low.ID);
+                Check(npc.AppearanceData.Parts["hairFront"] == original, "撤销最后一项后恢复基础外观");
+            }
+            finally
+            {
+                low.Appearance = originalLow;
+                high.Appearance = originalHigh;
+                manager.Remove(npc.Id);
+            }
+            Check(!manager.AppearanceSystem.Contains(npc.Id), "注销角色时注销基础外观");
+        }
+
+        private static void TraitCardUsesNormalRemoval()
+        {
+            var manager = NpcMgr.Instance;
+            var trait = TraitDefineMgr.Instance.Get("brave");
+            var configuredCards = trait.Cards;
+            Npc? npc = null;
+            try
+            {
+                trait.Cards = ["card_jin_slash"];
+                var template = Basic();
+                template.InitialTraits = [trait.ID];
+                npc = manager.Assemble(template);
+                var owned = npc.GetAllCards().First(card => card.DefineId == "card_jin_slash");
+                Check(npc.HasTrait(trait.ID) && manager.TraitSystem.GetGrantedCardIds(npc.Id, trait.ID).Count == 1,
+                    "模板出生回调授予初始 Trait 和它附带的卡");
+                Check(manager.TraitSystem.RemoveTrait(npc, trait.ID) &&
+                    npc.GetBackpackCardPosition(owned.Id) == new BackpackPosition(1, 1),
+                    "失去未装配的 Trait 卡时保留配装");
+                Check(manager.TraitSystem.AddTrait(npc, trait.ID), "Trait 赋予同定义的独立卡实例");
+                int granted = manager.TraitSystem.GetGrantedCardIds(npc.Id, trait.ID).Single();
+                npc.PlaceBackpackCard(granted, 2, 1);
+                Check(manager.TraitSystem.RemoveTrait(npc, trait.ID) &&
+                    !npc.GetAllCardIds().Contains(granted) && CardMgr.Instance.GetById(granted) == null &&
+                    npc.GetAllCardIds().Contains(owned.Id) && npc.GetBackpackPlacements().Count == 0 &&
+                    !npc.HasTrait("PracticePath_Ling"), "普通上场卡消失时清空配装、撤销道途并保留同名自有卡");
+                ExpectInvalid(() => CombatNpc.CreateCombatNpc(npc), "清空配装后拒绝进战", "主功法");
+            }
+            finally
+            {
+                trait.Cards = configuredCards;
+                if (npc != null) manager.Remove(npc.Id);
+            }
+        }
+
         private static void RejectAndRollback()
         {
             foreach (var scenario in new (string Name, Action<NpcDefine> Change)[]
@@ -337,17 +484,46 @@ namespace UnityWorld.Tests
             var wolf = manager.Assemble(NpcDefineMgr.Instance.Get("monster_wolf_0"));
             Check(warrior.GetPath() == PracticePath.Wu && spirit.GetPath() == PracticePath.Ling &&
                 wolf.GetPath() == PracticePath.None, "修炼侧读取背包道途，灰狼走公共规则");
+            Check(warrior.HasTrait("PracticePath_Wu") && spirit.HasTrait("PracticePath_Ling") &&
+                !wolf.HasTrait("PracticePath_Wu") && !wolf.HasTrait("PracticePath_Ling") && !wolf.HasTrait("PracticePath_Hun"),
+                "模板装配按背包道途授予对应 Trait");
             Check(CombatNpc.CreateCombatNpc(warrior).GetStat("ManaDrawCost") == 3 &&
                 CombatNpc.CreateCombatNpc(wolf).GetStat("ManaDrawCost") == 3 &&
-                CombatNpc.CreateCombatNpc(spirit).GetStat("ManaDrawCost") == 3, "世界常驻加成延期，战斗继续用公共数值");
+                CombatNpc.CreateCombatNpc(spirit).GetStat("ManaDrawCost") == 6, "灵修常驻 Trait 随角色属性进入战斗");
             var method = spirit.GainCard("wu_stone_body");
             GongFaMgr.Instance.InstantiateFromDefine(method.Id, CultivationDefineMgr.Instance.Get(method.DefineId));
             CultivationMgr.Instance.AddCultivation(spirit, method.DefineId, 1);
             Check(CultivationMgr.Instance.SwitchCultivation(spirit, method.DefineId) &&
                 spirit.GetPath() == PracticePath.Ling, "切换正在修炼的功法不改道途");
+            var martialTrait = TraitDefineMgr.Instance.Get("PracticePath_Wu");
+            int duration = martialTrait.DurationWeeks;
+            try
+            {
+                martialTrait.DurationWeeks = 0;
+                ExpectInvalid(() => manager.Assemble(NpcDefineMgr.Instance.Get("test_npc_a")),
+                    "无效道途 Trait 直接报错", "PracticePath_Wu");
+            }
+            finally
+            {
+                martialTrait.DurationWeeks = duration;
+            }
+
+            Check(manager.TraitSystem.AddTrait(spirit, "PracticePath_Hun") && manager.TraitSystem.AddTrait(spirit, "brave"),
+                "准备多个道途 Trait 和一条普通 Trait");
             spirit.SelectMainGongFa(method.Id);
             Check(spirit.GetPath() == PracticePath.Wu && spirit.GetBackpackSnapshot().EquipmentCells.Any(),
                 "切换出战主功法更新同一份角色道途");
+            Check(spirit.HasTrait("PracticePath_Wu") && !spirit.HasTrait("PracticePath_Ling") &&
+                !spirit.HasTrait("PracticePath_Hun") && spirit.HasTrait("brave") && spirit.GetBaseManaDraw() == 3,
+                "切换武修后清除其他道途 Trait，保留普通 Trait");
+
+            var emptyDraft = manager.CardSystem.GetData(spirit.Id).CloneSelection();
+            emptyDraft.MainGongFaCardId = null;
+            emptyDraft.Field.Clear();
+            emptyDraft.Reserve.Clear();
+            emptyDraft.EquippedFaBao.Clear();
+            Check(manager.BackpackSystem.SaveDraft(spirit, emptyDraft, new NpcBackpackData(), []) &&
+                spirit.GetPath() == PracticePath.None && !spirit.HasTrait("PracticePath_Wu"), "清空主功法后撤销道途 Trait");
         }
 
         private static void MartialPlacement()
@@ -567,6 +743,16 @@ namespace UnityWorld.Tests
                 Check(right.GetBackpackSnapshot().ValidCells.Count == 25, "移除依附牌后可以拆回原包");
                 right.PlaceBackpackCard(loose.Id, 6, 2);
                 Check(NpcSystemBackpack.IsVitalCard(right.GetBackpackSnapshot(), right.GetBackpackPlacements()[loose.Id]), "一次摆放直接认定另一个实例");
+                int dependent = layout.PlacedCards[2].CardId;
+                right.PlaceBackpackCard(dependent, 8, 3);
+                right.RemoveCard(loose);
+                Check(right.GetBackpackPlacements().Count == 0 && right.GetFieldIds().Count == 0 &&
+                    right.GetAllCardIds().Contains(dependent) && !right.GetAllCardIds().Contains(loose.Id) &&
+                    !right.HasTrait("PracticePath_Hun"), "失去本命物时清空配装并保留其他卡");
+                ExpectInvalid(() => CombatNpc.CreateCombatNpc(right), "失去本命物后拒绝进战", "主功法");
+                right.SelectMainGongFa(layout.PlacedCards[0].CardId);
+                Check(CombatNpc.CreateCombatNpc(right).Backpack.Capacity == 25,
+                    "重新选择仍持有的主功法后可以进战");
             }
             finally { (card.Size, card.SizeShape) = original; }
         }

@@ -106,6 +106,8 @@ namespace UnityWorld.Game.Domain
     {
         /// <summary>读取角色当前修行道途</summary>
         public PracticePath GetPath() => BackpackData.Path;
+        /// <summary>战前预览使用世界角色当前的基础补灵值。</summary>
+        public int GetBaseManaDraw() => (int)Stats.GetReadOnly("ManaDrawCost");
         /// <summary>读取气血属性并转为整数</summary>
         public int GetQiXue()=> (int)Stats.Get("QiXue");
         /// <summary>读取体魄属性并转为整数</summary>

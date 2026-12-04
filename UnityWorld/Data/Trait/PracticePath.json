@@ -1,0 +1,17 @@
+[
+  {
+    "id": "PracticePath_Ling",
+    "displayName": "灵修",
+    "Type": "Npc",
+    "Category": "practice_path",
+    "StatModifiers": [
+      {
+        "statId": "ManaDrawCost",
+        "type": "percent",
+        "value": 1
+      }
+    ]
+  },
+  {"id":"PracticePath_Wu","displayName":"武修","Type":"Npc","Category":"practice_path"},
+  {"id":"PracticePath_Hun","displayName":"魂修","Type":"Npc","Category":"practice_path"}
+]

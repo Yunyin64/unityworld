@@ -136,8 +136,6 @@ public static partial class WorldMapGenerator
     {
         var w = c.World.Cells[i].Water;
         string kind=w.Kind;
-        // Detached legacy diagnostic fixtures can still describe directed water without a footprint.
-        if(kind=="none" && w.Active) kind=w.IsSink ? (type.WaterKind=="ocean"?"ocean":"lake") : "river";
         return kind switch
         {
             "none" => type.WaterKind=="none",

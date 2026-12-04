@@ -27,32 +27,28 @@ internal sealed class ExploreEncounterData
     internal static ExploreEncounterData Load(string path, MapCatalog map, BehaviorCardDataMgr cards)
     {
         var result = new ExploreEncounterData();
-        // 旧数据目录可以没有此表。如果已有地形声明了遭遇，下方仍会报出具体无效引用。
-        if (File.Exists(path))
+        Encounter?[] entries;
+        try
         {
-            Encounter?[] entries;
-            try
-            {
-                using var file = File.OpenRead(path);
-                entries = JsonSerializer.Deserialize<Encounter?[]>(file, MapCatalog.JsonOptions)
-                    ?? throw new InvalidDataException($"{path}: expected an array of encounters.");
-            }
-            catch (JsonException ex)
-            {
-                throw new InvalidDataException($"{path}: {ex.Message}", ex);
-            }
-            for (int index = 0; index < entries.Length; index++)
-            {
-                var entry = entries[index];
-                if (entry == null || string.IsNullOrWhiteSpace(entry.ID))
-                    throw new InvalidDataException($"{path}[{index}].ID is required.");
-                if (!result._events.TryAdd(entry.ID, entry))
-                    throw new InvalidDataException($"{path}: duplicate encounter ID '{entry.ID}'.");
-                if (!double.IsFinite(entry.Chance) || entry.Chance < 0 || entry.Chance > 1)
-                    throw new InvalidDataException($"{path}: '{entry.ID}'.Chance must be finite and within [0,1], got {entry.Chance}.");
-                if (!string.IsNullOrEmpty(entry.BehaviorCardId) && !cards.Contains(entry.BehaviorCardId))
-                    throw new InvalidDataException($"{path}: '{entry.ID}'.BehaviorCardId '{entry.BehaviorCardId}' does not exist.");
-            }
+            using var file = File.OpenRead(path);
+            entries = JsonSerializer.Deserialize<Encounter?[]>(file, MapCatalog.JsonOptions)
+                ?? throw new InvalidDataException($"{path}: expected an array of encounters.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"{path}: {ex.Message}", ex);
+        }
+        for (int index = 0; index < entries.Length; index++)
+        {
+            var entry = entries[index];
+            if (entry == null || string.IsNullOrWhiteSpace(entry.ID))
+                throw new InvalidDataException($"{path}[{index}].ID is required.");
+            if (!result._events.TryAdd(entry.ID, entry))
+                throw new InvalidDataException($"{path}: duplicate encounter ID '{entry.ID}'.");
+            if (!double.IsFinite(entry.Chance) || entry.Chance < 0 || entry.Chance > 1)
+                throw new InvalidDataException($"{path}: '{entry.ID}'.Chance must be finite and within [0,1], got {entry.Chance}.");
+            if (!string.IsNullOrEmpty(entry.BehaviorCardId) && !cards.Contains(entry.BehaviorCardId))
+                throw new InvalidDataException($"{path}: '{entry.ID}'.BehaviorCardId '{entry.BehaviorCardId}' does not exist.");
         }
 
         foreach (var terrain in map.Tiles.Values)

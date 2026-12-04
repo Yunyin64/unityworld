@@ -23,6 +23,6 @@
       {"Dq": 2, "Dr": 0, "InDirections": [3], "OutDirection": 0, "IsSource": false, "IsSink": false}
     ],
     "RiverPorts": [{"Dq": 0, "Dr": 0, "Direction": 3, "IsInlet": true}, {"Dq": 2, "Dr": 0, "Direction": 0, "IsInlet": false}],
-    "KeyPoints": [], "PlacementTypeIds": []
+    "KeyPoints": []
   }
 ]

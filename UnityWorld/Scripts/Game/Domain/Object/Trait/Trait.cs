@@ -4,7 +4,7 @@ namespace UnityWorld.Game.Domain
     /// Trait（特质）运行时实例。
     /// <para>
     /// 设计约定：<br/>
-    /// - 一个 NPC 同一个 TraitId 最多持有一个实例（不重复叠加）。<br/>
+    /// - 一个对象对同一个 TraitId 最多持有一个实例。<br/>
     /// - 叠加效果通过 <see cref="Stacks"/> 表示，由 TraitMgr/TraitSystem 管理。<br/>
     /// - 真实定义数据（名称、修正值等）存放在 TraitDefine，通过 TraitId 查询。
     /// </para>
@@ -16,8 +16,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>对应的 TraitDefine.Id</summary>
         public TraitId Id { get; }
 
-        /// <summary>持有此 Trait 的 NPC</summary>
+        /// <summary>持有此 Trait 的对象编号。</summary>
         public int OwnerId { get; }
+
+        /// <summary>持有此特质的对象类型。</summary>
+        public string OwnerType { get; init; } = "";
 
         // ── 运行时状态 ────────────────────────────────────
 
@@ -75,5 +78,37 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>格式化特质编号、层数和持有者</summary>
         public override string ToString() => $"Trait({Id.Value} x{Stacks} owner={OwnerId})";
+
+        // ── 世界周期限 ───────────────────────────────
+
+        /// <summary>剩余真实世界周，-1 表示永久。</summary>
+        public int RemainingWeeks { get; private set; } = -1;
+
+        /// <summary>以特质编号、持有者编号及剩余周数创建实例。</summary>
+        public Trait(TraitId id, int ownerId, int remainingWeeks) : this(id, ownerId)
+        {
+            RemainingWeeks = remainingWeeks;
+        }
+
+        /// <summary>真实世界周结算减一，返回是否到期。</summary>
+        internal bool AdvanceWeek()
+        {
+            if (RemainingWeeks <= 0 || --RemainingWeeks != 0) return false;
+            MarkExpired();
+            return true;
+        }
+
+        /// <summary>复制实例的持有者与运行状态。</summary>
+        internal Trait Clone()
+        {
+            var copy = new Trait(Id, OwnerId, RemainingWeeks)
+            {
+                OwnerType = OwnerType,
+                Stacks = Stacks,
+                ElapsedTime = ElapsedTime,
+                IsExpired = IsExpired
+            };
+            return copy;
+        }
     }
 }

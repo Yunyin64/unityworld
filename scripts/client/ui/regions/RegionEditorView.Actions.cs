@@ -15,7 +15,7 @@ public partial class RegionEditorView
 {
     private static readonly (string Name, string[] Keys)[] Groups =
     [
-        ("生成与尺寸", ["GenerationPhase", "MinCount", "MaxCount", "SpawnWeight", "MinSpacing", "AllowInitialLandMarks", "Width", "Height", "PlacementTypeIds", "ExtraTerrainIds"]),
+        ("生成与尺寸", ["GenerationPhase", "MinCount", "MaxCount", "SpawnWeight", "MinSpacing", "AllowInitialLandMarks", "Width", "Height", "ExtraTerrainIds"]),
         ("固定锚点", ["ForcedPositions", "FixedEnvironment", "FixedEnvironmentRange", "FixedBlendDistance", "BlendFixedEnvironment", "AllowEnvironmentCliff", "FixedVariation"]),
         ("环境与元气", ["AnchorEnvironment", "OverallEnvironment", "RequiredEnvironmentFraction", "KeyEnvironment", "EnvironmentAdjustments", "AuraProfile"]),
         ("关键格", ["KeyPoints"]),

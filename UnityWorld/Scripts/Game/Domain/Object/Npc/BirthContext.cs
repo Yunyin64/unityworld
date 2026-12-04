@@ -21,5 +21,11 @@ namespace UnityWorld.Game.Domain
                 public Npc MainNpc;
                 /// <summary>本次角色组装来源</summary>
                 public NpcAssemblySource AssemblySource { get; set; } = NpcAssemblySource.Generated;
+
+                /// <summary>可选的亲本，普通建角可省略。</summary>
+                public Npc? FirstParent { get; set; }
+
+                /// <summary>可选的第二位亲本。</summary>
+                public Npc? SecondParent { get; set; }
         }
 }

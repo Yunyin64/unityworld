@@ -48,7 +48,7 @@ namespace UnityWorld.Game.Domain.Combat
         }
 
         /// <summary>
-        /// 将脚本的 Keywords 与旧 CardType 合入本场卡牌快照。
+        /// 将脚本的 Keywords 合入本场卡牌快照。
         /// </summary>
         private void ApplyLuaOverrides()
         {
@@ -95,13 +95,6 @@ namespace UnityWorld.Game.Domain.Combat
                     if (!baseData.Keywords.Contains(kw))
                         baseData.Keywords.Add(kw);
                 }
-            }
-
-            // CardData 里的 CardType 字段也视为 keyword（兼容旧写法）
-            if (env["CardData"] is LuaTable cd2 && cd2["CardType"] is string cardType)
-            {
-                if (!string.IsNullOrEmpty(cardType) && !baseData.Keywords.Contains(cardType))
-                    baseData.Keywords.Add(cardType);
             }
         }
 

@@ -285,7 +285,6 @@ public sealed class MapCatalog
             Environment(p + ".OverallEnvironment", region.OverallEnvironment);
             if (region.TerrainLayout.Count == 0) Error(p, "TerrainLayout footprint is empty");
             References(p + ".TerrainLayout", region.TerrainLayout.Values, Tiles);
-            References(p + ".PlacementTypeIds", region.PlacementTypeIds, Tiles);
             References(p + ".LandMarkLayout", region.LandMarkLayout.Values, LandMarks);
             void Footprint(string field, int q, int r)
             { if (!region.TerrainLayout.ContainsKey((q, r))) Error(p + "." + field, $"({q},{r}) outside actual footprint"); }

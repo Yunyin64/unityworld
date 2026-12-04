@@ -64,6 +64,7 @@ namespace UnityWorld.Game.Domain
             GongFaSystem.Register(card, new CardGongFaData { CardId = card.Id });
             EquipSystem.Register(card, new CardEquipData { CardId = card.Id });
             ItemSystem.Register(card, new CardItemData { CardId = card.Id });
+            TraitMgr.Instance!.Register(nameof(Card), card.Id, card.Stats, []);
 
             Add(card.Id, card);
             return card;
@@ -91,7 +92,6 @@ namespace UnityWorld.Game.Domain
                 Size = cardDefine.Size,
                 Shape = cardDefine.GetShape(id => ShapeDefineMgr.Instance?.Get(id), out var expansionCells),
                 ExpansionCells = expansionCells,
-                ScanActivatable = cardDefine.ScanActivatable,
                 MaxUsesPerRound = cardDefine.MaxUsesPerRound,
                 ProducesContest = cardDefine.ProducesContest,
                 CompatibilityStatus = cardDefine.CompatibilityStatus,
@@ -109,12 +109,22 @@ namespace UnityWorld.Game.Domain
         /// <summary>注销指定卡实例的所有注册项与属性块。</summary>
         public void UnregisterCard(int cardId)
         {
+            TraitMgr.Instance!.Unregister(nameof(Card), cardId);
             DataSystem.Unregister(cardId); GongFaSystem.Unregister(cardId);
             EquipSystem.Unregister(cardId); ItemSystem.Unregister(cardId);
             GongFaMgr.Instance?.Remove(cardId); EquipMgr.Instance?.Remove(cardId);
             StatMgr.Instance.RemoveBlock(cardId, GetType());
             Remove(cardId);
         }
+
+        /// <summary>给已登记的世界卡牌授予特质。</summary>
+        public bool AddTrait(int cardId, TraitId traitId) => TraitMgr.Instance!.AddTrait(nameof(Card), cardId, traitId);
+
+        /// <summary>移除世界卡牌的特质并撤销属性贡献。</summary>
+        public bool RemoveTrait(int cardId, TraitId traitId) => TraitMgr.Instance!.RemoveTrait(nameof(Card), cardId, traitId);
+
+        /// <summary>读取世界卡牌持有的定义，供展示和玩法读取。</summary>
+        public IReadOnlyList<TraitDefine> GetTraitDefinitions(int cardId) => TraitMgr.Instance!.GetDefinitions(nameof(Card), cardId);
 
         /// <summary>
         /// 从 CardDefine 实例化一张 Card，加入管理并返回。

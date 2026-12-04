@@ -26,6 +26,8 @@ namespace UnityWorld.Game.Domain
         protected virtual NpcCardData CardData => NpcMgr.Instance.CardSystem.GetData(Id);
         /// <summary>角色备战背包布局</summary>
         protected virtual NpcBackpackData BackpackData => NpcMgr.Instance.BackpackSystem.GetData(Id);
+        /// <summary>角色持有特质和遗传记录。</summary>
+        protected NpcTraitData TraitData => NpcMgr.Instance.TraitSystem.GetData(Id);
         /// <summary>角色性格数据</summary>
         protected NpcPersonalityData PersonalityData           => NpcMgr.Instance.PersonalitySystem.GetData(Id);
          
@@ -36,6 +38,7 @@ namespace UnityWorld.Game.Domain
         public override void LogAllInfo()
         {
             BioData.Log();
+            AppearanceData.Log();
             BehaviorData.Log();
         }
 

@@ -1,22 +1,28 @@
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
-    /// Trait 效果系统：负责在 Trait 到期时从 NpcSystemTrait 中移除该 Trait，
-    /// 并同步撤销对 StatBlock 的修改
+    /// Trait 效果系统：到期时调用对应对象的移除入口。
     /// </summary>
     public class TraitSystemEffect : TraitSystemBase
     {
 
-        /// <summary>特质到期后从存续的持有角色身上移除</summary>
+        /// <summary>到期时移除仍由该对象持有的同一实例。</summary>
         public override void OnTick(Trait trait, float deltaTime)
         {
-            if (NpcMgr.Instance == null) return;
-            if (!trait.IsExpired) return;
+            var traits = TraitMgr.Instance!;
+            if (trait.RemainingWeeks == 0 && ReferenceEquals(traits.GetTrait(trait.OwnerType, trait.OwnerId, trait.Id), trait))
+                RemoveExpired(trait);
+        }
 
-            // Trait 已到期，从 NPC 身上移除
-            var npc = NpcMgr.Instance.GetById(trait.OwnerId);
-            if (npc != null)
-                NpcMgr.Instance.TraitSystem.RemoveTrait(npc, trait.Id);
+        internal static void RemoveExpired(Trait trait)
+        {
+            if (trait.OwnerType == nameof(Npc))
+            {
+                var npcs = NpcMgr.Instance;
+                npcs.TraitSystem.RemoveTrait(npcs.GetById(trait.OwnerId), trait.Id);
+                return;
+            }
+            TraitMgr.Instance!.RemoveTrait(trait.OwnerType, trait.OwnerId, trait.Id);
         }
     }
 }

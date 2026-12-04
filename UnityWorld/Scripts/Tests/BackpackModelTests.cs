@@ -71,7 +71,6 @@ namespace UnityWorld.Tests
             Reject(() => a.PlaceBackpackCardInternal(main, 1, 0), "移动主功法");
             Reject(() => a.AssignToReserve(main), "候补主功法");
             Reject(() => a.UnassignCard(main), "取消主功法");
-            Reject(() => a.RemoveCard(a.GetAllCards().Single(c => c.Id == main)), "移除主功法");
             var card = Place(a, "bp_charge", 2, 1);
             Check(a.GetFieldSize() == 4, "三格卡占三SP，主卡占一SP");
             Reject(() => a.PlaceBackpackCardInternal(card.Id, 0, 0), "覆盖主功法");
@@ -124,6 +123,11 @@ namespace UnityWorld.Tests
             Reject(() => CombatNpc.CreateCombatNpc(highSp), "SP上限超过空间");
             var sparse = new BackpackLevelDefine { Width = 3, Height = 2, ValidCells = [new(0, 0), new(2, 1)], MainCardCells = [new(0, 0)] };
             Check(sparse.GetValidCells().Count == 2, "非矩形有效格");
+
+            a.RemoveCard(a.GetAllCards().Single(c => c.Id == main));
+            Check(a.GetBackpackPlacements().Count == 0 && a.GetFieldIds().Count == 0 &&
+                !a.GetAllCardIds().Contains(main) && CardMgr.Instance.GetById(main) == null &&
+                a.GetAllCardIds().Contains(card.Id), "失去主功法清除配装，其他卡仍归角色持有");
         }
 
         private static void IsolationAndCarry()

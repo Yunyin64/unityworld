@@ -76,6 +76,7 @@ namespace UnityWorld.Game.Domain
             WorldMgr.EnsureMutable();
             // 周实例已绑定特定位置，不能由旧行为卡入口挂到别的角色。
             if (behavior.IsWeeklyManaged) return false;
+            if (behavior is PracticeBehavior && NpcMgr.Instance.TraitSystem.HasFlag(npcId, "no_seclusion")) return false;
             if (!_dataTable.TryGetValue(npcId, out var data))
             {
                 LogMgr.Instance.Warn("[NpcSystemBehavior] AddPrimary 找不到 NPC {0}", npcId);

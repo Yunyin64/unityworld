@@ -1,107 +1,157 @@
-using UnityWorld.Game.Data;
 using UnityWorld.Core;
+using UnityWorld.Game.Data;
+
 namespace UnityWorld.Game.Domain
 {
-    /// <summary>
-    /// NPC 特质系统：管理 NPC 的 Trait 实例列表，并将属性修正同步到 StatBlock。
-    /// <para>
-    /// 设计约定：<br/>
-    /// - 同一 TraitId 在一个 NPC 上最多存在一个实例（不重复叠加，层数用 Trait.Stacks 表示）。<br/>
-    /// - AddTrait / RemoveTrait 时立即写入 / 撤销 StatModifier。<br/>
-    /// - 加载存档后调用 <see cref="ReapplyAll"/> 重建所有修正，防止 TraitDefine 更新后失效。<br/>
-    /// - TraitMgr 由外部注入，系统本身不持有全局引用。
-    /// </para>
-    /// </summary>
-    public class NpcSystemTrait : NpcSystemBase<NpcTraitData>
+    /// <summary>管理角色持有、遗传和特质提供的世界侧贡献。</summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item><description>同一 NPC 对同一 <see cref="TraitId"/> 最多持有一个实例。重复授予保留原实例和剩余期限。以后若支持叠层，层数应记在该实例上。</description></item>
+    /// <item><description><see cref="AddTrait"/> 成功时立即写入属性修正，<see cref="RemoveTrait"/> 按该特质的来源撤销修正。</description></item>
+    /// <item><description>未来接入读档时，先恢复角色的持有特质和附带卡关联，再调用 <see cref="ReapplyAll"/> 按当前定义重建贡献。当前读档流程尚未调用。</description></item>
+    /// </list>
+    /// </remarks>
+    public partial class NpcSystemTrait : NpcSystemBase<NpcTraitData>
     {
-        /// <summary>按角色编号保存的特质数据</summary>
+        /// <summary>按角色编号存储特质数据。</summary>
         protected override Dictionary<int, NpcTraitData> _dataTable { get; set; } = new();
 
-        // ── 注册 ──────────────────────────────────────────
+        private static TraitMgr Traits => TraitMgr.Instance!;
+        private static TraitDefine? Find(string id) => Traits.Find(id);
 
-        /// <summary>为 NPC 初始化空的 Trait 槽（NPC 创建时调用）</summary>
-        public void Register(int id)
-            => _dataTable.TryAdd(id, new NpcTraitData());
+        /// <summary>将 NPC 持有表登记给通用特质管理器。</summary>
+        public override void Register(Npc npc, NpcTraitData data)
+        {
+            Traits.Register(nameof(Npc), npc.Id, npc.Stats, data.Traits);
+            base.Register(npc, data);
+        }
 
-        /// <summary>NPC 销毁时释放数据</summary>
+        /// <summary>释放 NPC 特质及其登记。</summary>
         public override void Unregister(int id)
-            => _dataTable.Remove(id);
+        {
+            Traits.Unregister(nameof(Npc), id);
+            base.Unregister(id);
+        }
 
-        // ── 添加 ──────────────────────────────────────────
+        /// <summary>旧秒时步入口。世界周结算统一管理期限。</summary>
+        public override void OnTick(Npc npc, float deltaTime) { }
 
-        /// <summary>保留赋予特质的接口，当前直接返回成功</summary>
-        /// <returns>true=添加成功，false=已存在或定义缺失</returns>
+        /// <summary>返回指定持有实例。</summary>
+        public Trait? GetTrait(int id, TraitId traitId)
+            => Traits.GetTrait(nameof(Npc), id, traitId);
+
+        /// <summary>返回当前持有项的快照。</summary>
+        public IReadOnlyCollection<Trait> GetTraits(int id)
+            => Traits.GetTraits(nameof(Npc), id);
+
+        /// <summary>按主分类查询当前持有项。</summary>
+        public IReadOnlyCollection<Trait> GetTraits(int id, string category)
+            => GetTraits(id).Where(item => Same(Find(item.Id)?.Category, category)).ToArray();
+
+        /// <summary>查询角色是否持有指定特质。</summary>
+        public bool HasTrait(int id, TraitId traitId) => GetTrait(id, traitId) != null;
+
+        /// <summary>查询任一有效特质是否提供该玩法标记。</summary>
+        public bool HasFlag(int id, string flag) => Traits.HasFlag(nameof(Npc), id, flag);
+
+        /// <summary>获取此特质授予 NPC 的卡实例编号。</summary>
+        public IReadOnlyList<int> GetGrantedCardIds(int id, TraitId traitId)
+            => GetData(id).GrantedCards.TryGetValue(traitId, out var cards) ? cards.AsReadOnly() : [];
+
+        /// <summary>读取亲本传入的特质份数。角色是否实际显现另由持有状态决定。</summary>
+        public int GetInheritedCopies(int id, TraitId traitId)
+            => _dataTable.TryGetValue(id, out var data) ? data.InheritedCopies.GetValueOrDefault(traitId) : 0;
+
+        /// <summary>授予特质。重复授予时保留已有实例。</summary>
         public bool AddTrait(Npc npc, TraitId traitId)
         {
+            var define = Find(traitId);
+            if (define != null && !ValidateCards(define)) return false;
+            if (!Traits.AddTrait(nameof(Npc), npc.Id, traitId)) return false;
+            if (define!.Cards.Count > 0)
+            {
+                var cards = new List<int>();
+                GetData(npc.Id).GrantedCards.Add(traitId, cards);
+                foreach (var id in define.Cards) cards.Add(GrantCard(npc, id).Id);
+            }
             return true;
         }
 
-        // ── 移除 ──────────────────────────────────────────
-
-        /// <summary>
-        /// 移除 NPC 特质的预留入口，当前直接返回成功。
-        /// </summary>
-        /// <returns>当前固定返回 true</returns>
+        /// <summary>撤销特质提供的实例和数值。</summary>
         public bool RemoveTrait(Npc npc, TraitId traitId)
         {
+            if (!Traits.RemoveTrait(nameof(Npc), npc.Id, traitId)) return false;
+            // 回收装备卡会同步道途，先撤销持有以免同一特质被重复回收。
+            if (GetData(npc.Id).GrantedCards.Remove(traitId, out var cards))
+                foreach (int cardId in cards) RevokeCard(npc, cardId);
             return true;
         }
 
-        // ── 查询 ──────────────────────────────────────────
-
-        /// <summary>获取 NPC 持有的某个 Trait 实例（不存在返回 null）</summary>
-        public Trait GetTrait(int id, TraitId traitId)
-        {
-            return null;
-        }
-
-        /// <summary>获取 NPC 当前持有的所有 Trait 实例（只读快照）</summary>
-        public IReadOnlyCollection<Trait> GetTraits(int id)
-        {
-            return null;
-        }
-
-        /// <summary>保留特质持有查询，当前直接返回真</summary>
-        public bool HasTrait(int id, TraitId traitId)
-        {
-            return true;
-        }
-
-        // ── 存档恢复 ──────────────────────────────────────
-
-        /// <summary>保留重新应用角色全部特质修正的入口</summary>
+        /// <summary>从已有持有实例重建数值和缺失卡，保留已装配的有效实例。</summary>
         public void ReapplyAll(Npc npc)
         {
-            
+            var granted = GetData(npc.Id).GrantedCards;
+            foreach (var trait in GetTraits(npc.Id))
+            {
+                var define = Find(trait.Id);
+                if (define == null || !Traits.Validate(nameof(Npc), npc.Stats, define) || !ValidateCards(define)) continue;
+                var remaining = granted.GetValueOrDefault(trait.Id)?.ToList() ?? [];
+                var linked = new List<int>();
+                foreach (string cardId in define.Cards)
+                {
+                    var existing = npc.GetAllCards().FirstOrDefault(card =>
+                        remaining.Contains(card.Id) && Same(card.DefineId, cardId));
+                    if (existing != null) remaining.Remove(existing.Id);
+                    linked.Add(existing?.Id ?? GrantCard(npc, cardId).Id);
+                }
+                foreach (int removed in remaining) RevokeCard(npc, removed);
+                if (linked.Count == 0) granted.Remove(trait.Id);
+                else granted[trait.Id] = linked;
+            }
+            Traits.ReapplyAll(nameof(Npc), npc.Id);
         }
 
-        /// <summary>
-        /// NPC 诞生时：创建空 Trait 数据并注册
-        /// </summary>
-        public override void OnEntityBorn(BirthContext context)
+        internal IEnumerable<TraitDefine> ActiveDefinitions(int id) =>
+            Traits.GetDefinitions(nameof(Npc), id);
+
+        internal IEnumerable<TraitDefine> ActiveDefinitions(NpcTraitData data) =>
+            data.Traits.Keys.Select(key => Find(key)).OfType<TraitDefine>();
+
+        private static bool Same(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+        private static bool ValidateCards(TraitDefine define)
         {
-            var npc = context.MainNpc;
-            Register(npc, new NpcTraitData());
+            if (define.Cards.All(id => CardDefineMgr.Instance.Get(id) != null)) return true;
+            LogMgr.Instance.Warn("Trait {0} 的 Cards 配置无效。", define.ID);
+            return false;
         }
 
-        // ── Tick ──────────────────────────────────────────
-
-        /// <summary>保留角色特质的时步入口</summary>
-        public override void OnTick(Npc npc, float deltaTime)
+        private static Card GrantCard(Npc npc, string defineId)
         {
-            
+            var cultivation = CultivationDefineMgr.Instance?.Get(defineId);
+            var card = npc.GainCard(defineId);
+            if (cultivation == null) return card;
+            try
+            {
+                npc.AddGongFa(GongFaMgr.Instance.InstantiateFromDefine(card.Id, cultivation));
+                return card;
+            }
+            catch
+            {
+                RevokeCard(npc, card.Id);
+                throw;
+            }
         }
 
-        // ── 内部工具 ──────────────────────────────────────
+        private static void RevokeCard(Npc npc, int cardId) => NpcMgr.Instance.CardSystem.RemoveCard(npc, cardId);
+    }
 
-        /// <summary>保留写入单个特质属性修正的入口</summary>
-        private void ApplyModifiers(StatBlock stats, Trait trait)
-        {
-            
-        }
+    public partial class Npc
+    {
+        /// <summary>查询角色是否持有特质。</summary>
+        public bool HasTrait(TraitId id) => NpcMgr.Instance?.TraitSystem.HasTrait(Id, id) ?? false;
 
-        /// <summary>按特质来源键移除相关属性修正</summary>
-        private static void RevokeModifiers(StatBlock stats, Trait trait)
-            => stats.RemoveModifiersBySource($"trait:{trait.Id.Value}");
+        /// <summary>查询有效特质提供的玩法标记。</summary>
+        public bool HasTraitFlag(string flag) => NpcMgr.Instance?.TraitSystem.HasFlag(Id, flag) ?? false;
     }
 }
