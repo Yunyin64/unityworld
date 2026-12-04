@@ -12,4 +12,4 @@ function keyword.OnResolveContest(card, ctx)
     end
 end
 
-LuaMgr:RegisterKeyword("Dodge", keyword)
+return keyword

@@ -6,4 +6,4 @@ function Item.CheckCondition(card)
     return card.IsItemCard
 end
 
-LuaMgr:RegisterKeyword("Item", Item)
+return Item

@@ -6,4 +6,4 @@ function Temp.OnLeave()
 end
 
 Temp.OnCombatEnd = Temp.OnLeave
-LuaMgr:RegisterKeyword("Temp", Temp)
+return Temp

@@ -56,6 +56,7 @@ public partial class TemplateEditorView
         var definition = Catalog.GetNpc(id) ?? throw new InvalidDataException("项目模板不存在：" + id);
         _draft = TemplateDocumentConverter.FromDefinition(definition, "Project", Catalog.DataFingerprint, Catalog.GetSource("Npc", id)?.File ?? "");
         _draft.Dirty = false; _readOnly = true; _selectedEntryId = null; _selectedCardId = null;
+        detailsTabs.CurrentTab = 0;
         Revalidate(); RefreshEditor();
     }
 
@@ -75,6 +76,7 @@ public partial class TemplateEditorView
                 var source = _personal.FirstOrDefault(d => d.DraftId == id) ?? throw new InvalidDataException("个人草稿不存在。");
                 _draft = TemplateJson.Clone(source); _draft.Dirty = source.Dirty;
                 _readOnly = false; _selectedEntryId = null; _selectedCardId = null;
+                detailsTabs.CurrentTab = 0;
                 Revalidate(); RefreshEditor();
             }
             catch (Exception ex) { ShowNotice("无法打开个人草稿：" + ex.Message); }
@@ -89,7 +91,8 @@ public partial class TemplateEditorView
             _draft = TemplateDraft.New(Catalog, type, id);
             _draft.NpcFields.DisplayName = type == NpcTypes.NpcType.Human ? "新人物" : "新怪物";
             _personal.Add(_draft); _readOnly = false; _selectedEntryId = null; _selectedCardId = null;
-            _notice = "新建草稿：选择主功法后，可从卡牌库拖入卡牌。";
+            detailsTabs.CurrentTab = 0;
+            _notice = "新建草稿：从卡牌库拖一门功法到丹田。";
             Revalidate(); RefreshEditor();
         }
         catch (Exception ex) { ShowNotice("新建失败：" + ex.Message); }
@@ -108,6 +111,7 @@ public partial class TemplateEditorView
                 copy.Source = _readOnly ? "ProjectCopy" : "PersonalCopy";
                 copy.NpcFields.DisplayName = DisplayTemplateName(_draft) + " 副本";
                 _draft = copy; _personal.Add(copy); _readOnly = false;
+                detailsTabs.CurrentTab = 0;
                 _selectedEntryId = null; _selectedCardId = null;
                 _notice = "已建立独立个人草稿，保存后可再次打开。";
                 Revalidate(); RefreshEditor();
@@ -139,7 +143,7 @@ public partial class TemplateEditorView
             if (!_catalogSession.Refresh(_dataRoot, GameBootstrap.Assets.Appearance(_dataRoot)))
             { ShowNotice("刷新失败，继续使用原目录：" + _catalogSession.LastError); return; }
             appearanceIdentity = GameBootstrap.Assets.AppearanceFingerprint(_dataRoot);
-            var changes = _cardLibrary.ReconcileFilters(Catalog.Cards);
+            var changes = _cardLibrary.ReconcileFilters(Catalog);
             if (_readOnly && _draft != null)
             {
                 var current = Catalog.GetNpc(_draft.NpcFields.ID);
@@ -151,6 +155,12 @@ public partial class TemplateEditorView
                 }
             }
             _notice = "目录已刷新，草稿保留。" + (changes.Count > 0 ? " " + string.Join("；", changes) : "");
+            if (pendingAuthoredPlacement is { } pending)
+            {
+                pendingAuthoredPlacement = null;
+                if (ReferenceEquals(pending.Draft, _draft))
+                    _notice += pending.CardId + KeepAuthoredCardInBackpack(pending.CardId, pending.Position);
+            }
             Revalidate(); RefreshEditor();
         }
         catch (Exception ex) { ShowNotice("刷新后检查失败：" + ex.Message); }
@@ -218,6 +228,7 @@ public partial class TemplateEditorView
             if (saved.Count == 0) { ShowNotice("导入保存失败：" + string.Join("；", errors)); return; }
             dialog.QueueFree(); ReloadPersonal();
             _draft = saved[0]; _draft.Dirty = false; _readOnly = false; _selectedEntryId = null; _selectedCardId = null;
+            detailsTabs.CurrentTab = 0;
             _notice = $"已导入 {saved.Count} 个独立个人草稿。" + (errors.Count > 0 ? " 部分失败：" + string.Join("；", errors) : "");
             Revalidate(); RefreshEditor();
         };
@@ -301,27 +312,24 @@ public partial class TemplateEditorView
         catch (Exception ex) { ShowNotice("无法打开战斗观察：" + ex.Message); }
     }
 
-    private void SelectMainDefinition(string cardId)
+    private void PlaceMainCard(string id, bool fromLibrary)
     {
         if (!CanEdit()) return;
         try
         {
-            var matches = _draft!.Entries.Where(e => e.CardDefineId == cardId).ToArray();
-            if (matches.Length > 1) throw new InvalidOperationException("该功法有多个实例，主功法定义必须唯一，请先处理重复条目。");
-            bool wasDirty = _draft.Dirty; TemplateCardEntry? added = null;
-            if (matches.Length == 0)
+            var previouslyPlaced = _draft!.Entries.Where(entry => entry.Position.HasValue)
+                .Select(entry => entry.EntryId).ToHashSet();
+            if (!_draft.TryPlaceMainCard(Catalog, id, fromLibrary, out var error))
             {
-                if (!_draft.TryAddCard(Catalog, cardId, null, out var error)) throw new InvalidOperationException(error);
-                added = _draft.Entries.Last();
+                ShowNotice(error);
+                return;
             }
-            var entry = added ?? matches[0];
-            if (!_draft.SetMainCard(Catalog, entry.EntryId, out var reason))
-            {
-                if (added != null) _draft.Entries.Remove(added);
-                _draft.Dirty = wasDirty; throw new InvalidOperationException(reason);
-            }
-            _selectedEntryId = entry.EntryId; _selectedCardId = entry.CardDefineId;
-            _notice = "已设置主功法；原主功法与受影响卡保留在未放置列表，可移除或重排。";
+            _selectedEntryId = _draft.MainEntryId;
+            _selectedCardId = null;
+            _problemCells = Array.Empty<BackpackPosition>();
+            detailsTabs.CurrentTab = 1;
+            int displaced = _draft.Entries.Count(entry => entry.Position == null && previouslyPlaced.Contains(entry.EntryId));
+            _notice = displaced == 0 ? "已放入主功法，背包已展开。" : $"背包已展开，有 {displaced} 张卡需要重新摆放。";
             RefreshEditor();
         }
         catch (Exception ex) { ShowNotice("设置主功法失败：" + ex.Message); }
@@ -355,9 +363,16 @@ public partial class TemplateEditorView
         if (!CanEdit()) return;
         try
         {
-            if (!_draft!.RemoveCard(Catalog, entryId, out var error)) { ShowNotice(error); return; }
+            bool main = _draft!.MainEntryId == entryId;
+            if (!_draft.RemoveCard(Catalog, entryId, out var error)) { ShowNotice(error); return; }
             if (_selectedEntryId == entryId) _selectedEntryId = null;
-            _notice = "已移除该实例；依赖它的招式保留并提示重新绑定。"; RefreshEditor();
+            if (main)
+            {
+                _selectedCardId = null;
+                _problemCells = Array.Empty<BackpackPosition>();
+            }
+            _notice = main ? "已取下主功法，拖入新功法后重新展开背包。" : "已移除该实例。";
+            RefreshEditor();
         }
         catch (Exception ex) { ShowNotice("移除失败：" + ex.Message); }
     }
@@ -389,7 +404,9 @@ public partial class TemplateEditorView
         ShowNotice(issue.Message + (issue.FieldPath.Length > 0 ? " · " + issue.FieldPath : ""));
     }
 
-    private void ConfirmLeave(Action next)
+    private void ConfirmLeave(Action next) => ConfirmLeaveCard(() => ConfirmLeaveTemplate(next));
+
+    private void ConfirmLeaveTemplate(Action next)
     {
         if (_leaveDialogOpen) return;
         if (_draft == null || _readOnly || !_draft.Dirty) { next(); return; }

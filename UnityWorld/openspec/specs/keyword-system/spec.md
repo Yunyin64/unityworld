@@ -7,14 +7,14 @@
 ## Requirements
 
 ### Requirement: Keyword 注册与 Main 标记
-Keyword SHALL 以注册名标识，注册时可声明 `Main`。系统 SHALL 在初始化时加载 Keyword 目录中的自注册脚本，并为卡牌定义校验和战斗提供同一份 Main 判定。法术 `FaShu`、法宝 `FaBao`、被动 `Passive`、招式 `ZhaoShi` SHALL 标为 Main，未声明 Main 的 Keyword 视为普通 Keyword。
+Keyword SHALL 以 `Data/KeywordDefines.json` 的 ID 标识。编辑器和运行时 SHALL 读取同一份定义。运行时按 Script 字段加载返回 Lua 行为表的脚本，并记录生效来源。卡牌定义校验和战斗 SHALL 统一依据 C# 的 `CardKeywordRoles` 判定主词。
 
-#### Scenario: Main 标记来自 Keyword 定义
-- **WHEN** 定义目录中的卡分别引用 `Passive` 和 `Wound`
-- **THEN** 按注册定义识别 `Passive` 为 Main、`Wound` 为普通 Keyword，卡牌配置无需重复声明角色
+#### Scenario: 判定主词
+- **WHEN** 一张卡引用 `Passive` 和 `Wound`
+- **THEN** 系统识别 `Passive` 为主词、`Wound` 为普通词
 
 #### Scenario: 单个 Keyword 脚本加载失败
-- **WHEN** 一个自注册脚本加载失败
+- **WHEN** 一条定义绑定的行为脚本加载失败
 - **THEN** 报告该脚本，其余可正常注册的 Keyword 仍可加载
 
 ### Requirement: 每张卡恰好拥有一个 Main Keyword

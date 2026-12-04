@@ -34,7 +34,7 @@ public static partial class TcaAlignmentTests
                 end
                 return kw
                 """)[0];
-            LuaMgr.Instance.RegisterKeyword(probeId, probe);
+            KeywordMgr.Instance.RegisterKeyword(new(probeId, "TcaAlignmentTests.ContestKeywords.cs"), probe);
 
             void SetKeyword(CombatCard card, string keyword)
             {

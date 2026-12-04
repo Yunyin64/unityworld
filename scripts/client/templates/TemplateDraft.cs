@@ -65,7 +65,7 @@ public sealed class TemplateDraft
     {
         var card = catalog.GetCard(cardId);
         if (card == null) { error = "卡牌定义不存在。"; return false; }
-        error = CardLibraryQuery.UnavailableReason(card, catalog.GetShape, catalog.HasExtraElement) ?? "";
+        error = CardLibraryQuery.UnavailableReason(card, catalog) ?? "";
         if (error.Length != 0) return false;
         var entry = new TemplateCardEntry { CardDefineId = cardId };
         if (position != null && !TrySetPosition(catalog, entry, position, out error)) return false;
@@ -76,21 +76,61 @@ public sealed class TemplateDraft
     {
         var entry = Entries.FirstOrDefault(e => e.EntryId == entryId);
         if (entry == null) { error = "卡牌条目不存在。"; return false; }
-        if (entryId == MainEntryId) { error = "主功法位置固定，请通过主功法选择更换。"; return false; }
+        if (entryId == MainEntryId) { error = "主功法固定在丹田，可右键取下。"; return false; }
         if (!TrySetPosition(catalog, entry, position, out error)) return false;
         Dirty = true; return true;
     }
 
     public bool RemoveCard(TemplateCatalog catalog, string entryId, out string error)
     {
-        if (MainEntryId == entryId) { error = "主功法不能直接移除。"; return false; }
         var entry = Entries.Find(e => e.EntryId == entryId);
         if (entry == null) { error = "条目不存在。"; return false; }
         error = "";
-        if (entry.IsVital && !TrySetPosition(catalog, entry, null, out error)) return false;
+        if (MainEntryId == entryId)
+        {
+            MainEntryId = null;
+            // 收起格盘时保留其他卡的原位，装上新功法后再按新布局核对。
+        }
+        else if (entry.IsVital && !TrySetPosition(catalog, entry, null, out error)) return false;
         Entries.Remove(entry);
         // Keep references to removed parents: invalidity survives saving/reloading.
         Dirty = true; return true;
+    }
+
+    /// <summary>接收拖到丹田的定义或实例，在新布局可生成后提交主功法和各卡位置。</summary>
+    public bool TryPlaceMainCard(TemplateCatalog catalog, string id, bool fromLibrary, out string error)
+    {
+        var candidate = TemplateJson.Clone(this);
+        string entryId = id;
+        if (fromLibrary)
+        {
+            var existing = candidate.Entries.Where(entry => entry.CardDefineId == id).ToArray();
+            if (existing.Length > 1)
+            {
+                error = "这门功法有多个实例，请先移除重复条目。";
+                return false;
+            }
+            if (existing.Length == 0 && !candidate.TryAddCard(catalog, id, null, out error)) return false;
+            entryId = existing.Length == 1 ? existing[0].EntryId : candidate.Entries.Last().EntryId;
+        }
+
+        try
+        {
+            if (!candidate.SetMainCard(catalog, entryId, out error)) return false;
+        }
+        catch (InvalidOperationException exception)
+        {
+            error = exception.Message;
+            return false;
+        }
+
+        if (entryId == MainEntryId && Entries.Any(entry => entry.EntryId == entryId && entry.Position.HasValue)) return true;
+        Entries = candidate.Entries;
+        MainBackpackOrigin = candidate.MainBackpackOrigin;
+        MainEntryId = candidate.MainEntryId;
+        UnresolvedBindings.RemoveAll(binding => binding.FieldPath == "MainGongFaId");
+        Dirty = true;
+        return true;
     }
 
     public bool SetMainCard(TemplateCatalog catalog, string entryId, out string error)
@@ -100,7 +140,12 @@ public sealed class TemplateDraft
         var cultivation = entry == null ? null : catalog.GetCultivation(entry.CardDefineId);
         var card = entry == null ? null : catalog.GetCard(entry.CardDefineId);
         if (entry == null || cultivation == null || card == null) { error = "主功法必须同时有卡牌与功法定义。"; return false; }
-        error = CardLibraryQuery.UnavailableReason(card, catalog.GetShape, catalog.HasExtraElement) ?? "";
+        if (Entries.Any(other => other != entry && other.CardDefineId == entry.CardDefineId))
+        {
+            error = "这门功法有多个实例，请先移除重复条目。";
+            return false;
+        }
+        error = CardLibraryQuery.UnavailableReason(card, catalog) ?? "";
         if (error.Length != 0) return false;
         BackpackLevelDefine layout;
         try { layout = cultivation.GetBackpackDefinition(1); layout.GetValidCells(); }
@@ -111,7 +156,7 @@ public sealed class TemplateDraft
         if (!shape.SetEquals(layout.MainCardCells)) { error = "主功法形状与固定占格不符。"; return false; }
         if (entryId == MainEntryId && entry.Position.HasValue) return true;
         var previous = Entries.FirstOrDefault(e => e.EntryId == MainEntryId);
-        if (previous != null && previous != entry) previous.Position = null;
+        if (previous != null && previous != entry) Entries.Remove(previous);
         MainEntryId = entry.EntryId;
         entry.IsVital = false;
         entry.Position = BackpackCoordinates.ToPosition(origin);
@@ -190,7 +235,7 @@ public sealed class TemplateDraft
         error = "";
         try
         {
-            var cultivation = GetCultivation(catalog) ?? throw new InvalidOperationException("请先选择主功法。");
+            var cultivation = GetCultivation(catalog) ?? throw new InvalidOperationException("请先将功法拖入丹田。");
             var card = catalog.GetCard(entry.CardDefineId) ?? throw new InvalidOperationException("卡牌定义不存在。");
             var layout = new NpcBackpackData
             {

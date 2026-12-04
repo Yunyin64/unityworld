@@ -16,6 +16,12 @@ public static partial class TcaAlignmentTests
             TriggerDefineMgr.Instance.GetAll().Select(entry => entry.ID));
         Check(!LuaMgr.HookToEventId.ContainsValue("trigger_none"), "空触发不会生成 Lua Hook 映射");
 
+        var keywords = KeywordMgr.Instance.GetAll().ToArray();
+        Check(keywords.Length == 23 && keywords.All(word => KeywordMgr.Instance.GetKeyword(word.ID) != null),
+            "内置 23 个关键词都已成功绑定行为表");
+        Check(keywords.Single(word => word.ID == "Shield").Script == "Equip_Shield.lua",
+            "运行时可按注册名追溯脚本来源");
+
         var actions = ActionDefineMgr.Instance.GetAll().ToArray();
         var actionIds = VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Action"), "*.json"),
             actions.Select(entry => entry.ID));
@@ -48,7 +54,7 @@ public static partial class TcaAlignmentTests
             .Single(p => p.Name == "Keyword").Value.Select(value => value.GetString()!))
         {
             probe.BaseData.Keywords.Add(word);
-            Check(LuaMgr.Instance.GetKeyword(word) != null && (bool)hasKeyword.Call(query, probe, word)[0],
+            Check(KeywordMgr.Instance.GetKeyword(word) != null && (bool)hasKeyword.Call(query, probe, word)[0],
                 "关键词变体可检查已注册的 " + word);
             probe.BaseData.Keywords.Remove(word);
             Check(!(bool)hasKeyword.Call(query, probe, word)[0], "关键词变体读取本卡实际词表 " + word);

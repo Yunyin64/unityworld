@@ -9,4 +9,4 @@ function keyword.OnPreContest(card, ctx)
     end
 end
 
-LuaMgr:RegisterKeyword("SheJi", keyword)
+return keyword

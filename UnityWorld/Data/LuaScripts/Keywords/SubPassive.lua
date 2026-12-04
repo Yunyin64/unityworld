@@ -4,4 +4,4 @@
 -- 如果一张卡带有了，所有时间都可以生效的效果，才能加这个SubPassive
 local SubPassive = setmetatable({}, { __index = KeywordBase })
 
-LuaMgr:RegisterKeyword("SubPassive", SubPassive)
+return SubPassive

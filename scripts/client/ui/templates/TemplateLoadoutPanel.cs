@@ -11,9 +11,8 @@ using static Xianxia.Client.UI.Templates.TemplateEditorWidgets;
 namespace Xianxia.Client.UI.Templates;
 
 /// <summary>显示当前模板的背包、主功法和人物外观。编辑请求交给持有草稿的宿主处理。</summary>
-public partial class TemplateLoadoutPanel : Panel
+public partial class TemplateLoadoutPanel : VBoxContainer
 {
-    private OptionButton _main = null!;
     private TemplateBackpackView _backpack = null!;
     private Label _summary = null!, _actorName = null!;
     private TextureRect _actor = null!;
@@ -21,7 +20,6 @@ public partial class TemplateLoadoutPanel : Panel
     private TemplateAppearancePanel _appearance = null!;
     private VBoxContainer _unplaced = null!;
 
-    public event Action<string>? MainRequested;
     public event Action<string>? EntrySelected;
     public event Action<string>? UnplacedSelected;
     public event Action<string>? RemoveRequested;
@@ -32,7 +30,6 @@ public partial class TemplateLoadoutPanel : Panel
 
     public override void _Ready()
     {
-        _main = GetNode<OptionButton>("%MainChoice");
         _backpack = GetNode<TemplateBackpackView>("%Backpack");
         _summary = GetNode<Label>("%PackSummary");
         _actorName = GetNode<Label>("%ActorName");
@@ -51,33 +48,23 @@ public partial class TemplateLoadoutPanel : Panel
             sample.GetParent().RemoveChild(sample);
             sample.QueueFree();
         }
-        _main.Disabled = true;
-        _main.Text = _summary.Text = _actorName.Text = "";
-        _main.ItemSelected += index =>
-        {
-            if (index > 0) MainRequested?.Invoke(_main.GetItemMetadata((int)index).AsString());
-        };
+        _summary.Text = _actorName.Text = "";
         _backpack.Selected += id => EntrySelected?.Invoke(id);
         _backpack.Removed += id => RemoveRequested?.Invoke(id);
         _backpack.MoveRequested += (id, x, y) => MoveRequested?.Invoke(id, x, y);
         _backpack.AddRequested += (id, x, y) => AddRequested?.Invoke(id, x, y);
     }
 
-    public void SetMainChoices(TemplateCatalog catalog, TemplateDraft? draft, bool readOnly)
+    internal TemplateBackpackView Backpack => _backpack;
+
+    internal void SetAuthoringPreview(bool enabled, CardDefine? card, BackpackPosition? position, TemplateValidationReport? report)
     {
-        _main.Clear();
-        _main.AddItem("请选择主功法");
-        string? selected = draft?.Entries.FirstOrDefault(entry => entry.EntryId == draft.MainEntryId)?.CardDefineId;
-        foreach (var cultivation in catalog.Cultivations)
-        {
-            var card = catalog.GetCard(cultivation.ID);
-            if (card == null || CardLibraryQuery.UnavailableReason(card, catalog.GetShape, catalog.HasExtraElement) != null) continue;
-            _main.AddItem(DefinitionName(cultivation));
-            int index = _main.ItemCount - 1;
-            _main.SetItemMetadata(index, cultivation.ID);
-            if (cultivation.ID == selected) _main.Select(index);
-        }
-        _main.Disabled = readOnly || draft == null;
+        _backpack.SetAuthoringPreview(enabled, card, position, report);
+        var help = GetNode<Label>("%Help");
+        help.Visible = enabled || report?.Layout != null;
+        help.Text = enabled
+            ? report?.Layout == null ? "预览背包 · 拖入预设形状" : "拖入形状 · 右键取下"
+            : "拖入添加 · 拖动摆放 · 右键取下";
     }
 
     public void SetPreview(TemplateCatalog catalog, TemplateDraft? draft, bool readOnly,
@@ -115,6 +102,6 @@ public partial class TemplateLoadoutPanel : Panel
         };
         _summary.Text = report?.Layout is { } layout
             ? $"{path}  {layout.ValidCells.Count} 格   SP {report.OccupiedSp}/{report.SpMax?.ToString("0.##") ?? "?"}".TrimStart()
-            : "请选择主功法";
+            : "";
     }
 }

@@ -4,7 +4,7 @@
 -- 由 LuaMgr.Init() 加载，卡牌脚本可直接使用这里定义的全局变量
 -- ══════════════════════════════════════════════════════════════
 
--- ── C# 侧已注入全局变量：LuaMgr, LogMgr, API ────────────────
+-- ── C# 侧已注入全局变量：LuaMgr, KeywordMgr, LogMgr, API ────────────────
 
 -- ── 加载同级 Lua 模块 ──────────────────────────────────────
 local scopes = {"Global", "Npc", "Tile", "Plane", "Card", "CombatCard", "CombatNpc"}
@@ -44,7 +44,7 @@ end
 local function visitScanCosts(card, operation)
     local names = card:GetKeywords()
     for i = 0, names.Count - 1 do
-        local keyword = LuaMgr:GetKeyword(names[i])
+        local keyword = KeywordMgr:GetKeyword(names[i])
         local cost = keyword and keyword.ScanCost
         if cost and cost[operation](card) == false then return false end
     end

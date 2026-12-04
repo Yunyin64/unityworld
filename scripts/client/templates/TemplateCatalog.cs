@@ -27,12 +27,28 @@ public sealed class TemplateCatalog : ITemplateEditorDefinitions
     public string DataFingerprint { get; private set; } = "";
     /// <summary>与这次成功加载的 NPC 模板对应的外观目录。</summary>
     public NpcAppearanceCatalog Appearance { get; private set; } = NpcAppearanceCatalog.Default;
-    private TemplateCatalog(string root) { DataRoot = Path.GetFullPath(root); }
+    private TemplateCatalog(string root, IReadOnlyDictionary<string, KeywordDefine> keywords)
+    {
+        DataRoot = Path.GetFullPath(root);
+        _keywords = keywords;
+        KeywordIds = Array.AsReadOnly(keywords.Keys.ToArray());
+    }
     public IReadOnlyList<NpcDefine> Npcs => Copies(_npcs);
     public IReadOnlyList<CardDefine> Cards => Copies(_cards);
+    private readonly IReadOnlyDictionary<string, KeywordDefine> _keywords;
+
+    /// <summary>查找关键词定义及其行为脚本来源。</summary>
+    public KeywordDefine? GetKeyword(string id) => _keywords.GetValueOrDefault(id);
+
+    /// <summary>本代玩法目录内已声明的关键词 ID。</summary>
+    public IReadOnlyList<string> KeywordIds { get; }
+    /// <summary>按 ID 列出可用于制卡的独立形状定义。</summary>
+    public IReadOnlyList<ShapeDefine> Shapes => Copies(_shapes);
     public IReadOnlyList<CultivationDefine> Cultivations => Copies(_cultivations);
     public IReadOnlyList<EquipDefine> Equips => Copies(_equips);
     public IReadOnlyList<StatDefine> Stats => Copies(_stats);
+    /// <summary>当前目录中可选作灵元费用的扩展元素。</summary>
+    public IReadOnlyList<ExtraElementDefine> ExtraElements => Copies(_extraElements);
     private static IReadOnlyList<T> Copies<T>(Dictionary<string, T> items) => items.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => TemplateJson.Clone(p.Value)).ToArray();
     private static T? Copy<T>(Dictionary<string, T> items, string id) where T : class => items.TryGetValue(id, out var item) ? TemplateJson.Clone(item) : null;
     public NpcDefine? GetNpc(string id) => Copy(_npcs, id);
@@ -49,9 +65,9 @@ public sealed class TemplateCatalog : ITemplateEditorDefinitions
 
     public static TemplateCatalog Load(string dataRoot, NpcAppearanceCatalog? appearance = null)
     {
-        var catalog = new TemplateCatalog(dataRoot);
+        string before = Fingerprint(dataRoot);
+        var catalog = new TemplateCatalog(dataRoot, KeywordMgr.ReadDefinitions(dataRoot));
         catalog.Appearance = appearance ?? NpcAppearanceCatalog.Default;
-        string before = Fingerprint(catalog.DataRoot);
         catalog.Read("Npc", catalog._npcs);
         catalog.Read("Shape", catalog._shapes, optional: true);
         catalog.Read("Card", catalog._cards);

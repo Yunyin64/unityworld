@@ -53,4 +53,4 @@ function ZhaoShi.CanRespond(card, ctx, fieldEffect)
     return not fieldEffect
 end
 
-LuaMgr:RegisterKeyword("ZhaoShi", setmetatable({ Main = true, Lifecycle = ZhaoShi }, { __index = KeywordBase }))
+return setmetatable({ Main = true, Lifecycle = ZhaoShi }, { __index = KeywordBase })

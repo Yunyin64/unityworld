@@ -235,7 +235,7 @@ internal static class PresentationCoreChecks
         var nested = scene.DrainPresentationEvents();
         Check(nested.Count == 2 && nested.Select(e => e.Card!.Id).Distinct().Count() == 2 && nested.Select(e => e.EffectId).Distinct().Count() == 2, "嵌套两张同名卡各自一次独立生效");
         // 关键词路径独立于卡自身 Hook；直接实体动作也被标记。
-        LuaMgr.Instance.RegisterKeyword("PresentationProbe", (LuaTable)_lua.DoString("return {Probe=function(card,ctx) card.Owner.Backpack:AddHaste(2) end}")[0]);
+        KeywordMgr.Instance.RegisterKeyword(new("PresentationProbe", "PresentationCoreChecks.cs"), (LuaTable)_lua.DoString("return {Probe=function(card,ctx) card.Owner.Backpack:AddHaste(2) end}")[0]);
         one.BaseData.Keywords.Add("PresentationProbe"); Script(one, "Probe=function(self,ctx) end"); one.CallLua("Probe");
         var keyword = scene.DrainPresentationEvents().Single();
         Check(keyword.Applied!.Origin == "Keyword:PresentationProbe:Probe", "关键词实际提交被观察");

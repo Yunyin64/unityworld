@@ -11,4 +11,4 @@ function Amount.ScanCost.Pay(card)
     card:ConsumeAmount()
 end
 
-LuaMgr:RegisterKeyword("Amount", Amount)
+return Amount

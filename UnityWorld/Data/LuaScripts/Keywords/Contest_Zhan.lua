@@ -7,4 +7,4 @@ function keyword.OnResolveContest(card, ctx)
     end
 end
 
-LuaMgr:RegisterKeyword("Zhan", keyword)
+return keyword

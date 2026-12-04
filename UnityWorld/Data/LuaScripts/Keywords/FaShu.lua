@@ -45,4 +45,4 @@ function FaShu.CanRespond(card, ctx, fieldEffect)
     return not fieldEffect
 end
 
-LuaMgr:RegisterKeyword("FaShu", setmetatable({ Main = true, Lifecycle = FaShu }, { __index = KeywordBase }))
+return setmetatable({ Main = true, Lifecycle = FaShu }, { __index = KeywordBase })

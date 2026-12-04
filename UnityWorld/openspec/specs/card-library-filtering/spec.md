@@ -2,26 +2,34 @@
 
 ## Purpose
 
-让卡牌库根据实际内容自动提供可扩展的筛选入口，避免每增加一种 Keyword 都需要修改界面。检索结果同时反映用户选择的关键词、文本、灵元需求和占格条件，并明确内容可用性与显示名称回退。
+让卡牌库和制卡表单使用当前玩法目录的 Keyword。检索结果同时反映用户选择的关键词、文本、灵元需求和占格条件，并明确内容可用性。
 
 ## Requirements
 
-### Requirement: Keyword 选项由卡牌定义生成
-筛选选项 SHALL 来自完整卡牌目录中显式配置的非空 Keyword 的去重集合，不依赖固定的功法/法术/法宝/招式按钮白名单。运行时派生 Keyword SHALL 不通过启动战斗推测后混入此目录；当前没有任何卡引用的 Keyword SHALL 不产生空筛选入口。
+### Requirement: Keyword 选项来自当前玩法目录
+筛选和制卡 SHALL 共用当前玩法目录的 `Data/KeywordDefines.json`，并按原始 ID 提供选项及对应脚本来源。编辑器 SHALL 在未启动 Lua 时也能读取完整词表。
 
-#### Scenario: 新增 Keyword
-- **WHEN** 可加载的卡牌定义新增此前不存在的 Keyword 并成功刷新目录
-- **THEN** 新选项自动出现，可以筛出对应卡牌，无需重新编译 UI
+#### Scenario: 卡牌引用未知词
+- **WHEN** 卡牌引用了词表中没有的 ID
+- **THEN** 编辑器在该卡上报告未知词，候选菜单只列出已声明的 ID
 
-### Requirement: 显示名不能决定选项存在性
-系统 SHALL 支持独立展示名称与排序信息；缺少中文名、图标或排序配置时 SHALL 使用原始 Keyword ID、通用外观和稳定顺序。所有选项 SHALL 可通过换行、展开或滚动访问，不因固定宽度截掉新增项。
+#### Scenario: 新增定义但暂无卡牌使用
+- **WHEN** 词表新增一个 ID 和行为脚本并刷新目录
+- **THEN** 筛选和制卡下拉菜单均出现该 ID，筛选结果暂时为空。
 
-#### Scenario: 无中文名的关键词
-- **WHEN** 卡牌使用一个新的原始 Keyword 且没有展示映射
-- **THEN** 仍显示该 ID 并可正确筛选，添加中文名后不改变匹配身份
+### Requirement: 用原始 Keyword ID 勾选
+筛选和制卡 SHALL 用下拉菜单按原始 ID 显示选项，主关键词排在顶部并标记 `[主]`。附加词支持连续勾选和取消。选择新的主词 SHALL 替换当前主词。制卡始终保留一项主词，卡库筛选可以清除主词。
+
+#### Scenario: 连续勾选关键词
+- **WHEN** 用户展开关键词并依次勾选 Passive 和 Fixed
+- **THEN** 两项在菜单中都显示为已勾选，控件上显示原始 ID。保存新卡时写入 ID 列表。
+
+#### Scenario: 切换主关键词
+- **WHEN** 用户已选 Passive 和 Fixed，再选 FaShu
+- **THEN** FaShu 替换 Passive，Fixed 保留。清空制卡附加词后仍选中 FaShu。
 
 ### Requirement: 多 Keyword 筛选支持组合
-用户 SHALL 能选择多个 Keyword。默认结果 SHALL 同时包含所有所选 Keyword；“全部”或清空关键词 SHALL 移除该维度限制。多选只决定检索交集，不修改卡牌运行时各 Keyword 的触发关系。
+用户 SHALL 能选择多个 Keyword。结果 SHALL 同时包含所有所选 Keyword，清空勾选后 SHALL 取消该维度限制。筛选依据卡牌显式配置的 Keyword。
 
 #### Scenario: 同时选择功法与被动
 - **WHEN** 用户选择 GongFa 和 Passive

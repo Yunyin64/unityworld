@@ -73,7 +73,7 @@ namespace UnityWorld.Tests
             card.env = (NLua.LuaTable)lua.DoString("return {OnPassiveTick=function(self,ctx) self.ticks=(self.ticks or 0)+1 end, Tick=function(self,ctx) self.legacy=true end}")[0];
             card.ScanLuaHooks();
             var keyword = (NLua.LuaTable)lua.DoString("return {OnTick=function(card,ctx) card.env.keywordTicks=(card.env.keywordTicks or 0)+1 end}")[0];
-            LuaMgr.Instance.RegisterKeyword("BackpackPassiveTest", keyword);
+            KeywordMgr.Instance.RegisterKeyword(new("BackpackPassiveTest", "BackpackCombatTests.cs"), keyword);
             card.BaseData.Keywords.Add("BackpackPassiveTest");
             To(scene, 3);
             Check(Convert.ToInt32(card.env["ticks"]) == 3 && Convert.ToInt32(card.env["keywordTicks"]) == 3, "被动卡仅执行自身OnPassiveTick和关键词OnTick");

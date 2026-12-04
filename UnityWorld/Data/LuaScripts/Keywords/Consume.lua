@@ -11,4 +11,4 @@ function Consume.ScanCost.Pay(card)
     card:TryConsume()
 end
 
-LuaMgr:RegisterKeyword("Consume", Consume)
+return Consume

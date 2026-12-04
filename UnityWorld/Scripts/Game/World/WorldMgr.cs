@@ -101,6 +101,7 @@ namespace UnityWorld.Game.World
                 _domains.Add(new LogMgr(seed));
                 _domains.Add(new GlobalSettingMgr(baseDir));
                 _domains.Add(new LuaMgr(baseDir));
+                _domains.Add(new KeywordMgr(baseDir));
                 _domains.Add(new APIMgr());
                 _domains.Add(new EventMgr());
 

@@ -1,11 +1,127 @@
 using Godot;
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI.Templates;
 
 /// <summary>模板页中按数据生成的列表、详情和诊断控件，共用同一套文字与选中样式。</summary>
 internal static class TemplateEditorWidgets
 {
+    /// <summary>制卡和筛选共用可连续勾选的关键词菜单，选择时直接更新调用方的集合。</summary>
+    internal static void BindKeywordMenu(Button button, Func<IReadOnlyList<string>> available,
+        ICollection<string> selected, string emptyText, Func<string, string?> scriptFor, Action? changed = null,
+        bool requireMain = false)
+    {
+        button.Alignment = HorizontalAlignment.Left;
+        button.ClipText = true;
+        button.Icon = button.GetThemeIcon("arrow", "OptionButton");
+        button.IconAlignment = HorizontalAlignment.Right;
+        SetKeywordMenuText(button, selected, emptyText);
+
+        var popup = new PopupPanel { Name = "KeywordPopup" };
+        if (button.GetThemeStylebox("normal", "Button").Duplicate() is StyleBoxFlat background)
+        {
+            var color = background.BgColor;
+            color.A = 1;
+            background.BgColor = color;
+            popup.AddThemeStyleboxOverride("panel", background);
+        }
+        button.AddChild(popup);
+        var body = new VBoxContainer();
+        popup.AddChild(body);
+        var clear = new Button { Text = requireMain ? "清空附加词" : "清空勾选", Alignment = HorizontalAlignment.Left };
+        body.AddChild(clear);
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        body.AddChild(scroll);
+        var choices = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        scroll.AddChild(choices);
+        var mainGroup = new ButtonGroup { AllowUnpress = !requireMain };
+
+        bool HasClearableKeywords() => requireMain
+            ? selected.Any(id => !CardKeywordRoles.IsMain(id))
+            : selected.Count > 0;
+
+        void SelectionChanged()
+        {
+            clear.Disabled = !HasClearableKeywords();
+            SetKeywordMenuText(button, selected, emptyText);
+            changed?.Invoke();
+        }
+
+        clear.Pressed += () =>
+        {
+            if (requireMain)
+            {
+                foreach (string id in selected.Where(id => !CardKeywordRoles.IsMain(id)).ToArray())
+                    selected.Remove(id);
+            }
+            else selected.Clear();
+            foreach (CheckBox item in choices.GetChildren().Cast<CheckBox>())
+                if (!requireMain || item.ButtonGroup == null) item.SetPressedNoSignal(false);
+            SelectionChanged();
+        };
+        button.Pressed += () =>
+        {
+            Clear(choices);
+            var ids = available();
+            foreach (string id in ids.OrderByDescending(CardKeywordRoles.IsMain))
+            {
+                bool isMain = CardKeywordRoles.IsMain(id);
+                var choice = new CheckBox
+                {
+                    Text = KeywordDisplayText(id),
+                    TooltipText = id + "\n" + scriptFor(id),
+                    ClipText = true,
+                    ButtonGroup = isMain ? mainGroup : null,
+                    ButtonPressed = selected.Contains(id)
+                };
+                choice.Pressed += () =>
+                {
+                    if (!choice.ButtonPressed) selected.Remove(id);
+                    else if (isMain)
+                    {
+                        // 主词切换只移除旧主词，保留同一张卡的附加词。
+                        foreach (string previous in selected.Where(CardKeywordRoles.IsMain).ToArray())
+                            selected.Remove(previous);
+                        if (selected is IList<string> ordered) ordered.Insert(0, id);
+                        else selected.Add(id);
+                    }
+                    else if (!selected.Contains(id)) selected.Add(id);
+                    SelectionChanged();
+                };
+                choices.AddChild(choice);
+            }
+            clear.Disabled = !HasClearableKeywords();
+            scroll.ScrollVertical = 0;
+            var viewport = button.GetViewportRect();
+            var anchor = button.GetGlobalRect();
+            int width = Mathf.RoundToInt(Mathf.Clamp(anchor.Size.X, 180, viewport.Size.X));
+            int desiredHeight = Math.Min(396, 48 + ids.Count * 33);
+            float below = viewport.End.Y - anchor.End.Y;
+            float above = anchor.Position.Y - viewport.Position.Y;
+            bool openAbove = below < desiredHeight && above > below;
+            int height = Mathf.RoundToInt(Mathf.Min(desiredHeight, openAbove ? above : below));
+            int x = Mathf.RoundToInt(Mathf.Min(anchor.Position.X, viewport.End.X - width));
+            int y = Mathf.RoundToInt(openAbove ? anchor.Position.Y - height : anchor.End.Y);
+            popup.PopupOnParent(new Rect2I(x, y, width, height));
+        };
+    }
+
+    internal static void SetKeywordMenuText(Button button, ICollection<string> selected, string emptyText)
+    {
+        string keywords = string.Join(", ", selected.OrderByDescending(CardKeywordRoles.IsMain).Select(KeywordDisplayText));
+        button.Text = selected.Count == 0 ? emptyText : keywords;
+        button.TooltipText = selected.Count == 0 ? "" : keywords;
+    }
+
+    internal static string KeywordDisplayText(string id) => CardKeywordRoles.IsMain(id) ? "[主] " + id : id;
+
     internal static Button FlowButton(Control parent, string title, Action action, bool selected = false, int height = 34)
     {
         var button = new Button

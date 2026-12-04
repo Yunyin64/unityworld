@@ -11,4 +11,4 @@ end
 function GongFa.Apply(card, ctx)
 end
 
-LuaMgr:RegisterKeyword("GongFa", GongFa)
+return GongFa

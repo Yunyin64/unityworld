@@ -6,8 +6,7 @@ using UnityWorld.Game.Data;
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
-    /// 游戏 Lua 管理器：组织卡牌、词条与 Hook 规则，通用执行交给 Core。
-    /// 保留原有 C# 入口和 Lua 全局名称，脚本无需修改。
+    /// 游戏 Lua 管理器：管理执行环境，加载游戏脚本。
     /// </summary>
     public class LuaMgr : IDomainMgrBase
     {
@@ -35,12 +34,6 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public static readonly Dictionary<string, string> HookToEventId = new();
 
-        /// <summary>Keyword 注册表：keyword 名称 → 对应 Lua table</summary>
-        private Dictionary<string, LuaTable> _keywordRegistry = new();
-
-        /// <summary>Keyword 脚本目录路径</summary>
-        private readonly string _luaKeywordsDir;
-
         // ── 构造 ────────────────────────────────────────────────
 
         /// <summary>
@@ -50,7 +43,6 @@ namespace UnityWorld.Game.Domain
         public LuaMgr(string baseDir = null)
         {
             baseDir ??= AppContext.BaseDirectory;
-            _luaKeywordsDir = Path.Combine(baseDir, "Data", "LuaScripts", "Keywords");
             _luaInitPath = Path.Combine(baseDir, "Data", "LuaScripts", "Init.lua");
             Instance = this;
         }
@@ -58,7 +50,7 @@ namespace UnityWorld.Game.Domain
         // ── 生命周期 ────────────────────────────────────────────
 
         /// <summary>
-        /// 初始化：创建 Lua State，加载 Init.lua，执行 Keyword 脚本。
+        /// 初始化：创建 Lua State，加载 Init.lua。
         /// </summary>
         public void Init()
         {
@@ -66,9 +58,6 @@ namespace UnityWorld.Game.Domain
 
             // 加载 Init.lua（定义 CardBase、Attack 等全局函数）
             LoadInitScript();
-
-            // 扫描并执行 Keywords/ 目录下所有 Lua 脚本（脚本内自注册）
-            LoadKeywordScripts();
 
             LogMgr.Instance.Dbg("[LuaMgr] 初始化完成，Lua State 已创建");
         }
@@ -99,7 +88,6 @@ namespace UnityWorld.Game.Domain
         public void End()
         {
             HookToEventId.Clear();
-            _keywordRegistry.Clear();
             _runtime?.Dispose();
             _runtime = null;
             Instance = null;
@@ -157,6 +145,7 @@ namespace UnityWorld.Game.Domain
         {
             // 绑定哪些游戏能力由 Game 决定；Core 只执行显式注册。
             _runtime.RegisterGlobal("LuaMgr", this);
+            _runtime.RegisterGlobal("KeywordMgr", KeywordMgr.Instance);
             _runtime.RegisterGlobal("LogMgr", LogMgr.Instance);
             _runtime.RegisterGlobal("API", APIMgr.Instance);
         }
@@ -234,102 +223,6 @@ namespace UnityWorld.Game.Domain
         }
 
         // ══════════════════════════════════════════════════════════
-        //  Keyword 注册表
-        // ══════════════════════════════════════════════════════════
-
-        /// <summary>
-        /// 扫描 Keywords/ 目录下所有 .lua 文件并执行。
-        /// 每个脚本内部负责调用 LuaMgr:RegisterKeyword(name, table) 完成自注册。
-        /// </summary>
-        private void LoadKeywordScripts()
-        {
-            if (!Directory.Exists(_luaKeywordsDir))
-            {
-                LogMgr.Instance.Warn("[LuaMgr] Keywords 目录不存在: {0}，跳过 Keyword 加载", _luaKeywordsDir);
-                return;
-            }
-
-            var files = Directory.GetFiles(_luaKeywordsDir, "*.lua", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive });
-            foreach (var filePath in files)
-            {
-                try
-                {
-                    DoFileUtf8(filePath);
-                }
-                catch (Exception ex)
-                {
-                    LogMgr.Instance.Err("[LuaMgr] Keyword 脚本执行失败: {0} -> {1}", Path.GetFileName(filePath), ex.Message);
-                }
-            }
-
-            LogMgr.Instance.Dbg("[LuaMgr] Keyword 脚本扫描完成，已注册 {0} 个", _keywordRegistry.Count);
-        }
-
-        /// <summary>
-        /// 注册一个 Keyword（供 Lua 脚本调用）。
-        /// Lua 用法：LuaMgr:RegisterKeyword("Passive", table)
-        /// </summary>
-        public void RegisterKeyword(string name, LuaTable table)
-        {
-            if (string.IsNullOrEmpty(name))
-            {
-                LogMgr.Instance.Err("[LuaMgr] RegisterKeyword: name 不能为空");
-                return;
-            }
-            if (table == null)
-            {
-                LogMgr.Instance.Err("[LuaMgr] RegisterKeyword: '{0}' 的 table 为 null", name);
-                return;
-            }
-
-            // 注册表与装配前的静态角色表必须对同名 Keyword 得出相同结果。
-            var isMain = CardKeywordRoles.IsMain(name);
-            if (table["Main"] is bool declaredMain && declaredMain != isMain)
-                throw new InvalidOperationException($"Keyword '{name}' 的 Main 标记与卡牌角色定义不符。");
-            table["Main"] = isMain;
-            // Mod 重新注册同名关键词时，单独覆盖事件回调仍沿用已有的主词生命周期。
-            if (isMain && table["Lifecycle"] == null && _keywordRegistry.TryGetValue(name, out var previous))
-                table["Lifecycle"] = previous["Lifecycle"];
-            _keywordRegistry[name] = table;
-        }
-
-        /// <summary>
-        /// 查询 Keyword 注册表，返回对应的 LuaTable；未找到返回 null。
-        /// </summary>
-        public LuaTable GetKeyword(string name)
-        {
-            return _keywordRegistry.TryGetValue(name, out var table) ? table : null;
-        }
-
-        /// <summary>
-        /// 遍历所有已注册 Keyword，调用 CheckCondition(card)，
-        /// 返回 true 则为该卡添加对应 keyword。单 pass，不允许依赖其他 keyword。
-        /// </summary>
-        public List<string> RunKeywordConditions(object card)
-        {
-            var added = new List<string>();
-            foreach (var kv in _keywordRegistry)
-            {
-                var func = kv.Value["CheckCondition"] as NLua.LuaFunction;
-                if (func == null) continue;
-
-                try
-                {
-                    var results = LuaRuntime.Call(func, card);
-                    if (results != null && results.Length > 0 && results[0] is bool b && b)
-                    {
-                        added.Add(kv.Key);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    LogMgr.Instance.Err("[LuaMgr] Keyword '{0}' CheckCondition 异常: {1}", kv.Key, ex.Message);
-                }
-            }
-            return added;
-        }
-
-        // ══════════════════════════════════════════════════════════
         //  战斗 Modifier 脚本加载
         // ══════════════════════════════════════════════════════════
 
@@ -373,7 +266,7 @@ namespace UnityWorld.Game.Domain
         // ══════════════════════════════════════════════════════════
 
         /// <summary>以 UTF-8 执行脚本文件并返回其结果</summary>
-        private object[] DoFileUtf8(string filePath)
+        internal object[] DoFileUtf8(string filePath)
         {
             return _runtime.ExecuteFile(filePath);
         }

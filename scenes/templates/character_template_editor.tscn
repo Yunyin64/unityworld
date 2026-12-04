@@ -7,6 +7,27 @@
 [ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="Background"]
 
+[sub_resource type="StyleBoxEmpty" id="DetailsBody"]
+content_margin_top = 9.0
+
+[sub_resource type="StyleBoxFlat" id="DetailsTabIdle"]
+bg_color = Color(0.33, 0.37, 0.30, 1)
+content_margin_left = 13.0
+content_margin_right = 13.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+
+[sub_resource type="StyleBoxFlat" id="DetailsTabSelected"]
+bg_color = Color(0.19, 0.34, 0.27, 1)
+content_margin_left = 13.0
+content_margin_right = 13.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+
 [node name="CharacterTemplateEditor" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -27,7 +48,7 @@ follow_focus = true
 
 [node name="EditorCanvas" type="Control" parent="PageScroll"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(1000, 520)
+custom_minimum_size = Vector2(1420, 894)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -161,43 +182,30 @@ layout_mode = 1
 anchor_bottom = 1.0
 offset_left = 16.0
 offset_top = 82.0
-offset_right = 308.0
+offset_right = 246.0
 offset_bottom = -74.0
 
-[node name="WorkspaceScroll" type="ScrollContainer" parent="PageScroll/EditorCanvas"]
+[node name="Workspace" type="HBoxContainer" parent="PageScroll/EditorCanvas"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 320.0
+offset_left = 258.0
 offset_top = 82.0
-offset_right = -480.0
+offset_right = -464.0
 offset_bottom = -74.0
-follow_focus = true
+theme_override_constants/separation = 12
 
-[node name="Workspace" type="Control" parent="PageScroll/EditorCanvas/WorkspaceScroll"]
+[node name="BackpackPanel" parent="PageScroll/EditorCanvas/Workspace" instance=ExtResource("LoadoutScene")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(800, 744)
+layout_mode = 2
+custom_minimum_size = Vector2(368, 0)
+
+[node name="CardLibrary" parent="PageScroll/EditorCanvas/Workspace" instance=ExtResource("CardScene")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(310, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
-mouse_filter = 2
-
-[node name="BackpackPanel" parent="PageScroll/EditorCanvas/WorkspaceScroll/Workspace" instance=ExtResource("LoadoutScene")]
-unique_name_in_owner = true
-layout_mode = 1
-anchor_right = 1.0
-offset_bottom = 420.0
-offset_right = 0.0
-
-[node name="CardLibrary" parent="PageScroll/EditorCanvas/WorkspaceScroll/Workspace" instance=ExtResource("CardScene")]
-unique_name_in_owner = true
-layout_mode = 1
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 430.0
-offset_right = 0.0
-offset_bottom = 0.0
 
 [node name="CharacterDetails" type="Panel" parent="PageScroll/EditorCanvas"]
 unique_name_in_owner = true
@@ -205,29 +213,39 @@ layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -468.0
+offset_left = -452.0
 offset_top = 82.0
 offset_right = -16.0
 offset_bottom = -74.0
 
-[node name="DetailsScroll" type="ScrollContainer" parent="PageScroll/EditorCanvas/CharacterDetails"]
+[node name="DetailsTabs" type="TabContainer" parent="PageScroll/EditorCanvas/CharacterDetails"]
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = -20.0
+offset_left = 22.0
+offset_top = 17.0
+offset_right = -22.0
+offset_bottom = -18.0
+theme_override_colors/font_selected_color = Color(0.99, 0.96, 0.86, 1)
+theme_override_colors/font_unselected_color = Color(0.93, 0.90, 0.81, 1)
+theme_override_styles/panel = SubResource("DetailsBody")
+theme_override_styles/tab_unselected = SubResource("DetailsTabIdle")
+theme_override_styles/tab_hovered = SubResource("DetailsTabSelected")
+theme_override_styles/tab_selected = SubResource("DetailsTabSelected")
+
+[node name="人物属性" type="ScrollContainer" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs"]
+unique_name_in_owner = true
+layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="CharacterDetailsMount" type="VBoxContainer" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsScroll"]
+[node name="CharacterDetailsMount" type="VBoxContainer" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 9
 
-[node name="SampleField0" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsScroll/CharacterDetailsMount" groups=["template_layout_preview"]]
+[node name="SampleField0" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
 theme_override_font_sizes/font_size = 25
 text = "这里显示七个字"
 vertical_alignment = 1
@@ -235,7 +253,7 @@ text_overrun_behavior = 3
 clip_text = true
 layout_mode = 2
 
-[node name="SampleField1" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsScroll/CharacterDetailsMount" groups=["template_layout_preview"]]
+[node name="SampleField1" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
 theme_override_font_sizes/font_size = 18
 text = "基础信息"
 vertical_alignment = 1
@@ -243,7 +261,7 @@ text_overrun_behavior = 3
 clip_text = true
 layout_mode = 2
 
-[node name="SampleField2" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsScroll/CharacterDetailsMount" groups=["template_layout_preview"]]
+[node name="SampleField2" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
 theme_override_font_sizes/font_size = 18
 text = "模板名称　这里显示七个字"
 vertical_alignment = 1
@@ -251,7 +269,7 @@ text_overrun_behavior = 3
 clip_text = true
 layout_mode = 2
 
-[node name="SampleField3" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsScroll/CharacterDetailsMount" groups=["template_layout_preview"]]
+[node name="SampleField3" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
 theme_override_font_sizes/font_size = 18
 text = "基础属性"
 vertical_alignment = 1
@@ -259,7 +277,7 @@ text_overrun_behavior = 3
 clip_text = true
 layout_mode = 2
 
-[node name="SampleField4" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsScroll/CharacterDetailsMount" groups=["template_layout_preview"]]
+[node name="SampleField4" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
 theme_override_font_sizes/font_size = 18
 text = "扩展字段"
 vertical_alignment = 1
@@ -267,7 +285,18 @@ text_overrun_behavior = 3
 clip_text = true
 layout_mode = 2
 
-[node name="SampleField5" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsScroll/CharacterDetailsMount" groups=["template_layout_preview"]]
+[node name="卡牌属性" type="ScrollContainer" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="CardDetailsMount" type="VBoxContainer" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/卡牌属性"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="SampleField5" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/卡牌属性/CardDetailsMount" groups=["template_layout_preview"]]
 theme_override_font_sizes/font_size = 18
 text = "选中卡牌"
 vertical_alignment = 1

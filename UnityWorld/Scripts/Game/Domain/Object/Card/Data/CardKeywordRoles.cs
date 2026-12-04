@@ -20,7 +20,7 @@ public static class CardKeywordRoles
         Enum.GetValues<CardMainKeyword>().ToDictionary(value => value.ToString(), StringComparer.Ordinal);
 
     /// <summary>检查名称是否属于主关键词</summary>
-    internal static bool IsMain(string name) => MainKeywords.ContainsKey(name);
+    public static bool IsMain(string name) => MainKeywords.ContainsKey(name);
 
     // 模板预检需要在没有战斗 Lua 环境时取得与战斗一致的角色信息。
     /// <summary>解析唯一主关键词，缺失或冲突时返回错误</summary>

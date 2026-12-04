@@ -15,11 +15,12 @@ public partial class TemplateEditorView : Control
 {
     private TemplateEditorSkin _skin = null!;
     private readonly ObserverArtCatalog _art = new();
-    private IReadOnlyDictionary<string, KeywordLabel> _keywordLabels = new Dictionary<string, KeywordLabel>();
     private TemplateLibraryPanel _library = null!;
     private TemplateLoadoutPanel _loadout = null!;
     private TemplateCardLibraryPanel _cardLibrary = null!;
     private VBoxContainer _details = null!;
+    private VBoxContainer cardDetails = null!;
+    private TabContainer detailsTabs = null!;
     private Label _title = null!, _status = null!, _limits = null!;
     private Button _save = null!, _copy = null!, _trial = null!;
     private OptionButton _opponents = null!;
@@ -38,7 +39,6 @@ public partial class TemplateEditorView : Control
         {
             BindPage();
             _skin = new TemplateEditorSkin();
-            _keywordLabels = CardLibraryQuery.LoadLabels(ProjectSettings.GlobalizePath("res://assets/presentation/keyword_labels.json"));
             InitializeDocuments();
             if(_catalogSession.Current!=null) GD.Print($"[TemplateEditor] ready templates={Catalog.Npcs.Count} cards={Catalog.Cards.Count} personal={_personal.Count}");
         }
@@ -53,7 +53,7 @@ public partial class TemplateEditorView : Control
     public override void _Notification(int what)
     {
         if (what == NotificationWMCloseRequest && _ownsQuitSetting && IsVisibleInTree())
-            ConfirmLeave(() => GetTree().Quit());
+            ConfirmExitWithCardEdits(() => ConfirmLeave(() => GetTree().Quit()));
     }
 
     public override void _ExitTree()
@@ -70,6 +70,21 @@ public partial class TemplateEditorView : Control
         _loadout = GetNode<TemplateLoadoutPanel>("%BackpackPanel");
         _cardLibrary = GetNode<TemplateCardLibraryPanel>("%CardLibrary");
         _details = GetNode<VBoxContainer>("%CharacterDetailsMount");
+        cardDetails = GetNode<VBoxContainer>("%CardDetailsMount");
+        detailsTabs = GetNode<TabContainer>("%DetailsTabs");
+        var canvas = GetNode<Control>("%EditorCanvas");
+        var workspace = GetNode<HBoxContainer>("%Workspace");
+        void ResizeWorkspace()
+        {
+            int gap = _loadout.GetThemeConstant("separation");
+            float side = Math.Max(0, (workspace.Size.Y - gap) / 2);
+            _loadout.CustomMinimumSize = new Vector2(side, 0);
+            float occupiedWidth = workspace.OffsetLeft - workspace.OffsetRight + workspace.GetThemeConstant("separation");
+            canvas.CustomMinimumSize = new Vector2(
+                Math.Max(1420, occupiedWidth + side + _cardLibrary.CustomMinimumSize.X), canvas.CustomMinimumSize.Y);
+        }
+        workspace.Resized += ResizeWorkspace;
+        ResizeWorkspace();
         _title = GetNode<Label>("%CurrentTemplate");
         _status = GetNode<Label>("%Status");
         _save = GetNode<Button>("%SaveDraft");
@@ -78,6 +93,7 @@ public partial class TemplateEditorView : Control
         _opponents = GetNode<OptionButton>("%Opponent");
 
         Clear(_details);
+        Clear(cardDetails);
         _title.Text = _opponents.Text = "";
         _status.Text = "正在加载";
         _save.Disabled = _copy.Disabled = _trial.Disabled = true;
@@ -87,13 +103,18 @@ public partial class TemplateEditorView : Control
         _library.ImportRequested += ImportTemplates;
         _library.ExportRequested += ExportTemplate;
         _cardLibrary.RequestedRefresh += RefreshCatalog;
+        _cardLibrary.AuthoringToggled += ToggleCardAuthoring;
+        _loadout.Backpack.ShapeDropped += ApplyCardShape;
+        _loadout.Backpack.AuthoredCardSelected += SelectAuthoredCard;
+        _loadout.Backpack.AuthoredPreviewRemoved += RemoveAuthoredPreview;
         _cardLibrary.CardSelected += id =>
         {
             _selectedCardId = id;
             _selectedEntryId = null;
+            detailsTabs.CurrentTab = 1;
             RefreshSelection();
         };
-        _loadout.MainRequested += SelectMainDefinition;
+        _loadout.Backpack.MainRequested += PlaceMainCard;
         _loadout.EntrySelected += id =>
         {
             _problemCells = Array.Empty<BackpackPosition>();
@@ -118,7 +139,7 @@ public partial class TemplateEditorView : Control
             DraftEdited(draft);
         };
 
-        GetNode<Button>("%ReturnHome").Pressed += () => ConfirmLeave(() => GameBootstrap.OpenHome());
+        GetNode<Button>("%ReturnHome").Pressed += () => ConfirmExitWithCardEdits(() => ConfirmLeave(() => GameBootstrap.OpenHome()));
         GetNode<Button>("%DefaultBattle").Pressed += OpenDefaultBattle;
         GetNode<Button>("%NewTemplate").Pressed += ShowNewDialog;
         GetNode<Button>("%CheckDraft").Pressed += ShowDiagnostics;
@@ -136,6 +157,7 @@ public partial class TemplateEditorView : Control
     {
         _selectedEntryId = id;
         _selectedCardId = null;
+        detailsTabs.CurrentTab = 1;
         RefreshSelection();
     }
 
@@ -144,8 +166,8 @@ public partial class TemplateEditorView : Control
         if (_catalogSession.Current == null) return;
         Revalidate();
         _library.SetTemplates(Catalog.Npcs, _personal, _draft, _readOnly);
-        _loadout.SetMainChoices(Catalog, _draft, _readOnly);
-        _cardLibrary.Bind(Catalog, _keywordLabels, _art, !_readOnly && _draft != null);
+        _cardLibrary.Bind(Catalog, _art, !_readOnly && _draft != null);
+        _cardLibrary.ShowShapeLibrary(authoredCard == null ? null : Catalog.Shapes);
         RefreshOpponents();
         RefreshSelection();
     }
@@ -182,6 +204,7 @@ public partial class TemplateEditorView : Control
         var actorTexture = _draft == null ? null : _skin.Actor(EffectiveVisual(_draft));
         _loadout.SetPreview(Catalog, _draft, _readOnly, _selectedEntryId, _problemCells, actorTexture,
             _draft == null ? null : AppearanceFor(_draft));
+        RefreshAuthoringPreview();
     }
 
     private static BattleActorLook? AppearanceFor(TemplateDraft draft) =>
@@ -231,7 +254,9 @@ public partial class TemplateEditorView : Control
     {
         if(_draft!=null&&issue.PlacementIndex is int i&&i>=1&&i<=_draft.Entries.Count)
         {_selectedEntryId=_draft.Entries[i-1].EntryId;_selectedCardId=null;}
-        _problemCells=issue.Cells??Array.Empty<BackpackPosition>();RefreshSelection();
+        _problemCells = issue.Cells ?? Array.Empty<BackpackPosition>();
+        detailsTabs.CurrentTab = issue.PlacementIndex.HasValue ? 1 : 0;
+        RefreshSelection();
         if(_fieldControls.TryGetValue(issue.FieldPath,out var control))control.GrabFocus();
         ShowNotice(issue.Message);
     }

@@ -36,4 +36,4 @@ function Passive.ApplyEndPhase(card)
     return CombatCardPhase.Active
 end
 
-LuaMgr:RegisterKeyword("Passive", setmetatable({ Main = true, Lifecycle = Passive }, { __index = KeywordBase }))
+return setmetatable({ Main = true, Lifecycle = Passive }, { __index = KeywordBase })

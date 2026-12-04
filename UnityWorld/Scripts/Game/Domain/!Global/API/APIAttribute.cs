@@ -14,7 +14,7 @@ namespace UnityWorld.Game.Domain
             Scope,
             /// <summary>执行动作</summary>
             Action,
-            /// <summary>灵气操作</summary>
+            /// <summary>光环</summary>
             Aura
         }
     /// <summary>

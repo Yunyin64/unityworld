@@ -35,4 +35,4 @@ function Flexible.OnLeave(card, ctx)
     end
 end
 
-LuaMgr:RegisterKeyword("Flexible", Flexible)
+return Flexible

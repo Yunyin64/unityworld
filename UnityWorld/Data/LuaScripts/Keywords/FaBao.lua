@@ -52,4 +52,4 @@ function FaBao.OnCardTick(card, ctx)
     if FaBao.CanRespond(card) then card:InvokeOwnHook("OnPassiveTick", ctx) end
 end
 
-LuaMgr:RegisterKeyword("FaBao", setmetatable({ Main = true, Lifecycle = FaBao }, { __index = KeywordBase }))
+return setmetatable({ Main = true, Lifecycle = FaBao }, { __index = KeywordBase })

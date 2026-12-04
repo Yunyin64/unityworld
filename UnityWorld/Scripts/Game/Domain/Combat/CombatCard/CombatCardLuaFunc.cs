@@ -34,7 +34,7 @@ namespace UnityWorld.Game.Domain.Combat
             ApplyLuaOverrides();
 
             // 遍历所有 Keyword 的 CheckCondition，派生 keyword
-            var derived = LuaMgr.Instance.RunKeywordConditions(this);
+            var derived = KeywordMgr.Instance.RunKeywordConditions(this);
             foreach (var kw in derived)
             {
                 if (!GetKeywords().Contains(kw))
@@ -132,7 +132,7 @@ namespace UnityWorld.Game.Domain.Combat
         private LuaFunction GetMainKeywordHook(string hookName)
         {
             var name = BaseData.MainKeyword.ToString();
-            var keyword = LuaMgr.Instance?.GetKeyword(name)
+            var keyword = KeywordMgr.Instance?.GetKeyword(name)
                 ?? throw new InvalidOperationException($"卡牌 {DefineId} 的主关键词 {name} 未注册。");
             using var lifecycle = keyword["Lifecycle"] as LuaTable
                 ?? throw new InvalidOperationException($"卡牌 {DefineId} 的主关键词 {name} 缺少 Lifecycle 定义。");
@@ -179,7 +179,7 @@ namespace UnityWorld.Game.Domain.Combat
         }
 
         /// <summary>
-        /// 遍历卡牌 Keywords 列表，查 LuaMgr 注册表调用对应 hook 函数。
+        /// 遍历卡牌 Keywords 列表，查 KeywordMgr 注册表调用对应 hook 函数。
         /// keyword 未注册 → 报错日志；无对应 hook 时尝试 fallback，两者都没有则静默跳过。
         /// </summary>
         public void RunKeywordHooks(string hookName, APIContext ctx, string fallback = null)
@@ -191,12 +191,12 @@ namespace UnityWorld.Game.Domain.Combat
             var keywords = GetKeywords();
             if (keywords == null || keywords.Count == 0) return;
 
-            var luaMgr = LuaMgr.Instance;
-            if (luaMgr == null) return;
+            var keywordMgr = KeywordMgr.Instance;
+            if (keywordMgr == null) return;
 
             foreach (var kw in keywords.Distinct().ToArray())
             {
-                var kwTable = luaMgr.GetKeyword(kw);
+                var kwTable = keywordMgr.GetKeyword(kw);
                 if (kwTable == null)
                 {
                     Log($"Keyword '{kw}' 未注册");

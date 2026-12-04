@@ -79,22 +79,22 @@ public static class TemplateEditorValidationChecks
         Check(!unavailable.IsValid && unavailable.SpMax == null && unavailable.Issues.Any(i => i.Code == "sp.unavailable"), "SP不可用阻塞");
         var large = new CardDefine { ID = "one-fire", Size = 3, Keywords = ["FaBao"], ManaCost = new() { ["Huo"] = 1 } };
         var small = new CardDefine { ID = "two-wood", Size = 1, Keywords = ["FaShu"], ManaCost = new() { ["Mu"] = 2 } };
-        Check(TemplateEditorValidator.ValidateCard(large).Count == 0 && TemplateEditorValidator.ValidateCard(small).Count == 0,
+        Check(TemplateEditorValidator.ValidateCard(large, catalog).Count == 0 && TemplateEditorValidator.ValidateCard(small, catalog).Count == 0,
             "编辑器按形状验证占格，独立读取大卡低费与小卡高费");
         large.ManaCost = new() { ["None"] = 1 };
         var generic = new CardLibraryFilter { Element = "None" };
-        Check(CardLibraryQuery.Search([large, small], generic).Single().ID == large.ID
-            && CardLibraryQuery.UnavailableReason(large) == null, "卡库能筛选并预检通用费用");
+        Check(CardLibraryQuery.Search([large, small], generic, catalog).Single().ID == large.ID
+            && CardLibraryQuery.UnavailableReason(large, catalog) == null, "卡库能筛选并预检通用费用");
         large.ManaCost["Hou"] = 1;
-        Check(TemplateEditorValidator.ValidateCard(large).Any(i => i.Code == "card.mana-key"
+        Check(TemplateEditorValidator.ValidateCard(large, catalog).Any(i => i.Code == "card.mana-key"
             && i.Message.Contains("Hou") && i.Message.Contains(large.ID)), "拼错的费用键单独定位");
         large.ManaCost.Clear();
-        Check(TemplateEditorValidator.ValidateCard(large).Any(i => i.Code == "card.mana-cost"), "主动卡空费用非法");
-        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "no-main", Keywords = ["Item"] })
+        Check(TemplateEditorValidator.ValidateCard(large, catalog).Any(i => i.Code == "card.mana-cost"), "主动卡空费用非法");
+        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "no-main", Keywords = ["Item"] }, catalog)
             .Any(i => i.Message.Contains("缺少 Main")), "编辑器报告零 Main");
-        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "two-main", Keywords = ["FaBao", "Passive"] })
+        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "two-main", Keywords = ["FaBao", "Passive"] }, catalog)
             .Any(i => i.Message.Contains("Main Keyword 冲突")), "编辑器报告两个 Main");
-        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "wound", Keywords = ["Passive", "Wound"] }).Count == 0,
+        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "wound", Keywords = ["Passive", "Wound"] }, catalog).Count == 0,
             "常驻空被动和普通伤势词可共存");
 
         var wu = catalog.GetNpc("test_npc_a")!;
@@ -115,6 +115,7 @@ public static class TemplateEditorValidationChecks
     {
         public Dictionary<string, StatDefine> Stats { get; } = catalog.Stats
             .ToDictionary(d => d.ID, StringComparer.Ordinal);
+        public KeywordDefine? GetKeyword(string id) => catalog.GetKeyword(id);
         public CardDefine? GetCard(string id) => catalog.GetCard(id);
         public ShapeDefine? GetShape(string id) => catalog.GetShape(id);
         public CultivationDefine? GetCultivation(string id) => catalog.GetCultivation(id);

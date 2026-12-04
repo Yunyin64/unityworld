@@ -16,18 +16,17 @@ public partial class TemplateCardLibraryPanel : Panel
     private readonly List<ClientAssetPool.Lease<TemplateCardTile>> cardTiles = new();
     private IReadOnlyList<CardDefine> _definitions = Array.Empty<CardDefine>();
     private TemplateCatalog? _catalog;
-    private IReadOnlyDictionary<string, KeywordLabel> _keywordLabels = new Dictionary<string, KeywordLabel>();
     private ObserverArtCatalog? _art;
-    private bool _canDrag, _keywordsExpanded;
+    private bool _canDrag;
     private double _searchDelay = -1;
     private Label _count = null!;
     private LineEdit _search = null!;
-    private Button _expand = null!;
-    private HFlowContainer _keywords = null!, _cards = null!;
-    private ScrollContainer _keywordScroll = null!, _results = null!;
+    private Button keywordFilter = null!;
+    private const string AllKeywords = "全部关键词";
+    private HFlowContainer _cards = null!;
     private OptionButton _element = null!, _size = null!, _compatibility = null!;
-    private Control[] _filterRow = Array.Empty<Control>();
 
+    internal event Action? AuthoringToggled;
     public event Action? RequestedRefresh;
     public event Action<string>? CardSelected;
 
@@ -35,26 +34,22 @@ public partial class TemplateCardLibraryPanel : Panel
     {
         _count = GetNode<Label>("%CardCount");
         _search = GetNode<LineEdit>("%CardSearch");
-        _expand = GetNode<Button>("%ExpandKeywords");
-        _keywords = GetNode<HFlowContainer>("%KeywordList");
+        keywordFilter = GetNode<Button>("%KeywordFilter");
+        BindKeywordMenu(keywordFilter, () => _catalog?.KeywordIds ?? Array.Empty<string>(),
+            _filter.Keywords, AllKeywords, id => _catalog?.GetKeyword(id)?.Script, RefreshResults);
         _cards = GetNode<HFlowContainer>("%CardList");
-        _keywordScroll = GetNode<ScrollContainer>("%KeywordScroll");
-        _results = GetNode<ScrollContainer>("%CardResults");
         _element = GetNode<OptionButton>("%ElementFilter");
         _size = GetNode<OptionButton>("%SizeFilter");
         _compatibility = GetNode<OptionButton>("%CompatibilityFilter");
-        _filterRow = new Control[] { GetNode<Label>("%ElementHeading"), _element,
-            GetNode<Label>("%SizeHeading"), _size, _compatibility };
 
-        // 即使目录加载失败，也不能把编辑器里的示意卡片、关键词和计数展示给玩家。
-        Clear(_keywords);
+        // 目录加载前清除场景中的示意卡片和计数。
         Clear(_cards);
         _count.Text = "";
         SetProcess(false);
 
+        GetNode<Button>("%ToggleAuthoring").Pressed += () => AuthoringToggled?.Invoke();
         GetNode<Button>("%RefreshLibrary").Pressed += () => RequestedRefresh?.Invoke();
         GetNode<Button>("%ClearFilters").Pressed += ClearFilters;
-        _expand.Pressed += ToggleKeywordArea;
         _search.TextChanged += text =>
         {
             _filter.Text = text;
@@ -82,20 +77,18 @@ public partial class TemplateCardLibraryPanel : Panel
     }
 
     /// <summary>一次绑定使用同一代目录数据；切换草稿或重载目录时保留当前筛选。</summary>
-    public void Bind(TemplateCatalog catalog, IReadOnlyDictionary<string, KeywordLabel> keywordLabels,
-        ObserverArtCatalog art, bool canDrag)
+    public void Bind(TemplateCatalog catalog, ObserverArtCatalog art, bool canDrag)
     {
         _catalog = catalog;
         _definitions = catalog.Cards;
-        _keywordLabels = keywordLabels;
         _art = art;
         _canDrag = canDrag;
         RefreshFilters();
         RefreshResults();
     }
 
-    public IReadOnlyList<string> ReconcileFilters(IReadOnlyList<CardDefine> cards) =>
-        CardLibraryQuery.Reconcile(_filter, cards);
+    public IReadOnlyList<string> ReconcileFilters(TemplateCatalog catalog) =>
+        CardLibraryQuery.Reconcile(_filter, catalog.Cards, catalog.KeywordIds);
 
     public override void _Process(double delta)
     {
@@ -127,26 +120,7 @@ public partial class TemplateCardLibraryPanel : Panel
 
     private void RefreshFilters()
     {
-        Clear(_keywords);
-        var all = AddKeywordButton("全部", _filter.Keywords.Count == 0);
-        all.Pressed += () =>
-        {
-            _filter.Keywords.Clear();
-            RefreshFilters();
-            RefreshResults();
-        };
-        foreach (var option in CardLibraryQuery.Keywords(_definitions, _keywordLabels))
-        {
-            var button = AddKeywordButton(option.DisplayName, _filter.Keywords.Contains(option.Id));
-            button.TooltipText = option.Id;
-            button.Toggled += pressed =>
-            {
-                if (pressed) _filter.Keywords.Add(option.Id);
-                else _filter.Keywords.Remove(option.Id);
-                RefreshFilters();
-                RefreshResults();
-            };
-        }
+        SetKeywordMenuText(keywordFilter, _filter.Keywords, AllKeywords);
 
         _elements.Clear();
         _elements.Add("");
@@ -171,37 +145,23 @@ public partial class TemplateCardLibraryPanel : Panel
         _compatibility.Select(_filter.OnlyAvailable ? 1 : 0);
     }
 
-    private Button AddKeywordButton(string title, bool pressed)
-    {
-        var button = new Button
-        {
-            Text = title,
-            ThemeTypeVariation = "KeywordButton",
-            ToggleMode = true,
-            ButtonPressed = pressed,
-            CustomMinimumSize = new(70, 30)
-        };
-        _keywords.AddChild(button);
-        return button;
-    }
-
     private void RefreshResults()
     {
         SetProcess(false);
         if (_art == null || _catalog == null) return;
         ReturnTiles();
         Clear(_cards);
-        var matches = CardLibraryQuery.Search(_definitions, _filter, _catalog.GetShape, _catalog.HasExtraElement);
+        var matches = CardLibraryQuery.Search(_definitions, _filter, _catalog);
         _count.Text = $"{matches.Count} 张";
         foreach (var card in matches)
         {
             var lease = GameBootstrap.AssetInstances.Rent(nameof(TemplateCardTile),
-                static () => new TemplateCardTile { CustomMinimumSize = new(132, 102) },
+                static () => new TemplateCardTile { CustomMinimumSize = new(118, 95) },
                 static cardTile => cardTile.ResetForPool(), static cardTile => cardTile.QueueFree())!;
             cardTiles.Add(lease);
             var tile = lease.Instance;
             tile.Configure(card, _art.Card(card.ID), _art.CardTranspose(card.ID), _canDrag,
-                CardLibraryQuery.UnavailableReason(card, _catalog.GetShape, _catalog.HasExtraElement));
+                CardLibraryQuery.UnavailableReason(card, _catalog));
             tile.Selected += id => CardSelected?.Invoke(id);
             _cards.AddChild(tile);
         }
@@ -209,15 +169,73 @@ public partial class TemplateCardLibraryPanel : Panel
             FlowText(_cards, "没有符合条件的卡牌，可清空筛选。", 17);
     }
 
-    private void ToggleKeywordArea()
+    internal void ShowShapeLibrary(IReadOnlyList<ShapeDefine>? shapes)
     {
-        // 只改变相对于设计位置的高度：重排仍沿用该子场景中可编辑的边距和锚点。
-        _keywordsExpanded = !_keywordsExpanded;
-        Vector2 shift = Vector2.Down * (_keywordsExpanded ? 32 : -32);
-        _keywordScroll.Size += shift;
-        _expand.Text = _keywordsExpanded ? "收起" : "展开";
-        _results.Position += shift;
-        _results.Size -= shift;
-        foreach (var control in _filterRow) control.Position += shift;
+        GetNode<Control>("%CatalogControls").Visible = shapes == null;
+        GetNode<Control>("%ShapeControls").Visible = shapes != null;
+        GetNode<Label>("%CardHeading").Text = shapes == null ? "卡牌库" : "形状库";
+        _count.Visible = shapes == null;
+        GetNode<Button>("%ToggleAuthoring").Text = shapes == null ? "新增卡牌" : "返回卡牌库";
+        var list = GetNode<HFlowContainer>("%ShapeList");
+        Clear(list);
+        if (shapes == null) return;
+
+        foreach (var shape in shapes.OrderBy(shape => shape.Cells?.Count ?? int.MaxValue))
+        {
+            var definition = new CardDefine { ID = shape.ID, Size = shape.Cells?.Count ?? 0, SizeShape = shape.ID };
+            List<BackpackCell> cells;
+            List<BackpackCell> expansion;
+            try { cells = definition.GetShape(_ => shape, out expansion); }
+            catch (InvalidOperationException) { continue; }
+
+            var tile = new Button
+            {
+                CustomMinimumSize = new Vector2(118, 96),
+                MouseDefaultCursorShape = CursorShape.Drag,
+                TooltipText = shape.ID
+            };
+            // 形状在条目上与拖拽时使用同一轮廓，浅色格是扩展格。
+            var thumbnail = ShapeThumbnail(cells, expansion);
+            tile.AddChild(thumbnail);
+            var caption = new Label
+            {
+                Text = $"{DefinitionName(shape)} · {cells.Count} 格",
+                Position = new Vector2(4, 66),
+                Size = new Vector2(110, 24),
+                MouseFilter = MouseFilterEnum.Ignore,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+            };
+            caption.AddThemeColorOverride("font_color", new Color("FFF2D0"));
+            caption.AddThemeFontSizeOverride("font_size", 15);
+            tile.AddChild(caption);
+            tile.SetDragForwarding(Callable.From<Vector2, Variant>(_ =>
+            {
+                tile.SetDragPreview(ShapeThumbnail(cells, expansion));
+                return new Godot.Collections.Dictionary { ["kind"] = "shape", ["id"] = shape.ID };
+            }), default, default);
+            list.AddChild(tile);
+        }
+        if (list.GetChildCount() == 0) FlowText(list, "当前数据目录没有可用形状。", 16);
+    }
+
+    private static Control ShapeThumbnail(IReadOnlyList<BackpackCell> cells, IReadOnlyList<BackpackCell> expansion)
+    {
+        var thumbnail = new Control { Size = new Vector2(118, 66), MouseFilter = MouseFilterEnum.Ignore };
+        var all = cells.Concat(expansion).ToArray();
+        int left = all.Min(cell => cell.X), top = all.Min(cell => cell.Y);
+        int width = all.Max(cell => cell.X) - left + 1, height = all.Max(cell => cell.Y) - top + 1;
+        float step = Math.Min(18, Math.Min(100f / width, 52f / height));
+        var origin = (thumbnail.Size - new Vector2(width * step, height * step)) / 2;
+        thumbnail.Draw += () =>
+        {
+            foreach (var cell in all)
+            {
+                var box = new Rect2(origin + new Vector2(cell.X - left, cell.Y - top) * step, new Vector2(step, step)).Grow(-1);
+                thumbnail.DrawRect(box, new Color(cells.Contains(cell) ? "80A993" : "B8CAB06B"));
+                thumbnail.DrawRect(box, new Color("3D6554"), false);
+            }
+        };
+        return thumbnail;
     }
 }

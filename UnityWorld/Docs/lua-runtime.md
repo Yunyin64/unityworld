@@ -6,16 +6,14 @@
 
 - `Scripts/Core/Lua/LuaRuntime.cs`：UTF-8 文件执行、模块搜索路径、显式全局/枚举注册、函数扫描与调用、环境释放。没有 Game 类型依赖，不持有静态 Lua 环境。
 - `Scripts/Core/Base/Interface/ILuaBindable.cs`：保留原绑定数据接口与缓存开关，不引用游戏对象。
-- `Scripts/Game/Domain/!Global/Lua/LuaMgr.cs`：原 LuaMgr 迁移到 Game，仍使用 `UnityWorld.Game.Domain` 命名空间；持有 LuaRuntime，组织卡牌、Modifier、Keyword、游戏枚举和 Hook 映射。
+- `Scripts/Game/Domain/!Global/Lua/LuaMgr.cs`：原 LuaMgr 迁移到 Game，仍使用 `UnityWorld.Game.Domain` 命名空间；持有 LuaRuntime，组织卡牌、Modifier、游戏枚举和 Hook 映射。
 - `Scripts/Game/Domain/!Global/Lua/LuaBindableExtensions.cs`：保留原扩展类型及调用入口，游戏对象识别、日志与致命战斗错误传播留在 Game。
 
-## 兼容约束
+## 关键词加载
 
-Lua 的 `LuaMgr`、`LogMgr`、`API` 全局名称不变，`LuaMgr:RegisterKeyword(...)` 和卡牌/Modifier 脚本返回 table 的方式不变。游戏枚举仍由 Game 选择原游戏程序集的 public enum，Core 不扫描自己的程序集。
+`KeywordMgr` 与编辑器共用 `Data/KeywordDefines.json`。新增普通词时，在词表里填写 ID 和相对于 `Data/LuaScripts/Keywords/` 的脚本路径，让脚本返回行为表。例如，`Shield` 对应 `Equip_Shield.lua`。Lua 使用 `KeywordMgr:GetKeyword(id)` 查询当前行为。
 
-本次保持 WorldMgr 原有的构造、Init、Begin 和反向 End 顺序；LuaMgr 的构造仍建立 Instance，Init 创建环境、绑定原全局、加载 Init.lua 与自注册 Keyword，Begin 建立事件映射，End 清空注册表后释放环境。原有游戏回调错误处理和战斗中止检查保留；公共执行器只传播异常。
-
-不调整 Keyword 加载协议、玩法事件、调用顺序、随机数、战斗数值或正式 Data 文件。现有 keyword-system 规范对索引文件的描述与代码扫描自注册脚本存在历史差异，本次保留当前代码行为，不混入协议迁移。
+世界初始化时先由 `LuaMgr` 建立执行环境并加载 `Init.lua`，再由 `KeywordMgr` 绑定行为。结束时按相反顺序清理。游戏枚举仍由 Game 选择原游戏程序集中的 public enum。
 
 ## 验证
 

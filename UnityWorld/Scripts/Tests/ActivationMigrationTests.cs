@@ -92,7 +92,8 @@ namespace UnityWorld.Tests
             var placed = PassiveArtifact(a, 1, 0);
             var scene = Scene(a, b);
             var card = Find(scene, a, placed);
-            var original = LuaMgr.Instance.GetKeyword("FaBao");
+            var originalDefinition = KeywordMgr.Instance.GetAll().Single(word => word.ID == "FaBao");
+            var original = KeywordMgr.Instance.GetKeyword("FaBao");
             using var keyword = (LuaTable)TestLua.DoString("""
                 return {
                     Main = true,
@@ -113,7 +114,7 @@ namespace UnityWorld.Tests
                 """)[0];
             try
             {
-                LuaMgr.Instance.RegisterKeyword("FaBao", keyword);
+                KeywordMgr.Instance.RegisterKeyword(new("FaBao", "ActivationMigrationTests.cs"), keyword);
                 Script(card, "OnScanEnd=function(self,ctx) self.cardBroadcast=true end");
                 Light(card);
                 card.Freeze();
@@ -135,7 +136,7 @@ namespace UnityWorld.Tests
             }
             finally
             {
-                LuaMgr.Instance.RegisterKeyword("FaBao", original);
+                KeywordMgr.Instance.RegisterKeyword(originalDefinition, original);
                 scene.Cleanup();
             }
         }
