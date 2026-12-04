@@ -61,4 +61,5 @@ public sealed record WorldDate
                 + "）月 " + MoonPhase.Value.GetDisplayName()
         };
     }
+    
 }

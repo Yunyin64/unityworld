@@ -1,4 +1,5 @@
 using UnityWorld.Core;
+using UnityWorld.Game.World;
 
 public struct SoulData
 {
@@ -13,6 +14,9 @@ public struct SoulData
     public int SE;
     public int MI;
     public int ME;
+
+    /// <summary>灵魂的出生时间，尚未赋值时为空。</summary>
+    public DateTime BirthTime { get; set; }
     
     private Rng rng { get; }
     public int NewId() => rng.NewId();
