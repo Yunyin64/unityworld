@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Keyword 注册与 Main 标记
-Keyword SHALL 以 `Data/KeywordDefines.json` 的 ID 标识。编辑器和运行时 SHALL 读取同一份定义。运行时按 Script 字段加载返回 Lua 行为表的脚本，并记录生效来源。卡牌定义校验和战斗 SHALL 统一依据 C# 的 `CardKeywordRoles` 判定主词。主词为 Active、Passive、FaBao、ZhaoShi。FaShu 以及丹药、饰品、材料、灵石均为普通词。四个物品类别可同时出现在一张卡上，按字面 Keyword 查询，不从 Tags 推导。
+Keyword SHALL 通过标准 `KeywordDefine` 定义，沿用 `DefineBase` 的 ID、显示名和标签。编辑器、装配校验和运行时 SHALL 读取同一份 `Data/KeywordDefines.json`。由定义的 `IsMain` 属性决定主词资格，省略时为 `false`。通过 `Script` 加载 Lua 行为并记录生效来源。附加词按显式 ID 查询。新增主词和普通词 SHALL 能通过配置与 Lua 接入。
 
 #### Scenario: 判定主词
 - **WHEN** 一张卡引用 `Passive` 和 `Wound`
@@ -13,8 +13,12 @@ Keyword SHALL 以 `Data/KeywordDefines.json` 的 ID 标识。编辑器和运行�
 - **WHEN** 一条定义绑定的行为脚本加载失败
 - **THEN** 报告该脚本，其余可正常注册的 Keyword 仍可加载
 
+#### Scenario: Mod 新增主词
+- **WHEN** 在玩法目录加入一个项目原先未使用的 Keyword ID，定义将 `IsMain` 设为 `true` 并绑定有效生命周期 Lua
+- **THEN** 编辑器与运行时均认出该主词，带它的卡通过唯一主词校验并使用它的生命周期。只需定义、脚本和卡牌配置。
+
 ### Requirement: 每张卡恰好拥有一个 Main Keyword
-每张 Card SHALL 恰好拥有一个 Main Keyword。该约束适用于配置卡、存档卡、程序生成卡和战斗中创建的卡。系统 SHALL 在创建或读入 Card 时校验，报告缺少 Main 或 Main 冲突的卡与相关 Keyword。已合法创建的卡 SHALL 始终维持此约束，卡库、装配与战斗 SHALL 对同一卡使用同一个 Main。
+投入使用的 Card SHALL 恰好拥有一个 Main Keyword。该约束适用于配置卡、存档卡、程序生成卡和战斗中创建的卡。系统 SHALL 在装配或战斗入场时校验，报告缺少 Main 或 Main 冲突的卡与相关 Keyword。卡库、装配与战斗 SHALL 对同一卡使用同一个 Main。
 
 #### Scenario: 普通 Keyword 与 Main 共存
 - **WHEN** 卡的 `Keywords` 为 `Passive` 和 `Wound`
@@ -22,7 +26,7 @@ Keyword SHALL 以 `Data/KeywordDefines.json` 的 ID 标识。编辑器和运行�
 
 #### Scenario: 缺少 Main
 - **WHEN** 卡只配置了 `Item`、`Wound` 或丹药等普通 Keyword
-- **THEN** 系统报告缺少 Main，须补全合法 Main 才能创建或载入该卡
+- **THEN** 系统在装配或战斗入场时报告缺少 Main，须补全合法 Main 才能使用。
 
 #### Scenario: 两个 Main 冲突
 - **WHEN** 卡同时引用 `Active` 和 `FaBao`
@@ -33,7 +37,7 @@ Keyword SHALL 以 `Data/KeywordDefines.json` 的 ID 标识。编辑器和运行�
 - **THEN** 第一张缺少主词，后两张合法。法术身份条件只命中火球术；若明确给一张物品另配 FaShu，它也能被该条件选中。
 
 ### Requirement: Main 决定核心运转方式
-卡牌 SHALL 由其唯一 Main 决定核心运转方式。普通 Keyword 可用于分类、附加效果或修正 Main 的参数。`Active` 和 `ZhaoShi` 的成功发动进入各自的单次结算流程，`FaBao` 的成功发动激活或续期自身被动，`Passive` 在场期间常驻激活。三种主动 Main 的发动入口统一为背包扫描到本卡末格。
+卡牌 SHALL 由其唯一 Main 决定核心运转方式。普通 Keyword 可用于分类、附加效果或修正 Main 的参数。主词通过 Lua 生命周期提供末格发动资格。`Active` 的成功发动进入共用的单次结算流程，`FaBao` 的成功发动激活或续期自身被动，`Passive` 在场期间常驻激活。
 
 每次实际扫到本卡末格，核心 SHALL 只向该卡主关键词的 `Lifecycle.OnScanEnd(card, ctx, committed)` 同步提交一次结果。成功时灵元、次数和行额度已提交，主词在 `OnUse` 广播之前处理结果。失败时保留资源和额度，主词在本次扫描解冻之前处理结果。入场、阶段切换和 Apply 完成后的类型专属规则由主关键词 Lua 定义。核心对所有卡使用同一个 `Phase`。
 
@@ -49,9 +53,25 @@ Keyword SHALL 以 `Data/KeywordDefines.json` 的 ID 标识。编辑器和运行�
 - **WHEN** 具有 Active 的护心丹和具有 Active、FaShu 的火球术分别在本方合法扫描中成功发动
 - **THEN** 两者各自引发一次发动事件，按 FaShu 查询事件来源时只有火球术命中，按 Active 查两者都命中。成功出招或激活法宝仍能触发通用发动事件。
 
+### Requirement: 招式按装备绑定并独立限制每轮次数
+
+招式卡 SHALL 配置 `Active + ZhaoShi`。`Active` 处理蓄灵、扫描、待发与结算。`ZhaoShi` 要求绑定一件当前有效且提供该招式的装备实例，成功发动以绑定装备的攻防为基础，记入该招式实例的本轮次数。次数上限默认为 1，在所属背包完成一轮时重置。实际配对时，招式应用本方场上卡牌提供的招式强化。
+
+#### Scenario: 法宝未激活时仍可出招
+- **WHEN** 长剑已经装备但自身被动尚未激活，它带出的剑斩满灵并满足扫描发动条件
+- **THEN** 剑斩从长剑读取攻防并进入主动招式的结算流程。
+
+#### Scenario: 同轮再次扫到已经发动的招式
+- **WHEN** 默认上限的招式在本轮成功发动一次，因移位再次满灵扫到末格
+- **THEN** 招式保留蓄灵及本行额度，下一轮重新获得一次机会。
+
+#### Scenario: 同招式绑定到不同装备
+- **WHEN** 长剑和短剑都提供同一个剑斩定义，其中长剑对应实例已经用完本轮次数
+- **THEN** 短剑对应实例仍可按自己的发动资格使用，读取短剑的攻防并记录自己的次数。
+
 ### Requirement: Temp 标记仅在战斗中存在的卡
 
-`Temp` SHALL 作为可与任一合法 Main 组合的普通 Keyword 注册。内容设计保证此类卡由战斗创建并直接入场。系统 SHALL 直接从卡牌定义创建战斗实例，全程不注册世界卡实例。临时卡在场时按原有 Main 和其他关键词运转，实际离场或仍在场直到战末时登记销毁。
+`Temp` SHALL 作为可与任一合法 Main 组合的普通 Keyword 注册。世界入口 SHALL 在分配实例 ID 前拒绝临时卡。战斗生成直接从卡牌定义创建战斗实例，战后仅提交可带回世界的卡。`Temp.lua` 决定实际离场和战末的销毁时机，引擎执行登记后的清理。临时卡在场时按自己的主词和其他关键词运转。
 
 #### Scenario: 销毁登记限于关键词回调
 

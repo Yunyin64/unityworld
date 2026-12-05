@@ -23,7 +23,7 @@ VALUE_NAMES = {
     "GridRight": "右侧共边卡", "GridNeighbor": "四向共边卡",
     "Up": "上", "Down": "下", "Left": "左", "Right": "右", "Neighbor": "四向相邻",
     "None": "任意", "Any": "任意", "Jin": "金", "Mu": "木", "Shui": "水", "Huo": "火", "Tu": "土",
-    "FaShu": "法术", "FaBao": "法宝", "ZhaoShi": "招式", "Passive": "被动",
+    "Active": "主动", "FaShu": "法术", "FaBao": "法宝", "ZhaoShi": "招式", "Passive": "被动",
     "Wound": "伤势", "GongFa": "功法",
     "Attack": "攻击", "Defend": "防御", "Defense": "防御", "Speed": "速度",
     "Zhan": "斩", "Ci": "刺", "Da": "打", "SheJi": "射击",

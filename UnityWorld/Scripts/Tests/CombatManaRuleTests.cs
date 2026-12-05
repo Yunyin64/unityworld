@@ -30,7 +30,7 @@ public static class CombatManaRuleTests
 
     private static void ResidentWoundPlacement()
     {
-        var definitions = CardDefineMgr.Instance.Query(define => define.Keywords.Contains("Wound"));
+        var definitions = CardDefineMgr.Instance.Query(define => define.Keywords?.Contains("Wound") == true);
         Check(definitions.Count(define => define.Keywords.Contains("Resident")) == 12 &&
             definitions.Where(define => define.Keywords.Contains("Fixed")).Select(define => define.ID).ToHashSet()
                 .SetEquals(["bp_wound_wide", "card_wound_severe"]) &&
@@ -214,7 +214,7 @@ public static class CombatManaRuleTests
             throw new InvalidOperationException("错误的消耗账目应拒绝结算");
         }
         catch (System.Reflection.TargetInvocationException error) when (error.InnerException is InvalidOperationException) { }
-        Check(npc.GetAllCards().All(card => !card.HasKeyword("Wound")), "后一个参战者校验失败时前一个仍未得伤");
+        Check(npc.GetAllCards().All(card => !card.IsWound), "后一个参战者校验失败时前一个仍未得伤");
         outcomes.RemoveAll(outcome => outcome.NpcId == other.Id);
         commit.Invoke(result, arguments);
         commit.Invoke(result, arguments);
@@ -266,7 +266,7 @@ public static class CombatManaRuleTests
     private static void DustTriggers()
     {
         var a = Character();
-        var receiver = Fixture(a, "dust-test-receiver", 1, new() { ["Jin"] = 20 }, ["FaShu"], 5, 0);
+        var receiver = Fixture(a, "dust-test-receiver", 1, new() { ["Jin"] = 20 }, ["Active", "FaShu"], 5, 0);
         var scene = Start(a, Character());
         using var lua = new NLua.Lua();
         try
@@ -317,7 +317,7 @@ public static class CombatManaRuleTests
     private static void RandomDustRemoval()
     {
         var a = Character();
-        var receiver = Fixture(a, "dust-removal-receiver", 1, new() { ["None"] = 3 }, ["FaShu"], 5, 0);
+        var receiver = Fixture(a, "dust-removal-receiver", 1, new() { ["None"] = 3 }, ["Active", "FaShu"], 5, 0);
         var scene = Start(a, Character());
         var cleared = new List<BackpackCell>();
         var listener = new DelegateEventListener((_, _, args) =>
@@ -456,10 +456,10 @@ public static class CombatManaRuleTests
     {
         var a = Character();
         var b = Character();
-        var mixed = Fixture(a, "fee-mixed", 1, new() { ["Huo"] = 1, ["None"] = 1 }, ["FaShu"], 0, 1);
-        var generic = Fixture(a, "fee-generic", 1, new() { ["None"] = 1 }, ["FaShu"], 1, 0);
-        var cheap = Fixture(a, "fee-large", 3, new() { ["Huo"] = 1 }, ["FaShu"], 2, 3);
-        var costly = Fixture(a, "fee-small", 1, new() { ["Mu"] = 2 }, ["FaShu"], 2, 2);
+        var mixed = Fixture(a, "fee-mixed", 1, new() { ["Huo"] = 1, ["None"] = 1 }, ["Active", "FaShu"], 0, 1);
+        var generic = Fixture(a, "fee-generic", 1, new() { ["None"] = 1 }, ["Active", "FaShu"], 1, 0);
+        var cheap = Fixture(a, "fee-large", 3, new() { ["Huo"] = 1 }, ["Active", "FaShu"], 2, 3);
+        var costly = Fixture(a, "fee-small", 1, new() { ["Mu"] = 2 }, ["Active", "FaShu"], 2, 2);
 
         var scene = Start(a, b);
         var paid = new List<APIContext>();
@@ -540,7 +540,7 @@ public static class CombatManaRuleTests
         var oldWoundPosition = a.GetBackpackCardPosition(oldWound.Id);
         var tempSpell = new CardDefine
         {
-            ID = "temp-spell", Size = 1, Keywords = ["FaShu", "Temp"], ManaCost = new() { ["Huo"] = 1 }
+            ID = "temp-spell", Size = 1, Keywords = ["Active", "FaShu", "Temp"], ManaCost = new() { ["Huo"] = 1 }
         };
         const System.Reflection.BindingFlags nonPublic = System.Reflection.BindingFlags.NonPublic;
         var createTemp = typeof(CombatCard).GetMethod("CreateFromDefine", nonPublic | System.Reflection.BindingFlags.Static)!;
@@ -579,7 +579,7 @@ public static class CombatManaRuleTests
                 && owner.GetAllCards().Contains(temp), "离场先释放占格，实例留到下一 Tick 清理");
             owner.HandleHpZero(new DamageInfo(owner, null, owner, 1));
             owner.DealFieldChange();
-            var newWound = owner.GetField().Single(c => c.HasKeyword("Wound"));
+            var newWound = owner.GetField().Single(c => c.IsWound);
             Check(newWound.DefineId != Exhausted && CardMgr.Instance.GetById(newWound.Id) == null,
                 "普通轻伤直接创建为战斗实例");
             CombatBaseFunc.RemoveRandomWound(ctx);
@@ -604,7 +604,7 @@ public static class CombatManaRuleTests
                     && owner.GetAllCards().Any(c => c.Id == oldWound.Id), "普通卡离场后仍保留战斗实例");
                 while (!trial.IsFinished) trial.Tick();
                 Check(owner.Status == CombatantStatus.Defeated, "新增临时伤口先触发 SP 判负");
-                Check(owner.GetAllCards().All(c => !c.HasKeyword("Temp"))
+                Check(owner.GetAllCards().All(c => !c.IsTemp)
                     && !owner.GetAllCardIds().Contains(stayedId) && !owner.GetAllCardIds().Contains(exhausted.Id)
                     && !owner.Backpack.Placements.ContainsKey(stayedId) && !owner.Backpack.Placements.ContainsKey(exhausted.Id),
                     "战末清除仍在场的临时实例、编号和占格");
@@ -612,7 +612,7 @@ public static class CombatManaRuleTests
             finally { trial.Cleanup(); }
             Check(held.SequenceEqual(a.GetAllCardIds()), "试战不改持有或备战");
             var result = CombatMgr.Instance.RunCombat(a, b);
-            var retained = a.GetAllCards().Where(c => c.HasKeyword("Wound")).ToArray();
+            var retained = a.GetAllCards().Where(c => c.IsWound).ToArray();
             Check(retained.Length == 2 && retained.Contains(oldWound)
                 && Equals(a.GetBackpackCardPosition(oldWound.Id), oldWoundPosition)
                 && CardMgr.Instance.GetById(oldWound.Id) == oldWound,
@@ -628,7 +628,7 @@ public static class CombatManaRuleTests
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             Func<int, int> unexpectedRandom = _ => throw new InvalidOperationException("重复结算不应重新抽取位置");
             commit!.Invoke(result, [new[] { (a, CombatTeam.TeamA), (b, CombatTeam.TeamB) }, unexpectedRandom]);
-            Check(a.GetAllCards().Count(c => c.HasKeyword("Wound")) == 2, "重复提交伤口不翻倍");
+            Check(a.GetAllCards().Count(c => c.IsWound) == 2, "重复提交伤口不翻倍");
         }
         finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, opening); }
     }

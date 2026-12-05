@@ -33,11 +33,12 @@
         "Value": [
           "Any",
           "FaBao",
-          "FaShu",
+          "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone",
           "ZhaoShi",
           "Passive"
         ],
         "Score": [
+          0, 0, 0, 0, 0,
           0,
           0,
           0,
@@ -235,11 +236,12 @@
         "Value": [
           "Any",
           "FaBao",
-          "FaShu",
+          "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone",
           "ZhaoShi",
           "Passive"
         ],
         "Score": [
+          0, 0, 0, 0, 0,
           0,
           0,
           0,

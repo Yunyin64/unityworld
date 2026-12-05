@@ -131,12 +131,12 @@ public partial class NpcSystemBehavior
         string? action = null;
         SelectWeeklyBehavior(npc, destinations, available, ref action);
         // 选种类、选邻格和探索遇事分别使用独立随机流，后续某一步的抽数不会改变其余结果。
-        action ??= available[plane.NpcSystem.CreateRandom(position.BirthOrder, week, 3).Range(0, available.Count)];
+        action ??= available[PlaneSystemNpc.CreateRandom(plane.Id, position.BirthOrder, week, 3).Range(0, available.Count)];
         TileId? target = null;
         if (action == Move && neighbors.Count > 0)
         {
             SelectMoveTargetByStrategy(npc, destinations, neighbors, ref target);
-            target ??= neighbors[plane.NpcSystem.CreateRandom(position.BirthOrder, week, 2).Range(0, neighbors.Count)];
+            target ??= neighbors[PlaneSystemNpc.CreateRandom(plane.Id, position.BirthOrder, week, 2).Range(0, neighbors.Count)];
         }
         // 非法的非空答案原样交给启动校验，以便产生 decision_error，不能回退重抽。
         return (action, target);
@@ -209,7 +209,7 @@ public partial class NpcSystemBehavior
                 if (outcome != "moving") StopWeeklyAction(id);
                 return Result(outcome, outcome == "blocked" ? "目标无法到达。" : "");
             case ExploreBehavior explore:
-                var random = plane.NpcSystem.CreateRandom(position.BirthOrder, week, 4);
+                var random = PlaneSystemNpc.CreateRandom(plane.Id, position.BirthOrder, week, 4);
                 var encounter = explore.AdvanceWeek(plane, random);
                 StopWeeklyAction(id);
                 return Result("explored", eventId: encounter.EventId, cardId: encounter.GrantedCardId);

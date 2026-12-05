@@ -10,8 +10,9 @@ public static partial class NpcMovementTests
     // 只读取位面的随机源，不重写派生算法，也无须向正式 API 增加测试入口。
     private static Func<long, long, uint, Rng> GetWeeklyRandom(Plane plane)
     {
-        var source = typeof(PlaneSystemNpc).GetMethod("CreateRandom", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        return source.CreateDelegate<Func<long, long, uint, Rng>>(plane.NpcSystem);
+        var source = typeof(PlaneSystemNpc).GetMethod("CreateRandom", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var createRandom = source.CreateDelegate<Func<PlaneId, long, long, uint, Rng>>();
+        return (birthOrder, week, purpose) => createRandom(plane.Id, birthOrder, week, purpose);
     }
 
     private static long SelectTestWeek(Func<long, bool> accepts)

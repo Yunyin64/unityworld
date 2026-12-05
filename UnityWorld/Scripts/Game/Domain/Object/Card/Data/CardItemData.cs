@@ -44,6 +44,32 @@ namespace UnityWorld.Game.Domain
         /// <summary>是否为物品卡</summary>
         public bool IsItemCard => ItemMgr.Instance?.GetById(Id) != null;
 
+        /// <summary>是否带有物品关键词，预览卡也可使用。</summary>
+        public bool IsItem => HasKeyword("Item");
+
+        /// <summary>是否带有消耗关键词。</summary>
+        public bool IsConsume => HasKeyword("Consume");
+
+        /// <summary>是否带有弹药关键词。</summary>
+        public bool IsAmount => HasKeyword("Amount");
+
+        /// <summary>是否带有丹药关键词。</summary>
+        public bool IsPill => HasKeyword("Pill");
+
+        /// <summary>是否带有饰品关键词。</summary>
+        public bool IsAccessory => HasKeyword("Accessory");
+
+        /// <summary>是否带有材料关键词。</summary>
+        public bool IsMaterial => HasKeyword("Material");
+
+        /// <summary>是否带有灵石关键词。</summary>
+        public bool IsSpiritStone => HasKeyword("SpiritStone");
+
+        /// <summary>是否为可拆分的普通物品堆。独立状态的卡按原实例保存。</summary>
+        public bool CanSplitStack => IsItem && IsConsume && GetStack() > 1 &&
+            !IsWound && !IsTemp && !IsEquipCard && !IsGongFaCard &&
+            !Stats.HasInstanceChanges && CardMgr.Instance.GetTraitDefinitions(Id).Count == 0;
+
         /// <summary>获取物品实例</summary>
         public Item GetItem() => ItemData.GetItem();
     }

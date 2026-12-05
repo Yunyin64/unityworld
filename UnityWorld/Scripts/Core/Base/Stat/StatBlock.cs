@@ -15,6 +15,9 @@ namespace UnityWorld.Core
         /// <summary>空属性块（只读占位，用于 NPC 尚未注册时）</summary>
         public static readonly StatBlock Empty = new();
         private readonly Dictionary<string, StatEntry> _stats = new();
+
+        /// <summary>是否含有需要随实例保留的账本值或属性修正。</summary>
+        internal bool HasInstanceChanges => _stats.Values.Any(entry => entry.AddValue != 0 || entry.GetModifiers().Count != 0);
         private readonly IReadOnlyDictionary<string, StatDefine> _definitions;
 
         public StatBlock() { }

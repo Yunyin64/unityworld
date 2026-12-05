@@ -22,7 +22,8 @@ public static partial class NpcMovementTests
     {
         var mgr=NpcMgr.Instance; var plane=Fixture();
         var origin=Plane.OffsetToAxial(10,10); var tile=plane.GetTile(origin);
-        Check(ReferenceEquals(plane.Tiles,plane.TileData.Tiles) && plane.NpcData.NpcIds.Count==plane.NpcCount, "Plane唯一集合归Data");
+        var npcSystem = PlaneMgr.Instance.NpcSystem;
+        Check(ReferenceEquals(plane.Tiles,plane.TileData.Tiles) && ReferenceEquals(plane.NpcData,npcSystem.GetData(plane.Id)), "从共享系统读取本位面的成员表");
         Check(plane.TileSystem.CanWalk(origin), "基础填充继承plain权限");
         TileValue(tile,nameof(Tile.AllowedMovement),Array.Empty<string>());
         Check(!plane.TileSystem.CanWalk(origin), "显式空权限不能回退");
@@ -60,22 +61,24 @@ public static partial class NpcMovementTests
         var copy=mgr.PositionSystem.GetPosition(raw.Id); copy.TileId=new(999,999);
         Check(mgr.PositionSystem.GetPosition(raw.Id).TileId==target,"位置返回副本");
         var second=Fixture();
+        Check(!ReferenceEquals(plane.NpcData,second.NpcData),"每个位面按ID持有独立成员表");
         Check(mgr.PositionSystem.TryPlace(raw.Id,second.Id.Value,origin),"显式跨位面设置");
         Check(!plane.ContainsNpc(raw.Id) && second.ContainsNpc(raw.Id) && mgr.PositionSystem.GetPosition(raw.Id).PlaneId==second.Id.Value,"跨位面成员位置一致");
         Start(raw,origin.Neighbor(0));
         Check(PlaneMgr.Instance.Destroy(second.Id),"销毁非主位面");
+        Check(npcSystem.GetData(second.Id)==null && ReferenceEquals(plane.NpcData,npcSystem.GetData(plane.Id)),"销毁只注销对应位面的成员表");
         Check(second.NpcCount==0 && mgr.PositionSystem.GetPosition(raw.Id)==null && mgr.BehaviorSystem.GetAction(raw.Id).State=="idle" && mgr.GetById(raw.Id)!=null,"位面销毁解除成员落地和移动，NPC实体保留");
         DomainMgrBase<Npc> asBase=mgr; asBase.Remove(raw.Id);
         Check(!second.ContainsNpc(raw.Id) && !mgr.PositionSystem.Contains(raw.Id),"基类删除清理成员和数据");
         mgr.Remove(other.Id);
         int count=mgr.Count;
         var empty=Fixture(1,1); TileValue(empty.GetTile(TileId.Zero),nameof(Tile.BlockAllMovement),true);
-        Reject<InvalidOperationException>(()=>empty.NpcSystem.Spawn(new BirthContext()),"没有合法落点");
+        Reject<InvalidOperationException>(()=>empty.Spawn(new BirthContext()),"没有合法落点");
         Check(mgr.Count==count && empty.NpcCount==0,"无落点不留下实体");
         var failing=new BirthContext(); failing.Set("InitCardDeck",new[]{"__missing_card__"});
-        Reject<InvalidOperationException>(()=>plane.NpcSystem.Spawn(failing),"创建中途失败");
+        Reject<InvalidOperationException>(()=>plane.Spawn(failing),"创建中途失败");
         Check(mgr.Count==count && plane.NpcCount==0 && !mgr.PositionSystem.Contains(failing.MainNpc.Id),"失败创建清理");
-        var born=PlaneMgr.Instance.MainPlane.NpcSystem.Spawn(new BirthContext());
+        var born=PlaneMgr.Instance.MainPlane.Spawn(new BirthContext());
         var pos=mgr.PositionSystem.GetPosition(born.Id);
         Check(pos!=null && PlaneMgr.Instance.MainPlane.TileSystem.CanWalk(pos.TileId) && PlaneMgr.Instance.MainPlane.ContainsNpc(born.Id),"真实主大陆落地");
         mgr.Remove(born.Id);

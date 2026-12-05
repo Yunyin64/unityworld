@@ -2,7 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityWorld.Game.Domain;
+using UnityWorld.Game.Data;
 
 namespace Xianxia.Client.UI.Templates;
 
@@ -11,14 +11,14 @@ internal static class TemplateEditorWidgets
 {
     /// <summary>制卡和筛选共用可连续勾选的关键词菜单，选择时直接更新调用方的集合。</summary>
     internal static void BindKeywordMenu(Button button, Func<IReadOnlyList<string>> available,
-        ICollection<string> selected, string emptyText, Func<string, string?> scriptFor, Action? changed = null,
+        ICollection<string> selected, string emptyText, Func<string, KeywordDefine?> definitionFor, Action? changed = null,
         bool requireMain = false)
     {
         button.Alignment = HorizontalAlignment.Left;
         button.ClipText = true;
         button.Icon = button.GetThemeIcon("arrow", "OptionButton");
         button.IconAlignment = HorizontalAlignment.Right;
-        SetKeywordMenuText(button, selected, emptyText);
+        SetKeywordMenuText(button, selected, emptyText, definitionFor);
 
         var popup = new PopupPanel { Name = "KeywordPopup" };
         if (button.GetThemeStylebox("normal", "Button").Duplicate() is StyleBoxFlat background)
@@ -43,14 +43,15 @@ internal static class TemplateEditorWidgets
         scroll.AddChild(choices);
         var mainGroup = new ButtonGroup { AllowUnpress = !requireMain };
 
+        bool IsMain(string id) => definitionFor(id)?.IsMain == true;
         bool HasClearableKeywords() => requireMain
-            ? selected.Any(id => !CardKeywordRoles.IsMain(id))
+            ? selected.Any(id => !IsMain(id))
             : selected.Count > 0;
 
         void SelectionChanged()
         {
             clear.Disabled = !HasClearableKeywords();
-            SetKeywordMenuText(button, selected, emptyText);
+            SetKeywordMenuText(button, selected, emptyText, definitionFor);
             changed?.Invoke();
         }
 
@@ -58,7 +59,7 @@ internal static class TemplateEditorWidgets
         {
             if (requireMain)
             {
-                foreach (string id in selected.Where(id => !CardKeywordRoles.IsMain(id)).ToArray())
+                foreach (string id in selected.Where(id => !IsMain(id)).ToArray())
                     selected.Remove(id);
             }
             else selected.Clear();
@@ -70,13 +71,14 @@ internal static class TemplateEditorWidgets
         {
             Clear(choices);
             var ids = available();
-            foreach (string id in ids.OrderByDescending(CardKeywordRoles.IsMain))
+            var words = ids.Select(id => (Id: id, Definition: definitionFor(id)));
+            foreach (var (id, definition) in words.OrderByDescending(word => word.Definition?.IsMain == true))
             {
-                bool isMain = CardKeywordRoles.IsMain(id);
+                bool isMain = definition?.IsMain == true;
                 var choice = new CheckBox
                 {
-                    Text = KeywordDisplayText(id),
-                    TooltipText = id + "\n" + scriptFor(id),
+                    Text = KeywordLabel(id, isMain),
+                    TooltipText = id + "\n" + definition?.Script,
                     ClipText = true,
                     ButtonGroup = isMain ? mainGroup : null,
                     ButtonPressed = selected.Contains(id)
@@ -87,7 +89,7 @@ internal static class TemplateEditorWidgets
                     else if (isMain)
                     {
                         // 主词切换只移除旧主词，保留同一张卡的附加词。
-                        foreach (string previous in selected.Where(CardKeywordRoles.IsMain).ToArray())
+                        foreach (string previous in selected.Where(IsMain).ToArray())
                             selected.Remove(previous);
                         if (selected is IList<string> ordered) ordered.Insert(0, id);
                         else selected.Add(id);
@@ -113,14 +115,19 @@ internal static class TemplateEditorWidgets
         };
     }
 
-    internal static void SetKeywordMenuText(Button button, ICollection<string> selected, string emptyText)
+    internal static void SetKeywordMenuText(Button button, ICollection<string> selected, string emptyText,
+        Func<string, KeywordDefine?> definitionFor)
     {
-        string keywords = string.Join(", ", selected.OrderByDescending(CardKeywordRoles.IsMain).Select(KeywordDisplayText));
+        string keywords = KeywordDisplayText(selected, definitionFor, ", ");
         button.Text = selected.Count == 0 ? emptyText : keywords;
         button.TooltipText = selected.Count == 0 ? "" : keywords;
     }
 
-    internal static string KeywordDisplayText(string id) => CardKeywordRoles.IsMain(id) ? "[主] " + id : id;
+    internal static string KeywordDisplayText(IEnumerable<string> ids, Func<string, KeywordDefine?> definitionFor, string separator) =>
+        string.Join(separator, ids.Select(id => (Id: id, IsMain: definitionFor(id)?.IsMain == true))
+            .OrderByDescending(word => word.IsMain).Select(word => KeywordLabel(word.Id, word.IsMain)));
+
+    private static string KeywordLabel(string id, bool isMain) => isMain ? "[主] " + id : id;
 
     internal static Button FlowButton(Control parent, string title, Action action, bool selected = false, int height = 34)
     {

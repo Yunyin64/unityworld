@@ -43,16 +43,12 @@ namespace UnityWorld.Game.Domain
         /// <summary>校验落点并更新位置、位面成员和出生顺序</summary>
         private bool PlaceCore(int id, int planeId, TileId tile)
         {
-            var plane = PlaneMgr.Instance?.GetPlaneById(planeId);
+            var planeMgr = PlaneMgr.Instance;
+            var plane = planeMgr?.GetPlaneById(planeId);
             if (NpcMgr.Instance.GetById(id) == null || !_dataTable.TryGetValue(id, out var data) ||
                 plane == null || !plane.TileSystem.CanWalk(tile)) return false;
             bool entering = !data.IsPlaced || data.PlaneId != planeId;
-            long next = entering ? checked(plane.NpcData.NextBirthOrder + 1) : plane.NpcData.NextBirthOrder;
-            foreach (var old in PlaneMgr.Instance.GetAll())
-                if (old.Id.Value != planeId) old.NpcSystem.RemoveMember(id);
-            plane.NpcSystem.AddMember(id);
-            if (entering) data.BirthOrder = plane.NpcData.NextBirthOrder;
-            plane.NpcData.NextBirthOrder = next;
+            data.BirthOrder = planeMgr.NpcSystem.PlaceMember(plane.Id, id, entering) ?? data.BirthOrder;
             data.PlaneId = planeId; data.TileId = tile; data.IsPlaced = true;
             return true;
         }
@@ -149,7 +145,7 @@ namespace UnityWorld.Game.Domain
         public override void Unregister(int id)
         {
             NpcMgr.Instance?.BehaviorSystem.StopWeeklyAction(id);
-            foreach (var plane in PlaneMgr.Instance?.GetAll() ?? Enumerable.Empty<Plane>()) plane.NpcSystem.RemoveMember(id);
+            PlaneMgr.Instance?.NpcSystem.RemoveMemberFromAll(id);
             base.Unregister(id);
         }
 

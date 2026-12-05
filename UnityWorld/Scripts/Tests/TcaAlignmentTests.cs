@@ -74,6 +74,7 @@ public static partial class TcaAlignmentTests
         VerifyDefeatedPending();
         VerifyLastArtifactAtTimeout();
         VerifyConsumables(lua);
+        VerifyOrdinaryItems();
         VerifyTcaExtension(lua);
         Console.WriteLine($"TCA_ALIGNMENT_TESTS_OK assertions={_assertions}");
     }

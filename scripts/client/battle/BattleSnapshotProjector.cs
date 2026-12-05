@@ -60,7 +60,7 @@ internal sealed class BattleSnapshotProjector
             var phase = card.Phase.ToString();
             return new CardSnapshot(card.Id, card.DefineId, card.DisplayName, card.BaseData.Size, phase,
                 card.IsFrozen, card.UseCount, card.ApplyCount, card.IsMainCard(),
-                card.BaseData.Keywords.Contains("Wound"), cells, ReadOnly(card.AssignedElements.Select(e => e.ToString())),
+                card.IsWound, cells, ReadOnly(card.AssignedElements.Select(e => e.ToString())),
                 ReadOnly(card.BaseData.ManaCost.OrderBy(p => p.Key.ToString(), StringComparer.Ordinal)
                     .Select(p => new ElementAmount(p.Key.ToString(), p.Value))))
             {

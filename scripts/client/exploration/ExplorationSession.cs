@@ -34,7 +34,7 @@ public sealed class ExplorationSession : IDisposable
                 preparedAppearance: GameBootstrap.Assets.Appearance(dataRoot));
             session._ownsWorld = true;
             WorldMgr.Start();
-            var actor = PlaneMgr.Instance.MainPlane.NpcSystem.Spawn(new BirthContext());
+            var actor = PlaneMgr.Instance.MainPlane.Spawn(new BirthContext());
             session._npcId = actor.Id;
             session.Snapshot = session.ReadSnapshot("");
             return session;

@@ -30,7 +30,7 @@ public static partial class TcaAlignmentTests
         var above = PlaceWide("tca-grid-above", 1, 0);
         var right = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
-            ID = "bp_focus", Size = 2, Keywords = ["FaShu"], ManaCost = new() { ["Jin"] = 2 }
+            ID = "bp_focus", Size = 2, Keywords = ["Active", "FaShu"], ManaCost = new() { ["Jin"] = 2 }
         });
         a.GainCard(right);
         a.PlaceBackpackCardInternal(right.Id, 3, 1);

@@ -17,8 +17,8 @@ public static partial class TcaAlignmentTests
         Check(!LuaMgr.HookToEventId.ContainsValue("trigger_none"), "空触发不会生成 Lua Hook 映射");
 
         var keywords = KeywordMgr.Instance.GetAll().ToArray();
-        Check(keywords.Length == 23 && keywords.All(word => KeywordMgr.Instance.GetKeyword(word.ID) != null),
-            "内置 23 个关键词都已成功绑定行为表");
+        Check(keywords.Length == 28 && keywords.All(word => KeywordMgr.Instance.GetKeyword(word.ID) != null),
+            "内置 28 个关键词都已成功绑定行为表");
         Check(keywords.Single(word => word.ID == "Shield").Script == "Equip_Shield.lua",
             "运行时可按注册名追溯脚本来源");
 

@@ -19,7 +19,7 @@
 - 法宝供能是角色轮首 Buff。公开轮首事件派发后，Buff Lua 为符合条件的法宝直接补灵，然后才进行基础补灵。
 - 加速、减速、充能、眩晕属于背包扫描时钟，冻结属于卡牌末格状态。按效果所处的时机查[背包战斗现行设计](背包战斗现行设计.md)。
 
-例如，「格」用 8 点赢过 6 点攻击时，可给持有者挂 2 层单次全攻击强化。接下来的 4 点防御不消耗它，随后一次 4 点攻击得到 6 点。 [拼点词条规则](../../openspec/changes/defense-contests-and-card-shapes/specs/combat-contest-scheduling/spec.md) · [数值 Buff](../../openspec/changes/standardize-combat-value-buffs/proposal.md) · [配卡入口合并](../../openspec/changes/simplify-combat-buff-actions/proposal.md)
+例如，「格」用 8 点赢过 6 点攻击时，可给持有者挂 2 层单次全攻击强化。接下来的 4 点防御不消耗它，随后一次 4 点攻击得到 6 点。 [拼点词条规则](../../openspec/changes/defense-contests-and-card-shapes/specs/combat-contest-scheduling/spec.md) · [数值 Buff](../../openspec/changes/standardize-combat-value-buffs/proposal.md) · [配卡入口合并](../../openspec/changes/archive/2026-12-05-simplify-combat-buff-actions/proposal.md)
 
 ## 2026-04-15 设计旧稿
 

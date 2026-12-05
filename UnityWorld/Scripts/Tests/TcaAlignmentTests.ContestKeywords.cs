@@ -34,7 +34,7 @@ public static partial class TcaAlignmentTests
                 end
                 return kw
                 """)[0];
-            KeywordMgr.Instance.RegisterKeyword(new(probeId, "TcaAlignmentTests.ContestKeywords.cs"), probe);
+            KeywordMgr.Instance.RegisterKeyword(new() { ID = probeId, Script = "TcaAlignmentTests.ContestKeywords.cs" }, probe);
 
             void SetKeyword(CombatCard card, string keyword)
             {

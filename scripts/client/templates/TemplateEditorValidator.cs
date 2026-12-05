@@ -177,7 +177,7 @@ public static class TemplateEditorValidator
         {
             var entry = placements[i];
             if (entry == null) continue;
-            if (cards[i] is { } card && CardKeywordRoles.TryGetMain(card.Keywords, out var main, out _) && main == CardMainKeyword.ZhaoShi)
+            if (cards[i] is { } card && card.Keywords?.Contains("ZhaoShi") == true)
             {
                 forms.Add(new(i + 1, card.ID, entry.ParentPlacementIndex, entry.Value is { X: >= 1, Y: >= 1 }));
                 continue;
@@ -229,18 +229,13 @@ public static class TemplateEditorValidator
         List<BackpackCell> shape;
         try { shape = card.GetShape(definitions.GetShape); }
         catch (Exception exception) { return [new("card.shape", TemplateIssueSeverity.Error, exception.Message, "SizeShape")]; }
-        return ValidateCardProperties(card.ID, card.Size, shape, card.Keywords, card.ManaCost, card.MaxUsesPerRound,
-            card.CompatibilityStatus, card.CompatibilityReason, definitions);
-    }
-
-    /// <summary>编辑器的卡牌配置诊断，供卡库提示与模板检查使用。</summary>
-    private static IReadOnlyList<TemplateIssue> ValidateCardProperties(string cardId, int size, IReadOnlyList<BackpackCell>? shape,
-        IReadOnlyList<string>? keywords, IReadOnlyDictionary<string, int>? mana, int maxUsesPerRound,
-        string compatibility, string compatibilityReason, ITemplateEditorDefinitions definitions)
-    {
+        var keywords = card.Keywords;
+        var mana = card.ManaCost;
+        int size = card.Size;
         var issues = new List<TemplateIssue>();
         void Add(string code, string message, string field) => issues.Add(new(code, TemplateIssueSeverity.Error, message, field));
-        if (compatibility != "Migrated") Add("card.compatibility", $"不可装配：{compatibility}，{compatibilityReason}", "CompatibilityStatus");
+        if (card.CompatibilityStatus != "Migrated")
+            Add("card.compatibility", $"不可装配：{card.CompatibilityStatus}，{card.CompatibilityReason}", "CompatibilityStatus");
         if (keywords == null || mana == null) { Add("card.fields-null", "Keywords 和 ManaCost 不能为 null。", ""); return issues.AsReadOnly(); }
         if (keywords.Any(k => k is "Min" or "Max" || k?.StartsWith("ManaAdj", StringComparison.Ordinal) == true) || mana.Keys.Any(k => k is "Min" or "Max"))
             Add("card.deprecated", "依赖 Deprecated 的 Min/Max/ManaAdj，禁止装配。", "Keywords");
@@ -249,15 +244,18 @@ public static class TemplateEditorValidator
             Add("card.shape", "形状必须规范化、无重复且占格数等于正数 Size。", "Shape");
         foreach (var keyword in keywords.Distinct(StringComparer.Ordinal))
             if (string.IsNullOrWhiteSpace(keyword) || definitions.GetKeyword(keyword) == null)
-                Add("card.keyword", $"卡 {cardId} 引用了未定义的关键词 '{keyword}'。", "Keywords");
-        bool validMain = CardKeywordRoles.TryGetMain(keywords, out var main, out var mainError);
-        if (!validMain) Add("card.main", $"卡 {cardId} 的 {mainError}", "Keywords");
+                Add("card.keyword", $"卡 {card.ID} 引用了未定义的关键词 '{keyword}'。", "Keywords");
+        bool validMain = CardKeywordRoles.TryGetMain(keywords, definitions.GetKeyword, out var main, out var mainError);
+        if (!validMain) Add("card.main", $"卡 {card.ID} 的 {mainError}", "Keywords");
         foreach (var key in mana.Keys)
             if (!ElementType.IsKnownCostKey(key, definitions.HasExtraElement))
-                Add("card.mana-key", $"卡 {cardId} 的费用键 {key} 未注册。", "ManaCost");
-        if (validMain && main != CardMainKeyword.Passive && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
+                Add("card.mana-key", $"卡 {card.ID} 的费用键 {key} 未注册。", "ManaCost");
+        if (validMain && main != "Passive" && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
             Add("card.mana-cost", "主动卡至少需要一份灵元，且各项需求须为正数。", "ManaCost");
-        if (validMain && main == CardMainKeyword.ZhaoShi && maxUsesPerRound < 1)
+        bool isForm = keywords.Contains("ZhaoShi");
+        if (isForm && validMain && main != "Active")
+            Add("card.main", $"招式 {card.ID} 必须使用 Active 主词。", "Keywords");
+        if (isForm && card.MaxUsesPerRound < 1)
             Add("card.form-limit", "招式每轮成功发动上限必须为正数。", "MaxUsesPerRound");
         return issues.AsReadOnly();
     }

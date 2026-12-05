@@ -33,6 +33,16 @@ function CardBase:GetEquip()
     return name, attack, defend, speed, amount, element
 end
 
+-- 使用独立查询上下文，保留原事件的来源和已选目标。
+function CardBase:IsAdjacentTo(ctx, target)
+    local query = ctx:CreateContextFromCard(self.m_Self, ctx.Scene)
+    local neighbors = SelectDirectionalCards(query, "Neighbor", "Any")
+    for i = 0, neighbors.Count - 1 do
+        if neighbors[i] == target then return true end
+    end
+    return false
+end
+
 -- ── KeywordBase 元表 ─────────────────────────────────────────
 KeywordBase = {}
 function KeywordBase.CheckCondition(card)

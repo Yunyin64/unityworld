@@ -55,7 +55,7 @@ namespace UnityWorld.Game.Domain.Combat
             result.GainedWounds = CardData.AllCards
                 .OfType<CombatCard>()
                 .Where(card => !_initialCards.Contains(card.Id) && !card.MarkedForDestruction &&
-                    card.HasKeyword("Wound") && !card.HasKeyword("Temp"))
+                    card.IsWound && !card.IsTemp)
                 .Select(card =>
                 {
                     if (Backpack.GetCardPosition(card.Id) is not { } position)
@@ -72,7 +72,16 @@ namespace UnityWorld.Game.Domain.Combat
         {
             return Array.AsReadOnly(CardData.AllCards.OfType<CombatCard>().Where(card => _initialCards.Contains(card.Id) && card.InitialConsumeStack >= 0)
                 .OrderBy(card => card.Id)
-                .Select(card => new CombatConsumptionResult(card.Id, card.InitialConsumeStack, card.GetStack(), card.GetStack())).ToArray());
+                .Select(card =>
+                {
+                    var ctx = new APIContext { Caster = this, SourceCard = card, Scene = Scene };
+                    card.RunKeywordHooks("OnCollectSettlement", ctx);
+                    int remaining = card.GetStack();
+                    return new CombatConsumptionResult(card.Id, card.InitialConsumeStack, remaining, remaining)
+                    {
+                        RemoveFromInventory = ctx.GetValue("RemoveFromInventory", false)
+                    };
+                }).ToArray());
         }
 
         /// <summary>按场上列表下标取卡</summary>
@@ -110,10 +119,7 @@ namespace UnityWorld.Game.Domain.Combat
         // 只做无副作用的请求有效性检查；验证失败仍由原 DealFieldChange 路径负责抛出。
         /// <summary>预查卡牌入场是否能找到可用位置</summary>
         private bool CanObserveAdd(CombatCard card)
-        {
-            try { return card != null && !Backpack.Placements.ContainsKey(card.Id) && Backpack.FindPlacement(card, card.HasKeyword("Wound")) != null; }
-            catch { return false; }
-        }
+            => card != null && !Backpack.Placements.ContainsKey(card.Id) && Backpack.FindPlacement(card, card.IsWound) != null;
         
         /// <summary>立即滑动本角色背包中的卡牌，成功移动才返回 true。外部效果可指定发起者和来源卡。</summary>
         public bool SlideCombatCard(CombatCard card, CombatCardSlideType direction, CombatNpc mover = null, CombatCard sourceCard = null)
@@ -136,7 +142,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>筛出本角色场上的全部招式卡</summary>
         public List<CombatCard> GetZhaoShiList()
         {
-            return Field.Where(c => c.HasKeyword("ZhaoShi")).ToList();
+            return Field.Where(c => c.IsZhaoShi).ToList();
         }
 
         /// <summary>检查招式实例的已装备父来源，父卡的摆放与激活状态不参与判断。</summary>
@@ -179,7 +185,7 @@ namespace UnityWorld.Game.Domain.Combat
                     case CombatFieldChangeType.Add:
                         if (card.MarkedForDestruction) break;
                         var manaBefore = Scene.PresentationRecordingEnabled ? Backpack.Mana.ToDictionary(p => p.Key, p => p.Value) : null;
-                        var replaced = Backpack.Insert(card, card.HasKeyword("Wound"));
+                        var replaced = Backpack.Insert(card, card.IsWound);
                         // 原背包在入场时创建空蓄灵；现在由战斗卡重置自己的状态。
                         card.ClearAssignedMana();
                         Field.Add(card);
@@ -192,7 +198,7 @@ namespace UnityWorld.Game.Domain.Combat
                                     new PresentationManaCell(new PresentationCell(c.X, c.Y), manaBefore[c].ToString())))));
                         foreach (var cell in replaced) Log($"伤口替代灵元 卡={card.DefineId} 格({cell.X + 1},{cell.Y + 1})");
                         Log($"[Field+] {card.DisplayName}，当前SP={GetSp()}");
-                        if (card.HasKeyword("Wound"))
+                        if (card.IsWound)
                         {
                             var gained = new APIContext { Caster = this, SourceCard = card, Scene = Scene };
                             gained.Set("WoundSize", card.GetSize());
@@ -202,7 +208,7 @@ namespace UnityWorld.Game.Domain.Combat
 
                     case CombatFieldChangeType.Remove:
                         if (!Field.Contains(card) && !Reserve.Contains(card)) break;
-                        var healed = removalReason == "WoundHealed" && Field.Contains(card) && card.HasKeyword("Wound");
+                        var healed = removalReason == "WoundHealed" && Field.Contains(card) && card.IsWound;
                         if (Field.Contains(card)) Backpack.RemoveCard(card.Id);
                         Field.Remove(card);
                         Reserve.Remove(card);
@@ -218,7 +224,7 @@ namespace UnityWorld.Game.Domain.Combat
                         if (healed)
                         {
                             // 只销毁本场治愈的新伤，旧伤仍按原样留在世界角色手中。
-                            if (!_initialCards.Contains(card.Id) && !card.HasKeyword("Temp"))
+                            if (!_initialCards.Contains(card.Id) && !card.IsTemp)
                                 card.MarkedForDestruction = true;
                             left.Set("WoundSize", card.GetSize());
                             Scene.TriggerCombatEvent("OnWoundHealed", left);

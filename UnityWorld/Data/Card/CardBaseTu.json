@@ -7,6 +7,7 @@
     "Size": 1,
     "Cooldown": 30,
     "Keywords": [
+      "Active",
       "FaShu",
       "Da"
     ],
@@ -30,6 +31,7 @@
     "Size": 1,
     "Cooldown": 30,
     "Keywords": [
+      "Active",
       "FaShu",
       "Block"
     ],
@@ -53,6 +55,7 @@
     "Size": 1,
     "Cooldown": 50,
     "Keywords": [
+      "Active",
       "FaShu"
     ],
     "ManaCost": {
@@ -75,6 +78,7 @@
     "Size": 2,
     "Cooldown": 50,
     "Keywords": [
+      "Active",
       "FaShu"
     ],
     "ManaCost": {
@@ -97,6 +101,7 @@
     "Size": 2,
     "Cooldown": 80,
     "Keywords": [
+      "Active",
       "FaShu"
     ],
     "ManaCost": {

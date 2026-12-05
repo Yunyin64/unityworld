@@ -49,7 +49,7 @@ namespace UnityWorld.Game.Domain
             var placements = GetPlacements(layout, cards);
             var previous = cards.EquippedFaBao.ToHashSet();
             var active = ResolveEquipment(layout, cards, placements);
-            var returning = cards.AllCards.Where(card => card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi &&
+            var returning = cards.AllCards.Where(card => card.IsZhaoShi &&
                 !active.Contains(card.ParentCardId)).Select(card => card.Id).ToHashSet();
             cards.Field.RemoveAll(returning.Contains);
             layout.PlacedCards.RemoveAll(entry => returning.Contains(entry.CardId));
@@ -153,16 +153,35 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>校验窗口给出的最终配装，通过后登记新增招式并一次写回。</summary>
         public bool SaveDraft(Npc npc, NpcCardData cards, NpcBackpackData layout,
-            IEnumerable<(int Id, int ParentId, string DefineId)> newForms, bool replenishWounds = false)
+            IEnumerable<(int Id, int ParentId, string DefineId)> newForms, bool replenishWounds = false,
+            IReadOnlyDictionary<int, int>? splitSources = null)
         {
             var cardSystem = NpcMgr.Instance.CardSystem;
             var currentCards = cardSystem.GetWorldData(npc);
             var previousPath = GetData(npc.Id).Path;
-            if (!currentCards.AllCardIds.ToHashSet().SetEquals(cards.AllCardIds))
+            splitSources ??= new Dictionary<int, int>();
+            if (!currentCards.AllCardIds.ToHashSet().SetEquals(cards.AllCardIds.Except(splitSources.Keys)))
                 throw new InvalidOperationException("角色持有的卡牌已变化，请重新打开功法背包。");
 
             cards = cards.CloneSelection();
             layout = layout.Clone();
+            var sourceStacks = new List<(Card Card, int Remaining)>();
+            foreach (var group in splitSources.GroupBy(pair => pair.Value))
+            {
+                var source = RequireCard(currentCards, group.Key);
+                var remaining = RequireCard(cards, source.Id);
+                var splits = group.Select(pair => RequireCard(cards, pair.Key)).ToArray();
+                if (!source.CanSplitStack || source.GetStack() > source.GetStackMax() || remaining.GetStack() <= 0 ||
+                    remaining.GetStack() + splits.Sum(card => (long)card.GetStack()) != source.GetStack() ||
+                    splits.Any(card => card.Id >= 0 || card.GetStack() <= 0 || card.DefineId != source.DefineId ||
+                        !card.BaseData.MatchesStackDefinition(source.BaseData)))
+                    throw new InvalidOperationException($"物品 {source.DisplayName} 的份数或状态已变化，请重新拆分。");
+                sourceStacks.Add((source, remaining.GetStack()));
+            }
+
+            if (layout.Preparation.Keys.Any(id => !cards.AllCardIds.Contains(id) || cards.Field.Contains(id)))
+                throw new InvalidOperationException("外围备战含未持有或已上场的卡。");
+
             // 校验时只需要卡的基础数据，待保存通过才分配正式编号。
             var forms = newForms.Select(form => new DraftFormCard(form.Id, form.ParentId,
                 CardDefineMgr.Instance.Get(form.DefineId) ?? throw new InvalidOperationException($"找不到招式 {form.DefineId}。"))).ToArray();
@@ -183,6 +202,22 @@ namespace UnityWorld.Game.Domain
             var created = new List<int>();
             try
             {
+                foreach (var (id, sourceId) in splitSources)
+                {
+                    var card = CardMgr.Instance.CreateSplit(RequireCard(currentCards, sourceId), RequireCard(cards, id).GetStack());
+                    created.Add(card.Id);
+                    cards.AllCards[cards.AllCards.FindIndex(held => held.Id == id)] = card;
+                    cards.AllCardIds[cards.AllCardIds.IndexOf(id)] = card.Id;
+                    int fieldIndex = cards.Field.IndexOf(id);
+                    if (fieldIndex >= 0) cards.Field[fieldIndex] = card.Id;
+                    int reserveIndex = cards.Reserve.IndexOf(id);
+                    if (reserveIndex >= 0) cards.Reserve[reserveIndex] = card.Id;
+                    if (layout.PlacedCards.Find(entry => entry.CardId == id) is { } placement) placement.CardId = card.Id;
+                    if (layout.Preparation.Remove(id, out var position)) layout.Preparation.Add(card.Id, position);
+                }
+                foreach (var (source, _) in sourceStacks)
+                    cards.AllCards[cards.AllCards.FindIndex(card => card.Id == source.Id)] = source;
+
                 foreach (var form in forms)
                 {
                     var card = CardMgr.Instance.InstantiateFromDefine(form.Definition);
@@ -194,6 +229,7 @@ namespace UnityWorld.Game.Domain
                     layout.PlacedCards.Single(entry => entry.CardId == form.Id).CardId = card.Id;
                 }
                 Commit(npc, cards, layout);
+                foreach (var (source, remaining) in sourceStacks) source.BaseData.Stack = remaining;
             }
             catch
             {
@@ -363,7 +399,7 @@ namespace UnityWorld.Game.Domain
             var anchor = BackpackCoordinates.ToPosition(new(fixedCells.Min(cell => cell.X), fixedCells.Min(cell => cell.Y)));
             var mainCard = RequireCard(cards, cardId);
             NpcSystemCard.ValidateCard(mainCard);
-            if (mainCard.HasKeyword("Consume") || !fixedCells.SetEquals(CellsFromPosition(mainCard, anchor)))
+            if (mainCard.IsConsume || !fixedCells.SetEquals(CellsFromPosition(mainCard, anchor)))
                 throw new InvalidOperationException($"主功法 {mainCard.DisplayName} 形状与固定格冲突或带有消耗次数。");
             SetPosition(layout, cardId, anchor);
             if (oldPath != PracticePath.None && layout.Path == PracticePath.None)
@@ -381,12 +417,13 @@ namespace UnityWorld.Game.Domain
             if (cards.MainGongFaCardId == cardId) throw new InvalidOperationException("主功法固定卡不可移动。");
             var card = RequireCard(cards, cardId);
             NpcSystemCard.ValidateCard(card);
-            if (layout.Path != PracticePath.None && card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi &&
+            if (layout.Path != PracticePath.None && card.IsZhaoShi &&
                 !ResolveEquipment(layout, cards).Contains(card.ParentCardId))
                 throw new InvalidOperationException("只能移动已装备法宝提供的招式。");
             cards.Reserve.Remove(cardId);
             if (!cards.Field.Contains(cardId)) cards.Field.Add(cardId);
             var vitalIds = FindVitalItems(layout, cards);
+            layout.Preparation.Remove(cardId);
             SetPosition(layout, cardId, position);
             if (layout.Path == PracticePath.Hun &&
                 card.BaseData.ExpansionCells.Count > 0 && CanBeVitalItem(card.BaseData.Keywords))
@@ -402,10 +439,11 @@ namespace UnityWorld.Game.Domain
         {
             var (cards, layout) = BeginEdit(npc);
             if (layout.Path != PracticePath.None && cards.Field.Contains(cardId) &&
-                RequireCard(cards, cardId).BaseData.MainKeyword == CardMainKeyword.ZhaoShi)
+                RequireCard(cards, cardId).IsZhaoShi)
                 throw new InvalidOperationException("招式随父装备收回。");
             var vitalIds = FindVitalItems(layout, cards);
             layout.PlacedCards.RemoveAll(entry => entry.CardId == cardId);
+            layout.Preparation.Remove(cardId);
             cards.Field.Remove(cardId);
             if (vitalIds.Remove(cardId))
             {

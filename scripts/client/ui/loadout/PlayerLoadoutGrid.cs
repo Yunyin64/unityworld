@@ -79,7 +79,12 @@ public partial class PlayerLoadoutGrid : Control
 
     internal void SetShelf(IReadOnlyList<PlayerLoadoutCardView> cards, PlayerLoadoutCategory category)
     {
-        Fill(category == PlayerLoadoutCategory.All ? cards : cards.Where(card => card.Category == category),
+        Fill(category == PlayerLoadoutCategory.All ? cards : cards.Where(card => category switch
+        {
+            PlayerLoadoutCategory.Pill or PlayerLoadoutCategory.Accessory or PlayerLoadoutCategory.Material or PlayerLoadoutCategory.SpiritStone
+                => card.Card?.GetKeywords().Contains(category.ToString()) == true,
+            _ => card.Category == category
+        }),
             card => card.ShelfPosition);
         Rows = Math.Max(6, occupied.Keys.Select(cell => cell.Y + 2).DefaultIfEmpty(6).Max());
         ResizeGrid();
@@ -150,7 +155,11 @@ public partial class PlayerLoadoutGrid : Control
         }
         if (button.ButtonIndex == MouseButton.Right && button.Pressed)
         {
-            if (hit != null) owner.TakeOff(hit);
+            if (hit != null)
+            {
+                if (button.ShiftPressed) owner.ShowSplit(hit);
+                else owner.TakeOff(hit);
+            }
             DetailTips.Hide(this);
             AcceptEvent();
         }
@@ -328,6 +337,7 @@ public partial class PlayerLoadoutGrid : Control
     private void DrawCard(PlayerLoadoutCardView card, Vector2I anchor)
     {
         var cells = Cells(card, anchor).ToHashSet();
+        if (cells.Count == 0) return; // 世界卡可能刚在战后移除，等待界面重读。
         bool focused = hoverCell is { } h && cells.Contains(h);
         bool placedInBoard = !IsBoard && card.BoardPosition.HasValue;
         float opacity = placedInBoard ? .48f : 1f;

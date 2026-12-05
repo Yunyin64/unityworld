@@ -19,6 +19,8 @@ namespace UnityWorld.Game.Data
         // ── 子管理器 ──────────────────────────────────────────
         private List<IDataMgrBase> _datamgrs  = new();
         public MapCatalog MapCatalog { get; private set; }
+        /// <summary>当前世界读取的关键词定义。</summary>
+        public KeywordDefineMgr Keywords { get; }
         /// <summary>本世界准备好的 NPC 外观组件目录。</summary>
         public NpcAppearanceCatalog Appearance { get; private set; } = NpcAppearanceCatalog.Default;
         internal ExploreEncounterData ExploreEncounters { get; private set; }
@@ -42,6 +44,8 @@ namespace UnityWorld.Game.Data
         _datamgrs.Add(new PlaneDefineMgr(Path.Combine(dataDir, "PlaneDefines.json")));
         // ── 卡牌系统 ──────────────────────────────────────────
         _datamgrs.Add(new TagDefineMgr(Path.Combine(dataDir, "TagDefines.json")));
+        Keywords = new KeywordDefineMgr(Path.Combine(dataDir, "KeywordDefines.json"));
+        _datamgrs.Add(Keywords);
         _datamgrs.Add(new TriggerDefineMgr(Path.Combine(dataDir, "TriggerDefines.json")));
         _datamgrs.Add(new ConditionDefineMgr(Path.Combine(dataDir, "Condition")));
         _datamgrs.Add(new EffectDefineMgr(Path.Combine(dataDir, "EffectDefines.json")));

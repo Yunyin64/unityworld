@@ -14,11 +14,11 @@ public partial class PlayerCardLoadout : Control
 {
     internal const int ShelfWidth = 8;
     private static readonly PlayerLoadoutCategory[] LibraryFilters =
-        [PlayerLoadoutCategory.Technique, PlayerLoadoutCategory.Spell];
+        [PlayerLoadoutCategory.Technique, PlayerLoadoutCategory.Spell, PlayerLoadoutCategory.Other];
     private static readonly PlayerLoadoutCategory[] BagFilters =
         [PlayerLoadoutCategory.All, PlayerLoadoutCategory.Material, PlayerLoadoutCategory.SpiritStone,
-            PlayerLoadoutCategory.Artifact, PlayerLoadoutCategory.Item];
-    // TODO：接正式存档时确定两侧排序与备战坐标的保存位置。目前只随本次会话中的角色保留。
+            PlayerLoadoutCategory.Artifact, PlayerLoadoutCategory.Item, PlayerLoadoutCategory.Pill, PlayerLoadoutCategory.Accessory];
+    // 栏位排序是界面偏好。外围备战位置随领域配装保存。
     private static readonly ConditionalWeakTable<Npc, PlayerLoadoutPositions> PositionsByActor = new();
 
     private Npc? actor;
@@ -27,6 +27,8 @@ public partial class PlayerCardLoadout : Control
     private NpcCardData sourceCards = null!, draftCards = null!;
     private NpcBackpackData sourceLayout = null!, draftLayout = null!;
     private readonly List<PlayerLoadoutForm> previewForms = new();
+    private readonly Dictionary<int, int> splitSources = new();
+    private ConfirmationDialog? splitDialog;
     private bool dirty;
     private Button saveButton = null!;
     private readonly HashSet<int> knownCards = new();
@@ -63,8 +65,11 @@ public partial class PlayerCardLoadout : Control
         draftCards = sourceCards.CloneSelection();
         draftLayout = sourceLayout.Clone();
         previewForms.Clear();
+        splitSources.Clear();
         positions = new PlayerLoadoutPositions();
         positions.CopyFrom(PositionsByActor.GetValue(character, _ => new PlayerLoadoutPositions()));
+        positions.Preparation.Clear();
+        foreach (var (id, position) in sourceLayout.Preparation) positions.Preparation.Add(id, position);
         dirty = false;
     }
 
@@ -80,6 +85,7 @@ public partial class PlayerCardLoadout : Control
     {
         if (actor == null) return;
         ClearDetails();
+        splitDialog?.Hide();
         actor = null;
         snapshot = null;
         Hide();
@@ -159,7 +165,7 @@ public partial class PlayerCardLoadout : Control
         var currentCards = manager.CardSystem.GetData(actor!.Id);
         bool changed = !ReferenceEquals(sourceLayout, manager.BackpackSystem.GetData(actor.Id)) ||
             !ReferenceEquals(sourceCards, currentCards);
-        bool lostCards = draftCards.AllCardIds.Except(currentCards.AllCardIds).Any();
+        bool lostCards = draftCards.AllCardIds.Except(splitSources.Keys).Except(currentCards.AllCardIds).Any();
         if ((!dirty && changed) || lostCards)
         {
             bool discarded = dirty && lostCards;
@@ -299,8 +305,8 @@ public partial class PlayerCardLoadout : Control
     private string Describe(PlayerLoadoutCardView card)
     {
         var lines = new List<string> { $"{PlayerLoadoutView.CategoryLabel(card.Category)}  ·  {card.Shape.Count} 格" };
-        if (card.Card?.HasKeyword("Resident") == true) lines.Add("常驻 · 必须随身出战");
-        if (card.Card?.HasKeyword("Fixed") == true) lines.Add("固定 · 落位后无法移动");
+        if (card.Card?.IsResident == true) lines.Add("常驻 · 必须随身出战");
+        if (card.Card?.IsFixed == true) lines.Add("固定 · 落位后无法移动");
         int width = card.Shape.Select(cell => cell.X + 1).DefaultIfEmpty().Max();
         int height = card.Shape.Select(cell => cell.Y + 1).DefaultIfEmpty().Max();
         for (int y = 0; y < height; y++)
@@ -310,6 +316,7 @@ public partial class PlayerCardLoadout : Control
         if (manaCost.Count > 0)
             lines.Add("灵元  " + string.Join(" / ", manaCost.Select(cost => $"{ObserverArtCatalog.CostName(cost.Key.ToString())} ×{cost.Value}")));
         if (card.Stack > 0) lines.Add($"堆叠  ×{card.Stack}");
+        if (card.Card?.CanSplitStack == true) lines.Add("Shift + 右键拆分");
         string? description = CardDefineMgr.Instance?.Get(card.DefineId)?.Desc;
         if (card.IsGongFa && GongFaMgr.Instance?.GetById(card.Id) is { } method &&
             CultivationDefineMgr.Instance?.Get(method.DefineId) is { } define)

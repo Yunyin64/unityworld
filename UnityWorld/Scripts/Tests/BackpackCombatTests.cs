@@ -73,7 +73,7 @@ namespace UnityWorld.Tests
             card.env = (NLua.LuaTable)lua.DoString("return {OnPassiveTick=function(self,ctx) self.ticks=(self.ticks or 0)+1 end, Tick=function(self,ctx) self.legacy=true end}")[0];
             card.ScanLuaHooks();
             var keyword = (NLua.LuaTable)lua.DoString("return {OnTick=function(card,ctx) card.env.keywordTicks=(card.env.keywordTicks or 0)+1 end}")[0];
-            KeywordMgr.Instance.RegisterKeyword(new("BackpackPassiveTest", "BackpackCombatTests.cs"), keyword);
+            KeywordMgr.Instance.RegisterKeyword(new() { ID = "BackpackPassiveTest", Script = "BackpackCombatTests.cs" }, keyword);
             card.BaseData.Keywords.Add("BackpackPassiveTest");
             To(scene, 3);
             Check(Convert.ToInt32(card.env["ticks"]) == 3 && Convert.ToInt32(card.env["keywordTicks"]) == 3, "被动卡仅执行自身OnPassiveTick和关键词OnTick");
@@ -154,7 +154,7 @@ namespace UnityWorld.Tests
                     To(scene, (round - 1) * scene.TicksPerRow * owner.Backpack.Height);
                     actual.Add(mp - owner.GetMp());
                     mp = owner.GetMp();
-                    Check(owner.Backpack.Mana.Values.Count(e => e.IsBasic) == actual[^1] && !owner.GetField().Any(c => c.HasKeyword("Wound")),
+                    Check(owner.Backpack.Mana.Values.Count(e => e.IsBasic) == actual[^1] && !owner.GetField().Any(c => c.IsWound),
                         "当轮只为实际落格扣 MP，软尘占满时没有耗灵伤");
                 }
                 Check(actual.SequenceEqual(expected), $"留 {free} 格，前三轮实补 {string.Join("、", actual)}");

@@ -52,7 +52,7 @@ namespace UnityWorld.Game.Domain
                 "TargetRandom" => "TargetAll",
                 "Random" => "All",
                 _ => domain
-            }, ctx).Where(card => !card.HasKeyword("Fixed")).Distinct().ToArray();
+            }, ctx).Where(card => !card.IsFixed).Distinct().ToArray();
             // 己方随机只选一次。对手随机沿用逐个尝试，直到有一张真的移得动。
             if (domain == "Random" && candidates.Length > 0)
             {
@@ -90,7 +90,7 @@ namespace UnityWorld.Game.Domain
             foreach (var target in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx))
             {
                 if (target.Owner == null) continue;
-                var id = target.BaseData.MainKeyword == CardMainKeyword.ZhaoShi ? target.ParentCardId : target.Id;
+                var id = target.IsZhaoShi ? target.ParentCardId : target.Id;
                 if (ids.Add((target.Owner.Id, id))) target.Owner.ChangeEquipmentStat(target, stat, delta, rounds);
             }
             return ctx;
@@ -289,7 +289,7 @@ namespace UnityWorld.Game.Domain
             foreach (var npc in ctx.NpcTargets)
             {
                 var deck = npc.GetField();
-                var wounds = deck.Where(c => c.HasKeyword("Wound") && (exact ? c.GetSize() == size : c.GetSize() <= size)).ToList();
+                var wounds = deck.Where(c => c.IsWound && (exact ? c.GetSize() == size : c.GetSize() <= size)).ToList();
                 if (wounds.Count == 0) continue;
 
                 var picked = wounds[npc.Scene.Soul.Random(0, wounds.Count)];

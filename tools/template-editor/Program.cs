@@ -81,8 +81,8 @@ MustFail(() => store.Export(copied, catalog, Path.Combine(root, "Data", "should-
 var newCard = catalog.GetCard("card_jin_slash")!; newCard.ID = "memory_only"; newCard.Keywords.Add("FutureKeyword"); newCard.ManaCost = new() { ["Jin"] = 1, ["Huo"] = 1 };
 var cards = catalog.Cards.Concat(new[] { newCard }).ToArray();
 var keywordIds = catalog.KeywordIds;
-Check(keywordIds.Count == 23 && !keywordIds.Contains("FutureKeyword") && catalog.GetKeyword("Shield")?.Script == "Equip_Shield.lua",
-    "内置词表包含 23 个声明，能按 Shield 查到行为脚本。");
+Check(keywordIds.Count == 28 && !keywordIds.Contains("FutureKeyword") && catalog.GetKeyword("Shield")?.Script == "Equip_Shield.lua",
+    "内置词表应包含 28 个声明，并能按 Shield 查到行为脚本。");
 Check(TemplateEditorValidator.ValidateCard(newCard, catalog).Any(issue => issue.Code == "card.keyword" &&
     issue.Message.Contains("memory_only") && issue.Message.Contains("FutureKeyword")), "未知词定位到引用它的卡。");
 var filter = new CardLibraryFilter { Keywords = new() { "FutureKeyword", "FaShu" }, Element = "Huo" };
@@ -123,14 +123,13 @@ void VerifyShapes()
     File.WriteAllText(Path.Combine(data, "Card", "Shapes.json"), JsonSerializer.Serialize(new[]
     {
         core, catalog.GetCard("hun_frost_mind")!,
-        new CardDefine { ID = "shape-vital", Size = 3, SizeShape = "VitalL3", Keywords = ["Passive"] },
         new CardDefine { ID = "shape-l3", Size = 3, SizeShape = "L3", Keywords = ["Passive"] },
         new CardDefine { ID = "shape-one", Keywords = ["Passive"] },
         new CardDefine { ID = "typo-card", DisplayName = "误拼", Keywords = ["Passive", "Sheild"] },
         new CardDefine { ID = "shape-bad", Size = 3, SizeShape = "unknown", Keywords = ["Passive"] }
     }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Shape", "Basic.json"),
-        JsonSerializer.Serialize(new[] { catalog.GetShape("L3"), catalog.GetShape("VitalL3") }, TemplateJson.Options));
+        JsonSerializer.Serialize(new[] { catalog.GetShape("L3") }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Practice", "GongFa", "Core.json"),
         JsonSerializer.Serialize(new[] { catalog.GetCultivation("jin_fa"), catalog.GetCultivation("hun_frost_mind") }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Stat", "Stats.json"), JsonSerializer.Serialize(catalog.Stats, TemplateJson.Options));
@@ -138,17 +137,31 @@ void VerifyShapes()
     File.WriteAllText(Path.Combine(data, "ExtraElementDefines.json"), """[{"ID":"smoke-extra"}]""");
     // 独立目录可以扩充词表。编辑器只读定义，不需要可执行的 Lua 环境。
     var words = catalog.KeywordIds.Select(id => catalog.GetKeyword(id)!)
-        .Append(new KeywordDefine("UnusedModKeyword", "Fixture.Lua")).ToArray();
+        .Append(new KeywordDefine { ID = "UnusedModKeyword", Script = "Fixture.Lua" })
+        .Append(new KeywordDefine { ID = "FixtureMain", Script = "FixtureMain.lua", IsMain = true }).ToArray();
     File.WriteAllText(Path.Combine(data, "KeywordDefines.json"), JsonSerializer.Serialize(words));
     var shapes = TemplateCatalog.Load(dataRoot);
     Check(shapes.GetKeyword("UnusedModKeyword")?.Script == "Fixture.Lua" && catalog.GetKeyword("UnusedModKeyword") == null,
         "未被卡牌引用的 Mod 词仅出现在声明它的目录中。");
+    var customMainCard = new CardDefine
+    {
+        ID = "fixture-main-card", Keywords = ["FixtureMain", "UnusedModKeyword"], ManaCost = new() { ["Jin"] = 1 }
+    };
+    Check(shapes.GetKeyword("FixtureMain")?.IsMain == true && shapes.GetKeyword("UnusedModKeyword")?.IsMain == false &&
+        !TemplateEditorValidator.ValidateCard(customMainCard, shapes).Any(issue => issue.Code == "card.main"),
+        "离线词表应识别扩展主词及其附加词。");
+    var detachedKeyword = shapes.GetKeyword("FixtureMain")!;
+    detachedKeyword.IsMain = false;
+    Check(shapes.GetKeyword("FixtureMain")?.IsMain == true, "可编辑的定义副本不能改写已加载目录。");
+    customMainCard.Keywords.Add("Active");
+    Check(TemplateEditorValidator.ValidateCard(customMainCard, shapes).Any(issue => issue.Code == "card.main" &&
+        issue.Message.Contains("FixtureMain") && issue.Message.Contains("Active")), "扩展主词与内置主词并用应报冲突。");
     var typo = shapes.GetCard("typo-card")!;
     Check(!shapes.KeywordIds.Contains("Sheild") && CardLibraryQuery.UnavailableReason(typo, shapes)?.Contains("Sheild") == true,
         "卡上已存在的错词不会进入制卡菜单，错误保留在引用它的卡上。");
     typo.ID = "new-typo";
     MustFail(() => TemplateCardStore.Save(shapes, typo), "含未知关键词的新卡不能保存。");
-    var modCard = new CardDefine { ID = "mod-cost", Keywords = ["FaShu"], ManaCost = new() { ["smoke-extra"] = 1 } };
+    var modCard = new CardDefine { ID = "mod-cost", Keywords = ["Active", "FaShu"], ManaCost = new() { ["smoke-extra"] = 1 } };
     Check(CardLibraryQuery.UnavailableReason(modCard, shapes) == null &&
         CardLibraryQuery.UnavailableReason(modCard, catalog) != null,
         "独立 Mod 目录的扩展费用可识别且不污染其他目录");
@@ -162,7 +175,10 @@ void VerifyShapes()
         "真实占格重叠时保留原位置");
     Check(!fixture.TryAddCard(shapes, "shape-bad", new(5, 1), out var error) && error.Contains("unknown"),
         "拖入未知形状给出引用诊断");
-    Check(TemplateDocumentConverter.Validate(fixture, shapes).IsValid, "L 形装配通过模板预检");
+    var ordinaryL3 = TemplateDocumentConverter.Validate(fixture, shapes);
+    Check(ordinaryL3.IsValid && ordinaryL3.Template.OccupiedSp == core.Size + 3 + 1 &&
+        ordinaryL3.Template.Layout is { } ordinaryLayout && ordinaryLayout.ValidCells.All(cell => !cell.IsExpansionCell),
+        "普通 L3 只占本体三格，当前背包无扩展格");
     fixture.Entries.Add(new TemplateCardEntry { CardDefineId = "shape-bad", Position = new(5, 1) });
     var shapeStore = new TemplateDraftStore(Path.Combine(output, "shape-drafts"), data);
     shapeStore.Save(fixture);
@@ -175,9 +191,9 @@ void VerifyShapes()
     soul.NpcFields.InitStat["ShenShi"] = 10;
     Check(soul.TryAddCard(shapes, "hun_frost_mind", null, out _) && soul.SetMainCard(shapes, soul.Entries[0].EntryId, out _),
         "魂修模板可以选择主功法");
-    Check(soul.TryAddCard(shapes, "shape-vital", new(-2, 2), out _) && soul.Entries[1].IsVital &&
+    Check(soul.TryAddCard(shapes, "shape-l3", new(-2, 2), out _) && soul.Entries[1].IsVital &&
         soul.MainBackpackOrigin == new BackpackPosition(4, 1), "向左拖到原主包外后归一化并认定本命");
-    Check(soul.TryAddCard(shapes, "shape-vital", new(4, 2), out _) && !soul.Entries[2].IsVital,
+    Check(soul.TryAddCard(shapes, "shape-l3", new(4, 2), out _) && !soul.Entries[2].IsVital,
         "同名卡放在主包内仍为普通卡");
     Check(soul.TryAddCard(shapes, "shape-one", new(1, 1), out _), "可以向新增扩展格放入普通卡");
     string vitalId = soul.Entries[1].EntryId;
@@ -189,7 +205,9 @@ void VerifyShapes()
     var reloaded = shapeStore.Load(soul.DraftId);
     var definition = TemplateDocumentConverter.ToDefinition(reloaded);
     var validation = TemplateEditorValidator.Validate(definition, shapes);
-    Check(validation.IsValid && validation.Path == PracticePath.Hun && validation.Layout?.ValidCells.Count == 31 &&
+    Check(validation.IsValid && validation.Path == PracticePath.Hun && validation.Layout is { } vitalLayout &&
+        vitalLayout.ValidCells.Count == 31 && vitalLayout.ValidCells.Count(cell => cell.IsExpansionCell) == 3 &&
+        validation.OccupiedSp == 8 &&
         definition.VitalItemLayout?.PlacementIndices.Single() == reloaded.Entries.FindIndex(entry => entry.EntryId == vitalId) + 1 &&
         TemplateDocumentConverter.FromDefinition(definition).Entries.Count(entry => entry.IsVital) == 1,
         "重排、保存、重开和导出保持同名卡的本命实例、合成格及偏移");
@@ -212,7 +230,6 @@ void VerifyShapes()
 
     var second = TemplateJson.Clone(authored);
     second.ID = "authoring-vital";
-    second.SizeShape = "VitalL3";
     bool TrySaveSecond()
     {
         try { TemplateCardStore.Save(afterFirst, second); return true; }
@@ -224,7 +241,7 @@ void VerifyShapes()
     using (var cards = JsonDocument.Parse(File.ReadAllText(newCards)))
         Check(cards.RootElement.GetArrayLength() == 2, "追加卡牌保留之前的条目");
     var afterSecond = TemplateCatalog.Load(dataRoot);
-    Check(afterSecond.GetCard(second.ID)?.SizeShape == "VitalL3", "重开目录读到追加的新卡");
+    Check(afterSecond.GetCard(second.ID)?.SizeShape == "L3", "重开目录读到追加的新卡");
 
     string originalPath = Path.Combine(data, "Card", "MoveSource.json");
     File.WriteAllText(originalPath, """

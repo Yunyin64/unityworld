@@ -36,4 +36,4 @@ function Passive.ApplyEndPhase(card)
     return CombatCardPhase.Active
 end
 
-return setmetatable({ Main = true, Lifecycle = Passive }, { __index = KeywordBase })
+return setmetatable({ Lifecycle = Passive }, { __index = KeywordBase })

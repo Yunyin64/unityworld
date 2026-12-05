@@ -8,7 +8,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>从全部持有卡检查必带卡是否已选中并完整落位。</summary>
         internal static void EnsureResidents(NpcBackpackData layout, NpcCardData cards, bool allowPendingWounds = false)
         {
-            var missing = cards.AllCards.Where(card => (card.HasKeyword("Resident") || layout.PendingWounds.ContainsKey(card.Id)) &&
+            var missing = cards.AllCards.Where(card => (card.IsResident || layout.PendingWounds.ContainsKey(card.Id)) &&
                 (!cards.MainGongFaCardId.HasValue || !cards.Field.Contains(card.Id) || !layout.GetPosition(card.Id).HasValue) &&
                 !(allowPendingWounds && layout.PendingWounds.ContainsKey(card.Id)))
                 .Select(card => $"{card.DisplayName}（{card.Id}）").ToArray();
@@ -35,7 +35,7 @@ namespace UnityWorld.Game.Domain
             var byId = allCards.ToDictionary(card => card.Id);
             if (cards.MainGongFaCardId is not int mainId || !byId.ContainsKey(mainId))
                 throw new InvalidOperationException("背包必须显式选择一张已持有的主功法卡。");
-            if (byId[mainId].HasKeyword("Consume"))
+            if (byId[mainId].IsConsume)
                 throw new InvalidOperationException("固定主功法不能使用消耗次数。");
             var definition = GetDefinition(data, cards);
             var valid = definition.GetValidCells();
@@ -45,7 +45,7 @@ namespace UnityWorld.Game.Domain
                 throw new InvalidOperationException("Field/Reserve 卡牌重复、交叉或未持有。");
             if (!field.Contains(mainId)) throw new InvalidOperationException("主功法必须在 Field 内。");
             foreach (var cardId in field.Concat(cards.Reserve))
-                NpcSystemCard.ValidateConsumeSelection(byId[cardId]);
+                NpcSystemCard.ValidateCard(byId[cardId]);
             if (data.PlacedCards.Select(entry => entry.CardId).Distinct().Count() != data.PlacedCards.Count ||
                 data.PlacedCards.Any(entry => !field.Contains(entry.CardId)))
                 throw new InvalidOperationException("摆放条目重复或不在 Field 内。");
@@ -58,7 +58,6 @@ namespace UnityWorld.Game.Domain
             foreach (var (id, cells) in placements)
             {
                 var card = byId[id];
-                NpcSystemCard.ValidateCard(card);
                 if (cells.Count != card.GetSize() || cells.Distinct().Count() != cells.Count)
                     throw new InvalidOperationException($"卡 {id} 占格数量不等于 Size，或存在重复格。");
                 if (cells.Any(cell => !valid.Contains(cell)))
@@ -161,7 +160,7 @@ namespace UnityWorld.Game.Domain
             }
 
             var forms = cards.AllCards.Where(card => field.Contains(card.Id) &&
-                    CardKeywordRoles.RequireMain(card.BaseData.Keywords, card.DefineId) == CardMainKeyword.ZhaoShi)
+                    card.IsZhaoShi)
                 .Select(card => new PlacedForm(card.Id, card.DefineId, card.ParentCardId, placed.Contains(card.Id)));
             var errors = CheckEquipmentForms(equipped, forms).Select(issue => issue.Message).ToArray();
             if (errors.Length != 0)

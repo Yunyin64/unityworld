@@ -96,7 +96,6 @@ namespace UnityWorld.Tests
             var original = KeywordMgr.Instance.GetKeyword("FaBao");
             using var keyword = (LuaTable)TestLua.DoString("""
                 return {
-                    Main = true,
                     OnScanEnd = function(card) card.env.broadcast = true end,
                     Lifecycle = {
                         CanCommitScan = function() return true end,
@@ -114,7 +113,7 @@ namespace UnityWorld.Tests
                 """)[0];
             try
             {
-                KeywordMgr.Instance.RegisterKeyword(new("FaBao", "ActivationMigrationTests.cs"), keyword);
+                KeywordMgr.Instance.RegisterKeyword(new() { ID = "FaBao", Script = "ActivationMigrationTests.cs", IsMain = originalDefinition.IsMain }, keyword);
                 Script(card, "OnScanEnd=function(self,ctx) self.cardBroadcast=true end");
                 Light(card);
                 card.Freeze();

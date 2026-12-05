@@ -206,10 +206,21 @@ namespace UnityWorld.Tests
             corrupt.PlacedCards.Single(entry => entry.CardId == horizontal.Id).Position = new(4, 4);
             ExpectInvalid(() => BackpackValidation.Validate(corrupt, npc.GetCombatCardSnapshot()), "非法候选位置");
             Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4), "布局候选位置独立");
-            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "bad-vertical", Size = 2, Shape = [new(0, 0), new(0, 1)], Keywords = ["Passive"] }), "正式竖条");
-            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "bad-zero", Size = 0, Keywords = ["Passive"] }), "零格不得兜底");
-            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "missing-main", Keywords = ["Item"] }), "创建卡前拒绝零 Main", "missing-main", "缺少 Main");
-            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "two-main", Keywords = ["FaShu", "FaBao"] }), "创建卡前拒绝多 Main", "two-main", "FaShu", "FaBao");
+            var badVertical = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "bad-vertical", Size = 2, Shape = [new(0, 0), new(0, 1)], Keywords = ["Passive"] });
+            ExpectInvalid(() => NpcSystemCard.ValidateCard(badVertical), "装配时报告没有形状引用的竖条", "SizeShape");
+            var badZero = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "bad-zero", Size = 0, Keywords = ["Passive"] });
+            ExpectInvalid(() => NpcSystemCard.ValidateCard(badZero), "装配时报告零格", "Size");
+            var missingMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "missing-main", Keywords = ["Fixed"] });
+            ExpectInvalid(() => NpcSystemCard.ValidateCard(missingMain), "装配时拒绝零 Main", "missing-main", "缺少 Main");
+            int cardCount = CardMgr.Instance.Count;
+            int itemCount = ItemMgr.Instance.Count;
+            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine
+            {
+                ID = "missing-item-define", DisplayName = "缺定义的物品", Keywords = ["Passive", "Item"]
+            }), "创建物品前必须有同 ID 的定义", "缺定义的物品", "missing-item-define", "ItemDefine");
+            Check(CardMgr.Instance.Count == cardCount && ItemMgr.Instance.Count == itemCount, "缺定义时不会登记卡或物品");
+            var twoMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "two-main", Keywords = ["Active", "FaBao"] });
+            ExpectInvalid(() => NpcSystemCard.ValidateCard(twoMain), "装配时拒绝多 Main", "two-main", "Active", "FaBao");
             var passive = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "passive-size-three", Size = 3, Keywords = ["Passive"] });
             NpcSystemCard.ValidateCard(passive);
             Check(!passive.BaseData.HasActiveAbility && passive.GetManaCost().Count == 0, "纯被动不强制主动费用");
@@ -217,13 +228,17 @@ namespace UnityWorld.Tests
             NpcSystemCard.ValidateCard(eventOnly);
             eventOnly.GetManaCost().Clear();
             ExpectInvalid(() => NpcSystemCard.ValidateCard(eventOnly), "主动卡费用不能为空");
-            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine
+            var badCost = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
                 ID = "bad-key", Keywords = ["FaBao"], ManaCost = new() { ["None"] = 1, ["Hou"] = 1 }
-            }), "未知键不能覆盖通用费", "bad-key", "Hou");
+            });
+            npc.GainCard(badCost);
+            ExpectInvalid(() => npc.PlaceBackpackCardInternal(badCost.Id, 0, 1), "摆卡时报告未知费用键", "bad-key", "Hou");
+            npc.RemoveCard(badCost);
             var legacyKeyword = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "mislabelled-legacy", Keywords = ["Passive", "ManaAdj_Jin"] });
             ExpectInvalid(() => NpcSystemCard.ValidateCard(legacyKeyword), "误标Migrated仍拒绝废弃Keyword");
-            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "legacy-cost", Keywords = ["FaShu"], ManaCost = new() { ["Min"] = 1 } }), "废弃需求不降级无效元素", "Deprecated");
+            var legacyCost = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "legacy-cost", Keywords = ["Active", "FaShu"], ManaCost = new() { ["Min"] = 1 } });
+            ExpectInvalid(() => NpcSystemCard.ValidateCard(legacyCost), "装配时报告废弃需求", "Deprecated");
         }
 
         private static void InstanceAndSnapshotIsolation()
@@ -535,7 +550,7 @@ namespace UnityWorld.Tests
             template.InitEquip.Add(new() { CardID = "card_fabao_jian", EquipID = "long_sword", PlacementIndex = 8 });
             var npc = NpcMgr.Instance.Assemble(Copy(template));
             var swords = npc.GetAllCards().Where(card => card.DefineId == "card_fabao_jian").ToArray();
-            bool IsForm(Card card) => card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi;
+            bool IsForm(Card card) => card.IsZhaoShi;
             Check(!npc.GetAllCards().Any(IsForm), "格外法宝不提前发招式");
             ExpectInvalid(() => npc.EquipFaBao(swords[1].Id), "旧手动入口不能绕过装备格", "覆盖装备格");
             int sp = npc.GetFieldSize();
@@ -616,7 +631,7 @@ namespace UnityWorld.Tests
             var card = CardDefineMgr.Instance.Get("card_jin_needle");
             var original = (card.Size, card.SizeShape);
             card.Size = 3;
-            card.SizeShape = "VitalL3";
+            card.SizeShape = "L3";
             try
             {
                 ExpectInvalid(() => card.GetShape(_ => new ShapeDefine

@@ -37,7 +37,7 @@ public static class NpcMovementConsole
             Console.WriteLine($"NPC_MOVEMENT_DEMO seed={seed} count={count} weeks={weeks} date={WorldTime.CurrentDate}");
             for (int i=0;i<count;i++)
             {
-                var npc=plane.NpcSystem.Spawn(new BirthContext());
+                var npc=plane.Spawn(new BirthContext());
                 var position=mgr.PositionSystem.GetPosition(npc.Id);
                 Console.WriteLine($"BORN order={position.BirthOrder} id={npc.Id} plane={position.PlaneId} tile={position.TileId}");
             }

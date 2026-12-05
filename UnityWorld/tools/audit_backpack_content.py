@@ -27,7 +27,7 @@ for path in card_files:
         if status != "Migrated":
             assert field(card, "CompatibilityReason"), f"兼容原因缺失: {card_id}"
             continue
-        active = set(field(card, "Keywords", [])) & {"FaShu", "FaBao", "ZhaoShi"}
+        active = set(field(card, "Keywords", [])) & {"Active", "FaBao", "ZhaoShi"}
         if active:
             costs = field(card, "ManaCost", {})
             assert costs and all(value > 0 for value in costs.values()) and sum(costs.values()) == size, f"主动资源与占格不一致: {card_id}"

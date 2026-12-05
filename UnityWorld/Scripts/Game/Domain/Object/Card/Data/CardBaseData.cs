@@ -16,6 +16,10 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>卡牌体量（占用 SP 的大小）</summary>
         public int Size { get; set; } = 1;
+        /// <summary>用于装配诊断的原始形状引用。</summary>
+        public string? SizeShape { get; set; } = "";
+        /// <summary>定义以 Shape 直接指定本体占格。</summary>
+        internal bool HasInlineShape { get; set; }
         /// <summary>卡牌相对锚点的占格形状</summary>
         public List<BackpackCell> Shape { get; set; } = [];
         /// <summary>与本体共用锚点的本命扩展格。</summary>
@@ -31,9 +35,9 @@ namespace UnityWorld.Game.Domain
         // Main 由 Keywords 得出，卡实例持久化时也不单独写一份。
         /// <summary>按关键词列表确定的唯一主词</summary>
         [JsonIgnore]
-        public CardMainKeyword MainKeyword => CardKeywordRoles.RequireMain(Keywords);
+        public string MainKeyword => CardKeywordRoles.RequireMain(Keywords);
         /// <summary>主关键词是否属于扫描发动类</summary>
-        public bool HasScanOpportunity => MainKeyword != CardMainKeyword.Passive;
+        public bool HasScanOpportunity => MainKeyword != "Passive";
         /// <summary>卡牌是否有主动发动机会</summary>
         public bool HasActiveAbility => HasScanOpportunity;
         // 旧事件调用方可读取此值；法宝现在只在背包末格发动。
@@ -86,6 +90,16 @@ namespace UnityWorld.Game.Domain
         IDomainDataBase IDomainDataBase.Clone() => Clone();
 
 
+        /// <summary>比较堆叠时需要相同的配卡数据，份数由库存单独结算。</summary>
+        internal bool MatchesStackDefinition(CardBaseData other) =>
+            Size == other.Size && SizeShape == other.SizeShape && HasInlineShape == other.HasInlineShape &&
+            Shape.SequenceEqual(other.Shape) && ExpansionCells.SequenceEqual(other.ExpansionCells) &&
+            MaxUsesPerRound == other.MaxUsesPerRound && ProducesContest == other.ProducesContest &&
+            CompatibilityStatus == other.CompatibilityStatus && CompatibilityReason == other.CompatibilityReason &&
+            Cooldown == other.Cooldown && AmountMax == other.AmountMax && StackMax == other.StackMax &&
+            Keywords.SequenceEqual(other.Keywords) && Tags.SequenceEqual(other.Tags) &&
+            ManaCost.Count == other.ManaCost.Count && ManaCost.All(cost => other.ManaCost.TryGetValue(cost.Key, out int count) && count == cost.Value);
+
         // ── IDomainDataBase ───────────────────────────────────
 
         /// <summary>日志输出</summary>
@@ -116,7 +130,8 @@ namespace UnityWorld.Game.Domain
         public virtual CardBaseData BaseData => CardMgr.Instance.DataSystem.GetData(Id);
 
         /// <summary>独立的世界布局快照，编辑候选位置不接触管理器里的原实例。</summary>
-        public Card CreateDataSnapshot() => new SnapshotCard(this);
+        public Card CreateDataSnapshot(int? id = null) => new SnapshotCard(this, id ?? Id);
+
         private sealed class SnapshotCard : Card
         {
             /// <summary>卡牌快照私有的基础数据</summary>
@@ -124,9 +139,9 @@ namespace UnityWorld.Game.Domain
             /// <summary>快照中的基础数据</summary>
             public override CardBaseData BaseData => _data;
             /// <summary>复制来源卡标识、属性和基础数据创建独立快照</summary>
-            public SnapshotCard(Card source)
+            public SnapshotCard(Card source, int id)
             {
-                Id = source.Id; DefineId = source.DefineId; DisplayName = source.DisplayName;
+                Id = id; DefineId = source.DefineId; DisplayName = source.DisplayName;
                 ParentCardId = source.ParentCardId; Stats = source.Stats.Snapshot();
                 _data = source.BaseData.Clone();
             }
@@ -152,7 +167,23 @@ namespace UnityWorld.Game.Domain
         public List<string> GetTags() => BaseData.Tags;
         
         /// <summary>检查卡牌是否含指定关键词</summary>
-        public bool HasKeyword(string keyword) => BaseData.Keywords.Contains(keyword);
+        protected bool HasKeyword(string keyword) => BaseData.Keywords.Contains(keyword);
+
+        /// <summary>是否带有法术关键词。</summary>
+        public bool IsFaShu => HasKeyword("FaShu");
+
+        /// <summary>是否带有伤口关键词。</summary>
+        public bool IsWound => HasKeyword("Wound");
+
+        /// <summary>是否带有临时卡关键词。</summary>
+        public bool IsTemp => HasKeyword("Temp");
+
+        /// <summary>是否带有固定关键词。</summary>
+        public bool IsFixed => HasKeyword("Fixed");
+
+        /// <summary>是否带有常驻关键词。</summary>
+        public bool IsResident => HasKeyword("Resident");
+
         /// <summary>由配置的五行费用读取本卡单一出手元素。</summary>
         public ElementType GetElementType() => ElementType.FromManaCost(GetManaCost());
     }

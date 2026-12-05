@@ -13,15 +13,16 @@ namespace UnityWorld.Game.Domain
         /// <summary>获取该 NPC 持有的所有 Item 卡</summary>
         public List<Card> GetAllItems()
         {
-            var npc = NpcMgr.Instance?.GetById(NpcId);
-            if (npc == null) return [];
-            return npc.GetAllCards().Where(c => c.IsItemCard).ToList();
+            var cardSystem = NpcMgr.Instance?.CardSystem;
+            // 初始获卡也能查到持卡数据，此时 NPC 可能还未进入世界实体表。
+            if (cardSystem?.Contains(NpcId) != true) return [];
+            return cardSystem.GetData(NpcId).AllCards.Where(card => card.IsItemCard).ToList();
         }
 
         /// <summary>获取该 NPC 持有的所有可消耗 Item 卡</summary>
         public List<Card> GetConsumables()
         {
-            return GetAllItems().Where(c => c.HasKeyword("Consume")).ToList();
+            return GetAllItems().Where(c => c.IsConsume).ToList();
         }
 
         /// <summary>浅复制角色物品栏数据</summary>
@@ -43,5 +44,11 @@ namespace UnityWorld.Game.Domain
             }
             LogMgr.Instance.Dbg("└───────────────────────────────────────────");
         }
+    }
+
+    public partial class Npc
+    {
+        /// <summary>通过物品栏系统查询角色持有的物品卡。</summary>
+        public NpcInventoryData InventoryData => NpcMgr.Instance.InventorySystem.GetData(Id);
     }
 }

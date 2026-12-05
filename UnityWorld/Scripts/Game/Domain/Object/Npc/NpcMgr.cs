@@ -22,6 +22,8 @@ namespace UnityWorld.Game.Domain
         public NpcSystemCultivation CultivationSystem { get; } = new();
         /// <summary>角色持卡系统</summary>
         public NpcSystemCard CardSystem { get; } = new();
+        /// <summary>角色物品栏系统。</summary>
+        public NpcSystemInventory InventorySystem { get; } = new();
         /// <summary>角色备战背包系统</summary>
         public NpcSystemBackpack BackpackSystem { get; } = new();
         /// <summary>角色位置系统</summary>
@@ -58,6 +60,7 @@ namespace UnityWorld.Game.Domain
                 PositionSystem.OnTick(npc, deltaTime);
                 TraitSystem.OnTick(npc, deltaTime);
                 CardSystem.OnTick(npc, deltaTime);
+                InventorySystem.OnTick(npc, deltaTime);
                 BackpackSystem.OnTick(npc, deltaTime);
                 CultivationSystem.OnTick(npc, deltaTime);
                 BehaviorSystem.OnTick(npc, deltaTime);
@@ -170,6 +173,7 @@ namespace UnityWorld.Game.Domain
             AppearanceSystem.OnEntityBorn(ctx);
             PositionSystem.OnEntityBorn(ctx);
             BackpackSystem.OnEntityBorn(ctx);
+            InventorySystem.OnEntityBorn(ctx);
             CardSystem.OnEntityBorn(ctx);
             CultivationSystem.OnEntityBorn(ctx); PersonalitySystem.OnEntityBorn(ctx);
             BehaviorSystem.OnEntityBorn(ctx);
@@ -221,7 +225,7 @@ namespace UnityWorld.Game.Domain
                 var entry = define.InitCardPlacements[i];
                 if (entry?.Value is not BackpackPosition position)
                     throw new InvalidOperationException($"位置条目 {i + 1} ({entry?.Key}) 缺少坐标。");
-                var card = npc.GainCard(entry.Key);
+                var card = CardSystem.GainCard(data, entry.Key);
                 backpack.PlacedCards.Add(new() { CardId = card.Id, Position = position });
                 data.Field.Add(card.Id);
             }
@@ -311,6 +315,7 @@ namespace UnityWorld.Game.Domain
             BioSystem.Unregister(id); AppearanceSystem.Unregister(id);
             PositionSystem.Unregister(id); TraitSystem.Unregister(id);
             CardSystem.Unregister(id); CultivationSystem.Unregister(id);
+            InventorySystem.Unregister(id);
             BackpackSystem.Unregister(id);
             PersonalitySystem.Unregister(id); BehaviorSystem.Unregister(id);
             if (hadData) StatMgr.Instance.RemoveBlock(id, typeof(Npc));
@@ -335,6 +340,7 @@ namespace UnityWorld.Game.Domain
             AppearanceSystem.OnEntityBorn(ctx);
             PositionSystem.OnEntityBorn(ctx);
             BackpackSystem.OnEntityBorn(ctx);
+            InventorySystem.OnEntityBorn(ctx);
             CardSystem.OnEntityBorn(ctx);
             CultivationSystem.OnEntityBorn(ctx);
             PersonalitySystem.OnEntityBorn(ctx);

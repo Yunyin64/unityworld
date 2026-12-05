@@ -114,7 +114,7 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(tree, 1);
 
         Check(actor.GetAllCards().All(card => card.ParentCardId != sword.Id ||
-            card.BaseData.MainKeyword != CardMainKeyword.ZhaoShi), "灵修功法区的长剑提前发放了招式。");
+            !card.IsZhaoShi), "灵修功法区的长剑提前发放了招式。");
         Click(tree.Root, Position(board, new BackpackPosition(5, 4)), MouseButton.Right);
         await Frames(tree, 1);
         var returned = ReadView(overlay).Cards.Single(card => card.Id == sword.Id);
@@ -139,7 +139,7 @@ internal static partial class PlayerLoadoutHostCheck
             tabs.EnsureTabVisible(index);
             Click(tree.Root, tabs.GetGlobalTransformWithCanvas() * tabs.GetTabRect(index).GetCenter());
         }
-        Check(library.TabCount == 2 && library.GetTabTitle(library.CurrentTab) == "功法", "卡栏应默认展示功法页。");
+        Check(library.TabCount == 3 && library.GetTabTitle(library.CurrentTab) == "功法", "卡栏应默认展示功法页。");
         Select(library, 1);
         Select(bag, 3);
         await Frames(tree, 1);
@@ -231,7 +231,7 @@ internal static partial class PlayerLoadoutHostCheck
         {
             var card = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
-                ID = $"player-loadout-qa-vital-{i}", DisplayName = $"本命试卡{i + 1}", Size = 3, SizeShape = "VitalL3",
+                ID = "card_monster_shoupi", DisplayName = $"本命试卡{i + 1}", Size = 3, SizeShape = "L3",
                 Keywords = ["Passive", "Item"]
             });
             actor.GainCard(card);
@@ -285,16 +285,11 @@ internal static partial class PlayerLoadoutHostCheck
         // 专项输入只进当前测试会话，正式配表继续使用已有物件。
         var shaped = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
-            ID = "player-loadout-qa-material", DisplayName = "验收异形材料", Size = 3, SizeShape = "L3",
-            Keywords = ["Passive", "Item"], Tags = ["材料"]
-        });
-        var stack = CardMgr.Instance.InstantiateFromDefine(new CardDefine
-        {
-            ID = "player-loadout-qa-stack", DisplayName = "验收消耗物", StackMax = 3,
-            ManaCost = new() { ["Jin"] = 1 }, Keywords = ["FaShu", "Item", "Consume"]
+            ID = "card_monster_niaoyu", DisplayName = "验收异形材料", Size = 3, SizeShape = "L3",
+            Keywords = ["Passive", "Item", "Material", "SpiritStone"]
         });
         actor.GainCard(shaped);
-        actor.GainCard(stack);
+        var stack = actor.GainCard("card_item_lingshi", 3);
         Press(entry);
         await Frames(tree, 2);
         var overlay = home.GetChildren().OfType<PlayerCardLoadout>().Single();
@@ -324,6 +319,54 @@ internal static partial class PlayerLoadoutHostCheck
             Hovered()?.GetNode<Label>("%Description").Text.Contains("3") == true,
             "L 形缺角未命中单独放置的三层物件。");
         await Capture(tree, "shelf-shapes.png");
+        var tabs = overlay.GetNode<TabBar>("%BagTabs");
+        foreach (var category in new[] { "材料", "灵石" })
+        {
+            tabs.CurrentTab = Enumerable.Range(0, tabs.TabCount).Single(index => tabs.GetTabTitle(index) == category);
+            await HoverUntil(tree, () => At(new BackpackPosition(6, 4)),
+                () => Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName);
+            Check(Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName,
+                $"带两个物品词的卡应出现在{category}页。");
+        }
+        tabs.CurrentTab = 0;
+
+        Click(tree.Root, At(stackAt), MouseButton.Right, shift: true);
+        await Frames(tree, 2);
+        var dialog = overlay.GetChildren().OfType<ConfirmationDialog>().Single();
+        Check(dialog.Visible, "Shift + 右键应打开拆分对话框。");
+        dialog.EmitSignal(ConfirmationDialog.SignalName.Confirmed);
+        dialog.Hide();
+        var preview = ReadView(overlay).Cards.Single(card => card.Id < 0 && card.DefineId == stack.DefineId);
+        Check(preview.Stack == 1 && stack.GetStack() == 3, "预览拆出的堆独立显示，原库存尚未扣数。");
+        Press(overlay.GetNode<Button>("%CloseButton"));
+        await Frames(tree, 2);
+        Check(actor.GetAllCards().Count(card => card.DefineId == stack.DefineId) == 1 && stack.GetStack() == 3,
+            "关窗丢弃拆分草稿。");
+
+        Press(entry);
+        await Frames(tree, 2);
+        overlay = home.GetChildren().OfType<PlayerCardLoadout>().Single();
+        RejectSplit(0);
+        RejectSplit(3);
+        RejectSplit(4);
+        overlay.SplitStack(stack.Id, 1);
+        stack.BaseData.Stack = 2;
+        SaveLoadout(overlay);
+        Check(actor.GetAllCards().Count(card => card.DefineId == stack.DefineId) == 1 && stack.GetStack() == 2,
+            "来源发生变化时保存应拒绝过期拆分。");
+        stack.BaseData.Stack = 3;
+        SaveLoadout(overlay);
+        Check(actor.GetAllCards().Where(card => card.DefineId == stack.DefineId).Select(card => card.GetStack())
+            .Order().SequenceEqual([1, 2]), "重试合法草稿时只生成一张真实物品。");
+        GD.Print("PLAYER_LOADOUT_SPLIT_OK filters=2 cancel=true stale=true saved=1+2");
+
+        void RejectSplit(int count)
+        {
+            try { overlay.SplitStack(stack.Id, count); }
+            catch (InvalidOperationException) { return; }
+            throw new InvalidOperationException($"不该允许从 3 份中拆出 {count} 份。");
+        }
+
         Press(overlay.GetNode<Button>("%CloseButton"));
         await Frames(tree, 2);
         GD.Print("PLAYER_LOADOUT_SHELF_SHAPE_OK L_tail=material notch=stacked_item stack=3 reopened=true");

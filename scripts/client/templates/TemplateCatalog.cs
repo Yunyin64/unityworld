@@ -6,7 +6,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Templates;
 
@@ -27,18 +26,19 @@ public sealed class TemplateCatalog : ITemplateEditorDefinitions
     public string DataFingerprint { get; private set; } = "";
     /// <summary>与这次成功加载的 NPC 模板对应的外观目录。</summary>
     public NpcAppearanceCatalog Appearance { get; private set; } = NpcAppearanceCatalog.Default;
-    private TemplateCatalog(string root, IReadOnlyDictionary<string, KeywordDefine> keywords)
+    private TemplateCatalog(string root)
     {
         DataRoot = Path.GetFullPath(root);
-        _keywords = keywords;
-        KeywordIds = Array.AsReadOnly(keywords.Keys.ToArray());
+        _keywords = new KeywordDefineMgr(Path.Combine(DataRoot, "Data", "KeywordDefines.json"));
+        _keywords.Load();
+        KeywordIds = Array.AsReadOnly(_keywords.GetAll().Select(word => word.ID).Order(StringComparer.Ordinal).ToArray());
     }
     public IReadOnlyList<NpcDefine> Npcs => Copies(_npcs);
     public IReadOnlyList<CardDefine> Cards => Copies(_cards);
-    private readonly IReadOnlyDictionary<string, KeywordDefine> _keywords;
+    private readonly KeywordDefineMgr _keywords;
 
     /// <summary>查找关键词定义及其行为脚本来源。</summary>
-    public KeywordDefine? GetKeyword(string id) => _keywords.GetValueOrDefault(id);
+    public KeywordDefine? GetKeyword(string id) => _keywords.Get(id) is { } keyword ? TemplateJson.Clone(keyword) : null;
 
     /// <summary>本代玩法目录内已声明的关键词 ID。</summary>
     public IReadOnlyList<string> KeywordIds { get; }
@@ -66,7 +66,7 @@ public sealed class TemplateCatalog : ITemplateEditorDefinitions
     public static TemplateCatalog Load(string dataRoot, NpcAppearanceCatalog? appearance = null)
     {
         string before = Fingerprint(dataRoot);
-        var catalog = new TemplateCatalog(dataRoot, KeywordMgr.ReadDefinitions(dataRoot));
+        var catalog = new TemplateCatalog(dataRoot);
         catalog.Appearance = appearance ?? NpcAppearanceCatalog.Default;
         catalog.Read("Npc", catalog._npcs);
         catalog.Read("Shape", catalog._shapes, optional: true);

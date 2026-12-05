@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -135,15 +136,10 @@ namespace UnityWorld.Game.Domain
 
         // ── 地块 ──────────────────────────────────────────
 
-        // Plane是复杂对象：数据有唯一归属，操作由所属System承担。
         /// <summary>位面内的地块数据</summary>
         public PlaneTileData TileData { get; } = new();
-        /// <summary>位面成员数据</summary>
-        public PlaneNpcData NpcData { get; } = new();
         /// <summary>位面地块管理系统</summary>
         public PlaneSystemTile TileSystem { get; }
-        /// <summary>位面角色管理系统</summary>
-        public PlaneSystemNpc NpcSystem { get; }
 
         /// <summary>本位面所有地块（只读视图）</summary>
         public IReadOnlyDictionary<TileId, Tile> Tiles => TileData.Tiles;
@@ -155,6 +151,13 @@ namespace UnityWorld.Game.Domain
         public GeneratedWorld GenerationResult { get; internal set; }
 
         // ── NPC列表 ───────────────────────────────────────
+
+        private static readonly PlaneNpcData EmptyNpcData = new();
+
+        /// <summary>按本位面编号读取成员表。已销毁的位面始终为空。</summary>
+        public PlaneNpcData NpcData => State == PlaneTypes.PlaneState.Destroyed
+            ? EmptyNpcData
+            : PlaneMgr.Instance?.NpcSystem.GetData(Id) ?? EmptyNpcData;
 
         /// <summary>本位面所有NPC的ID（只读快照）</summary>
         public IReadOnlyCollection<int> NpcIds => NpcData.NpcIds;
@@ -171,7 +174,6 @@ namespace UnityWorld.Game.Domain
         internal Plane(PlaneId id, PlaneConfig config)
         {
             TileSystem = new PlaneSystemTile(this);
-            NpcSystem = new PlaneSystemNpc(this);
             Id           = id;
             Name         = config.Name;
             Kind         = config.Kind;
@@ -266,10 +268,27 @@ namespace UnityWorld.Game.Domain
         // ── NPC管理 ───────────────────────────────────────
 
         /// <summary>将NPC加入本位面</summary>
-        public bool AddNpc(int npcId) => NpcSystem.AddNpc(npcId);
+        public bool AddNpc(int npcId)
+        {
+            WorldMgr.EnsureMutable();
+            return State != PlaneTypes.PlaneState.Destroyed && PlaneMgr.Instance.NpcSystem.AddNpc(this, npcId);
+        }
 
         /// <summary>将NPC从本位面移除</summary>
-        public bool RemoveNpc(int npcId) => NpcSystem.RemoveNpc(npcId);
+        public bool RemoveNpc(int npcId)
+        {
+            WorldMgr.EnsureMutable();
+            return State != PlaneTypes.PlaneState.Destroyed && PlaneMgr.Instance.NpcSystem.RemoveNpc(Id, npcId);
+        }
+
+        /// <summary>在本位面为新生成的NPC选择可走落点并完成出生。</summary>
+        public Npc Spawn(BirthContext context)
+        {
+            WorldMgr.EnsureMutable();
+            if (State == PlaneTypes.PlaneState.Destroyed)
+                throw new InvalidOperationException("已销毁的位面不能生成NPC。");
+            return PlaneMgr.Instance.NpcSystem.Spawn(this, context);
+        }
 
         /// <summary>判断NPC是否在本位面</summary>
         public bool ContainsNpc(int npcId) => NpcData.Members.Contains(npcId);

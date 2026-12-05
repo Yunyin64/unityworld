@@ -106,7 +106,7 @@ public partial class TemplateEditorView
         var keywords = new Button { CustomMinimumSize = new Vector2(0, 32) };
         Row(cardDetails, "关键词", keywords);
         BindKeywordMenu(keywords, () => Catalog.KeywordIds, card.Keywords, "选择关键词",
-            id => Catalog.GetKeyword(id)?.Script, Changed, requireMain: true);
+            Catalog.GetKeyword, Changed, requireMain: true);
 
         Control actions = cardDetails;
         if (original != null)

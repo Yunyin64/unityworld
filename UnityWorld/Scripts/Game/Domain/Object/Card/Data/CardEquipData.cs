@@ -35,6 +35,7 @@ namespace UnityWorld.Game.Domain
             LogMgr.Instance.Dbg("└───────────────────────────────────────────");
         }
     }
+
     public partial class Card
     {
 
@@ -45,7 +46,12 @@ namespace UnityWorld.Game.Domain
         /// <summary>是否为装备卡</summary>
         public bool IsEquipCard => EquipMgr.Instance?.GetById(Id) != null;
 
-        
+        /// <summary>是否带有法宝关键词。</summary>
+        public bool IsFaBao => HasKeyword("FaBao");
+
+        /// <summary>是否带有招式关键词。</summary>
+        public bool IsZhaoShi => HasKeyword("ZhaoShi");
+
         /// <summary>
         /// 读取装备数据（招式卡用 ParentCardId，装备卡读自身）。
         /// 返回 ContextBase 包含 Attack/Defend/Speed/Amount/DisplayName/Element。
@@ -55,7 +61,7 @@ namespace UnityWorld.Game.Domain
         {
             var ctx = new ContextBase();
             // 招式必须读绑定装备，独立装备卡读自身。
-            var equipmentCard = BaseData.MainKeyword == CardMainKeyword.ZhaoShi
+            var equipmentCard = IsZhaoShi
                 ? FindEquipmentCard(ParentCardId)
                 : this;
             if (equipmentCard == null || ReadBoundEquipment(equipmentCard) is not { } equip) return ctx;

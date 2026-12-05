@@ -44,7 +44,7 @@ namespace UnityWorld.Game.Domain.Combat
         {
             if (!ReferenceEquals(card?.Owner?.Backpack, this)) return false;
             var id = card.Id;
-            if (card.HasKeyword("Fixed") || card.IsMainCard() || card.IsVitalCard() || card.IsRooted ||
+            if (card.IsFixed || card.IsMainCard() || card.IsVitalCard() || card.IsRooted ||
                 card.CheckPhase(CombatCardPhase.InPending) || ReferenceEquals(card.Owner.PendingSlot?.SourceCard, card) ||
                 !_placements.TryGetValue(id, out var oldCells)) return false;
 
@@ -122,7 +122,6 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>寻找保持完整形状的位置。优先纯空位，再按行序尝试灵元让位。</summary>
         public IReadOnlyList<BackpackCell> FindPlacement(Card card, bool replaceMana)
         {
-            NpcSystemCard.ValidateCard(card);
             foreach (var allowMana in replaceMana ? new[] { false, true } : new[] { false })
             for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
@@ -137,6 +136,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>原子地插入整张卡，返回实际被替代的灵元位置；不拆格或移动其他卡。</summary>
         public IReadOnlyList<BackpackCell> Insert(Card card, bool replaceMana)
         {
+            NpcSystemCard.ValidateCard(card);
             if (_placements.ContainsKey(card.Id)) throw new InvalidOperationException("卡牌已在背包中。");
             var cells = FindPlacement(card, replaceMana) ?? throw new InvalidOperationException($"无法容纳完整卡牌形状：{card.DefineId}。布局违反完整放置的设计约束，请修正数据。");
             // 卡牌和尘可以重叠。只有真正让位的灵元才进入回放。

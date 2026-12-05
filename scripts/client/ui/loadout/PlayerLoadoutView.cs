@@ -6,7 +6,7 @@ using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI;
 
-internal enum PlayerLoadoutCategory { All, Technique, Spell, Material, SpiritStone, Artifact, Item, EquipmentForm }
+internal enum PlayerLoadoutCategory { All, Technique, Spell, Material, SpiritStone, Artifact, Item, EquipmentForm, Pill, Accessory, Other }
 
 /// <summary>把角色当前背包和两侧卡栏投影到功法背包窗口。</summary>
 internal sealed record PlayerLoadoutView(
@@ -63,14 +63,13 @@ internal sealed record PlayerLoadoutView(
         var cards = held.AllCards.Select(card =>
         {
             bool isField = held.Field.Contains(card.Id);
-            bool isForm = card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi;
-            bool hasEquippedParent = isForm && held.AllCardIds.Contains(card.ParentCardId) &&
+            bool hasEquippedParent = card.IsZhaoShi && held.AllCardIds.Contains(card.ParentCardId) &&
                 held.EquippedFaBao.Contains(card.ParentCardId) &&
                 EquipMgr.Instance?.GetById(card.ParentCardId)?.FormList?.Contains(card.DefineId) == true;
-            bool isArtifact = card.BaseData.MainKeyword == CardMainKeyword.FaBao || card.IsEquipCard;
-            bool isItem = card.IsItemCard || card.HasKeyword("Item");
+            bool isArtifact = card.IsFaBao || card.IsEquipCard;
+            bool isItem = card.IsItemCard || card.IsItem;
             BackpackPosition? boardPosition = null;
-            if (!isForm || hasEquippedParent)
+            if (!card.IsZhaoShi || hasEquippedParent)
             {
                 if (isField && placed.GetValueOrDefault(card.Id) is { } local)
                     boardPosition = new(local.X + offset.X, local.Y + offset.Y);
@@ -78,7 +77,7 @@ internal sealed record PlayerLoadoutView(
                     boardPosition = new(prepared.X + dantian.X, prepared.Y + dantian.Y);
             }
             return new PlayerLoadoutCardView(card, CategoryOf(card, isArtifact, isItem), isArtifact || isItem,
-                isForm, hasEquippedParent, isField, held.Reserve.Contains(card.Id), boardPosition)
+                card.IsZhaoShi, hasEquippedParent, isField, held.Reserve.Contains(card.Id), boardPosition)
             {
                 IsEquipped = held.EquippedFaBao.Contains(card.Id),
                 IsVital = isField && card.BaseData.ExpansionCells.Count > 0 && placed.GetValueOrDefault(card.Id) is { X: >= 1, Y: >= 1 } at &&
@@ -128,11 +127,14 @@ internal sealed record PlayerLoadoutView(
     {
         PlayerLoadoutCategory.Technique => "功法",
         PlayerLoadoutCategory.Spell => "法术",
+        PlayerLoadoutCategory.Pill => "丹药",
+        PlayerLoadoutCategory.Accessory => "饰品",
         PlayerLoadoutCategory.Material => "材料",
         PlayerLoadoutCategory.SpiritStone => "灵石",
         PlayerLoadoutCategory.Artifact => "法宝",
         PlayerLoadoutCategory.Item => "物品",
         PlayerLoadoutCategory.EquipmentForm => "招式",
+        PlayerLoadoutCategory.Other => "其他",
         _ => "全部"
     };
 
@@ -140,12 +142,15 @@ internal sealed record PlayerLoadoutView(
     {
         if (card.IsGongFaCard) return PlayerLoadoutCategory.Technique;
         if (isArtifact) return PlayerLoadoutCategory.Artifact;
-        if (!isItem) return card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi
-            ? PlayerLoadoutCategory.EquipmentForm : PlayerLoadoutCategory.Spell;
-        var tags = card.GetTags();
-        if (tags.Contains("灵石") || tags.Contains("SpiritStone")) return PlayerLoadoutCategory.SpiritStone;
-        return tags.Contains("材料") || tags.Contains("Material") || tags.Contains("怪物素材")
-            ? PlayerLoadoutCategory.Material : PlayerLoadoutCategory.Item;
+        if (!isItem)
+        {
+            if (card.IsZhaoShi) return PlayerLoadoutCategory.EquipmentForm;
+            return card.IsFaShu ? PlayerLoadoutCategory.Spell : PlayerLoadoutCategory.Other;
+        }
+        if (card.IsPill) return PlayerLoadoutCategory.Pill;
+        if (card.IsAccessory) return PlayerLoadoutCategory.Accessory;
+        if (card.IsSpiritStone) return PlayerLoadoutCategory.SpiritStone;
+        return card.IsMaterial ? PlayerLoadoutCategory.Material : PlayerLoadoutCategory.Item;
     }
 
     private static void ArrangePreparation(NpcCardData held, Dictionary<int, BackpackCell> positions,
@@ -158,7 +163,7 @@ internal sealed record PlayerLoadoutView(
         }
 
         var cards = held.AllCards.Where(card => !held.Field.Contains(card.Id) &&
-            card.BaseData.MainKeyword != CardMainKeyword.ZhaoShi).ToArray();
+            !card.IsZhaoShi).ToArray();
         var occupied = new HashSet<BackpackCell>();
         var remembered = new Dictionary<int, BackpackCell>(positions);
         positions.Clear();
@@ -261,10 +266,10 @@ internal sealed record PlayerLoadoutCardView(Card? Card, PlayerLoadoutCategory C
     internal int Id => Card?.Id ?? Preview!.Id;
     internal string DefineId => Card?.DefineId ?? Preview!.Definition.ID;
     internal string Name => (Card?.DisplayName ?? Preview?.Definition.DisplayName) is { Length: > 0 } name ? name : DefineId;
-    internal int Stack => Card?.GetStack() ?? 0;
+    internal int Stack => Card?.BaseData?.Stack ?? 0;
     internal int? ParentCardId => Card is { ParentCardId: >= 0 } instance ? instance.ParentCardId : Preview?.ParentId;
     internal bool IsGongFa => Card?.IsGongFaCard == true;
-    internal IReadOnlyList<BackpackCell> Shape => Card?.BaseData.Shape ?? Preview!.Shape;
+    internal IReadOnlyList<BackpackCell> Shape => Card?.BaseData?.Shape ?? Preview?.Shape ?? [];
     internal IReadOnlyList<BackpackCell> ExpansionCells => Card?.BaseData.ExpansionCells ?? [];
     internal IReadOnlyDictionary<ElementType, int> ManaCost => Card?.GetManaCost() ?? ElementType.ToDic(Preview!.Definition.ManaCost);
     internal BackpackPosition? ShelfPosition { get; init; }

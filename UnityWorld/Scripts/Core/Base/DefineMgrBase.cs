@@ -71,7 +71,7 @@ public abstract class DefineMgrBase<TDefine> : IDataMgrBase<TDefine> where TDefi
         }
 
         OnLoaded();
-        LogMgr.Instance.Dbg("[{0}] 加载完成：共 {1} 条定义", MgrName, _dict.Count);
+        LogMgr.Instance?.Dbg("[{0}] 加载完成：共 {1} 条定义", MgrName, _dict.Count);
     }
 
     private void LoadSingleFile(string filePath)
@@ -79,7 +79,7 @@ public abstract class DefineMgrBase<TDefine> : IDataMgrBase<TDefine> where TDefi
         var text = File.ReadAllText(filePath);
         if (string.IsNullOrWhiteSpace(text))
         {
-            LogMgr.Instance.Dbg("[{0}] 跳过空文件：{1}", MgrName, Path.GetFileName(filePath));
+            LogMgr.Instance?.Dbg("[{0}] 跳过空文件：{1}", MgrName, Path.GetFileName(filePath));
             return;
         }
 

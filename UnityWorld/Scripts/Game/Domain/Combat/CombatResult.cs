@@ -8,7 +8,11 @@ namespace UnityWorld.Game.Domain.Combat
     /// <param name="InitialCount">开战时的次数。</param>
     /// <param name="RemainingCount">本场实际耗用后剩余的次数。</param>
     /// <param name="FinalCount">计入准备后的世界回写次数。</param>
-    public sealed record CombatConsumptionResult(int CardId, int InitialCount, int RemainingCount, int FinalCount);
+    public sealed record CombatConsumptionResult(int CardId, int InitialCount, int RemainingCount, int FinalCount)
+    {
+        /// <summary>卡牌规则是否请求正式结算时移除原卡。</summary>
+        internal bool RemoveFromInventory { get; init; }
+    }
     /// <summary>
     /// 单个参战者的战斗结算数据（用于回写大世界）
     /// </summary>
@@ -59,6 +63,7 @@ namespace UnityWorld.Game.Domain.Combat
                 var changes = new List<(Card Card, int Count)>();
                 var candidates = new List<(Npc Npc, NpcCardData Cards, NpcBackpackData Layout)>();
                 var created = new List<int>();
+                var removedCards = new List<int>();
                 var npcManager = NpcMgr.Instance;
                 var backpack = npcManager.BackpackSystem;
                 try
@@ -73,9 +78,18 @@ namespace UnityWorld.Game.Domain.Combat
                         var exhausted = new HashSet<int>();
                         foreach (var entry in outcome.Consumption)
                         {
-                            if (!held.TryGetValue(entry.CardId, out var card) || !card.HasKeyword("Consume") ||
+                            if (!held.TryGetValue(entry.CardId, out var card) || !card.IsConsume ||
                                 card.GetStack() != entry.InitialCount || entry.FinalCount < 0 || entry.FinalCount > card.GetStackMax())
                                 throw new InvalidOperationException($"卡 {entry.CardId} 的世界消耗数据在战斗期间发生变化。");
+                            if (entry.RemoveFromInventory)
+                            {
+                                removedCards.Add(card.Id);
+                                exhausted.Add(card.Id);
+                                cards.AllCardIds.Remove(card.Id);
+                                cards.AllCards.Remove(card);
+                                layout.Preparation.Remove(card.Id);
+                                continue;
+                            }
                             changes.Add((card, entry.FinalCount));
                             // 已装备法宝保持原位。归零仍写回次数，由下一次进战校验处理。
                             if (entry.FinalCount == 0 && !cards.EquippedFaBao.Contains(card.Id))
@@ -110,6 +124,7 @@ namespace UnityWorld.Game.Domain.Combat
                 }
                 foreach (var (npc, cards, layout) in candidates) backpack.Commit(npc, cards, layout);
                 foreach (var (card, count) in changes) card.BaseData.Stack = count;
+                foreach (var id in removedCards) CardMgr.Instance.UnregisterCard(id);
                 _committed = true;
             }
         }

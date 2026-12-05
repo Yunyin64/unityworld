@@ -165,12 +165,12 @@ namespace UnityWorld.Tests
             ca.BaseData.Keywords.Add("test-only");
             ca.BaseData.ManaCost[ElementType.Jin] = 1;
             ca.BaseData.Shape.Clear();
-            Check(!card.HasKeyword("test-only") && !cb.HasKeyword("test-only") && card.GetManaCost()[ElementType.Jin] == 3 && cb.BaseData.Shape.Count == 3, "CardBaseData私有");
+            Check(!card.GetKeywords().Contains("test-only") && !cb.GetKeywords().Contains("test-only") && card.GetManaCost()[ElementType.Jin] == 3 && cb.BaseData.Shape.Count == 3, "CardBaseData私有");
             var beforeInit = CombatNpc.CreateCombatNpc(world);
             card.BaseData.Keywords.Add("world-later");
             world.AssignToReserve(card.Id);
             beforeInit.InitDeck();
-            Check(Find(beforeInit, card).BaseData.Shape.Count == 3 && !Find(beforeInit, card).HasKeyword("world-later"), "创建时快照不受后续世界变更影响");
+            Check(Find(beforeInit, card).BaseData.Shape.Count == 3 && !Find(beforeInit, card).GetKeywords().Contains("world-later"), "创建时快照不受后续世界变更影响");
             var clockSource = CreateNpc("bp_main_8x3");
             var shortClock = new CombatBackpack(clockSource.GetBackpackSnapshot(), clockSource.GetCombatCardSnapshot());
             for (var tick = 0; tick < 30; tick++) if (shortClock.AdvanceTick()) shortClock.FinishRow();

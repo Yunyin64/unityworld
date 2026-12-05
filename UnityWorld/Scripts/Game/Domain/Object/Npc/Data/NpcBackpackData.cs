@@ -50,6 +50,8 @@ namespace UnityWorld.Game.Domain
         public IEnumerable<BackpackCell> ExpansionCells => Cells.Values.Where(cell => cell.IsExpansionCell);
         /// <summary>卡实例和锚点的摆放条目；Field 等选择标记仍由 NpcCardData 维护。</summary>
         public List<NpcBackpackEntry> PlacedCards { get; set; } = [];
+        /// <summary>外围备战卡相对丹田的坐标。库存补量跳过这些已布置的堆。</summary>
+        public Dictionary<int, BackpackCell> Preparation { get; set; } = [];
         /// <summary>待自动落位的伤口及其相对主包原点的战末坐标，战末无占格时坐标为空。</summary>
         public Dictionary<int, BackpackCell?> PendingWounds { get; set; } = [];
         /// <summary>查询装配中的锚点；不在场或尚未放置时返回 null。</summary>
@@ -62,6 +64,7 @@ namespace UnityWorld.Game.Domain
             Cells = new(Cells),
             Path = Path, MainOrigin = MainOrigin,
             PlacedCards = PlacedCards.Select(entry => entry.Clone()).ToList(),
+            Preparation = new(Preparation),
             PendingWounds = new(PendingWounds)
         };
         /// <summary>通过领域数据接口复制背包布局</summary>

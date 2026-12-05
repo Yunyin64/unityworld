@@ -106,7 +106,7 @@ public static partial class NpcMovementTests
                     foreach(var tile in tiles) oldPlane.RemoveTile(tile.Id);
                     foreach(var tile in tiles) oldPlane.SetTile(tile);
                 }
-                var people=Enumerable.Range(0,8).Select(_=>oldPlane.NpcSystem.Spawn(new BirthContext())).ToArray();
+                var people=Enumerable.Range(0,8).Select(_=>oldPlane.Spawn(new BirthContext())).ToArray();
                 firstId=people[0].Id;
                 foreach(var npc in people) transcript.Add("born:"+oldMgr.PositionSystem.GetPosition(npc.Id).TileId);
                 if(perturb) oldMgr._allEntities=oldMgr._allEntities.Reverse().ToDictionary(x=>x.Key,x=>x.Value);
@@ -119,7 +119,7 @@ public static partial class NpcMovementTests
             }
             finally { WorldMgr.End(); }
             Check(oldPlane.NpcCount==0 && oldMgr.PositionSystem.RegisteredCount==0 && oldMgr.BehaviorSystem.RegisteredCount==0,"世界结束释放位面成员和位置行为");
-            Reject<InvalidOperationException>(()=>oldPlane.NpcSystem.Spawn(new BirthContext()),"不能在已销毁位面出生");
+            Reject<InvalidOperationException>(()=>oldPlane.Spawn(new BirthContext()),"不能在已销毁位面出生");
             return transcript;
         }
         var baseline=Run(false,out int oldId); var changed=Run(true,out int newId);

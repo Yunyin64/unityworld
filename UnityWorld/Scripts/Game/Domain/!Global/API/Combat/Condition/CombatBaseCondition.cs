@@ -43,7 +43,7 @@ namespace UnityWorld.Game.Domain
             "Reference:CombatCard", "Keyword:String", "Result:Bool")]
         public static APIContext HasKeyword(APIContext ctx)
         {
-            bool matches = ctx.Get<CombatCard>("Reference")?.HasKeyword(ctx.GetStringValue("Keyword")) == true;
+            bool matches = ctx.Get<CombatCard>("Reference")?.GetKeywords().Contains(ctx.GetStringValue("Keyword")) == true;
             ctx.Set("Result", matches);
             ctx.Set("Ret", matches);
             return ctx;
@@ -116,7 +116,7 @@ namespace UnityWorld.Game.Domain
             string keyword = ctx.GetStringValue("Keyword", "Any");
             bool matches = ctx.EventName == "OnManaCharged" && card != null &&
                 (element == "Any" || element == ctx.GetStringValue("ChargedElement")) &&
-                (keyword == "Any" || card.HasKeyword(keyword)) &&
+                (keyword == "Any" || card.GetKeywords().Contains(keyword)) &&
                 (!ctx.GetValue("OnlyFull", false) || ctx.GetValue("IsFullyCharged", false));
             ctx.Set("Result", matches);
             ctx.Set("Ret", matches);
@@ -204,7 +204,7 @@ namespace UnityWorld.Game.Domain
             var keyword = ctx.GetStringValue("Keyword", "Any");
             var placements = ctx.EventPlacements;
             var matches = ctx.EventName == "OnUse" && reference?.Owner != null && source != null && !ReferenceEquals(reference, source) &&
-                ReferenceEquals(reference.Owner, source.Owner) && (keyword == "Any" || source.HasKeyword(keyword)) &&
+                ReferenceEquals(reference.Owner, source.Owner) && (keyword == "Any" || source.GetKeywords().Contains(keyword)) &&
                 placements != null && placements.TryGetValue(reference.Id, out var referenceCells) &&
                 placements.TryGetValue(source.Id, out var sourceCells) &&
                 CombatBackpack.HasSharedEdge(referenceCells, sourceCells, ctx.GetStringValue("Direction"));
@@ -225,7 +225,7 @@ namespace UnityWorld.Game.Domain
             var placements = ctx.EventPlacements;
             bool matches = false;
             if (ctx.EventName == "OnCardDisplaced" && moved?.Owner != null && reference != null && moved != reference &&
-                ReferenceEquals(moved.Owner, reference.Owner) && (keyword == "Any" || moved.HasKeyword(keyword)) &&
+                ReferenceEquals(moved.Owner, reference.Owner) && (keyword == "Any" || moved.GetKeywords().Contains(keyword)) &&
                 placements != null && placements.TryGetValue(reference.Id, out var referenceCells) &&
                 placements.TryGetValue(moved.Id, out var newCells) && CombatBackpack.HasSharedEdge(referenceCells, newCells, direction))
             {
@@ -265,51 +265,49 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>检查目标卡是否有指定关键词</summary>
-        private static APIContext Keyword(string keyword,APIContext ctx)
+        private static APIContext MatchTarget(APIContext ctx, Func<CombatCard, bool> matches)
         {
-            var caster = ctx.Caster;
-            var target = ctx.Get<CombatCard>("Target");
-            var isKeyword = target.HasKeyword(keyword);
-            ctx.Set<bool>("Ret",isKeyword);
-            ctx.Set<bool>("Result", isKeyword);
+            bool result = ctx.Get<CombatCard>("Target") is { } target && matches(target);
+            ctx.Set("Ret", result);
+            ctx.Set("Result", result);
             return ctx;
         }
         /// <summary>是法宝。</summary>
         [APIFunc("IsFabao",APIType.Condition, "判断目标卡牌是否为法宝", Scope.CombatCard, "Target:CombatCard", "Result:Bool")]
         public static APIContext IsFabao(APIContext ctx)
         {
-            return Keyword("FaBao",ctx);
+            return MatchTarget(ctx, card => card.IsFaBao);
         }
         /// <summary>检查目标卡是否有法术关键词</summary>
         [APIFunc("IsFaShu",APIType.Condition, "判断目标卡牌是否为法术", Scope.CombatCard, "Target:CombatCard", "Result:Bool")]
         public static APIContext IsFaShu(APIContext ctx)
         {
-            return Keyword("FaShu",ctx);
+            return MatchTarget(ctx, card => card.IsFaShu);
         }
         /// <summary>检查目标卡是否有功法关键词</summary>
         [APIFunc("IsGongFa",APIType.Condition, "判断目标卡牌是否为功法", Scope.CombatCard, "Target:CombatCard", "Result:Bool")]
         public static APIContext IsGongFa(APIContext ctx)
         {
-            return Keyword("GongFa",ctx);
+            return MatchTarget(ctx, card => card.GetKeywords().Contains("GongFa"));
         }
         /// <summary>检查目标卡是否有道具关键词</summary>
         [APIFunc("IsItem",APIType.Condition, "判断目标卡牌是否为物品", Scope.CombatCard, "Target:CombatCard", "Result:Bool")]
         public static APIContext IsItem(APIContext ctx)
         {
-            return Keyword("Item",ctx);
+            return MatchTarget(ctx, card => card.IsItem);
         }
         /// <summary>检查目标卡是否有装备关键词</summary>
         [APIFunc("IsEquip",APIType.Condition, "判断目标卡牌是否为装备", Scope.CombatCard, "Target:CombatCard", "Result:Bool")]
         public static APIContext IsEquip(APIContext ctx)
         {
-            return Keyword("Equip",ctx);
+            return MatchTarget(ctx, card => card.GetKeywords().Contains("Equip"));
         }
         
         /// <summary>检查目标卡是否有招式关键词</summary>
         [APIFunc("IsZhaoShi",APIType.Condition, "判断目标卡牌是否为招式", Scope.CombatCard, "Target:CombatCard", "Result:Bool")]
         public static APIContext IsZhaoShi(APIContext ctx)
         {
-            return Keyword("ZhaoShi",ctx);
+            return MatchTarget(ctx, card => card.IsZhaoShi);
         }
     }
 }

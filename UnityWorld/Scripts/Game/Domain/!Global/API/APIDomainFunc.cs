@@ -44,7 +44,7 @@ namespace UnityWorld.Game.Domain
         {
             var owner = source?.Owner;
             if (owner == null || !owner.Backpack.Placements.TryGetValue(source.Id, out var reference)) return new();
-            return owner.GetField().Where(card => card != source && (keyword == "Any" || card.HasKeyword(keyword)))
+            return owner.GetField().Where(card => card != source && (keyword == "Any" || card.GetKeywords().Contains(keyword)))
                 .Where(card => CombatBackpack.HasSharedEdge(reference, owner.Backpack.GetCardCells(card.Id), direction))
                 .OrderBy(card => owner.Backpack.GetCardPosition(card.Id)?.Y)
                 .ThenBy(card => owner.Backpack.GetCardPosition(card.Id)?.X).ThenBy(card => card.Id).ToList();

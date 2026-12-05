@@ -1,12 +1,11 @@
 using System.Collections;
-using System.Text.Json;
 using NLua;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain;
 
-/// <summary>加载关键词定义，维护当前生效的行为和来源。</summary>
+/// <summary>按关键词定义绑定 Lua，维护当前生效的行为和来源。</summary>
 public sealed class KeywordMgr : IDomainMgrBase
 {
     private readonly string _baseDir;
@@ -27,27 +26,10 @@ public sealed class KeywordMgr : IDomainMgrBase
     /// <summary>管理器职责。</summary>
     public string Desc => "关键词定义和行为绑定";
 
-    /// <summary>世界与编辑器共用的词表入口，无需启动 Lua。</summary>
-    public static IReadOnlyDictionary<string, KeywordDefine> ReadDefinitions(string baseDir)
-    {
-        var file = Path.Combine(baseDir, "Data", "KeywordDefines.json");
-        var definitions = JsonSerializer.Deserialize<List<KeywordDefine>>(File.ReadAllText(file))
-            ?? throw new InvalidDataException($"{file} 必须是关键词数组。");
-        var result = new SortedDictionary<string, KeywordDefine>(StringComparer.Ordinal);
-        foreach (var definition in definitions)
-        {
-            if (string.IsNullOrWhiteSpace(definition?.ID) || string.IsNullOrWhiteSpace(definition.Script))
-                throw new InvalidDataException($"{file} 有条目缺少 ID 或 Script。");
-            if (!result.TryAdd(definition.ID, definition))
-                throw new InvalidDataException($"{file} 重复定义关键词 {definition.ID}。");
-        }
-        return result;
-    }
-
     /// <summary>Lua 环境就绪后，按定义绑定脚本返回的行为表。</summary>
     public void Init()
     {
-        foreach (var definition in ReadDefinitions(_baseDir).Values)
+        foreach (var definition in GameDataMgr.Instance.Keywords.GetAll().OrderBy(word => word.ID, StringComparer.Ordinal))
         {
             var path = Path.Combine(_baseDir, "Data", "LuaScripts", "Keywords", definition.Script);
             try
@@ -72,11 +54,8 @@ public sealed class KeywordMgr : IDomainMgrBase
         ArgumentException.ThrowIfNullOrWhiteSpace(definition.ID);
         ArgumentException.ThrowIfNullOrWhiteSpace(definition.Script);
         var id = definition.ID;
-        bool main = CardKeywordRoles.IsMain(id);
-        if (behavior["Main"] is bool declared && declared != main)
-            throw new InvalidOperationException($"Keyword '{id}' 的 Main 标记与卡牌角色定义不符。");
-        behavior["Main"] = main;
-        if (main && behavior["Lifecycle"] == null && _entries.TryGetValue(id, out var previous))
+        if (GameDataMgr.Instance.Keywords.Get(id)?.IsMain == true && behavior["Lifecycle"] == null &&
+            _entries.TryGetValue(id, out var previous))
             behavior["Lifecycle"] = previous.Behavior["Lifecycle"];
         _entries[id] = (definition, behavior);
     }

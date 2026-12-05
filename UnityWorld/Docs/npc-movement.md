@@ -2,12 +2,12 @@
 
 ## 职责与入口
 
-规则：World管理Plane，Plane使用自己的Data/System管理地块和NPC。NPC实体由NpcMgr创建／销毁，真实坐标与归属统一通过NpcSystemPosition更新，主行为交给NpcSystemBehavior，移动进度在MoveBehavior中推进。没有额外世界参与名单，也没有独立移动管理层。
+World 管理 Plane。Plane 持有自己的地块数据和系统，通过 PlaneMgr 持有的 PlaneSystemNpc 读取本位面的成员。NPC 实体由 NpcMgr 创建和销毁，NpcSystemPosition 负责放置并协调成员归属更新，NpcSystemBehavior 推进主行为，MoveBehavior 记录移动进度。
 
 | 内容 | 保存与执行位置 |
 | --- | --- |
 | 位面地块唯一集合 | Plane.TileData / Plane.TileSystem |
-| 位面NPC唯一集合、下一个出生序号 | Plane.NpcData / Plane.NpcSystem |
+| 位面 NPC 成员集合、下一个入位面序号 | PlaneMgr.NpcSystem 按 PlaneId 保存 PlaneNpcData |
 | 已落地、位面、格子、出生序号 | NpcPositionData / NpcSystemPosition |
 | 主行为与随机决策 | NpcSystemBehavior |
 | 目标和周移动进度 | MoveBehavior |
@@ -17,11 +17,11 @@
 
 ## 出生、放置与离开
 
-规则：`plane.NpcSystem.Spawn(new BirthContext())` 先在该位面找合法步行陆地，再调用NpcMgr创建，最后请求位置系统落地。无落点或创建失败明确报错，不留下空壳，不消耗成功出生序号。普通Birth和模板装配不自动落地。允许多人同格。
+`plane.Spawn(new BirthContext())` 委托 PlaneSystemNpc 在本位面选择合法步行陆地，再调用 NpcMgr 创建角色，最后由位置系统落地。入位面序号在成功落地时分配。无落点或中途创建失败会报错，已创建的角色会被清理。普通 Birth 和模板装配的角色需要显式放置。允许多人同格。
 
 ```csharp
 var plane = PlaneMgr.Instance.MainPlane;
-var npc = plane.NpcSystem.Spawn(new BirthContext());
+var npc = plane.Spawn(new BirthContext());
 var position = NpcMgr.Instance.PositionSystem.GetPosition(npc.Id);
 ```
 

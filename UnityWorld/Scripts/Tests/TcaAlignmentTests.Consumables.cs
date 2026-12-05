@@ -10,7 +10,7 @@ public static partial class TcaAlignmentTests
 {
     private static void VerifyAmmoInstances()
     {
-        var definition = new CardDefine { ID = "bp_focus", AmountMax = 3, Keywords = ["FaShu", "Amount"] };
+        var definition = new CardDefine { ID = "bp_focus", AmountMax = 3, Keywords = ["Active", "FaShu", "Amount"] };
         var worldCard = CardMgr.Instance.InstantiateFromDefine(definition);
         worldCard.Stats.AddModifier("AmountMaxAdd", StatModifier.Flat(1, "world-ammo-test"));
         var first = CombatCard.CreateFromData(worldCard);
@@ -24,7 +24,7 @@ public static partial class TcaAlignmentTests
         Check(first.IsAmount && !first.HasAmount && first.RefillAmount(int.MaxValue) == 5 &&
             first.RefillAmount(1) == 0 && CombatCard.CreateFromData(worldCard).CurrentAmount == 4,
             "空弹可补至上限，新战斗从满弹开始");
-        definition.Keywords = ["FaShu"];
+        definition.Keywords = ["Active", "FaShu"];
         var plain = CombatCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine(definition));
         plain.ConsumeAmount();
         Check(!plain.IsAmount && plain.CurrentAmount == -1 && plain.RefillAmount(3) == 0,
@@ -162,7 +162,7 @@ public static partial class TcaAlignmentTests
         var source = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
             ID = "bp_attack", Size = 2, ManaCost = new() { ["Jin"] = 2 },
-            Keywords = ["FaShu", "Amount", "Flexible"], AmountMax = 1
+            Keywords = ["Active", "FaShu", "Amount", "Flexible"], AmountMax = 1
         });
         a.GainCard(source);
         a.PlaceBackpackCardInternal(source.Id, 1, 1);
@@ -294,7 +294,7 @@ public static partial class TcaAlignmentTests
             var card = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
                 ID = fixture, StackMax = 3, ManaCost = new() { ["Jin"] = 1 },
-                Keywords = ["FaShu", "Consume", .. keywords]
+                Keywords = ["Active", "FaShu", "Consume", .. keywords]
             });
             Check(card.GetStack() == 3 && card.GetStackMax() == 3, "新消耗卡按定义上限初始化");
             card.BaseData.Stack = 1;
@@ -363,7 +363,7 @@ public static partial class TcaAlignmentTests
             consumed.Clear(); // 开场候补扣份已经单独提交。
             var bulkWorld = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
-                ID = "bp_focus", StackMax = 3, Keywords = ["FaShu", "Consume"]
+                ID = "bp_focus", StackMax = 3, Keywords = ["Active", "FaShu", "Consume"]
             });
             var bulk = CombatCard.CreateFromData(bulkWorld);
             bulk.Owner = owner;
@@ -438,5 +438,219 @@ public static partial class TcaAlignmentTests
             EventMgr.Instance.RemoveEvent("OnCardLeave", ScopeKey.Global, leaving);
             preview.Cleanup();
         }
+    }
+
+    private static void VerifyOrdinaryItems()
+    {
+        const string stone = "card_item_lingshi";
+        const string dust = "card_item_daolingsha";
+        var npc = BackpackModelTests.CreateNpc();
+        var enemy = BackpackModelTests.CreateNpc();
+        npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "item-cases"));
+        enemy.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "item-cases"));
+        var almostFull = enemy.GainCard(stone, 998);
+        enemy.GainCard(stone, 3);
+        Check(almostFull.GetStack() == 999 && enemy.GetAllCards().Any(card => card.Id != almostFull.Id && card.DefineId == stone && card.GetStack() == 2),
+            "库存满堆后，新建剩余数量");
+        var held = npc.GainCard(stone, 100);
+        var manager = NpcMgr.Instance;
+        var cards = manager.CardSystem.GetData(npc.Id).CloneSelection();
+        var layout = npc.GetBackpackSnapshot();
+        var remaining = held.CreateDataSnapshot();
+        remaining.BaseData.Stack = 90;
+        cards.AllCards[cards.AllCards.IndexOf(held)] = remaining;
+        var preview = new Dictionary<int, int>();
+        foreach (int id in new[] { -1, -2 })
+        {
+            var split = held.CreateDataSnapshot(id);
+            split.BaseData.Stack = 5;
+            cards.AllCards.Add(split);
+            cards.AllCardIds.Add(id);
+            layout.Preparation.Add(id, new BackpackCell(id, 3));
+            preview.Add(id, held.Id);
+        }
+        layout.Preparation.Remove(-1);
+        cards.Field.Add(-1);
+        var firstPlacement = new NpcBackpackEntry { CardId = -1, Position = layout.PlacedCards[0].Position };
+        layout.PlacedCards.Add(firstPlacement);
+        bool collisionRejected = false;
+        try { manager.BackpackSystem.SaveDraft(npc, cards, layout, [], splitSources: preview); }
+        catch (InvalidOperationException) { collisionRejected = true; }
+        Check(collisionRejected && held.GetStack() == 100 && npc.GetAllCards().Count(card => card.DefineId == stone) == 1,
+            "场上位置冲突拒绝拆分，库存保持 100");
+        firstPlacement.Position = new BackpackPosition(2, 1);
+        Check(manager.BackpackSystem.SaveDraft(npc, cards, layout, [], splitSources: preview) && held.GetStack() == 90,
+            "保存拆分时新建 5、5 两张，原卡保持 ID");
+        var actual = npc.GetAllCards().Where(card => card.DefineId == stone && card.Id != held.Id).ToArray();
+        Check(actual.Length == 2 && actual.All(card => card.Id > 0 && card.IsItemCard && card.GetStack() == 5) &&
+            npc.GetBackpackCardPosition(actual[0].Id) == new BackpackPosition(2, 1) &&
+            npc.GetBackpackSnapshot().Preparation.Keys.SequenceEqual([actual[1].Id]), "保存重映射实际物品的场上和外围位置");
+        npc.GainCard(stone, 3);
+        Check(held.GetStack() == 93 && actual.All(card => card.GetStack() == 5), "获卡不改变已经摆好的堆");
+
+        var sand = BackpackModelTests.Place(npc, dust, 2, 0);
+        var partners = new[] { (npc, CombatTeam.TeamA), (enemy, CombatTeam.TeamB) };
+        var scene = new CombatScene();
+        scene.Init(7359, partners, 270);
+        scene.PreStart();
+        scene.Start();
+        var owner = scene.GetCombatants()[npc.Id];
+        var inBattle = owner.GetField().Single(card => card.Id == actual[0].Id);
+        ScanFirstRow(owner);
+        Check(inBattle.UseCount == 0 && inBattle.GetStack() == 5, "没有灵元不消耗灵石");
+        foreach (var element in new[] { ElementType.Jin, ElementType.Mu, ElementType.Shui, ElementType.Huo, ElementType.Tu })
+        {
+            owner.ReduceMP(owner.GetMp());
+            Check(Fire(inBattle, element) && owner.GetMp() == 6,
+                $"灵石以 {element} 发动回 5，导灵砂读取实扣并多回 1");
+        }
+        Check(inBattle.GetStack() == 0 && inBattle.IsSpiritStone && inBattle.TryConsume(1) == 0 &&
+            owner.GetField().Any(card => card.Id == sand.Id), "空堆在战斗中可作存在查询，扣零不产生收益");
+        while (!scene.IsFinished) scene.Tick();
+        Check(actual[0].GetStack() == 5 && held.GetStack() == 93, "试战快照未写库存");
+        BackpackModelTests.Place(npc, "card_item_yaoxiang", 1, 1);
+        var ammoItem = BackpackModelTests.Place(npc, "card_item_shuangyu", 2, 1);
+        CombatCard firedItem = null;
+        var charge = new DelegateEventListener((_, _, args) =>
+        {
+            if (args is APIContext { Caster: { } caster } && caster.Id == npc.Id)
+            {
+                caster.GetField().FirstOrDefault(card => card.Id == actual[0].Id)?.TryChargeMana(ElementType.Jin);
+                firedItem = caster.GetField().Single(card => card.Id == ammoItem.Id);
+                firedItem.TryChargeMana(ElementType.Shui);
+            }
+        });
+        EventMgr.Instance.RegisterEvent("item-verify-refill", "OnRoundStart", ScopeKey.Global, charge);
+        try { CombatMgr.Instance.RunCombat(npc, enemy); }
+        finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, charge); }
+        Check(CardMgr.Instance.GetById(actual[0].Id) == null && ItemMgr.Instance.GetById(actual[0].Id) == null &&
+            !npc.GetAllCardIds().Contains(actual[0].Id) && npc.GetBackpackCardPosition(actual[0].Id) == null &&
+            actual[1].GetStack() == 5 && held.GetStack() == 93, "正式战斗只清除耗尽的堆及登记");
+        Check(firedItem?.CurrentAmount == 0 && CardMgr.Instance.GetById(ammoItem.Id) == ammoItem &&
+            CombatCard.CreateFromData(ammoItem).CurrentAmount == 2, "正式战斗中的空弹饰品留库，下场满弹");
+        scene.Cleanup();
+
+        void TryCards(string[] ids, Action<CombatNpc> steps)
+        {
+            var tested = BackpackModelTests.CreateNpc();
+            tested.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "item-cases"));
+            for (int i = 0; i < ids.Length; i++)
+            {
+                var definition = CardDefineMgr.Instance.Get(ids[i]);
+                var card = definition.Keywords?.Contains("Consume") == true ? tested.GainCard(ids[i], 3) : tested.GainCard(ids[i]);
+                tested.PlaceBackpackCardInternal(card.Id, i + 1, 0);
+            }
+            var trial = new CombatScene();
+            trial.Init(7360, [(tested, CombatTeam.TeamA), (enemy, CombatTeam.TeamB)], 160);
+            try
+            {
+                trial.PreStart();
+                trial.Start();
+                steps(trial.GetCombatants()[tested.Id]);
+            }
+            finally { trial.Cleanup(); }
+        }
+
+        void ScanFirstRow(CombatNpc actor)
+        {
+            int next = actor.Scene.CurrentTick + (actor.Backpack.Row == 0 ? 1 : actor.Backpack.Height - actor.Backpack.Row + 1) * 10;
+            while (actor.Scene.CurrentTick < next && !actor.Scene.IsFinished) actor.Scene.Tick();
+        }
+
+        bool Fire(CombatCard card, ElementType element)
+        {
+            Check(card.TryChargeMana(element), $"{card.DisplayName} 能蓄满费用");
+            int before = card.UseCount;
+            ScanFirstRow(card.Owner);
+            return card.UseCount > before;
+        }
+
+        const string heart = "card_item_huxin_dan";
+        const string pouch = "card_item_yaoxiang";
+        const string jade = "card_item_shuangyu";
+        const string harmony = "card_item_hehe_dan";
+        const string fireSand = "card_item_yinhuosha";
+        const string fang = "card_monster_langya";
+        CombatCard Find(CombatNpc owner, string id) => owner.GetField().Single(card => card.DefineId == id);
+
+        TryCards([stone, "bp_attack"], owner =>
+        {
+            var crystal = Find(owner, stone);
+            var spell = Find(owner, "bp_attack");
+            var uses = new List<(int Id, bool IsSpell)>();
+            var use = new DelegateEventListener((_, _, args) =>
+            {
+                var ctx = (APIContext)args;
+                if (ctx.Caster == owner) uses.Add((ctx.SourceCard.Id, ctx.SourceCard.IsFaShu));
+            });
+            EventMgr.Instance.RegisterEvent("item-verify-use", "OnUse", ScopeKey.Global, use);
+            try
+            {
+                owner.ReduceMP(10);
+                int before = owner.GetMp();
+                Check(spell.TryChargeMana(ElementType.Jin) && Fire(crystal, ElementType.Jin) &&
+                    spell.UseCount == 0 && spell.HasActivationResources() && owner.GetMp() == before + 5,
+                    "灵石独立回 5，与法术共用行额度，后者保留蓄灵");
+                ScanFirstRow(owner);
+                Check(uses.SequenceEqual([(crystal.Id, false), (spell.Id, true)]),
+                    "两张主动卡都派发发动事件，仅法术命中施法身份");
+                owner.RecoverMP(int.MaxValue);
+                owner.ReduceMP(2);
+                before = owner.GetMp();
+                Check(Fire(crystal, ElementType.Jin) && owner.GetMp() == before + 2 && crystal.GetStack() == 1,
+                    "灵石接近上限时只回实际缺口，照常消耗一份");
+            }
+            finally { EventMgr.Instance.RemoveEvent("OnUse", ScopeKey.Global, use); }
+        });
+
+        TryCards([heart], owner =>
+        {
+            var pill = Find(owner, heart);
+            Check(Fire(pill, ElementType.Tu) && owner.ShieldValue == 2 && !pill.IsFaShu, "护心丹给统一灵盾，无饰品时为 2 且不算施法");
+        });
+
+        TryCards([pouch, heart, jade], owner =>
+        {
+            var pill = Find(owner, heart);
+            var pendant = Find(owner, jade);
+            pill.TryConsume(pill.GetStack() - 1);
+            int hp = owner.GetHp();
+            owner.ApplyDamage(new DamageInfo(owner, null, owner, 5));
+            Check(Fire(pill, ElementType.Tu) && owner.ShieldValue == 4 && owner.GetHp() == hp - 3,
+                "护心丹按相邻两件饰品给 4 盾，香囊只响应丹药耗尽");
+            Check(!Fire(pendant, ElementType.Shui) && pendant.CurrentAmount == 2, "玉佩没有相邻饰品时不扣弹");
+        });
+
+        TryCards([pouch, jade], owner =>
+        {
+            var pendant = Find(owner, jade);
+            Check(Fire(pendant, ElementType.Shui) && Fire(pendant, ElementType.Shui) &&
+                owner.ShieldValue == 6 && pendant.CurrentAmount == 0, "玉佩两次各给 3 盾，余弹归零");
+            Check(CombatCard.CreateFromData(CardMgr.Instance.GetById(pendant.Id)).CurrentAmount == 2,
+                "下一场玉佩仍为满弹");
+        });
+
+        TryCards([harmony, heart], owner =>
+        {
+            var pill = Find(owner, harmony);
+            var neighbor = Find(owner, heart);
+            var before = neighbor.GetStack();
+            var hp = owner.GetHp();
+            owner.ApplyDamage(new DamageInfo(owner, null, owner, 5));
+            Check(Fire(pill, ElementType.Mu) && owner.GetHp() == hp - 2 && neighbor.GetStack() == before,
+                "合和丹识别另一张丹药，只扣自身");
+        });
+
+        TryCards([fireSand, fang], owner =>
+        {
+            var sandCard = Find(owner, fireSand);
+            var fangCard = Find(owner, fang);
+            var before = fangCard.GetStack();
+            var sandBefore = sandCard.GetStack();
+            Check(Fire(sandCard, ElementType.Huo) && fangCard.GetStack() == before - 1 &&
+                sandCard.GetStack() == sandBefore - 1, "引火砂按选中对象和自身分别扣 1");
+            Check(fangCard.TryConsume(int.MaxValue) == before - 1 && !Fire(sandCard, ElementType.Huo) &&
+                sandCard.GetStack() == sandBefore - 1, "目标余量不足时不提交自身费用");
+        });
     }
 }

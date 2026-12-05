@@ -22,7 +22,11 @@ namespace UnityWorld.Game.Domain
             var ret = new Dictionary<ElementType, int>();
             foreach (var kv in dic)
             {
-                ret[GetElementType(kv.Key)] = kv.Value;
+                var element = GetElementType(kv.Key);
+                // 保留未注册的费用名，装配时能定位原始配置。
+                if (element.Kind == BaseElementType.None && kv.Key != "None")
+                    element = new ElementType(BaseElementType.Extra, kv.Key);
+                ret[element] = kv.Value;
             }
             return ret;
         }

@@ -1,0 +1,66 @@
+[
+  {
+    "ID": "card_item_hehe_dan",
+    "DisplayName": "合和丹"
+  },
+  {
+    "ID": "card_item_yaoxiang",
+    "DisplayName": "药香囊"
+  },
+  {
+    "ID": "card_item_shuangyu",
+    "DisplayName": "双鱼佩"
+  },
+  {
+    "ID": "card_item_huxin_dan",
+    "DisplayName": "护心丹"
+  },
+  {
+    "ID": "card_item_yinhuosha",
+    "DisplayName": "引火砂"
+  },
+  {
+    "ID": "card_item_daolingsha",
+    "DisplayName": "导灵砂"
+  },
+  {
+    "ID": "card_item_lingshi",
+    "DisplayName": "灵石"
+  },
+  {
+    "ID": "card_monster_langya",
+    "DisplayName": "狼牙"
+  },
+  {
+    "ID": "card_monster_shoupi",
+    "DisplayName": "兽皮"
+  },
+  {
+    "ID": "card_monster_sheya",
+    "DisplayName": "蛇牙"
+  },
+  {
+    "ID": "card_monster_shepi",
+    "DisplayName": "蛇皮"
+  },
+  {
+    "ID": "card_monster_shedan",
+    "DisplayName": "蛇胆"
+  },
+  {
+    "ID": "card_monster_niaoyu",
+    "DisplayName": "鸟羽"
+  },
+  {
+    "ID": "card_monster_niaohui",
+    "DisplayName": "鸟喙"
+  },
+  {
+    "ID": "card_monster_yingyan",
+    "DisplayName": "鹰眼"
+  },
+  {
+    "ID": "card_monster_meat",
+    "DisplayName": "兽肉"
+  }
+]

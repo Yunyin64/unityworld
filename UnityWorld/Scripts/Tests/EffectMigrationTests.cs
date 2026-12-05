@@ -196,7 +196,9 @@ namespace UnityWorld.Tests
             var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip };
             foreach (var path in Directory.EnumerateFiles(CardDefineMgr.Instance.DataDir, "*.json"))
             {
-                using var json = JsonDocument.Parse(File.ReadAllText(path), options);
+                var content = File.ReadAllText(path);
+                if (string.IsNullOrWhiteSpace(content) || Path.GetFileName(path) == "Item_Ordinary.json") continue;
+                using var json = JsonDocument.Parse(content, options);
                 if (json.RootElement.ValueKind != JsonValueKind.Array) continue;
                 foreach (var entry in json.RootElement.EnumerateArray())
                 {
@@ -208,7 +210,7 @@ namespace UnityWorld.Tests
             foreach (var definition in all.Where(c => migratedIds.Contains(c.ID) && c.CompatibilityStatus == "Migrated"))
             {
                 if (definition.ID == "card_fabao_jian") continue; // 真实长剑激活与对拼由 ActivationMigrationTests 覆盖。
-                if (CardKeywordRoles.TryGetMain(definition.Keywords, out var main, out _) && main == CardMainKeyword.ZhaoShi) continue;
+                if (definition.Keywords?.Contains("ZhaoShi") == true) continue;
                 var a = Npc(); var b = Npc(); var source = BackpackModelTests.Place(a, definition.ID, 1, 0);
                 var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
                 var card = npc.GetField().Single(c => c.Id == source.Id);

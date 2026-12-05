@@ -42,6 +42,21 @@ namespace UnityWorld.Game.Data
         /// <summary>从调用方的数据目录解析形状，编辑器和战斗共用此校验。</summary>
         public List<BackpackCell> GetShape(Func<string, ShapeDefine?> findShape) => GetShape(findShape, out _);
 
+        /// <summary>读取配置的占格，保留待装配校验的形状信息。</summary>
+        public List<BackpackCell> ReadShape(out List<BackpackCell> expansionCells)
+        {
+            expansionCells = [];
+            if (SizeShape is { Length: > 0 })
+            {
+                var definition = ShapeDefineMgr.Instance?.Get(SizeShape);
+                expansionCells = definition?.ExpansionCells is { } expansion ? [.. expansion] : [];
+                return definition?.Cells is { } cells ? [.. cells] : [];
+            }
+
+            if (UseCustomShapeForTests || Shape is { Count: > 0 }) return Shape is { } inline ? [.. inline] : [];
+            return Size > 0 ? BackpackCoordinates.HorizontalShape(Size) : [];
+        }
+
         /// <summary>一次读取并校验同一形状的本体和扩展格。</summary>
         public List<BackpackCell> GetShape(Func<string, ShapeDefine?> findShape, out List<BackpackCell> expansionCells)
         {

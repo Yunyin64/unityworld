@@ -29,11 +29,11 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>兼容旧调用。事件可驱动激活中的被动，主动发动只由扫描授权。</summary>
         public bool TryUseFromEvent(APIContext eventCtx) => false;
 
-        /// <summary>检查场景、蓄灵和主关键词是否允许末格发动</summary>
+        /// <summary>检查场景、蓄灵和主词是否允许末格发动。</summary>
         private bool CanUseAtScanEnd()
         {
             if (Scene.IsFinished || !Owner.IsActive || Scene.IsActivating(this) || !HasActivationResources()) return false;
-            return CallMainKeyword("CanCommitScan") is true;
+            return CallMainKeyword("CanCommitScan", CreateCtx()) is true;
         }
 
         /// <summary>占用本行发动名额，支付灵元并提交用卡</summary>

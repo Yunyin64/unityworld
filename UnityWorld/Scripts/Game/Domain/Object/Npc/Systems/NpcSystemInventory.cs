@@ -1,16 +1,63 @@
+using UnityWorld.Game.Data;
+
 namespace UnityWorld.Game.Domain
 {
-    /// <summary>
-    /// NPC物品栏系�?    /// </summary>
+    /// <summary>查询角色物品并处理库存补堆。</summary>
     public class NpcSystemInventory : NpcSystemBase<NpcInventoryData>
     {
-        /// <summary>按角色编号保存的物品栏</summary>
-        protected override Dictionary<int, NpcInventoryData> _dataTable { get; set ; }= new();
+        protected override Dictionary<int, NpcInventoryData> _dataTable { get; set; } = new();
 
-        /// <summary>保留角色物品栏的时步入口</summary>
-        public override void OnTick(Npc npc, float deltaTime)
+        /// <summary>登记角色的物品栏查询入口。</summary>
+        public override void OnEntityBorn(BirthContext context)
+            => Register(context.MainNpc, new NpcInventoryData { NpcId = context.MainNpc.Id });
+
+        /// <summary>角色物品栏的时步入口。</summary>
+        public override void OnTick(Npc npc, float deltaTime) { }
+
+        /// <summary>获得指定数量的普通物品，优先补入闲置库存。返回第一个接收份数的实例。</summary>
+        internal Card GainItem(Npc npc, CardDefine define, int count)
         {
-            // Todo: 物品栏系统逻辑
+            var cardSystem = NpcMgr.Instance.CardSystem;
+            var data = cardSystem.GetWorldData(npc);
+            var layout = NpcMgr.Instance.BackpackSystem.GetData(npc.Id);
+            var template = CardMgr.CreateBaseData(define);
+
+            var filled = new List<(Card Card, int Count)>();
+            foreach (var card in npc.InventoryData.GetConsumables())
+            {
+                if (count == 0) break;
+                if (card.DefineId != define.ID || card.DisplayName != define.DisplayName || card.GetStack() >= template.StackMax ||
+                    data.Field.Contains(card.Id) || data.Reserve.Contains(card.Id) || data.EquippedFaBao.Contains(card.Id) ||
+                    layout.Preparation.ContainsKey(card.Id) || layout.PendingWounds.ContainsKey(card.Id) ||
+                    card.IsEquipCard || card.IsGongFaCard || card.ParentCardId != card.Id ||
+                    card.Stats.HasInstanceChanges || CardMgr.Instance.GetTraitDefinitions(card.Id).Count != 0 ||
+                    !card.BaseData.MatchesStackDefinition(template))
+                    continue;
+                int added = Math.Min(count, template.StackMax - card.GetStack());
+                filled.Add((card, added));
+                count -= added;
+            }
+
+            var created = new List<Card>();
+            try
+            {
+                while (count > 0)
+                {
+                    // 无法分堆的配置保留本次获得量，装配时报告原份数与上限。
+                    int added = template.StackMax > 0 ? Math.Min(count, template.StackMax) : count;
+                    created.Add(CardMgr.Instance.InstantiateFromDefine(define, added));
+                    count -= added;
+                }
+            }
+            catch
+            {
+                foreach (var card in created) CardMgr.Instance.UnregisterCard(card.Id);
+                throw;
+            }
+
+            foreach (var (card, amount) in filled) card.BaseData.Stack += amount;
+            foreach (var card in created) cardSystem.GainCard(data, card);
+            return filled.Count > 0 ? filled[0].Card : created[0];
         }
     }
 }

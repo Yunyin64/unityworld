@@ -47,16 +47,32 @@ namespace UnityWorld.Game.Domain
         }
 
         // ── 从 Define 实例化 ──────────────────────────────────
-        /// <summary>校验卡牌定义，创建并注册卡牌及其运行数据</summary>
-        public Card InstantiateFromDefine(CardDefine cardDefine)
+        /// <summary>按定义创建并注册世界卡实例。</summary>
+        public Card InstantiateFromDefine(CardDefine cardDefine, int? stack = null)
+            => RegisterCard(cardDefine.ID, cardDefine.DisplayName, CreateBaseData(cardDefine), stack);
+
+        /// <summary>从已校验的物品堆复制一张独立卡，沿用来源卡的配卡数据。</summary>
+        internal Card CreateSplit(Card source, int stack)
+            => RegisterCard(source.DefineId, source.DisplayName, source.BaseData.Clone(), stack);
+
+        private Card RegisterCard(string defineId, string name, CardBaseData data, int? stack)
         {
-            var data = CreateBaseData(cardDefine);
+            if (data.Keywords.Contains("Temp"))
+                throw new InvalidOperationException($"临时卡 {defineId} 只能在战斗中生成。");
+            var isItem = data.Keywords.Contains("Item");
+            var isConsume = data.Keywords.Contains("Consume");
+            if (stack == null && isItem && isConsume) stack = 1;
+            if (stack.HasValue) data.Stack = stack.Value;
+            // 物品定义校验通过后再分配编号和注册运行数据。
+            var itemDefine = isItem
+                ? ItemDefineMgr.Instance.Get(defineId) ?? throw new InvalidOperationException($"物品「{name}」({defineId}) 缺少同 ID 的 ItemDefine。")
+                : null;
             var cardid = Soul.NewId();
             var card = new Card
             {
                 Id = cardid,
-                DefineId = cardDefine.ID,
-                DisplayName = cardDefine.DisplayName,
+                DefineId = defineId,
+                DisplayName = name,
                 ParentCardId = cardid,
                 Stats = StatMgr.Instance.CreateBlock(cardid, GetType()),
             };
@@ -66,31 +82,21 @@ namespace UnityWorld.Game.Domain
             ItemSystem.Register(card, new CardItemData { CardId = card.Id });
             TraitMgr.Instance!.Register(nameof(Card), card.Id, card.Stats, []);
 
+            if (itemDefine != null)
+                ItemMgr.Instance.InstantiateFromDefine(card.Id, itemDefine);
             Add(card.Id, card);
             return card;
         }
 
-        /// <summary>校验定义，生成独立的卡牌基础数据。</summary>
+        /// <summary>把配置转换为独立的卡牌基础数据。</summary>
         internal static CardBaseData CreateBaseData(CardDefine cardDefine)
         {
-            // 先校验角色再分配实体 ID，避免无效定义留下半注册卡牌。
-            var main = CardKeywordRoles.RequireMain(cardDefine.Keywords, cardDefine.ID);
-            var consumes = cardDefine.Keywords.Contains("Consume");
-            if (cardDefine.Keywords.Contains("Amount") && cardDefine.AmountMax <= 0)
-                throw new InvalidOperationException($"弹药卡 {cardDefine.ID} 的弹量上限必须为正数。");
-            if (consumes && cardDefine.StackMax <= 0)
-                throw new InvalidOperationException($"消耗卡 {cardDefine.ID} 的次数上限必须为正数。");
-            if (main == CardMainKeyword.ZhaoShi && cardDefine.MaxUsesPerRound < 1)
-                throw new InvalidOperationException($"招式 {cardDefine.ID} 的每轮发动上限必须为正数。");
-            if (cardDefine.ManaCost.Keys.Any(k => k is "Min" or "Max"))
-                throw new InvalidOperationException($"卡 {cardDefine.ID} 的 Min/Max 灵元需求已 Deprecated，禁止实例化以免变成免费或无效费用。");
-            foreach (var key in cardDefine.ManaCost.Keys)
-                if (!ElementType.IsKnownCostKey(key))
-                    throw new InvalidOperationException($"卡 {cardDefine.ID} 的费用键 {key} 未注册。");
             return new CardBaseData
             {
                 Size = cardDefine.Size,
-                Shape = cardDefine.GetShape(id => ShapeDefineMgr.Instance?.Get(id), out var expansionCells),
+                SizeShape = cardDefine.SizeShape,
+                HasInlineShape = cardDefine.SizeShape == "" && !cardDefine.UseCustomShapeForTests && cardDefine.Shape is { Count: > 0 },
+                Shape = cardDefine.ReadShape(out var expansionCells),
                 ExpansionCells = expansionCells,
                 MaxUsesPerRound = cardDefine.MaxUsesPerRound,
                 ProducesContest = cardDefine.ProducesContest,
@@ -99,7 +105,7 @@ namespace UnityWorld.Game.Domain
                 Cooldown = cardDefine.Cooldown,
                 AmountMax = cardDefine.AmountMax,
                 StackMax = cardDefine.StackMax,
-                Stack = consumes ? cardDefine.StackMax : 0,
+                Stack = cardDefine.Keywords.Contains("Consume") ? cardDefine.StackMax : 0,
                 ManaCost = ElementType.ToDic(cardDefine.ManaCost),
                 Keywords = [.. cardDefine.Keywords],
                 Tags = [.. cardDefine.Tags],
@@ -112,7 +118,7 @@ namespace UnityWorld.Game.Domain
             TraitMgr.Instance!.Unregister(nameof(Card), cardId);
             DataSystem.Unregister(cardId); GongFaSystem.Unregister(cardId);
             EquipSystem.Unregister(cardId); ItemSystem.Unregister(cardId);
-            GongFaMgr.Instance?.Remove(cardId); EquipMgr.Instance?.Remove(cardId);
+            GongFaMgr.Instance?.Remove(cardId); EquipMgr.Instance?.Remove(cardId); ItemMgr.Instance?.Remove(cardId);
             StatMgr.Instance.RemoveBlock(cardId, GetType());
             Remove(cardId);
         }

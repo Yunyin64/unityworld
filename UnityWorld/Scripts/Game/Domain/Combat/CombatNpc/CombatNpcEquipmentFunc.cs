@@ -61,7 +61,7 @@ namespace UnityWorld.Game.Domain.Combat
                 stat is not ("Attack" or "Defend" or "Speed") ||
                 (stat != "Speed" && delta != MathF.Truncate(delta))) return;
 
-            var id = target.BaseData.MainKeyword == CardMainKeyword.ZhaoShi ? target.ParentCardId : target.Id;
+            var id = target.IsZhaoShi ? target.ParentCardId : target.Id;
             if (!_battleEquipment.ContainsKey(id)) return;
             _equipmentChanges.Add((id, stat, delta, GetLastEffectRound(rounds)));
             Scene.MarkPresentationEffect();

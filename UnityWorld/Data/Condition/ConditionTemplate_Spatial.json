@@ -9,7 +9,7 @@
     "Weight": 2,
     "ParamDefs": [
       { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Neighbor"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Score": [0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "SelectDirectionalCards(ctx, \"{Direction}\", \"{Keyword}\")"
   },
@@ -23,7 +23,7 @@
     "Weight": 3,
     "ParamDefs": [
       { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Neighbor"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Score": [0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "HasDirectionalCard(ctx, \"{Direction}\", \"{Keyword}\")"
   },
@@ -37,7 +37,7 @@
     "Weight": 1,
     "ParamDefs": [
       { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Neighbor"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Score": [0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "CountDirectionalCards(ctx, \"{Direction}\", \"{Keyword}\")"
   },
@@ -51,7 +51,7 @@
     "Weight": 2,
     "ParamDefs": [
       { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Neighbor"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Score": [0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "WasCardUsedOnSide(ctx, self.m_Self, \"{Direction}\", \"{Keyword}\")"
   },

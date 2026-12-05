@@ -21,6 +21,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>主世界（唯一，游戏初始化时创建）</summary>
         public Plane MainPlane { get; private set; }
 
+        /// <summary>由位面管理器统一持有的NPC成员系统。</summary>
+        public PlaneSystemNpc NpcSystem { get; } = new();
+
         // ── 初始化 ────────────────────────────────────────
 
         /// <summary>
@@ -84,6 +87,7 @@ namespace UnityWorld.Game.Domain
 
             // 候选不在任何公开容器内。同步发布失败时撤销本次新增，保留其他位面。
             bool snapshotRegistered = false;
+            bool npcDataRegistered = false;
             try
             {
                 FailIfRequested("prepared");
@@ -95,11 +99,14 @@ namespace UnityWorld.Game.Domain
                 aura.RegisterSnapshot(plane, prepared.NaturalSnapshot);
                 snapshotRegistered = true;
                 FailIfRequested("snapshot");
+                NpcSystem.Register(id);
+                npcDataRegistered = true;
                 _planes.Add(id, plane);
                 if (config.Kind == PlaneTypes.PlaneKind.MainPlane) MainPlane = plane;
             }
             catch
             {
+                if (npcDataRegistered) NpcSystem.Unregister(id);
                 if (snapshotRegistered) aura.UnregisterPlane(id);
                 LandMarkMgr.Instance?.RemovePlane(id);
                 RegionMgr.Instance?.RemovePlane(id);
@@ -137,7 +144,7 @@ namespace UnityWorld.Game.Domain
             if (!_planes.TryGetValue(id, out var plane)) return false;
             if (plane.Kind == PlaneTypes.PlaneKind.MainPlane) return false; // 主世界不可销毁
 
-            plane.NpcSystem.ClearMembers();
+            NpcSystem.Unregister(id);
             plane.MarkDestroyed();
             LandMarkMgr.Instance?.RemovePlane(id);
             RegionMgr.Instance?.RemovePlane(id);
@@ -226,11 +233,12 @@ namespace UnityWorld.Game.Domain
              
         }
 
-        /// <summary>销毁位面并清除地标、地区和原初元气登记</summary>
+        /// <summary>销毁位面并清除NPC成员、地标、地区和原初元气登记。</summary>
         public void End()
         {
             foreach (var plane in _planes.Values.ToArray())
             {
+                NpcSystem.Unregister(plane.Id);
                 LandMarkMgr.Instance?.RemovePlane(plane.Id);
                 RegionMgr.Instance?.RemovePlane(plane.Id);
                 AuraDaoMgr.Instance?.UnregisterPlane(plane.Id);

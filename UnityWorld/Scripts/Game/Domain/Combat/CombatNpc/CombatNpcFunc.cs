@@ -265,8 +265,8 @@ namespace UnityWorld.Game.Domain.Combat
             contestA.SourceCard.PresentationContestId = contestB.SourceCard.PresentationContestId = contestId;
             using var presentationOrigin = Scene.EnterPresentationOrigin(new PresentationOrigin(null, null, contestId, null));
             // 先处理场上牌的修正，再让来源卡按实际对手修正本次拼点，最后处理角色状态。
-            contestA.SourceCard.CallMainKeyword("OnBeforePairedContest", argument: contestA);
-            contestB.SourceCard.CallMainKeyword("OnBeforePairedContest", argument: contestB);
+            ApplyPairedContestKeywords(contestA);
+            ApplyPairedContestKeywords(contestB);
             var contestContextA = ApplySourceContestModifier(contestA, contestB);
             var contestContextB = ApplySourceContestModifier(contestB, contestA);
             npcB.ModifyHook("PairedContest", contestContextB);
@@ -349,6 +349,16 @@ namespace UnityWorld.Game.Domain.Combat
             return ret;
         }
 
+        /// <summary>实际配对时执行主词和附加词的拼点修正。</summary>
+        private void ApplyPairedContestKeywords(ContestData contest)
+        {
+            var source = contest.SourceCard;
+            var ctx = new APIContext { Caster = contest.OwnerNpc, SourceCard = source, Scene = Scene };
+            ctx.Set("ContestData", contest);
+            source.CallMainKeyword("OnBeforePairedContest", ctx, contest);
+            source.RunKeywordHooks("OnBeforePairedContest", ctx);
+        }
+
         /// <summary>让本方场上卡牌对指定的实际拼点执行配对前修正。</summary>
         public void ApplyFieldContestModifiers(ContestData contest)
         {
@@ -419,7 +429,7 @@ namespace UnityWorld.Game.Domain.Combat
         {
             int size = ctx.Damage > GetTiPo() ? 2 : 1;
             var woundCards = CardDefineMgr.Instance?.Query(c => c.ID != ManaExhaustionWoundId
-                && c.Keywords.Contains("Wound") && c.Size == size && c.GetShape().Count == size
+                && c.Keywords?.Contains("Wound") == true && c.Size == size && c.GetShape().Count == size
                 && c.CompatibilityStatus == "Migrated").ToList();
             if(woundCards != null && woundCards.Count > 0)
             {

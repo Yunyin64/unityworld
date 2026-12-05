@@ -1,14 +1,14 @@
 # 现有 TCA
 
-资料版本 `TCA-E-2026-12-04.1` · 已发布 · 2026-12-04（北京时间）
+资料版本 `TCA-E-2026-12-05.1` · 已发布 · 2026-12-05（北京时间）
 
-项目基线 `master` / `36349784b0b41bb0bfa307536ae74f2714990430`
+项目基线 `master` / `32cb32389d602639f2192fa5ef6cacc9c0d810b7`
 
 [玩法与接口索引](玩法与接口索引.md) · [发布状态、验证与反馈](变更与反馈.md) · [现行目录规格](../../../../openspec/specs/combat-tca-catalog/spec.md)
 
-本版覆盖 **127 个唯一配置 ID**（37 T、24 C、66 A），没有重复 ID。Ready 为 **35 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。本次配置与参数表沿用上版。旧节点需重看四向滑移、清伤、消耗归零和实际离场，三道与伤口的新规则见 [本轮交接](变更与反馈.md#2026-12-04-主线增量与交接)。
+本版覆盖 **127 个唯一配置 ID**（37 T、24 C、66 A），没有重复 ID。Ready 为 **35 T、21 C、64 A**，含两个空节点和 35 个动作函数。Pending 为 **7 项**，14 个 Ready 进阶节点权重为 0。主线 TCA 配置、参数和卡牌 Lua 沿用上版。灵修 Trait 会增加基础补灵计划量，主词仍为 `FaShu`、`FaBao`、`ZhaoShi`、`Passive`。本机的主动词和普通物品扩展见 [本轮交接](变更与反馈.md#2026-12-05-主线增量与交接)。
 
-Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应实卡，测试名对应夹具证据。当前设计出处见 [本轮主线增量](变更与反馈.md#2026-12-04-主线增量与交接)，射击和软尘的落地沿革见 [11 月 29 日基线](变更与反馈.md#2026-11-29-主线增量)。
+Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应实卡，测试名对应夹具证据。当前设计出处见 [本轮主线增量](变更与反馈.md#2026-12-05-主线增量与交接)，常驻、固定和战后伤口见 [12 月 4 日基线](变更与反馈.md#2026-12-04-主线增量与交接)，射击和软尘见 [11 月 29 日基线](变更与反馈.md#2026-11-29-主线增量)。
 
 随机组合另用 `trigger_none` 表示无额外触发，并复用 `cond_none` 表示无条件。两者按 JSON 权重抽取。 [抽样规则与组合问题](../随机组合试验/组合规则与问题.md)
 
@@ -37,7 +37,7 @@ Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应�
 | OnExhausted | 本次扣除使消耗由正数变为零。被保护的已装备法宝归零仍留场 | Caster、SourceCard、Amount、Stack | [TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) · [零次写回](../../../../Scripts/Game/Domain/Combat/CombatResult.cs) |
 | OnCardLeave | 场上或候补实际移除后。被移除卡先执行局部 OnLeave。主功法、本命物和已装备法宝受离场保护 | Caster、SourceCard、RemovalReason | [QueueCardRemoval、DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) · [保护回归](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
 | OnContestOverflow | 确定对拼结果后、两卡 Apply 前 | 双方角色、卡、类型、最终点数、IsDraw、Overflow。有胜负时附带 Winner、Loser 及各自卡、类型、类型名和点数，Caster、SourceCard 为胜方。平局时 Caster、SourceCard 取配对 A 方 | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
-| OnBaseManaDraw | 开场和后续本方新一轮开始，供能结束后、基础补灵放灵元前 | Caster 为补灵方 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) |
+| OnBaseManaDraw | 开场和后续本方新一轮开始，供能结束后、读取基础补灵计划量及落格前。灵修的计划量现在受道途 Trait 修正 | Caster 为补灵方 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) · [道途 Trait](玩法与接口索引.md#出战道途装配) |
 | OnManaDraw | 基础补灵或主动 Draw 实际放入灵元并扣 MP 后 | Caster 为补灵方 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) |
 | OnMPChanged | MP 实际变化后 | Caster 为 MP 所属角色 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) |
 | OnDamage | 护盾吸收后实际扣 HP 时，在 HP 清零处理前 | Caster 为受伤者，SourceCard 为伤害来源（可空） | [CombatNpc.ApplyDamage](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpc.cs) |
@@ -75,6 +75,8 @@ Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应�
 ## C · 判断与选目标
 
 [条件 Lua 包装](../../../../Data/LuaScripts/CombatCard_Condition.lua) → [CombatBaseFunc 条件实现](../../../../Scripts/Game/Domain/!Global/API/Combat/Condition/CombatBaseCondition.cs)。下表均为主线定义，Ready 条目的参数列摘录 Lua 签名，期望的 C 类型和参数选项查 ID 链接内的 JSON。
+
+本机正在调整关键词枚举。条件选项以固定提交的三份配置为准。 [消耗条件](https://github.com/Yunyin64/unityworld/blob/32cb32389d602639f2192fa5ef6cacc9c0d810b7/UnityWorld/Data/Condition/ConditionTemplate_Consume.json) · [空间条件](https://github.com/Yunyin64/unityworld/blob/32cb32389d602639f2192fa5ef6cacc9c0d810b7/UnityWorld/Data/Condition/ConditionTemplate_Spatial.json) · [进阶条件](https://github.com/Yunyin64/unityworld/blob/32cb32389d602639f2192fa5ef6cacc9c0d810b7/UnityWorld/Data/Condition/ConditionTemplate_TcaExtension.json)
 
 | Ready 模板 ID | 玩家语义 | 调用与参数 | Lua 返回 | 行为回归 |
 | --- | --- | --- | --- | --- |
@@ -201,5 +203,6 @@ Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应�
 | 持久加盾 | [测试卡 bp_focus](../../../../Data/Card/Lua/bp_focus.lua) 的 Apply 内联 `self.m_Owner:ChangeShield(2)`，新效果可使用上表的 GainShield 模板。 |
 | 长剑下次招式对拼 +1 | [长剑脚本](../../../../Data/Card/Lua/card_fabao_jian.lua) 的 `OnContestOverflow`、`OnBeforePairedContest`、`OnPassiveDeactivated` 串联卡专用规则。拼点消费与法宝失活清理均有回归 |
 | 基础补灵与灵力耗尽 | 开场及本方每轮基础补灵按空格和扣费前 MP 结算。应补量大于可用 MP 时，本次生成一张临时伤势，当前没有单独的 TCA 动作模板。可用 OnWoundGained 监听实际落格。 [补灵规则与代码](玩法与接口索引.md#基础补灵通用费用与卡形) |
+| Trait 与关键词定义 | 道途 Trait 通过角色数值参与补灵，关键词经定义绑定行为表。两项均为主线能力，沿用现有 TCA 入口。 [灵修计划量](玩法与接口索引.md#出战道途装配) · [关键词装载](玩法与接口索引.md#main-keyword) |
 | 常驻／固定（Resident／Fixed） | 两个普通关键词，由装配、滑移和结算入口执行。Lua `HasKeyword` 可检查词名，现成条件模板的枚举尚未列这两项。 [主线规则与样例](玩法与接口索引.md#常驻固定与伤口结算) · [条件模板](../../../../Data/Condition/ConditionTemplate_Consume.json) |
 | 灵元改色／换色、指定格换位 | 改色可组合两个格上资源操作，指定格换位仍缺整体布局操作。详见 [背包格能力](玩法与接口索引.md#背包格能力) |

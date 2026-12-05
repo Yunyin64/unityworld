@@ -27,9 +27,6 @@ namespace UnityWorld.Game.Domain.Combat
             ? (int)Math.Clamp((long)BaseData.AmountMax + (int)GetStat("AmountMaxAdd"), 0, int.MaxValue)
             : -1;
 
-        /// <summary>是否配置了有效的弹药机制。</summary>
-        public bool IsAmount => BaseData.AmountMax > 0 && HasKeyword("Amount");
-
         /// <summary>是否至少还有一发可用弹药。</summary>
         public bool HasAmount => IsAmount && CurrentAmount > 0;
 
@@ -72,7 +69,7 @@ namespace UnityWorld.Game.Domain.Combat
         public int StackMax => GetStackMax();
 
         /// <summary>是否具有消耗次数。</summary>
-        public bool HasConsume => HasKeyword("Consume") && StackMax > 0;
+        public bool HasConsume => IsConsume && StackMax > 0;
 
         /// <summary>消耗一次并报告是否成功。</summary>
         public bool TryConsume() => TryConsume(1) == 1;

@@ -36,7 +36,7 @@ public partial class TemplateCardLibraryPanel : Panel
         _search = GetNode<LineEdit>("%CardSearch");
         keywordFilter = GetNode<Button>("%KeywordFilter");
         BindKeywordMenu(keywordFilter, () => _catalog?.KeywordIds ?? Array.Empty<string>(),
-            _filter.Keywords, AllKeywords, id => _catalog?.GetKeyword(id)?.Script, RefreshResults);
+            _filter.Keywords, AllKeywords, id => _catalog?.GetKeyword(id), RefreshResults);
         _cards = GetNode<HFlowContainer>("%CardList");
         _element = GetNode<OptionButton>("%ElementFilter");
         _size = GetNode<OptionButton>("%SizeFilter");
@@ -120,7 +120,7 @@ public partial class TemplateCardLibraryPanel : Panel
 
     private void RefreshFilters()
     {
-        SetKeywordMenuText(keywordFilter, _filter.Keywords, AllKeywords);
+        SetKeywordMenuText(keywordFilter, _filter.Keywords, AllKeywords, id => _catalog?.GetKeyword(id));
 
         _elements.Clear();
         _elements.Add("");

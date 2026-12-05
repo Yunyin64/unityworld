@@ -39,15 +39,16 @@ namespace UnityWorld.Game.World
                 long week = checked(before.ElapsedWeeks + 1);
                 _ = new WorldDate(week);
                 // 世界只快照各位面成员；不建立全局参与名单或逐NPC移动计划。
-                var planes = PlaneMgr.Instance.GetAll().OrderBy(plane => plane.Id.Value)
-                    .Select(plane => (Plane: plane, Npcs: plane.NpcSystem.GetWeeklyNpcIds())).ToArray();
+                var planeMgr = PlaneMgr.Instance;
+                var planes = planeMgr.GetAll().OrderBy(plane => plane.Id.Value)
+                    .Select(plane => (Plane: plane, Npcs: planeMgr.NpcSystem.GetWeeklyNpcIds(plane.Id))).ToArray();
                 var npcs = NpcMgr.Instance;
                 var traits = TraitMgr.Instance!;
                 var tickingTraits = traits.TimedTraits().Where(trait => trait.OwnerType != nameof(Npc) ||
                     npcs.GetById(trait.OwnerId) != null && npcs.BioSystem.GetData(trait.OwnerId).IsAlive).ToArray();
                 var transition = WorldTime.AdvanceWeek();
                 committed = true;
-                foreach (var item in planes) item.Plane.NpcSystem.AdvanceWeek(week, item.Npcs, results);
+                foreach (var item in planes) planeMgr.NpcSystem.AdvanceWeek(item.Plane, week, item.Npcs, results);
                 traits.AdvanceWeek(tickingTraits);
                 LastWeekResult = new(transition.Before, transition.After, true, results.AsReadOnly(), "");
                 var observers = WeekCompleted;

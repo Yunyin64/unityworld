@@ -10,7 +10,7 @@ return function(elementName)
             local field = self.m_Owner:GetField()
             for i = 0, field.Count - 1 do
                 local card = field[i]
-                if card.BaseData.MainKeyword == CardMainKeyword.FaBao then
+                if card.IsFaBao then
                     artifacts[#artifacts + 1] = card
                 end
             end

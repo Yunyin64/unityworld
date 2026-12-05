@@ -1,3 +1,4 @@
+using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -174,7 +175,7 @@ public partial class PlayerCardLoadout
         else if (layout.Path != PracticePath.None) equipped = [];
         cards.EquippedFaBao = equipped;
 
-        var heldForms = cards.AllCards.Where(card => card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi).ToArray();
+        var heldForms = cards.AllCards.Where(card => card.IsZhaoShi).ToArray();
         var returning = heldForms.Where(card => !equipped.Contains(card.ParentCardId)).Select(card => card.Id)
             .Concat(previewForms.Where(form => !equipped.Contains(form.ParentId)).Select(form => form.Id)).ToHashSet();
         cards.Field.RemoveAll(returning.Contains);
@@ -188,8 +189,8 @@ public partial class PlayerCardLoadout
         foreach (int parentId in equipped)
         {
             var existing = heldForms.Where(card => card.ParentCardId == parentId).ToList();
-            var forms = EquipMgr.Instance.GetById(parentId).FormList
-                ?? throw new InvalidOperationException("法宝缺少招式清单。");
+            var forms = EquipMgr.Instance.GetById(parentId)?.FormList;
+            if (forms == null) continue; // 保存时按装备实例报告缺失的清单。
             for (int slot = 0; slot < forms.Count; slot++)
             {
                 int id;
@@ -205,9 +206,9 @@ public partial class PlayerCardLoadout
                     var preview = previewForms.Find(form => form.ParentId == parentId && form.Slot == slot);
                     if (preview == null)
                     {
-                        var definition = CardDefineMgr.Instance.Get(forms[slot])
-                            ?? throw new InvalidOperationException($"找不到招式 {forms[slot]}。");
-                        preview = new PlayerLoadoutForm(-previewForms.Count - 1, parentId, slot, definition, definition.GetShape());
+                        var definition = CardDefineMgr.Instance.Get(forms[slot]);
+                        if (definition == null) continue; // 保存时报告该装备具体缺少哪张招式。
+                        preview = new PlayerLoadoutForm(-previewForms.Count - 1, parentId, slot, definition, definition.ReadShape(out _));
                         previewForms.Add(preview);
                     }
                     id = preview.Id;
@@ -232,7 +233,7 @@ public partial class PlayerCardLoadout
 
     private static void CheckFixedCards(NpcCardData cards, NpcBackpackData previous, NpcBackpackData layout)
     {
-        foreach (var card in cards.AllCards.Where(card => card.HasKeyword("Fixed")))
+        foreach (var card in cards.AllCards.Where(card => card.IsFixed))
         {
             if (previous.GetPosition(card.Id) is not { } before) continue;
             // 合包时坐标可能整体平移。固定卡锁的是它相对主包的格子。
@@ -276,7 +277,8 @@ public partial class PlayerCardLoadout
 
             var newForms = previewForms.Where(form => draftCards.Field.Contains(form.Id))
                 .Select(form => (form.Id, form.ParentId, form.Definition.ID));
-            if (!manager.BackpackSystem.SaveDraft(actor, draftCards, draftLayout, newForms, replenishWounds)) return;
+            draftLayout.Preparation = new(positions.Preparation);
+            if (!manager.BackpackSystem.SaveDraft(actor, draftCards, draftLayout, newForms, replenishWounds, splitSources)) return;
             PositionsByActor.GetValue(actor, _ => new PlayerLoadoutPositions()).CopyFrom(positions);
             BeginDraft(actor);
             Refresh();
@@ -287,6 +289,47 @@ public partial class PlayerCardLoadout
             // 自动补伤会等草稿腾出合法空间，手动保存时才展示具体校验错误。
             if (!replenishWounds) notice.Text = error.Message;
         }
+    }
+
+    internal void ShowSplit(PlayerLoadoutCardView view)
+    {
+        if (view.Card?.CanSplitStack != true) return;
+        splitDialog?.QueueFree();
+        var dialog = new ConfirmationDialog { Title = $"拆分{view.Name}", OkButtonText = "拆分", CancelButtonText = "取消" };
+        var amount = new SpinBox { MinValue = 1, MaxValue = view.Stack - 1, Value = 1, CustomMinimumSize = new(220, 0) };
+        dialog.AddChild(amount);
+        AddChild(dialog);
+        splitDialog = dialog;
+        dialog.Confirmed += () =>
+        {
+            try { SplitStack(view.Id, (int)amount.Value); }
+            catch (InvalidOperationException error) { notice.Text = error.Message; }
+        };
+        dialog.PopupCentered();
+        amount.GetLineEdit().GrabFocus();
+        amount.GetLineEdit().SelectAll();
+    }
+
+    internal int SplitStack(int id, int count)
+    {
+        var card = RequireEditableCard(id).Card;
+        if (card?.CanSplitStack != true || count <= 0 || count >= card.GetStack())
+            throw new InvalidOperationException("拆出的份数必须大于 0 且小于当前堆。");
+
+        // 招式预览用从 -1 递减的编号，物品预览从另一端递增。
+        int newId = int.MinValue + splitSources.Count;
+        var remaining = card.CreateDataSnapshot();
+        remaining.BaseData.Stack -= count;
+        var split = card.CreateDataSnapshot(newId);
+        split.BaseData.Stack = count;
+        draftCards.AllCards[draftCards.AllCards.IndexOf(card)] = remaining;
+        draftCards.AllCards.Add(split);
+        draftCards.AllCardIds.Add(newId);
+        splitSources.Add(newId, splitSources.GetValueOrDefault(id, id));
+        dirty = true;
+        Refresh();
+        notice.Text = "未保存";
+        return newId;
     }
 
     private PlayerLoadoutCardView RequireEditableCard(int cardId)

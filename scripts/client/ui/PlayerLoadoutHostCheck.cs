@@ -127,11 +127,11 @@ internal static partial class PlayerLoadoutHostCheck
         GD.Print($"PLAYER_LOADOUT_EMBEDDED_OK actor={actor.Id} other={second.Id} input=blocked_then_restored isolated=true");
     }
 
-    private static void Click(Viewport viewport, Vector2 position, MouseButton button = MouseButton.Left)
+    private static void Click(Viewport viewport, Vector2 position, MouseButton button = MouseButton.Left, bool shift = false)
     {
         Move(viewport, position, Vector2.Zero);
-        Mouse(viewport, position, button, true);
-        Mouse(viewport, position, button, false);
+        Mouse(viewport, position, button, true, shift);
+        Mouse(viewport, position, button, false, shift);
     }
 
     private static async Task HoverUntil(SceneTree scene, Func<Vector2> target, Func<bool> reached)
@@ -162,11 +162,11 @@ internal static partial class PlayerLoadoutHostCheck
         else viewport.PushInput(motion, true);
     }
 
-    private static void Mouse(Viewport viewport, Vector2 position, MouseButton button, bool down)
+    private static void Mouse(Viewport viewport, Vector2 position, MouseButton button, bool down, bool shift = false)
     {
         viewport.PushInput(new InputEventMouseButton
         {
-            Position = position, GlobalPosition = position, ButtonIndex = button, Pressed = down,
+            Position = position, GlobalPosition = position, ButtonIndex = button, Pressed = down, ShiftPressed = shift,
             ButtonMask = down ? (button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right) : 0
         }, true);
     }

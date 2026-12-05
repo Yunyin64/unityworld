@@ -42,7 +42,7 @@ namespace UnityWorld.Game.Domain
                 ?? throw new InvalidOperationException($"找不到卡定义 {cardDefineId}。");
             return GainCard(data, card);
         }
-        
+
         /// <summary>登记一张现有的卡及其实例编号</summary>
         public Card GainCard(NpcCardData data, Card card)
         {
@@ -55,7 +55,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>验证形状、资源总数；被动卡也必须占用正数格子。</summary>
         public static void ValidateCard(Card card)
         {
-            ValidateConsumeSelection(card);
             var data = card.BaseData;
             // 卡自身的形状、资源和兼容性约束统一由卡牌系统维护。
             var issues = new List<string>();
@@ -65,15 +64,39 @@ namespace UnityWorld.Game.Domain
             if (data.Keywords?.Any(k => k is "Min" or "Max" || k?.StartsWith("ManaAdj", StringComparison.Ordinal) == true) == true ||
                 mana.Keys.Any(k => k is "Min" or "Max"))
                 issues.Add("依赖 Deprecated 的 Min/Max/ManaAdj，禁止装配。");
+            foreach (var key in mana.Keys)
+                if (key is not ("Min" or "Max") && !ElementType.IsKnownCostKey(key))
+                    issues.Add($"费用键 {key} 未注册。");
+            if (card.IsAmount && data.AmountMax <= 0)
+                issues.Add("弹药上限必须为正数。");
+            if (card.IsConsume && (card.GetStack() <= 0 || card.GetStack() > card.GetStackMax()))
+                issues.Add($"消耗卡剩余 {card.GetStack()}/{card.GetStackMax()}，不能加入备战。");
+
             var shape = data.Shape;
+            if (data.SizeShape == null)
+                issues.Add("SizeShape 必须为字符串。");
+            else if (data.SizeShape.Length > 0)
+            {
+                var definition = ShapeDefineMgr.Instance?.Get(data.SizeShape);
+                if (definition == null)
+                    issues.Add($"引用了不存在的形状 {data.SizeShape}。");
+                else if (definition.ExpansionCells == null || data.ExpansionCells.Distinct().Count() != data.ExpansionCells.Count ||
+                    shape?.Any(data.ExpansionCells.Contains) == true)
+                    issues.Add($"形状 {data.SizeShape} 的扩展格缺失、重复或与本体重叠。");
+            }
             if (shape == null || data.Size < 1 || shape.Count != data.Size || shape.Distinct().Count() != data.Size ||
                 shape.Any(p => p.X < 0 || p.Y < 0) || shape.Count > 0 && (shape.Min(p => p.X) != 0 || shape.Min(p => p.Y) != 0))
                 issues.Add("形状必须规范化、无重复且占格数等于正数 Size。");
-            if (!CardKeywordRoles.TryGetMain(data.Keywords, out var main, out var mainError))
+            else if (data.HasInlineShape && !shape.SequenceEqual(BackpackCoordinates.HorizontalShape(data.Size)))
+                issues.Add("异形需要通过 SizeShape 引用。");
+            bool validMain = CardKeywordRoles.TryGetMain(data.Keywords, GameDataMgr.Instance.Keywords.Get, out var main, out var mainError);
+            if (!validMain)
                 issues.Add(mainError);
-            else if (main != CardMainKeyword.Passive && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
+            else if (main != "Passive" && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
                 issues.Add("主动卡至少需要一份灵元，且各项需求须为正数。");
-            if (main == CardMainKeyword.ZhaoShi && data.MaxUsesPerRound < 1)
+            if (card.IsZhaoShi && validMain && main != "Active")
+                issues.Add("招式必须使用 Active 主词。");
+            if (card.IsZhaoShi && data.MaxUsesPerRound < 1)
                 issues.Add("招式每轮成功发动上限必须为正数。");
             if (issues.Count > 0)
                 throw new InvalidOperationException($"卡 {card.DefineId}/{card.Id}：" + string.Join("；", issues));
@@ -82,7 +105,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>校验消耗卡尚有合法的剩余次数可用于备战</summary>
         internal static void ValidateConsumeSelection(Card card)
         {
-            if (card.HasKeyword("Consume") && (card.GetStack() <= 0 || card.GetStack() > card.GetStackMax()))
+            if (card.IsConsume && (card.GetStack() <= 0 || card.GetStack() > card.GetStackMax()))
                 throw new InvalidOperationException($"消耗卡 {card.DefineId}/{card.Id} 剩余 {card.GetStack()}/{card.GetStackMax()}，不能加入备战。");
         }
 
@@ -109,6 +132,7 @@ namespace UnityWorld.Game.Domain
             var manager = NpcMgr.Instance;
             bool clearedLoadout = manager.BackpackSystem.ClearLoadoutIfEquipped(npc, cardId);
             data = GetWorldData(npc);
+            manager.BackpackSystem.GetData(npc.Id).Preparation.Remove(cardId);
             data.AllCardIds.Remove(cardId);
             data.AllCards.RemoveAll(card => card.Id == cardId);
             data.Reserve.Remove(cardId);
@@ -215,7 +239,7 @@ namespace UnityWorld.Game.Domain
             if (equip == null || !data.AllCardIds.Contains(fabaoCardId))
                 throw new InvalidOperationException($"不能装备未持有或没有装备实例的卡 {fabaoCardId}。");
             var held = data.AllCards.Where(card => card.Id != fabaoCardId && card.ParentCardId == fabaoCardId &&
-                card.BaseData.MainKeyword == CardMainKeyword.ZhaoShi).ToList();
+                card.IsZhaoShi).ToList();
             var created = new List<Card>();
             var forms = new List<Card>();
             try
@@ -229,7 +253,7 @@ namespace UnityWorld.Game.Domain
                         if (string.IsNullOrWhiteSpace(defineId))
                             throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 的招式 ID 不能为空。");
                         var define = CardDefineMgr.Instance.Get(defineId);
-                        if (define == null || !CardKeywordRoles.TryGetMain(define.Keywords, out var main, out _) || main != CardMainKeyword.ZhaoShi)
+                        if (define?.Keywords?.Contains("ZhaoShi") != true)
                             throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 缺少有效招式 {defineId}。");
                         form = CardMgr.Instance.InstantiateFromDefine(define);
                         form.ParentCardId = fabaoCardId;
@@ -292,12 +316,28 @@ namespace UnityWorld.Game.Domain
         public Card GainCard(string cardDefineId)
         {
             EnsureWorldCardOperation();
+            var define = CardDefineMgr.Instance.Get(cardDefineId)
+                ?? throw new InvalidOperationException($"找不到卡定义 {cardDefineId}。");
+            if (define.Keywords?.Contains("Item") == true && define.Keywords.Contains("Consume"))
+                return NpcMgr.Instance.InventorySystem.GainItem(this, define, 1);
             return NpcMgr.Instance.CardSystem.GainCard(CardData, cardDefineId);
+        }
+
+        /// <summary>获得若干份普通物品。已有闲置同种堆优先接收。</summary>
+        public Card GainCard(string cardDefineId, int count)
+        {
+            EnsureWorldCardOperation();
+            var define = CardDefineMgr.Instance.Get(cardDefineId)
+                ?? throw new InvalidOperationException($"找不到卡定义 {cardDefineId}。");
+            if (count <= 0 || define.Keywords?.Contains("Item") != true || !define.Keywords.Contains("Consume"))
+                throw new InvalidOperationException($"获得物品 {cardDefineId} 失败：按份获得需要 Item、Consume 和正数份数。");
+            return NpcMgr.Instance.InventorySystem.GainItem(this, define, count);
         }
         /// <summary>把现有卡加入本角色的持有列表</summary>
         public void GainCard(Card card)
         {
             EnsureWorldCardOperation();
+            if (card?.IsTemp == true) throw new InvalidOperationException($"临时卡 {card.DefineId} 只能在战斗中使用。");
             NpcMgr.Instance.CardSystem.GainCard(CardData, card);
         }
         /// <summary>从本角色移除卡并同步备战数据</summary>

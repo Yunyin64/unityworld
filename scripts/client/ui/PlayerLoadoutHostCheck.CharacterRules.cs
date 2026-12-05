@@ -44,7 +44,7 @@ internal static partial class PlayerLoadoutHostCheck
         var sword = layout.Cards.Single(card => card.Id == swordId);
         var forms = layout.Cards.Where(card => card.IsEquipmentForm && card.ParentCardId == swordId).ToArray();
         var tabs = overlay.GetNode<TabBar>("%LibraryTabs");
-        Check(tabs.TabCount == 2 && forms.Length == 0,
+        Check(tabs.TabCount == 3 && forms.Length == 0,
             "未装备长剑提前发放了招式。");
         var bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
         var position = sword.ShelfPosition ?? throw new InvalidOperationException("长剑未收回储物袋。");

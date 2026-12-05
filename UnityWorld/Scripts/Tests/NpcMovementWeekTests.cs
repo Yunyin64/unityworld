@@ -85,7 +85,7 @@ public static partial class NpcMovementTests
             Reject<InvalidOperationException>(()=>WorldMgr.AdvanceWeek(),"完成通知不能重入");
             Reject<InvalidOperationException>(()=>mgr.Remove(npc.Id),"回调不能注销");
             Reject<InvalidOperationException>(()=>position.TryPlace(npc.Id,plane.Id.Value,current),"回调不能改位置");
-            Reject<InvalidOperationException>(()=>plane.NpcSystem.Spawn(new BirthContext()),"回调不能出生");
+            Reject<InvalidOperationException>(()=>plane.Spawn(new BirthContext()),"回调不能出生");
             Reject<InvalidOperationException>(()=>WorldMgr.End(),"回调不能结束世界");
             Check(behavior.GetAction(npc.Id)==r.Npcs.Single().After,"完成通知看到最终行为");
             notifications++;

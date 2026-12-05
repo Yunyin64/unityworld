@@ -90,8 +90,7 @@ public partial class TemplateEditorView
             FlowText(cardDetails, $"占格 {card.Size}", 17);
             FlowText(cardDetails, "灵元需求：" + (card.ManaCost.Count == 0 ? "无" :
                 string.Join(" · ", card.ManaCost.Select(p => ObserverArtCatalog.CostName(p.Key) + " × " + p.Value))), 16);
-            FlowText(cardDetails, "关键词：" + string.Join(" · ", card.Keywords
-                .OrderByDescending(CardKeywordRoles.IsMain).Select(KeywordDisplayText)), 15);
+            FlowText(cardDetails, "关键词：" + KeywordDisplayText(card.Keywords, Catalog.GetKeyword, " · "), 15);
             FlowText(cardDetails, card.Desc, 16);
         }
         if (unavailable != null) FlowText(cardDetails, "不可装配：" + unavailable, 15);

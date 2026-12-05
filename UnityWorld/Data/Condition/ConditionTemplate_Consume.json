@@ -47,8 +47,8 @@
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": ["FaBao", "FaShu", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "HasKeyword(ctx, self.m_Self, \"{Keyword}\")"
@@ -65,8 +65,8 @@
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": ["FaBao", "FaShu", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "HasKeyword(ctx, ctx.SourceCard, \"{Keyword}\")"

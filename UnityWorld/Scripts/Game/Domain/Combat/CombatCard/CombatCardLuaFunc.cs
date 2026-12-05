@@ -131,7 +131,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>获取主关键词生命周期表中的指定 Lua 钩子</summary>
         private LuaFunction GetMainKeywordHook(string hookName)
         {
-            var name = BaseData.MainKeyword.ToString();
+            var name = BaseData.MainKeyword;
             var keyword = KeywordMgr.Instance?.GetKeyword(name)
                 ?? throw new InvalidOperationException($"卡牌 {DefineId} 的主关键词 {name} 未注册。");
             using var lifecycle = keyword["Lifecycle"] as LuaTable

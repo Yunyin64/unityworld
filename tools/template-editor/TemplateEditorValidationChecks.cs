@@ -78,7 +78,7 @@ public static class TemplateEditorValidationChecks
         var unavailable = TemplateEditorValidator.Validate(Basic(), definitions);
         Check(!unavailable.IsValid && unavailable.SpMax == null && unavailable.Issues.Any(i => i.Code == "sp.unavailable"), "SP不可用阻塞");
         var large = new CardDefine { ID = "one-fire", Size = 3, Keywords = ["FaBao"], ManaCost = new() { ["Huo"] = 1 } };
-        var small = new CardDefine { ID = "two-wood", Size = 1, Keywords = ["FaShu"], ManaCost = new() { ["Mu"] = 2 } };
+        var small = new CardDefine { ID = "two-wood", Size = 1, Keywords = ["Active", "FaShu"], ManaCost = new() { ["Mu"] = 2 } };
         Check(TemplateEditorValidator.ValidateCard(large, catalog).Count == 0 && TemplateEditorValidator.ValidateCard(small, catalog).Count == 0,
             "编辑器按形状验证占格，独立读取大卡低费与小卡高费");
         large.ManaCost = new() { ["None"] = 1 };

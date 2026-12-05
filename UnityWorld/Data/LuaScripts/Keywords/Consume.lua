@@ -11,4 +11,11 @@ function Consume.ScanCost.Pay(card)
     card:TryConsume()
 end
 
+-- 正式战果提交时移除用完的普通物品堆，战斗内仍保留这张卡。
+function Consume.OnCollectSettlement(card, ctx)
+    if card:GetStack() == 0 and card.IsItemCard and not card.IsEquipCard and not card.IsGongFaCard then
+        ctx:Set("RemoveFromInventory", true)
+    end
+end
+
 return Consume
