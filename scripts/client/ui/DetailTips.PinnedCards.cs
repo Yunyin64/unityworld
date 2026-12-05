@@ -11,19 +11,23 @@ public partial class DetailTips
     /// <summary>固定一张实例详情，重复打开时将原窗口置前。</summary>
     public static void PinCard(Control owner, string key, string title, string description, Texture2D? art = null,
         Action? togglePractice = null, bool practicing = false)
+        => PinCard(owner, key, new CardTipData(title, description, art), togglePractice, practicing);
+
+    internal static void PinCard(Control owner, string key, CardTipData card,
+        Action? togglePractice = null, bool practicing = false)
     {
         if (!owner.IsVisibleInTree() || owner.GetViewport().GuiIsDragging()) return;
         var layer = GetLayer(owner, true)!;
         if (!layer.pinnedCards.TryGetValue((owner, key), out var pin))
         {
-            pin = new PinnedCard(Card.Instantiate<Control>(), layer.GetViewport().GetMousePosition());
+            pin = new PinnedCard(Card.Instantiate<CardTip>(), layer.GetViewport().GetMousePosition());
             layer.AddChild(pin.Panel);
             layer.pinnedCards.Add((owner, key), pin);
             pin.CloseButton.Pressed += () => layer.ClosePin(owner, key);
             pin.Panel.GuiInput += input => layer.RaiseOnPress(pin, input);
             pin.Header.GuiInput += input => layer.MovePin(pin, input);
         }
-        pin.UpdateContent(title, description, art);
+        pin.Panel.Bind(card);
         pin.UpdatePractice(togglePractice, practicing);
         if (layer._source != null && layer._key == key &&
             (layer._source == owner || owner.IsAncestorOf(layer._source)))
@@ -36,11 +40,15 @@ public partial class DetailTips
     /// <summary>刷新已经固定的卡详情，保留窗口位置。</summary>
     public static void UpdatePinnedCard(Control owner, string key, string title, string description, Texture2D? art = null,
         Action? togglePractice = null, bool practicing = false)
+        => UpdatePinnedCard(owner, key, new CardTipData(title, description, art), togglePractice, practicing);
+
+    internal static void UpdatePinnedCard(Control owner, string key, CardTipData card,
+        Action? togglePractice = null, bool practicing = false)
     {
         var layer = GetLayer(owner);
         if (layer != null && layer.pinnedCards.TryGetValue((owner, key), out var pin))
         {
-            pin.UpdateContent(title, description, art);
+            pin.Panel.Bind(card);
             pin.UpdatePractice(togglePractice, practicing);
         }
     }
@@ -132,8 +140,8 @@ public partial class DetailTips
         float width = Mathf.Min(pin.DesignWidth, area.Size.X);
         // 说明区保留滚动能力，窄屏缩放优先保证窗头和关闭按钮可见。
         float chromeHeight = minimum.Y - pin.BodyScroll.GetCombinedMinimumSize().Y;
-        float descriptionHeight = pin.Body.Visible ? pin.Body.GetCombinedMinimumSize().Y : 0;
-        float scrollHeight = Mathf.Min(descriptionHeight, Mathf.Max(1, area.Size.Y - chromeHeight));
+        float bodyHeight = pin.Body.GetCombinedMinimumSize().Y;
+        float scrollHeight = Mathf.Min(bodyHeight, Mathf.Max(1, area.Size.Y - chromeHeight));
         pin.BodyScroll.CustomMinimumSize = new Vector2(0, scrollHeight);
         pin.Panel.Size = new Vector2(width, chromeHeight + scrollHeight);
         float scale = Mathf.Min(1, Mathf.Min(area.Size.X / Mathf.Max(1, pin.Panel.Size.X),
@@ -193,10 +201,10 @@ public partial class DetailTips
 
     private sealed class PinnedCard
     {
-        public readonly Control Panel;
+        public readonly CardTip Panel;
         public readonly Control Header;
         public readonly Button CloseButton;
-        public readonly Label Body;
+        public readonly Control Body;
         public readonly ScrollContainer BodyScroll;
         public readonly float DesignWidth;
         public readonly ulong MeasureAfter;
@@ -205,12 +213,10 @@ public partial class DetailTips
         public bool Dragging;
         public bool Positioned;
         public Vector2 InitialMouse;
-        private readonly Label title;
-        private readonly TextureRect image;
         private readonly CheckButton practice;
         private Action? togglePractice;
 
-        public PinnedCard(Control panel, Vector2 openAt)
+        public PinnedCard(CardTip panel, Vector2 openAt)
         {
             Panel = panel;
             OpenAt = openAt;
@@ -221,12 +227,10 @@ public partial class DetailTips
             MeasureAfter = Engine.GetProcessFrames() + 2;
             panel.MouseFilter = Control.MouseFilterEnum.Stop;
             panel.MouseForcePassScrollEvents = false;
-            title = panel.GetNode<Label>("%Title");
-            Body = panel.GetNode<Label>("%Description");
-            image = panel.GetNode<TextureRect>("%Image");
+            Body = panel.GetNode<Control>("%Body");
             practice = panel.GetNode<CheckButton>("%Practice");
             practice.Pressed += () => togglePractice?.Invoke();
-            Header = title.GetParent<Control>();
+            Header = panel.GetNode<Control>("%Header");
             Header.MouseFilter = Control.MouseFilterEnum.Stop;
             Header.MouseDefaultCursorShape = Control.CursorShape.Move;
             CloseButton = new Button
@@ -237,26 +241,10 @@ public partial class DetailTips
                 SizeFlagsVertical = Control.SizeFlags.ShrinkBegin
             };
             Header.AddChild(CloseButton);
-            BodyScroll = new ScrollContainer
-            {
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-                MouseForcePassScrollEvents = false,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-            };
-            var content = Body.GetParent();
-            content.AddChild(BodyScroll);
-            Body.Owner = null;
-            Body.Reparent(BodyScroll, false);
-            content.MoveChild(BodyScroll, practice.GetIndex());
-            Body.Owner = panel;
-            Body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        }
-
-        public void UpdateContent(string name, string description, Texture2D? art)
-        {
-            if (title.Text == name && Body.Text == description && image.Texture == art) return;
-            SetCardContent(title, Body, image, name, description, art);
-            BodyScroll.Visible = description.Length != 0;
+            BodyScroll = panel.GetNode<ScrollContainer>("%BodyScroll");
+            BodyScroll.VerticalScrollMode = ScrollContainer.ScrollMode.Auto;
+            BodyScroll.MouseFilter = Control.MouseFilterEnum.Stop;
+            BodyScroll.MouseForcePassScrollEvents = false;
         }
 
         /// <summary>绑定当前详情的修炼开关与选中状态。</summary>

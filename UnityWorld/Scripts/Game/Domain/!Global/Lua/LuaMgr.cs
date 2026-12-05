@@ -270,21 +270,5 @@ namespace UnityWorld.Game.Domain
         {
             return _runtime.ExecuteFile(filePath);
         }
-
-        // ══════════════════════════════════════════════════════════
-        //  LuaHooks 预扫描
-        // ══════════════════════════════════════════════════════════
-
-        /// <summary>
-        /// 扫描 LuaTable 中所有函数引用，返回 hookName → LuaFunction 字典。
-        /// 供 ILuaBindable 实现者在加载 env 后调用，将结果赋给 LuaHooks。
-        /// env 为 null 时返回空字典。
-        /// </summary>
-        public static Dictionary<string, LuaFunction> ScanLuaHooks(LuaTable env)
-        {
-            // 保留旧调用入口，函数扫描本身由公共执行器完成。
-            return LuaRuntime.ScanFunctions(env);
-        }
-
     }
 }

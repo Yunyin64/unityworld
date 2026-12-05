@@ -21,22 +21,22 @@ public static class TemplateEditorValidationChecks
         };
         var definitions = new TestDefinitions(catalog);
         var template = Basic();
-        var legacyDraft = TemplateDocumentConverter.FromDefinition(Basic());
-        legacyDraft.Presentation.Appearance = new BattleActorLook("male", new()
+        var appearanceDraft = TemplateDocumentConverter.FromDefinition(Basic());
+        appearanceDraft.NpcFields.Appearance = new()
         {
-            ["hair"] = new("jade", "aa5555")
-        });
-        legacyDraft.NpcFields.Appearance = new() { ["HairFront"] = "hair/front/braid" };
-        var migrated = TemplateDraftStore.ParseDraft(JsonSerializer.Serialize(legacyDraft, TemplateJson.Options));
-        var exported = TemplateDocumentConverter.ToDefinition(migrated);
-        Check(migrated.Presentation.Appearance == null && exported.Appearance?.Count == 2 &&
-            exported.Appearance["hairFront"] == "hair/front/braid" && exported.Appearance["hairRear"] == "hair/rear/jade[#aa5555]",
-            "旧整组发型迁到两个槽，保留显式新前发与旧后发染色");
-        migrated.NpcFields.Appearance = new() { ["face"] = "face/angular[#bad]" };
-        Check(TemplateDocumentConverter.Validate(migrated, catalog).Issues.Any(issue => issue.Code == "Appearance" &&
+            ["hairFront"] = "hair/front/braid",
+            ["hairRear"] = "hair/rear/jade[#AA5555]"
+        };
+        var loaded = TemplateDraftStore.ParseDraft(JsonSerializer.Serialize(appearanceDraft, TemplateJson.Options));
+        var exported = TemplateDocumentConverter.ToDefinition(loaded);
+        Check(exported.Appearance?.Count == 2 &&
+            exported.Appearance["hairFront"] == "hair/front/braid" && exported.Appearance["hairRear"] == "hair/rear/jade[#AA5555]",
+            "草稿和导出保留各插槽的外观和染色");
+        loaded.NpcFields.Appearance = new() { ["face"] = "face/angular[#bad]" };
+        Check(TemplateDocumentConverter.Validate(loaded, catalog).Issues.Any(issue => issue.Code == "Appearance" &&
             issue.Severity == TemplateIssueSeverity.Error), "无效染色需要编辑器报告");
-        migrated.NpcFields.Appearance = new() { ["face"] = "mod/face[#555555]" };
-        Check(TemplateDocumentConverter.Validate(migrated, catalog).Issues.Any(issue => issue.Code == "Appearance" &&
+        loaded.NpcFields.Appearance = new() { ["face"] = "mod/face[#555555]" };
+        Check(TemplateDocumentConverter.Validate(loaded, catalog).Issues.Any(issue => issue.Code == "Appearance" &&
             issue.Severity == TemplateIssueSeverity.Warning), "缺包地址需要保留并提示");
         var beforeJson = JsonSerializer.Serialize(template);
         var baseline = TemplateEditorValidator.Validate(template, definitions);
@@ -77,8 +77,8 @@ public static class TemplateEditorValidationChecks
         definitions.Stats.Remove("SpMax");
         var unavailable = TemplateEditorValidator.Validate(Basic(), definitions);
         Check(!unavailable.IsValid && unavailable.SpMax == null && unavailable.Issues.Any(i => i.Code == "sp.unavailable"), "SP不可用阻塞");
-        var large = new CardDefine { ID = "one-fire", Size = 3, Keywords = ["FaBao"], ManaCost = new() { ["Huo"] = 1 } };
-        var small = new CardDefine { ID = "two-wood", Size = 1, Keywords = ["Active", "FaShu"], ManaCost = new() { ["Mu"] = 2 } };
+        var large = new CardDefine { ID = "one-fire", SizeShape = "3", Keywords = ["FaBao"], ManaCost = new() { ["Huo"] = 1 } };
+        var small = new CardDefine { ID = "two-wood", SizeShape = "1", Keywords = ["Active", "FaShu"], ManaCost = new() { ["Mu"] = 2 } };
         Check(TemplateEditorValidator.ValidateCard(large, catalog).Count == 0 && TemplateEditorValidator.ValidateCard(small, catalog).Count == 0,
             "编辑器按形状验证占格，独立读取大卡低费与小卡高费");
         large.ManaCost = new() { ["None"] = 1 };
@@ -90,17 +90,17 @@ public static class TemplateEditorValidationChecks
             && i.Message.Contains("Hou") && i.Message.Contains(large.ID)), "拼错的费用键单独定位");
         large.ManaCost.Clear();
         Check(TemplateEditorValidator.ValidateCard(large, catalog).Any(i => i.Code == "card.mana-cost"), "主动卡空费用非法");
-        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "no-main", Keywords = ["Item"] }, catalog)
+        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "no-main", SizeShape = "1", Keywords = ["Item"] }, catalog)
             .Any(i => i.Message.Contains("缺少 Main")), "编辑器报告零 Main");
-        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "two-main", Keywords = ["FaBao", "Passive"] }, catalog)
+        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "two-main", SizeShape = "1", Keywords = ["FaBao", "Passive"] }, catalog)
             .Any(i => i.Message.Contains("Main Keyword 冲突")), "编辑器报告两个 Main");
-        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "wound", Keywords = ["Passive", "Wound"] }, catalog).Count == 0,
+        Check(TemplateEditorValidator.ValidateCard(new CardDefine { ID = "wound", SizeShape = "1", Keywords = ["Passive", "Wound"] }, catalog).Count == 0,
             "常驻空被动和普通伤势词可共存");
 
         var wu = catalog.GetNpc("test_npc_a")!;
         var realDefinitions = new TestDefinitions(catalog);
         var real = TemplateEditorValidator.Validate(wu, realDefinitions);
-        int expectedSp = wu.InitCardPlacements.Sum(placement => catalog.GetCard(placement.Key)!.Size);
+        int expectedSp = wu.InitCardPlacements.Sum(placement => catalog.GetCard(placement.Key)!.GetShape(catalog.GetShape).Count);
         Check(real.IsValid && real.OccupiedSp == expectedSp && real.SpMax == wu.InitStat["ShenShi"], "正式武修预检读取配置占格和神识");
         var swordIndex = wu.InitEquip.Single(entry => entry.EquipID == "long_sword").PlacementIndex;
         int formIndex = wu.InitCardPlacements.FindIndex(placement => placement.ParentPlacementIndex == swordIndex);

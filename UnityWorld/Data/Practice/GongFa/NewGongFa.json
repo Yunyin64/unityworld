@@ -1,0 +1,12 @@
+[
+  {
+    "ID": "card_new",
+    "DisplayName": "离火诀",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 100,
+    "Completeness": 1.0
+  }
+]

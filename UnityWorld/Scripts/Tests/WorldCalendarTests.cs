@@ -34,7 +34,7 @@ public static class WorldCalendarTests
         AdvanceAndRanges();
         NotificationSequence();
         ObserverFailuresAndReentry();
-        LegacyClockIsolation();
+        SecondAndWeekClockIsolation();
         InitializationAndSubscriptions();
         Check(WorldMgr._domains.Count == 0 && WorldMgr._gameplays.Count == 0 && GameDataMgr.Instance == null,
             "测试结束仍未加载世界数据或地图");
@@ -222,7 +222,7 @@ public static class WorldCalendarTests
         finally { Console.SetError(originalError); }
     }
 
-    private static void LegacyClockIsolation()
+    private static void SecondAndWeekClockIsolation()
     {
         WorldTime.Initialize(731);
         var calendar = WorldTime.Calendar;

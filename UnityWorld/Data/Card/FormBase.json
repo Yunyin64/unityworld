@@ -4,7 +4,7 @@
     "DisplayName": "格",
     "Desc": "按<武器><防御>格开来招",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -17,20 +17,18 @@
       "武器",
       "防御",
       "格挡"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_dang",
     "DisplayName": "挡",
     "Desc": "按<武器><防御>抵挡来招",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -38,17 +36,14 @@
     "Tags": [
       "武器",
       "防御"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_shan",
     "DisplayName": "闪",
     "Desc": "按<武器><防御>闪避来招",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -61,17 +56,14 @@
       "武器",
       "防御",
       "闪避"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_zhan",
     "DisplayName": "斩",
     "Desc": "按<武器><攻击>发起斩击",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -84,17 +76,14 @@
       "武器",
       "攻击",
       "斩"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_ci",
     "DisplayName": "刺",
     "Desc": "按<武器><攻击>发起刺击",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -107,17 +96,14 @@
       "武器",
       "攻击",
       "刺"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_da",
     "DisplayName": "打",
     "Desc": "按<武器><攻击>发起打击",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -130,17 +116,14 @@
       "武器",
       "攻击",
       "打"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_she",
     "DisplayName": "射",
     "Desc": "按<武器><攻击>射击，不占待发槽。格、挡、闪可接箭。",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -153,20 +136,18 @@
       "武器",
       "攻击",
       "射击"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_pi",
     "DisplayName": "劈",
     "Desc": "按<武器><攻击>发起斩击，对上挡时本招拼点加<武器><速度>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -176,20 +157,18 @@
       "攻击",
       "斩",
       "克制"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_liao",
     "DisplayName": "撩",
     "Desc": "按<武器><攻击>发起斩击，对上刺击时本招拼点加<武器><速度>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -199,20 +178,18 @@
       "攻击",
       "斩",
       "克制"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_za",
     "DisplayName": "砸",
     "Desc": "按<武器><攻击>发起打击，对上斩击时本招拼点加<武器><速度>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -222,20 +199,18 @@
       "攻击",
       "打",
       "克制"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_sao",
     "DisplayName": "扫",
     "Desc": "按<武器><攻击>发起打击，对上闪避时本招拼点加<武器><速度>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -245,20 +220,18 @@
       "攻击",
       "打",
       "克制"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_tiao",
     "DisplayName": "挑",
     "Desc": "按<武器><攻击>发起刺击，对上打击时本招拼点加<武器><速度>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -268,20 +241,18 @@
       "攻击",
       "刺",
       "克制"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_gou",
     "DisplayName": "钩",
     "Desc": "按<武器><攻击>发起刺击，对上格时本招拼点加<武器><速度>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -291,20 +262,18 @@
       "攻击",
       "刺",
       "克制"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_tui",
     "DisplayName": "推",
     "Desc": "按<武器><防御>发起打击",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -313,17 +282,14 @@
       "武器",
       "攻击",
       "打"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_jie",
     "DisplayName": "截",
     "Desc": "按<武器><攻击>发动<格>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -336,17 +302,14 @@
       "武器",
       "防御",
       "格挡"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_zhuan",
     "DisplayName": "转",
     "Desc": "以<武器><速度>发动<闪>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -359,17 +322,14 @@
       "武器",
       "防御",
       "闪避"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_cheng",
     "DisplayName": "撑",
     "Desc": "以<武器><速度>发动<格>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -382,20 +342,18 @@
       "武器",
       "防御",
       "格挡"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_xie",
     "DisplayName": "卸",
     "Desc": "以<武器><速度>发动<挡>",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "ZhaoShi"
+      "ZhaoShi",
+      "Contest"
     ],
     "ManaCost": {
       "None": 1
@@ -403,17 +361,14 @@
     "Tags": [
       "武器",
       "防御"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_yun",
     "DisplayName": "运",
     "Desc": "转化<武器><速度>个灵元",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi"
@@ -423,17 +378,14 @@
     },
     "Tags": [
       "武器"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_xu",
     "DisplayName": "蓄",
     "Desc": "获得<武器><速度>层「下次斩击强化」Buff",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi"
@@ -444,17 +396,14 @@
     "Tags": [
       "武器",
       "强化"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_zhen",
     "DisplayName": "振",
     "Desc": "获得<武器><速度>层「下次打击强化」Buff",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi"
@@ -465,17 +414,14 @@
     "Tags": [
       "武器",
       "强化"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_dian",
     "DisplayName": "点",
     "Desc": "获得<武器><速度>层「下次刺击强化」Buff",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi"
@@ -486,17 +432,14 @@
     "Tags": [
       "武器",
       "强化"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_form_miao",
     "DisplayName": "瞄",
     "Desc": "获得<武器><速度>层「下次射击强化」Buff",
     "Rarity": 0,
-    "Size": 1,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi"
@@ -507,9 +450,6 @@
     "Tags": [
       "武器",
       "强化"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   }
 ]

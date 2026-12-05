@@ -61,9 +61,14 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>用指定坐标和五行元气值创建地块</summary>
-        public Tile(TileId id, TileAura currentAura)
+        public Tile(TileId id, TileAura currentAura) : this(id)
         {
-            Id = id;
+            SetInitialAura(currentAura);
+        }
+
+        /// <summary>把地形定义的基础元气写入已有地块。</summary>
+        internal void SetInitialAura(TileAura currentAura)
+        {
             CurrentAura.Jin  = currentAura.Jin;
             CurrentAura.Mu    = currentAura.Mu;
             CurrentAura.Shui  = currentAura.Shui;

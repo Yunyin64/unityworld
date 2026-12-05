@@ -20,12 +20,6 @@ namespace UnityWorld.Game.Domain.Combat
 
         // ── 阶段与计数 ──
 
-        /// <summary>旧版就绪状态字段</summary>
-        private bool isReady;
-        /// <summary>写入旧脚本可读的就绪标记。</summary>
-        public void SetReady(bool ready) => isReady = ready;
-        /// <summary>读取旧脚本的就绪标记。</summary>
-        public bool IsReady() => isReady;
 
         // 法术与招式每次发动只结算一次。法宝发动与常驻被动的开场结算各走自己的时序。
         /// <summary>已提交的用卡是否仍待生效</summary>

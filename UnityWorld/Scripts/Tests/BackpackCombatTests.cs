@@ -70,14 +70,14 @@ namespace UnityWorld.Tests
             var a = Npc(); var b = Npc("bp_main_8x3"); var scene = Scene(a, b);
             var card = scene.GetCombatants()[a.Id].GetField()[0];
             using var lua = new NLua.Lua();
-            card.env = (NLua.LuaTable)lua.DoString("return {OnPassiveTick=function(self,ctx) self.ticks=(self.ticks or 0)+1 end, Tick=function(self,ctx) self.legacy=true end}")[0];
+            card.env = (NLua.LuaTable)lua.DoString("return {OnPassiveTick=function(self,ctx) self.ticks=(self.ticks or 0)+1 end, Tick=function(self,ctx) self.genericTick=true end}")[0];
             card.ScanLuaHooks();
             var keyword = (NLua.LuaTable)lua.DoString("return {OnTick=function(card,ctx) card.env.keywordTicks=(card.env.keywordTicks or 0)+1 end}")[0];
             KeywordMgr.Instance.RegisterKeyword(new() { ID = "BackpackPassiveTest", Script = "BackpackCombatTests.cs" }, keyword);
             card.BaseData.Keywords.Add("BackpackPassiveTest");
             To(scene, 3);
             Check(Convert.ToInt32(card.env["ticks"]) == 3 && Convert.ToInt32(card.env["keywordTicks"]) == 3, "被动卡仅执行自身OnPassiveTick和关键词OnTick");
-            Check(card.env["legacy"] == null && card.CheckPhase(CombatCardPhase.Active) && card.Ticks["CD"] == 0 && card.UseCount == 0, "被动卡不走旧Tick和主动出手流程");
+            Check(card.env["genericTick"] == null && card.CheckPhase(CombatCardPhase.Active) && card.UseCount == 0, "被动卡不走旧Tick和主动出手流程");
             scene.Cleanup();
         }
 
@@ -115,10 +115,9 @@ namespace UnityWorld.Tests
 
             // 跨行卡最后一格才可用；旧关键词/Ready/CD 不能提前发动。
             a = Npc(); b = Npc("bp_main_8x3"); ca = Place(a, "bp_charge", 2, 0);
-            ca.BaseData.Cooldown = 0;
             scene = Scene(a, b); npc = scene.GetCombatants()[a.Id]; var active = Card(scene, a, ca);
-            Light(npc, active); active.SetReady(true);
-            To(scene, 29); Check(active.UseCount == 0 && npc.PendingSlot == null && active.Ticks["CD"] == 0, "旧CD和Ready无出手机会，等待最后一格");
+            Light(npc, active);
+            To(scene, 29); Check(active.UseCount == 0 && npc.PendingSlot == null, "点亮后等待扫描最后一格才发动");
             To(scene, 30); Check(active.UseCount == 1 && npc.PendingSlot?.SourceCard == active, "多行卡最后格入槽");
             To(scene, 50); Check(active.ApplyCount == 1, "旧关键词不覆盖入槽阶段，不重复Apply");
             active.Apply(); Check(active.ApplyCount == 1, "结算后重复Apply无效果");

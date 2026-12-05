@@ -162,7 +162,7 @@ public sealed class ExplorationSession : IDisposable
             (additionalDrawTypes ??= new()).Add(definition?.DrawType ?? "Icon");
         }
         return new(tile, string.IsNullOrWhiteSpace(terrain?.DisplayName) ? tile.TypeId : terrain.DisplayName,
-            terrain?.Symbol ?? "", terrain?.Color ?? "#888888", regionName, landmarkName, plane.TileSystem.CanWalk(tile.Id))
+            terrain?.Symbol ?? "", terrain?.Color ?? "#888888", regionName, landmarkName, plane.CanWalk(tile.Id))
         {
             LandmarkImage = landmarkImage, LandmarkDrawType = landmarkDrawType, TerrainAssetRef = terrain?.AssetRef ?? "",
             AdditionalLandmarkNames = additionalNames == null ? Array.Empty<string>() : additionalNames.AsReadOnly(),

@@ -11,6 +11,22 @@ border_width_right = 1
 border_width_top = 1
 border_width_bottom = 1
 
+[sub_resource type="StyleBoxFlat" id="AuthoringSectionBox"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.78, 0.724, 0.569, 0.28)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.50, 0.45, 0.31, 0.62)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
 [node name="CardLibrary" type="Panel"]
 offset_right = 430.0
 offset_bottom = 738.0
@@ -57,8 +73,7 @@ layout_mode = 2
 text = "新增卡牌"
 theme_type_variation = &"SelectedButton"
 
-[node name="CatalogControls" type="VBoxContainer" parent="."]
-unique_name_in_owner = true
+[node name="LibraryBody" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -66,21 +81,27 @@ offset_left = 20.0
 offset_top = 56.0
 offset_right = -20.0
 offset_bottom = -18.0
+theme_override_constants/separation = 8
+
+[node name="CatalogControls" type="VBoxContainer" parent="LibraryBody"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 7
 
-[node name="SearchRow" type="HBoxContainer" parent="CatalogControls"]
+[node name="SearchRow" type="HBoxContainer" parent="LibraryBody/CatalogControls"]
 layout_mode = 2
 
-[node name="CardSearch" type="LineEdit" parent="CatalogControls/SearchRow"]
+[node name="CardSearch" type="LineEdit" parent="LibraryBody/CatalogControls/SearchRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 unique_name_in_owner = true
 placeholder_text = "搜索名称 / ID / 描述"
 
-[node name="KeywordHeader" type="HBoxContainer" parent="CatalogControls"]
+[node name="KeywordHeader" type="HBoxContainer" parent="LibraryBody/CatalogControls"]
 layout_mode = 2
 
-[node name="KeywordHeading" type="Label" parent="CatalogControls/KeywordHeader"]
+[node name="KeywordHeading" type="Label" parent="LibraryBody/CatalogControls/KeywordHeader"]
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 0)
@@ -90,30 +111,30 @@ vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="KeywordFilter" type="Button" parent="CatalogControls/KeywordHeader"]
+[node name="KeywordFilter" type="Button" parent="LibraryBody/CatalogControls/KeywordHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 32)
 text = "全部关键词"
 
-[node name="MatchAll" type="Label" parent="CatalogControls/KeywordHeader"]
+[node name="MatchAll" type="Label" parent="LibraryBody/CatalogControls/KeywordHeader"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "同时满足"
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.3843, 0.4, 0.3098, 1)
 
-[node name="ClearFilters" type="Button" parent="CatalogControls/KeywordHeader"]
+[node name="ClearFilters" type="Button" parent="LibraryBody/CatalogControls/KeywordHeader"]
 layout_mode = 2
 unique_name_in_owner = true
 text = "清空筛选"
 
-[node name="Filters" type="HFlowContainer" parent="CatalogControls"]
+[node name="Filters" type="HFlowContainer" parent="LibraryBody/CatalogControls"]
 layout_mode = 2
 theme_override_constants/h_separation = 6
 
-[node name="ElementHeading" type="Label" parent="CatalogControls/Filters"]
+[node name="ElementHeading" type="Label" parent="LibraryBody/CatalogControls/Filters"]
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 16
@@ -122,14 +143,14 @@ vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="ElementFilter" type="OptionButton" parent="CatalogControls/Filters"]
+[node name="ElementFilter" type="OptionButton" parent="LibraryBody/CatalogControls/Filters"]
 layout_mode = 2
 unique_name_in_owner = true
 fit_to_longest_item = false
 custom_minimum_size = Vector2(83, 28)
 text = "全部元素"
 
-[node name="SizeHeading" type="Label" parent="CatalogControls/Filters"]
+[node name="SizeHeading" type="Label" parent="LibraryBody/CatalogControls/Filters"]
 layout_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 16
@@ -138,39 +159,39 @@ vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="SizeFilter" type="OptionButton" parent="CatalogControls/Filters"]
+[node name="SizeFilter" type="OptionButton" parent="LibraryBody/CatalogControls/Filters"]
 layout_mode = 2
 unique_name_in_owner = true
 fit_to_longest_item = false
 custom_minimum_size = Vector2(83, 28)
 text = "不限"
 
-[node name="CompatibilityFilter" type="OptionButton" parent="CatalogControls/Filters"]
+[node name="CompatibilityFilter" type="OptionButton" parent="LibraryBody/CatalogControls/Filters"]
 layout_mode = 2
 unique_name_in_owner = true
 fit_to_longest_item = false
 custom_minimum_size = Vector2(83, 28)
 text = "全部状态"
 
-[node name="CardResults" type="ScrollContainer" parent="CatalogControls"]
+[node name="CardResults" type="ScrollContainer" parent="LibraryBody/CatalogControls"]
 layout_mode = 2
 size_flags_vertical = 3
 unique_name_in_owner = true
 horizontal_scroll_mode = 0
 
-[node name="CardList" type="HFlowContainer" parent="CatalogControls/CardResults"]
+[node name="CardList" type="HFlowContainer" parent="LibraryBody/CatalogControls/CardResults"]
 layout_mode = 2
 unique_name_in_owner = true
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 
-[node name="SampleCard0" type="Panel" parent="CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
+[node name="SampleCard0" type="Panel" parent="LibraryBody/CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
 layout_mode = 2
 custom_minimum_size = Vector2(132, 102)
 theme_override_styles/panel = SubResource("PreviewBox")
 
-[node name="SampleTitle" type="Label" parent="CatalogControls/CardResults/CardList/SampleCard0"]
+[node name="SampleTitle" type="Label" parent="LibraryBody/CatalogControls/CardResults/CardList/SampleCard0"]
 layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
@@ -183,12 +204,12 @@ text_overrun_behavior = 3
 clip_text = true
 horizontal_alignment = 1
 
-[node name="SampleCard1" type="Panel" parent="CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
+[node name="SampleCard1" type="Panel" parent="LibraryBody/CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
 layout_mode = 2
 custom_minimum_size = Vector2(132, 102)
 theme_override_styles/panel = SubResource("PreviewBox")
 
-[node name="SampleTitle" type="Label" parent="CatalogControls/CardResults/CardList/SampleCard1"]
+[node name="SampleTitle" type="Label" parent="LibraryBody/CatalogControls/CardResults/CardList/SampleCard1"]
 layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
@@ -201,12 +222,12 @@ text_overrun_behavior = 3
 clip_text = true
 horizontal_alignment = 1
 
-[node name="SampleCard2" type="Panel" parent="CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
+[node name="SampleCard2" type="Panel" parent="LibraryBody/CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
 layout_mode = 2
 custom_minimum_size = Vector2(132, 102)
 theme_override_styles/panel = SubResource("PreviewBox")
 
-[node name="SampleTitle" type="Label" parent="CatalogControls/CardResults/CardList/SampleCard2"]
+[node name="SampleTitle" type="Label" parent="LibraryBody/CatalogControls/CardResults/CardList/SampleCard2"]
 layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
@@ -218,31 +239,36 @@ vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 horizontal_alignment = 1
-[node name="ShapeControls" type="VBoxContainer" parent="."]
+[node name="ShapeControls" type="VBoxContainer" parent="LibraryBody"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 57.0
-offset_right = -20.0
-offset_bottom = -18.0
+layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="ShapeHelp" type="Label" parent="ShapeControls"]
+[node name="ShapeHelp" type="Label" parent="LibraryBody/ShapeControls"]
 layout_mode = 2
 text = "拖一个形状到左侧背包"
 autowrap_mode = 3
 
-[node name="ShapeScroll" type="ScrollContainer" parent="ShapeControls"]
+[node name="ShapeScroll" type="ScrollContainer" parent="LibraryBody/ShapeControls"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ShapeList" type="HFlowContainer" parent="ShapeControls/ShapeScroll"]
+[node name="ShapeList" type="HFlowContainer" parent="LibraryBody/ShapeControls/ShapeScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
+
+[node name="AuthoringExtraPanel" type="PanelContainer" parent="LibraryBody"]
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("AuthoringSectionBox")
+
+[node name="AuthoringSections" type="VBoxContainer" parent="LibraryBody/AuthoringExtraPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8

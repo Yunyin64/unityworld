@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityWorld.Game.Data;
 using Xianxia.Client.Battle;
 
 namespace Xianxia.Client.UI;
@@ -94,8 +95,12 @@ public partial class ObserverBackpackView : Control
     {
         _flashes.Clear();
         foreach (var item in flashes) _flashes[item.Key] = item.Value;
-        _hidden.Clear();
-        foreach (int id in hidden) _hidden.Add(id);
+        if (!_hidden.SetEquals(hidden))
+        {
+            _hidden.Clear();
+            _hidden.UnionWith(hidden);
+            if (_hoverPosition is { } point) UpdateTip(point);
+        }
         QueueRedraw();
     }
 
@@ -176,14 +181,47 @@ public partial class ObserverBackpackView : Control
         if (_npc == null || Size.X <= 0 || Size.Y <= 0) { DetailTips.Hide(this); return; }
         int x = Mathf.FloorToInt(local.X / (Size.X / _npc.Backpack.Width));
         int y = Mathf.FloorToInt(local.Y / (Size.Y / _npc.Backpack.Height));
-        var card = _npc.Cards.FirstOrDefault(c => c.Cells.Any(cell => cell.X == x && cell.Y == y));
+        var card = _npc.Cards.FirstOrDefault(c => !_hidden.Contains(c.Id) && c.Cells.Any(cell => cell.X == x && cell.Y == y));
         if (card != null)
         {
-            string resources = string.Join("、", card.RequiredElements.Select(e => $"{ObserverArtCatalog.CostName(e.Element)} ×{e.Amount}"));
             TooltipText = "";
             string title = ObserverArtCatalog.CardName(card.Name, card.DefineId);
-            string detail = $"定义 {card.DefineId} · 实例 {card.Id} · 占格 {card.Size}\n状态 {card.Phase}{(card.IsFrozen ? " · 冻结" : "")}\n真实点亮 {card.AssignedElements.Count}/{card.RequiredElements.Sum(e => e.Amount)} · 需求 {resources}\n累计使用 {card.UseCount} · 生效 {card.ApplyCount}";
-            DetailTips.ShowCard(this, $"{_npc.Id}/{card.Id}", title, detail, _art?.Card(card.DefineId));
+            var shape = card.Cells.Select(cell => new BackpackCell(cell.X, cell.Y)).ToArray();
+            var art = _art?.Card(card.DefineId);
+            var definition = CardDefineMgr.Instance?.Get(card.DefineId);
+            var method = CultivationDefineMgr.Instance?.Get(card.DefineId);
+            var tip = definition == null ? new CardTipData(title, "", art)
+                : CardTipData.Definition(definition, art, _art, shape, method, PlayerLoadoutAttributes.RewardName,
+                    points: card.GongFaPoints);
+            var state = new List<string>();
+            int cost = card.RequiredElements.Sum(element => element.Amount);
+            if (cost > 0) state.Add($"点亮 {card.AssignedElements.Count}/{cost}");
+            if (card.Phase == "Active") state.Add("已激活");
+            if (card.IsFrozen) state.Add("冻结");
+            if (card.AmmoRemaining is int ammo)
+                state.Add(card.AmmoCapacity is int capacity ? $"弹药 {ammo}/{capacity}" : $"余弹 {ammo}");
+            if (card.IsVital) state.Add("本命物");
+            if (card.IsMain && method != null)
+                tip = tip with
+                {
+                    Layout = new BackpackLevelDefine
+                    {
+                        Width = _npc.Backpack.Width, Height = _npc.Backpack.Height,
+                        ValidCells = _npc.Backpack.ValidCells.Select(cell => new BackpackCell(cell.X, cell.Y)).ToList(),
+                        MainCardCells = shape.ToList(),
+                        CellOverrides = _npc.Backpack.EquipmentCells?.Select(cell => new BackpackCellDefine
+                            { X = cell.X, Y = cell.Y, IsEquipCell = true }).ToList() ?? []
+                    }
+                };
+            DetailTips.ShowCard(this, $"{_npc.Id}/{card.Id}", tip with
+            {
+                Title = title, Shape = shape, Assets = _art, Keywords = card.Keywords ?? tip.Keywords,
+                Mana = card.RequiredElements.Select(element => new KeyValuePair<string, int>(element.Element, element.Amount)).ToArray(),
+                State = string.Join("　", state),
+                Equipment = card.Equipment is { } equip
+                    ? $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
+                    : card.IsEquipped ? "装备中" : ""
+            });
         }
         else
         {

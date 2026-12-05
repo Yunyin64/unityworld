@@ -13,9 +13,31 @@ namespace Xianxia.Client.UI.Templates;
 public partial class TemplateEditorView
 {
     private CardDefine? authoredCard;
+    private CultivationDefine? authoredCultivation;
     private BackpackPosition? authoredPosition;
-    private (TemplateDraft Draft, string CardId, BackpackPosition Position)? pendingAuthoredPlacement;
-    private readonly Dictionary<string, (CardDefine Original, CardDefine Draft)> existingCardEdits = new(StringComparer.Ordinal);
+    private BackpackRotation authoredRotation;
+    private (TemplateDraft Draft, string CardId, BackpackPosition Position, BackpackRotation Rotation)? pendingAuthoredPlacement;
+    private readonly Dictionary<string, ExistingCardEdit> existingCardEdits = new(StringComparer.Ordinal);
+
+    private sealed class ExistingCardEdit
+    {
+        internal CardDefine Original { get; }
+        internal CardDefine Card { get; }
+        internal CultivationDefine? OriginalCultivation { get; }
+        internal CultivationDefine? Cultivation { get; set; }
+
+        internal ExistingCardEdit(CardDefine original, CultivationDefine? originalCultivation)
+        {
+            Original = original;
+            Card = TemplateJson.Clone(original);
+            OriginalCultivation = originalCultivation;
+            if (originalCultivation == null) return;
+            Cultivation = TemplateJson.Clone(originalCultivation);
+            if (Cultivation.BackpackLevels.FirstOrDefault(level => level.Level == 1) is not { } firstLevel) return;
+            Cultivation.BackpackWidth = firstLevel.Width;
+            Cultivation.BackpackHeight = firstLevel.Height;
+        }
+    }
 
     private void ToggleCardAuthoring()
     {
@@ -31,11 +53,11 @@ public partial class TemplateEditorView
         ShowNotice("从形状库拖一块形状到背包。");
     }
 
-    private void ApplyCardShape(string id, BackpackPosition anchor)
+    private void ApplyCardShape(string id, BackpackPosition anchor, BackpackRotation rotation)
     {
         if (authoredCard == null || Catalog.GetShape(id)?.Cells is not { Count: > 0 } cells) return;
         authoredCard.SizeShape = id;
-        authoredCard.Size = cells.Count;
+        authoredRotation = rotation;
         authoredPosition = anchor;
         SelectAuthoredCard();
         ShowNotice($"已选择 {id} · 占 {cells.Count} 格");
@@ -52,32 +74,34 @@ public partial class TemplateEditorView
     private void RemoveAuthoredPreview()
     {
         authoredPosition = null;
+        authoredRotation = BackpackRotation.None;
         SelectAuthoredCard();
         ShowNotice("已收起新卡预览，仍可编辑或保存卡牌。");
     }
 
     private void RefreshAuthoringPreview() =>
-        _loadout.SetAuthoringPreview(authoredCard != null, authoredCard, authoredPosition, _validation?.Template);
+        _loadout.SetAuthoringPreview(authoredCard != null, authoredCard, authoredPosition, authoredRotation, _validation?.Template);
 
-    private void BuildCardAuthoringForm(CardDefine card, CardDefine? original = null)
+    private void BuildCardAuthoringForm(CardDefine card, ExistingCardEdit? edit = null)
     {
-        if (original == null && string.IsNullOrEmpty(card.SizeShape))
+        if (edit == null && string.IsNullOrEmpty(card.SizeShape))
         {
             FlowText(cardDetails, "拖入形状后编辑卡牌属性。", 18);
             return;
         }
-        string heading = original == null ? "新卡" : "编辑卡牌";
+        string heading = edit == null ? "新卡" : "编辑卡牌";
         string shape = string.IsNullOrEmpty(card.SizeShape) ? "" : $" · {card.SizeShape}";
-        FlowText(cardDetails, $"{heading}{shape} · 占 {card.Size} 格", 21);
-        var id = new LineEdit { Text = card.ID, PlaceholderText = "留空自动生成", Editable = original == null };
+        string size = card.GetSize(Catalog.GetShape) is { } count ? $" · 占 {count} 格" : "";
+        FlowText(cardDetails, $"{heading}{shape}{size}", 21);
+        var id = new LineEdit { Text = card.ID, PlaceholderText = "留空自动生成", Editable = edit == null };
         Row(cardDetails, "卡牌 ID", id);
-        if (original == null) id.TextChanged += value => card.ID = value;
+        if (edit == null) id.TextChanged += value => card.ID = value;
 
         Button? revert = null;
         void Changed()
         {
-            if (original == null) return;
-            existingCardEdits[card.ID] = (original, card);
+            if (edit == null) return;
+            existingCardEdits[card.ID] = edit;
             if (revert != null) revert.Disabled = false;
         }
 
@@ -86,12 +110,12 @@ public partial class TemplateEditorView
         name.TextChanged += value =>
         {
             card.DisplayName = value;
-            if (original == null) RefreshAuthoringPreview();
+            if (edit == null) RefreshAuthoringPreview();
             Changed();
         };
 
         var description = new TextEdit { Text = card.Desc, CustomMinimumSize = new Vector2(0, 78) };
-        Row(cardDetails, "描述", description);
+        Row(cardDetails, "效果", description);
         description.TextChanged += () => { card.Desc = description.Text; Changed(); };
 
         var rarity = new OptionButton();
@@ -106,20 +130,25 @@ public partial class TemplateEditorView
         var keywords = new Button { CustomMinimumSize = new Vector2(0, 32) };
         Row(cardDetails, "关键词", keywords);
         BindKeywordMenu(keywords, () => Catalog.KeywordIds, card.Keywords, "选择关键词",
-            Catalog.GetKeyword, Changed, requireMain: true);
+            Catalog.GetKeyword, () =>
+            {
+                Changed();
+                RefreshAuthoringSections(card, edit, Changed);
+            }, requireMain: true);
 
         Control actions = cardDetails;
-        if (original != null)
+        if (edit != null)
         {
             actions = new HBoxContainer();
             cardDetails.AddChild(actions);
         }
         var save = FlowButton(actions, "保存卡牌", () =>
         {
-            if (original != null) SaveExistingCard(original, card);
+            if (edit != null) SaveExistingCard(edit);
             else if (ReferenceEquals(authoredCard, card)) SaveAuthoredCard();
         }, true);
-        if (original == null) return;
+        RefreshAuthoringSections(card, edit, Changed);
+        if (edit == null) return;
         save.TooltipText = "保存卡牌定义到 NewCard.json，所有使用该 ID 的模板都会读取这份定义。";
         revert = FlowButton(actions, "还原修改", () =>
         {
@@ -127,6 +156,198 @@ public partial class TemplateEditorView
             RefreshCardDetails(_draft);
         });
         revert.Disabled = !existingCardEdits.ContainsKey(card.ID);
+    }
+
+    private void RefreshAuthoringSections(CardDefine? card = null, ExistingCardEdit? edit = null, Action? changed = null)
+    {
+        var mount = _cardLibrary.AuthoringSections;
+        Clear(mount);
+        if (card != null && changed != null && (edit?.OriginalCultivation != null || card.Keywords.Contains("GongFa")))
+        {
+            var cultivation = edit == null
+                ? authoredCultivation ??= new CultivationDefine { PathType = PracticePath.Ling, RealmLevel = 1 }
+                : edit.Cultivation ??= new CultivationDefine { PathType = PracticePath.Ling, RealmLevel = 1 };
+            BuildCultivationEditor(mount, card, cultivation, edit?.OriginalCultivation, changed);
+        }
+        ((Control)mount.GetParent()).Visible = mount.GetChildCount() > 0;
+    }
+
+    private void BuildCultivationEditor(VBoxContainer mount, CardDefine card, CultivationDefine cultivation,
+        CultivationDefine? original, Action changed)
+    {
+        FlowText(mount, "功法数据", 21);
+        var fields = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        fields.AddThemeConstantOverride("h_separation", 16);
+        fields.AddThemeConstantOverride("v_separation", 6);
+        mount.AddChild(fields);
+
+        var path = new OptionButton { Name = "CultivationPath", FitToLongestItem = false };
+        path.AddItem("灵修", (int)PracticePath.Ling);
+        path.AddItem("武修", (int)PracticePath.Wu);
+        path.AddItem("魂修", (int)PracticePath.Hun);
+        if (original?.PathType == PracticePath.None) path.AddItem("无道途", (int)PracticePath.None);
+        path.Select(path.GetItemIndex((int)cultivation.PathType));
+        path.ItemSelected += index => { cultivation.PathType = (PracticePath)path.GetItemId((int)index); changed(); };
+        Row(fields, "道途", path).CustomMinimumSize = new(196, 0);
+        var realm = NumberField("境界等级", 0, int.MaxValue, 1, cultivation.RealmLevel, value => cultivation.RealmLevel = (int)value);
+        realm.TooltipText = "0 表示通用，可跨境界修炼。";
+        NumberField("修炼上限", 1, int.MaxValue, 1, cultivation.MaxPoint, value => cultivation.MaxPoint = (int)value);
+        NumberField("完整度", 0, 1, 0.01, cultivation.Completeness, value => cultivation.Completeness = (float)value);
+        var width = NumberField("背包宽", 1, 100, 1, cultivation.BackpackWidth, value => cultivation.BackpackWidth = (int)value);
+        var height = NumberField("背包高", 1, 100, 1, cultivation.BackpackHeight, value => cultivation.BackpackHeight = (int)value);
+        var hint = FlowText(mount, "", 15);
+        void RefreshLayoutHint()
+        {
+            try
+            {
+                var layout = TemplateCardStore.BuildCultivationLayout(card, cultivation, Catalog, original);
+                var first = BackpackCoordinates.ToPosition(new BackpackCell(
+                    layout.MainCardCells.Min(cell => cell.X), layout.MainCardCells.Min(cell => cell.Y)));
+                hint.Text = $"一级背包 {layout.Width}×{layout.Height} · 主功法从第 {first.X} 列、第 {first.Y} 行起占 {layout.MainCardCells.Count} 格";
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or System.IO.InvalidDataException)
+            {
+                hint.Text = exception.Message;
+            }
+        }
+        width.ValueChanged += _ => RefreshLayoutHint();
+        height.ValueChanged += _ => RefreshLayoutHint();
+        RefreshLayoutHint();
+        BuildCultivationRewards(mount, cultivation, changed);
+
+        SpinBox NumberField(string label, double min, double max, double step, double value, Action<double> assign)
+        {
+            var input = new SpinBox { MinValue = min, MaxValue = max, Step = step, Value = value };
+            Row(fields, label, input).CustomMinimumSize = new(196, 0);
+            input.ValueChanged += newValue => { assign(newValue); changed(); };
+            return input;
+        }
+    }
+
+    private void BuildCultivationRewards(VBoxContainer mount, CultivationDefine cultivation, Action changed)
+    {
+        var header = new HBoxContainer();
+        mount.AddChild(header);
+        FlowText(header, "修炼奖励节点", 18, false);
+        var scroll = new ScrollContainer
+        {
+            Name = "CultivationRewards",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        var rows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        mount.AddChild(scroll);
+        scroll.AddChild(rows);
+
+        void RefreshRewards()
+        {
+            Clear(rows);
+            var points = cultivation.Points ?? [];
+            scroll.Visible = points.Length > 0;
+            scroll.CustomMinimumSize = new Vector2(0, Math.Min(points.Length, 3) * 38);
+            foreach (var point in points)
+            {
+                var row = new HBoxContainer();
+                rows.AddChild(row);
+                bool cardReward = point.Type == CultivationPointType.Card;
+                var threshold = new SpinBox
+                {
+                    Name = "RewardThreshold",
+                    MinValue = 0,
+                    MaxValue = int.MaxValue,
+                    Step = 1,
+                    Value = point.Threshold,
+                    Suffix = "点",
+                    Editable = cardReward,
+                    TooltipText = "修炼达到多少点时发放奖励"
+                };
+                row.AddChild(threshold);
+                threshold.ValueChanged += value => { point.Threshold = (int)value; changed(); };
+
+                string reward = cardReward && !string.IsNullOrEmpty(point.RefId) && Catalog.GetCard(point.RefId) is { } definition
+                    ? DefinitionName(definition) : "缺失 · " + point.RefId;
+                var choose = FlowButton(row, cardReward ? reward : $"{point.Type} · {point.RefId}", () =>
+                    ShowCultivationRewardPicker(point.RefId, id =>
+                    {
+                        point.RefId = id;
+                        changed();
+                        RefreshRewards();
+                    }), height: 32);
+                choose.Name = "RewardCard";
+                choose.TooltipText = cardReward ? $"更换奖励卡牌 [{point.RefId}]" : point.RefId;
+                choose.Disabled = !cardReward;
+                var remove = new Button { Text = "×", TooltipText = "移除节点", CustomMinimumSize = new Vector2(32, 32) };
+                row.AddChild(remove);
+                remove.Pressed += () =>
+                {
+                    cultivation.Points = points.Where(existing => !ReferenceEquals(existing, point)).ToArray();
+                    changed();
+                    RefreshRewards();
+                };
+            }
+        }
+
+        var add = new Button { Text = "＋ 添加卡牌奖励", Name = "AddCultivationReward" };
+        header.AddChild(add);
+        add.Pressed += () => ShowCultivationRewardPicker("", id =>
+        {
+            var point = new CultivationPointDefine { Type = CultivationPointType.Card, RefId = id };
+            cultivation.Points = [.. (cultivation.Points ?? []), point];
+            changed();
+            RefreshRewards();
+            scroll.CallDeferred(ScrollContainer.MethodName.EnsureControlVisible, rows.GetChild<Control>(rows.GetChildCount() - 1));
+        });
+        RefreshRewards();
+    }
+
+    private void ShowCultivationRewardPicker(string current, Action<string> selected)
+    {
+        var dialog = new ConfirmationDialog
+        {
+            Title = "选择奖励卡牌",
+            OkButtonText = "选定卡牌",
+            CancelButtonText = "取消"
+        };
+        var body = new VBoxContainer();
+        var search = new LineEdit { Name = "RewardSearch", PlaceholderText = "搜索卡牌名称或 ID" };
+        var list = new ItemList { Name = "RewardCardList", SizeFlagsVertical = SizeFlags.ExpandFill };
+        body.AddChild(search);
+        body.AddChild(list);
+        dialog.AddChild(body);
+        AddChild(dialog);
+
+        var cards = Catalog.Cards.OrderBy(DefinitionName, StringComparer.Ordinal).ToArray();
+        void RefreshResults(string text)
+        {
+            list.Clear();
+            string query = text.Trim();
+            foreach (var card in cards)
+            {
+                string name = DefinitionName(card);
+                if (!name.Contains(query, StringComparison.OrdinalIgnoreCase) && !card.ID.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                int index = list.AddItem($"{name}  [{card.ID}]");
+                list.SetItemMetadata(index, card.ID);
+                if (card.ID == current) list.Select(index);
+            }
+            if (list.ItemCount == 1) list.Select(0);
+            dialog.GetOkButton().Disabled = list.GetSelectedItems().Length == 0;
+        }
+        void Confirm()
+        {
+            if (list.GetSelectedItems() is not [int index]) return;
+            selected(list.GetItemMetadata(index).AsString());
+            dialog.Hide();
+            dialog.QueueFree();
+        }
+        search.TextChanged += RefreshResults;
+        search.TextSubmitted += _ => Confirm();
+        list.ItemSelected += _ => dialog.GetOkButton().Disabled = false;
+        list.ItemActivated += _ => Confirm();
+        dialog.Confirmed += Confirm;
+        dialog.Canceled += dialog.QueueFree;
+        RefreshResults("");
+        TemplateDialogLayout.Show(dialog, new Vector2I(500, 430));
+        search.GrabFocus();
     }
 
     private void BuildManaCostEditor(CardDefine card, Action changed)
@@ -201,14 +422,16 @@ public partial class TemplateEditorView
         RefreshCosts();
     }
 
-    private void SaveExistingCard(CardDefine original, CardDefine card)
+    private void SaveExistingCard(ExistingCardEdit edit)
     {
+        var card = edit.Card;
         string path;
         try
         {
             var definition = TemplateJson.Clone(card);
             definition.DisplayName = definition.DisplayName.Trim();
-            path = TemplateCardStore.Save(Catalog, definition, original);
+            var cultivation = edit.OriginalCultivation != null || card.Keywords.Contains("GongFa") ? edit.Cultivation : null;
+            path = TemplateCardStore.Save(Catalog, definition, edit.Original, cultivation, edit.OriginalCultivation);
         }
         catch (Exception exception)
         {
@@ -255,6 +478,7 @@ public partial class TemplateEditorView
     {
         if (authoredCard is not { } card) return false;
         var position = authoredPosition;
+        var rotation = authoredRotation;
         string path;
         string savedId;
         try
@@ -262,9 +486,11 @@ public partial class TemplateEditorView
             var definition = TemplateJson.Clone(card);
             definition.ID = definition.ID.Trim();
             if (definition.ID.Length == 0)
-                definition.ID = TemplateDocumentConverter.UniqueId("card_new", Catalog.Cards.Select(existing => existing.ID));
+                definition.ID = TemplateDocumentConverter.UniqueId("card_new",
+                    Catalog.Cards.Select(existing => existing.ID).Concat(Catalog.Cultivations.Select(existing => existing.ID)));
             definition.DisplayName = definition.DisplayName.Trim();
-            path = TemplateCardStore.Save(Catalog, definition);
+            path = TemplateCardStore.Save(Catalog, definition,
+                cultivation: definition.Keywords.Contains("GongFa") ? authoredCultivation : null);
             savedId = definition.ID;
             _selectedEntryId = null;
             _selectedCardId = savedId;
@@ -277,29 +503,31 @@ public partial class TemplateEditorView
 
         // 卡定义已经提交。清空制卡表单，刷新成功后才把新定义引用写入人物草稿。
         authoredCard = keepAuthoring ? new CardDefine { Keywords = ["Passive"] } : null;
+        authoredCultivation = null;
         authoredPosition = null;
+        authoredRotation = BackpackRotation.None;
         string result = $"已保存「{card.DisplayName.Trim()}」[{savedId}]";
         if (!_catalogSession.Refresh(_dataRoot, Catalog.Appearance))
         {
             if (!_readOnly && _draft is { } draft && position is { } anchor)
-                pendingAuthoredPlacement = (draft, savedId, anchor);
+                pendingAuthoredPlacement = (draft, savedId, anchor, rotation);
             result += " · 请刷新目录：" + _catalogSession.LastError;
         }
         else
         {
             _cardLibrary.ReconcileFilters(Catalog);
-            result += KeepAuthoredCardInBackpack(savedId, position);
+            result += KeepAuthoredCardInBackpack(savedId, position, rotation);
         }
         _notice = result + " · " + path;
         RefreshEditor();
         return true;
     }
 
-    private string KeepAuthoredCardInBackpack(string cardId, BackpackPosition? position)
+    private string KeepAuthoredCardInBackpack(string cardId, BackpackPosition? position, BackpackRotation rotation)
     {
         if (position == null) return " · 已加入卡库";
         if (_draft == null || _readOnly) return " · 已加入卡库，个人模板可装配";
-        if (!_draft.TryAddCard(Catalog, cardId, position, out var error))
+        if (!_draft.TryAddCard(Catalog, cardId, position, out var error, rotation))
             return " · 已加入卡库，未装配：" + error;
 
         if (string.IsNullOrEmpty(authoredCard?.SizeShape))
@@ -314,7 +542,9 @@ public partial class TemplateEditorView
     private void EndCardAuthoring()
     {
         authoredCard = null;
+        authoredCultivation = null;
         authoredPosition = null;
+        authoredRotation = BackpackRotation.None;
         _notice = "";
         _cardLibrary.ShowShapeLibrary(null);
         RefreshSelection();

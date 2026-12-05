@@ -35,7 +35,7 @@ public static class CombatManaRuleTests
             definitions.Where(define => define.Keywords.Contains("Fixed")).Select(define => define.ID).ToHashSet()
                 .SetEquals(["bp_wound_wide", "card_wound_severe"]) &&
             CardDefineMgr.Instance.Get(Exhausted).Keywords.SequenceEqual(["Passive", "Wound", "Temp"]),
-            "两份重伤有固定，非临时伤口有常驻，灵力耗尽沿用配置");
+            "重伤固定，普通伤口常驻，灵力耗尽临时");
 
         var npc = Character();
         npc.Stats.SetBase("ShenShi", 20);
@@ -50,7 +50,7 @@ public static class CombatManaRuleTests
         Card blocker = null;
         foreach (var cell in layout.Cells.Values.Where(cell => !cell.IsMainCard && !empty.Contains(cell)))
         {
-            var held = Fixture(npc, "wound-placement-fill", 1, new(), ["Passive"], cell.X, cell.Y);
+            var held = Fixture(npc, "wound-placement-fill", "1", new(), ["Passive"], cell.X, cell.Y);
             if (cell == blockerOrigin) blocker = held;
         }
         Check(npc.GetFieldSize() == 18 && npc.GetSpMax() == 20, "待装配用例初始为 18/20");
@@ -83,8 +83,7 @@ public static class CombatManaRuleTests
 
         var draftCards = manager.CardSystem.GetData(npc.Id).CloneSelection();
         var draftLayout = layout.Clone();
-        draftLayout.PlacedCards.Single(entry => entry.CardId == blocker.Id).Position =
-            BackpackCoordinates.ToPosition(blockerOrigin);
+        NpcSystemBackpack.SetPosition(draftLayout, blocker, BackpackCoordinates.ToPosition(blockerOrigin));
         Check(manager.BackpackSystem.SaveDraft(npc, draftCards, draftLayout, [], replenishWounds: true) &&
             npc.GetBackpackCardPosition(woundCard.Id) == BackpackCoordinates.ToPosition(first) &&
             npc.GetFieldSize() == 20, "候选腾位后自动补进原位并提交至 20/20");
@@ -141,7 +140,7 @@ public static class CombatManaRuleTests
     private static void ResidentWoundFallback()
     {
         var npc = Character();
-        var blocker = Fixture(npc, "resident-fallback-blocker", 1, new(), ["Passive"], 1, 0);
+        var blocker = Fixture(npc, "resident-fallback-blocker", "1", new(), ["Passive"], 1, 0);
         var light = npc.GainCard("bp_wound_small");
         var heavy = npc.GainCard("bp_wound_wide");
         var twin = npc.GainCard("bp_wound_small");
@@ -235,12 +234,12 @@ public static class CombatManaRuleTests
         return npc;
     }
 
-    private static Card Fixture(Npc npc, string id, int size, Dictionary<string, int> cost,
+    private static Card Fixture(Npc npc, string id, string shapeId, Dictionary<string, int> cost,
         List<string> keywords, int x, int y)
     {
         var card = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
-            ID = id, Size = size, Keywords = keywords, ManaCost = cost, ProducesContest = false
+            ID = id, SizeShape = shapeId, Keywords = keywords, ManaCost = cost
         });
         npc.GainCard(card);
         npc.PlaceBackpackCardInternal(card.Id, x, y);
@@ -266,7 +265,7 @@ public static class CombatManaRuleTests
     private static void DustTriggers()
     {
         var a = Character();
-        var receiver = Fixture(a, "dust-test-receiver", 1, new() { ["Jin"] = 20 }, ["Active", "FaShu"], 5, 0);
+        var receiver = Fixture(a, "dust-test-receiver", "1", new() { ["Jin"] = 20 }, ["Active", "FaShu"], 5, 0);
         var scene = Start(a, Character());
         using var lua = new NLua.Lua();
         try
@@ -317,7 +316,7 @@ public static class CombatManaRuleTests
     private static void RandomDustRemoval()
     {
         var a = Character();
-        var receiver = Fixture(a, "dust-removal-receiver", 1, new() { ["None"] = 3 }, ["Active", "FaShu"], 5, 0);
+        var receiver = Fixture(a, "dust-removal-receiver", "1", new() { ["None"] = 3 }, ["Active", "FaShu"], 5, 0);
         var scene = Start(a, Character());
         var cleared = new List<BackpackCell>();
         var listener = new DelegateEventListener((_, _, args) =>
@@ -456,10 +455,10 @@ public static class CombatManaRuleTests
     {
         var a = Character();
         var b = Character();
-        var mixed = Fixture(a, "fee-mixed", 1, new() { ["Huo"] = 1, ["None"] = 1 }, ["Active", "FaShu"], 0, 1);
-        var generic = Fixture(a, "fee-generic", 1, new() { ["None"] = 1 }, ["Active", "FaShu"], 1, 0);
-        var cheap = Fixture(a, "fee-large", 3, new() { ["Huo"] = 1 }, ["Active", "FaShu"], 2, 3);
-        var costly = Fixture(a, "fee-small", 1, new() { ["Mu"] = 2 }, ["Active", "FaShu"], 2, 2);
+        var mixed = Fixture(a, "fee-mixed", "1", new() { ["Huo"] = 1, ["None"] = 1 }, ["Active", "FaShu"], 0, 1);
+        var generic = Fixture(a, "fee-generic", "1", new() { ["None"] = 1 }, ["Active", "FaShu"], 1, 0);
+        var cheap = Fixture(a, "fee-large", "3", new() { ["Huo"] = 1 }, ["Active", "FaShu"], 2, 3);
+        var costly = Fixture(a, "fee-small", "1", new() { ["Mu"] = 2 }, ["Active", "FaShu"], 2, 2);
 
         var scene = Start(a, b);
         var paid = new List<APIContext>();
@@ -508,8 +507,8 @@ public static class CombatManaRuleTests
     {
         var a = Character();
         var b = Character();
-        var generic = Fixture(a, "power-generic", 1, new() { ["None"] = 1 }, ["FaBao"], 1, 3);
-        var exact = Fixture(a, "power-exact", 1, new() { ["Huo"] = 1 }, ["FaBao"], 2, 3);
+        var generic = Fixture(a, "power-generic", "1", new() { ["None"] = 1 }, ["FaBao"], 1, 3);
+        var exact = Fixture(a, "power-exact", "1", new() { ["Huo"] = 1 }, ["FaBao"], 2, 3);
         ElementType Replay()
         {
             var scene = Start(a, b);
@@ -536,11 +535,11 @@ public static class CombatManaRuleTests
     {
         var a = Character(4);
         var b = Character();
-        var oldWound = Fixture(a, "ordinary-wound", 1, new(), ["Passive", "Wound"], 1, 0);
+        var oldWound = Fixture(a, "ordinary-wound", "1", new(), ["Passive", "Wound"], 1, 0);
         var oldWoundPosition = a.GetBackpackCardPosition(oldWound.Id);
         var tempSpell = new CardDefine
         {
-            ID = "temp-spell", Size = 1, Keywords = ["Active", "FaShu", "Temp"], ManaCost = new() { ["Huo"] = 1 }
+            ID = "temp-spell", SizeShape = "1", Keywords = ["Active", "FaShu", "Temp"], ManaCost = new() { ["Huo"] = 1 }
         };
         const System.Reflection.BindingFlags nonPublic = System.Reflection.BindingFlags.NonPublic;
         var createTemp = typeof(CombatCard).GetMethod("CreateFromDefine", nonPublic | System.Reflection.BindingFlags.Static)!;

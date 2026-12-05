@@ -4,8 +4,7 @@
     "DisplayName": "回复",
     "Desc": "己方回复2点HP",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 30,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -16,18 +15,14 @@
     "Tags": [
       "水",
       "治疗"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_shui_shield",
     "DisplayName": "水盾",
     "Desc": "己方获得6点灵盾",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 50,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -39,18 +34,14 @@
       "水",
       "防御",
       "盾"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_shui_freeze",
     "DisplayName": "冻结",
     "Desc": "优先冻结敌方未冻结卡，下次完整扫描跳过并解冻，不叠加",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 30,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu"
@@ -62,18 +53,14 @@
       "水",
       "控制",
       "冻结"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_shui_weakness",
     "DisplayName": "虚弱",
     "Desc": "给敌方施加1层虚弱，下次出手拼点数值降低",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 40,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -85,18 +72,14 @@
       "水",
       "控制",
       "虚弱"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "原Lua效果缺失，本次未为该特殊内容设计替代效果。"
+    ]
   },
   {
     "ID": "card_shui_displace",
     "DisplayName": "流动",
     "Desc": "随机选一张能下滑的敌方卡牌，使其向下滑至障碍或边界前",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 100,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu"
@@ -108,9 +91,6 @@
       "水",
       "控制",
       "位移"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   }
 ]

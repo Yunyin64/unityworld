@@ -200,14 +200,6 @@ namespace UnityWorld.Game.Data
         public Part? Find(string rig, string address) => AssetMgr.NormalizeAddress(address) is { } key &&
             byRig.TryGetValue(rig, out var parts) ? parts.GetValueOrDefault(key) : null;
 
-        /// <summary>读取旧部件 ID 所覆盖的可用插槽地址。</summary>
-        public IEnumerable<Part> LegacyParts(string rig, string group, string choice)
-        {
-            if (group == "weapon" && choice == "flame") choice = "talisman";
-            string skin = group + "/" + choice;
-            return Default.Parts(rig).Where(part => part.Skin == skin);
-        }
-
         /// <summary>已知骨架与目标模板对应的运行时骨架 ID。</summary>
         public static string RigFor(NpcTypes.NpcType type, NpcTypes.Gender gender, string template, int seed)
         {

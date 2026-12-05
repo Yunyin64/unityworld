@@ -15,7 +15,7 @@ namespace Xianxia.Client.UI;
 /// <summary>通过首页和另一个宿主验证配装窗口的角色、输入和世界边界。</summary>
 internal static partial class PlayerLoadoutHostCheck
 {
-    internal static async Task Run(TestHome home)
+    internal static async Task Run(TestHome home, bool cardTipOnly = false)
     {
         var tree = home.GetTree();
         try
@@ -35,6 +35,12 @@ internal static partial class PlayerLoadoutHostCheck
             int actorId = actor.Id, held = actor.GetAllCards().Count;
             Check(held > 5 && overlay.IsVisibleInTree(), "未打开真实角色配装。");
             if (DisplayServer.GetName() == "headless") tree.Root.NotifyMouseEntered();
+            if (cardTipOnly)
+            {
+                await CheckCardTip(overlay);
+                tree.Quit();
+                return;
+            }
             // 后续检查沿用这里保存的配装，并验证未保存的拖放在重开时丢弃。
             await Capture(tree, "empty-dantian.png");
             var sword = await CheckGrid(overlay, actor);
@@ -62,6 +68,7 @@ internal static partial class PlayerLoadoutHostCheck
             Check(WorldMgr._domains.Count == 0, "结束配装测试后世界仍存活。");
             Check(before.SequenceEqual(SHA256.HashData(File.ReadAllBytes(source))), "配装编辑写入了源模板。");
             GD.Print($"PLAYER_LOADOUT_HOME_OK actor={actorId} cards={held} world=disposed");
+            await CheckTemplateRotation(home);
             Press(home.GetNode<Button>("%MapTest"));
             for (int frame = 0; frame < 12 && tree.CurrentScene?.SceneFilePath != GameBootstrap.ExplorationScene; frame++)
                 await Frames(tree, 1);

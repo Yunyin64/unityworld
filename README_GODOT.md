@@ -85,6 +85,8 @@ godot --path . res://scenes/exploration/exploration_view.tscn -- --exploration
 
 编辑器快速使用、个人库位置、六项人工检查及当前验证边界见 [模板编辑器快速开始](UnityWorld/Docs/template-editor/QUICKSTART.md)。卡牌 Keyword 筛选由实际目录生成，多选为“同时满足”；缺图卡牌显示名称，仍可编辑。编辑器只加载定义，试战启动独立游戏窗口；关闭试战后可继续编辑，未保存内容不会被试战隐式保存。
 
+在玩家背包、模板装配和新增卡牌的形状库里，左键拖动时点右键，每次顺时针转 90°。模板用 `InitCardPlacements[].Rotation` 保存摆放方向。枚举值为 `None`、`Clockwise90`、`Clockwise180`、`Clockwise270`，省略时取 `None`。首次取卡按原始 `SizeShape` 摆放。制卡预览的旋转角度随这次装配写入人物模板。公开坐标从 1 起，定位转后本体外接框的左上角。
+
 原战斗观察场景仍是 `res://scenes/battle/battle_observer.tscn`，可用下方命令直接运行，或在编辑器顶部点击“战斗观察”。原静态素材预览保留在 `res://scenes/tests/battle_assets_preview.tscn`，可选中后按 F6 单独运行。以下战斗操作与历史验证记录继续保留。
 
 观察器使用原控制台默认案例 `console-basic-template`：世界和战斗种子均为 12345，依次装配 `test_npc_a`、`test_npc_b`，上限 5000 Tick。双方真实背包为 5×5，角色数值、格上灵元、卡片点亮、冻结、待发和战报均来自核心模拟。人物立绘仅为客户端展示形象。

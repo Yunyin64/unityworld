@@ -50,7 +50,9 @@ namespace UnityWorld.Game.Domain
                 data.PlacedCards.Any(entry => !field.Contains(entry.CardId)))
                 throw new InvalidOperationException("摆放条目重复或不在 Field 内。");
             var placements = NpcSystemBackpack.GetPlacements(data, cards);
-            if (!placements.TryGetValue(mainId, out var fixedCells) || !fixedCells.ToHashSet().SetEquals(definition.MainCardCells))
+            if (!placements.TryGetValue(mainId, out var fixedCells) ||
+                data.GetRotation(mainId) != BackpackRotation.None ||
+                !fixedCells.ToHashSet().SetEquals(definition.MainCardCells))
                 throw new InvalidOperationException($"主功法 {byId[mainId].DefineId}/{mainId} 位置 {data.GetPosition(mainId)} 与固定格冲突，不能移动或省略。");
             if (requireComplete && !placements.Keys.ToHashSet().SetEquals(field))
                 throw new InvalidOperationException("每张 Field 卡必须有且仅有一份摆放，Reserve 卡不能占格。");

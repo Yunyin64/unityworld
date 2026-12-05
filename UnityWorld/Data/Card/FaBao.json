@@ -4,8 +4,7 @@
     "DisplayName": "长剑",
     "Desc": "激活期间，己方斩击对拼获胜后，己方下一次招式对拼点数 +1。",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 50,
+    "SizeShape": "2",
     "Keywords": [
       "FaBao",
       "SubPassive"
@@ -18,18 +17,14 @@
       "攻击",
       "斩",
       "剑"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_fabao_kaijia",
     "DisplayName": "铠甲",
     "Desc": "战斗开始时，获得<护甲>1",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 60,
+    "SizeShape": "1",
     "Keywords": [
       "FaBao",
       "Armor"
@@ -41,18 +36,14 @@
       "武器",
       "防御",
       "护甲"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "原Lua效果缺失，本次未为该特殊内容设计替代效果。"
+    ]
   },
   {
     "ID": "card_monster_lizhao",
     "DisplayName": "利爪",
     "Desc": "当拼点时，施加<出血>1",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 50,
+    "SizeShape": "1",
     "ManaCost": {
       "Jin": 1
     },
@@ -62,9 +53,6 @@
     ],
     "Keywords": [
       "FaBao"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "原Lua效果缺失，本次未为该特殊内容设计替代效果。"
+    ]
   }
 ]

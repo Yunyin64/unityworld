@@ -37,15 +37,16 @@ public sealed class TemplateEditorSkin
         ContentMarginLeft = 9, ContentMarginRight = 9, ContentMarginTop = 5, ContentMarginBottom = 5
     };
 
-    internal static void DrawFit(Control view, Texture2D texture, Rect2 area, bool transpose = false, float alpha = 1)
+    internal static void DrawFit(Control view, Texture2D texture, Rect2 area, bool transpose = false, float alpha = 1, BackpackRotation rotation = BackpackRotation.None)
     {
+        int quarterTurns = ((int)rotation + (transpose ? 3 : 0)) % 4;
         var original = texture.GetSize();
-        var source = transpose ? new Vector2(original.Y, original.X) : original;
+        var source = quarterTurns % 2 == 1 ? new Vector2(original.Y, original.X) : original;
         float scale = Math.Min(area.Size.X / Math.Max(1, source.X), area.Size.Y / Math.Max(1, source.Y));
         if (scale <= 0) return;
-        if (transpose)
+        if (quarterTurns != 0)
         {
-            view.DrawSetTransform(area.GetCenter(), -Mathf.Pi / 2);
+            view.DrawSetTransform(area.GetCenter(), quarterTurns * Mathf.Pi / 2);
             view.DrawTextureRect(texture, new Rect2(-original * scale / 2, original * scale), false, new Color(1, 1, 1, alpha));
             view.DrawSetTransform(Vector2.Zero);
         }

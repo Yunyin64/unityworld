@@ -5,23 +5,19 @@ namespace UnityWorld.Game.Domain
 {
     public static partial class CombatBaseFunc
     {
-        // Self/Target are role targets. Legacy card selectors are deduplicated by owner.
         /// <summary>解析时序操作的目标角色范围</summary>
         private static List<CombatNpc> TimeTargets(APIContext ctx)
         {
-            var domain = ctx.GetStringValue("Domain");
-            var targets = domain == "Self" || domain == "Target"
-                ? APIMgr.Instance.GetTargetNpc(domain, ctx)
-                : APIMgr.Instance.GetTargetCard(domain, ctx).Select(c => c.Owner).Where(n => n != null).ToList();
+            var targets = APIMgr.Instance.GetTargetNpc(ctx.GetStringValue("Domain"), ctx);
             return ctx.NpcTargets = targets.DistinctBy(n => n.Id).OrderBy(n => n.Id).ToList();
         }
 
-        /// <summary>充能增加整包基准进度；ReduceTick 保留旧参数名，单位是正常速度 Tick。</summary>
-        [APIFunc("Charge", APIType.Action, "整包充能，增加基准Tick进度（不受速度倍率影响）", Scope.CombatCard, "Domain:String", "ReduceTick:Int")]
+        /// <summary>充能增加整包扫描进度，单位为正常速度下的 Tick。</summary>
+        [APIFunc("Charge", APIType.Action, "整包充能，增加基准Tick进度（不受速度倍率影响）", Scope.CombatCard, "Domain:String", "ProgressTicks:Int")]
         public static APIContext Charge(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
-            int ticks = ctx.GetValue("ReduceTick", 10);
+            int ticks = ctx.GetValue("ProgressTicks", 10);
             foreach (var npc in TimeTargets(ctx))
             {
                 npc.Backpack.Charge(ticks);
@@ -30,8 +26,8 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
-        /// <summary>冻结不计时、不叠加。FreezeTime 仅为旧签名兼容，下一次完整扫描跳过并解冻。</summary>
-        [APIFunc("Freeze", APIType.Action, "冻结至下次完整扫描，旧FreezeTime参数忽略", Scope.CombatCard, "Domain:String", "FreezeTime:Int")]
+        /// <summary>冻结不计时、不叠加，下一次完整扫描跳过并解冻。</summary>
+        [APIFunc("Freeze", APIType.Action, "冻结至下次完整扫描", Scope.CombatCard, "Domain:String")]
         public static APIContext Freeze(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
@@ -74,7 +70,7 @@ namespace UnityWorld.Game.Domain
         public static APIContext Slow(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
-            int ticks = ctx.GetValue("DurationTicks", ctx.GetValue("Stack", 10));
+            int ticks = ctx.GetValue("DurationTicks", 10);
             foreach (var npc in TimeTargets(ctx))
             {
                 npc.Backpack.AddSlow(ticks);
@@ -88,7 +84,7 @@ namespace UnityWorld.Game.Domain
         public static APIContext Haste(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
-            int ticks = ctx.GetValue("DurationTicks", ctx.GetValue("Stack", 10));
+            int ticks = ctx.GetValue("DurationTicks", 10);
             foreach (var npc in TimeTargets(ctx))
             {
                 npc.Backpack.AddHaste(ticks);
@@ -109,11 +105,11 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>校验属性受支持后向目标卡添加属性修正</summary>
-        [APIFunc("AddCardStatBuff", APIType.Action, "给目标卡牌添加永久属性修正；Min/Max/ManaAdj已废弃禁用", Scope.CombatCard, "Domain:String", "StatId:String", "Value:Float")]
+        [APIFunc("AddCardStatBuff", APIType.Action, "给目标卡牌添加永久属性修正", Scope.CombatCard, "Domain:String", "StatId:String", "Value:Float")]
         public static APIContext AddCardStatBuff(APIContext ctx)
         {
             string statId = ctx.GetValue("StatId", "");
-            LegacyCombatCompatibility.RequireSupportedStat(statId);
+            CombatStatValidation.RequireRegisteredStat(statId, nameof(Card));
             if (ctx.Caster == null || string.IsNullOrEmpty(statId)) return ctx;
             ctx.CardTargets = APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx);
             float value = ctx.GetValue("Value", 0f);

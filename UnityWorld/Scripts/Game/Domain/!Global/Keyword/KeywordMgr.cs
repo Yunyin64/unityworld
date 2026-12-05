@@ -66,6 +66,9 @@ public sealed class KeywordMgr : IDomainMgrBase
     /// <summary>查询关键词行为，未注册时返回 null。</summary>
     public LuaTable GetKeyword(string id) => _entries.GetValueOrDefault(id).Behavior;
 
+    /// <summary>从当前生效的关键词定义读取拼点能力。</summary>
+    internal bool StartsContest(string id) => _entries.GetValueOrDefault(id).Definition?.StartsContest == true;
+
     /// <summary>
     /// 遍历所有已注册 Keyword，调用 CheckCondition(card)，
     /// 返回 true 则为该卡添加对应 keyword。单 pass，不允许依赖其他 keyword。

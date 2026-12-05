@@ -76,6 +76,7 @@ namespace UnityWorld.Game.Domain.Combat
 
             _placements[id] = Array.AsReadOnly(destination);
             placement.Position = to;
+            placement.OccupiedCells = [.. destination];
             if (destination.Any(cell => cell.Y < Row || (cell.Y == Row && cell.X <= ScannedColumn)))
                 _movedPastScan[id] = Round;
             else
@@ -122,11 +123,12 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>寻找保持完整形状的位置。优先纯空位，再按行序尝试灵元让位。</summary>
         public IReadOnlyList<BackpackCell> FindPlacement(Card card, bool replaceMana)
         {
+            var shape = card.BaseData.Shape;
             foreach (var allowMana in replaceMana ? new[] { false, true } : new[] { false })
             for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
             {
-                var cells = card.BaseData.Shape.Select(c => new BackpackCell(x + c.X, y + c.Y)).ToArray();
+                var cells = shape.Select(c => new BackpackCell(x + c.X, y + c.Y)).ToArray();
                 if (cells.All(c => _validCells.Contains(c) && !_cardCells.ContainsKey(c) && (allowMana || !_mana.ContainsKey(c) || HasManaDust(c))))
                     return Array.AsReadOnly(cells);
             }
@@ -145,11 +147,8 @@ namespace UnityWorld.Game.Domain.Combat
             foreach (var cell in cells) _cardCells.Add(cell, card.Id);
             _placements.Add(card.Id, Array.AsReadOnly(cells.OrderBy(c => c.Y).ThenBy(c => c.X).ToArray()));
             // 锚点只写本场布局；运行时新增卡及 Field 标记也只进入本场卡数据。
-            _layout.PlacedCards.Add(new()
-            {
-                CardId = card.Id,
-                Position = BackpackCoordinates.ToPosition(new BackpackCell(cells.Min(c => c.X), cells.Min(c => c.Y)))
-            });
+            NpcSystemBackpack.SetPosition(_layout, card,
+                BackpackCoordinates.ToPosition(new(cells.Min(c => c.X), cells.Min(c => c.Y))));
             _cardData.Reserve.Remove(card.Id);
             if (!_cardData.Field.Contains(card.Id)) _cardData.Field.Add(card.Id);
             if (!_cardData.AllCardIds.Contains(card.Id))

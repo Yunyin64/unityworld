@@ -30,6 +30,7 @@ public partial class TemplateBackpackView : Control
     private bool previewingMain;
     private CardDefine? authoredCard;
     private BackpackPosition? authoredPosition;
+    private BackpackRotation authoredRotation;
     private TemplateValidationReport? layoutReport;
 
     private int DisplayWidth => _layout?.Width ?? AuthoringGridSize;
@@ -39,10 +40,10 @@ public partial class TemplateBackpackView : Control
 
     public event Action<string>? Selected;
     public event Action<string>? Removed;
-    public event Action<string, int, int>? MoveRequested;
-    public event Action<string, int, int>? AddRequested;
+    public event Action<string, int, int, BackpackRotation>? MoveRequested;
+    public event Action<string, int, int, BackpackRotation>? AddRequested;
 
-    internal event Action<string, BackpackPosition>? ShapeDropped;
+    internal event Action<string, BackpackPosition, BackpackRotation>? ShapeDropped;
     internal event Action? AuthoredCardSelected;
     internal event Action? AuthoredPreviewRemoved;
     internal event Action<string, bool>? MainRequested;
@@ -85,11 +86,12 @@ public partial class TemplateBackpackView : Control
         QueueRedraw();
     }
 
-    internal void SetAuthoringPreview(bool enabled, CardDefine? card, BackpackPosition? position, TemplateValidationReport? report)
+    internal void SetAuthoringPreview(bool enabled, CardDefine? card, BackpackPosition? position, BackpackRotation rotation, TemplateValidationReport? report)
     {
         authoringShapes = enabled;
         authoredCard = card;
         authoredPosition = position;
+        authoredRotation = rotation;
         layoutReport = report;
         TooltipText = EmptyCellHint();
         QueueRedraw();
@@ -141,14 +143,21 @@ public partial class TemplateBackpackView : Control
                 return;
             }
             _cards.TryGetValue(entry.CardDefineId, out var card);
-            string name = card == null ? entry.CardDefineId : TemplateCardTile.NameOf(card);
-            TooltipText = "";
-            string description = $"[{entry.CardDefineId}]\n位置 {entry.Position} · 实例 {entry.EntryId}"
-                + (_readOnly ? "\n项目模板只读" : entry.EntryId == _draft.MainEntryId ? "\n丹田 · 右键取下主功法"
-                    : authoringShapes ? "\n右键取下" : "\n拖动移动 · 右键取下")
-                + (entry.IsVital ? "\n本命物" : IsEquipped(entry) ? "\n已装备" : "")
-                + (card == null ? "\n卡牌定义缺失" : $"\n占格 {card.Size} · {card.Desc}");
-            DetailTips.ShowCard(this, entry.EntryId, name, description, _art?.Card(entry.CardDefineId));
+            TooltipText = card == null ? $"卡牌定义缺失：{entry.CardDefineId}" : "";
+            if (card == null)
+                DetailTips.ShowCard(this, entry.EntryId, entry.CardDefineId, "卡牌定义缺失");
+            else
+            {
+                var tip = CardTipData.Definition(card, _art?.Card(card.ID), _art, EntryCells(entry).ToArray(),
+                    _catalog?.GetCultivation(card.ID), node => _catalog?.GetCard(node.RefId)?.DisplayName ?? node.RefId,
+                    points: entry.GongFaProgress);
+                if (entry.EquipDefineId is { } equipId && _catalog?.GetEquip(equipId) is { } equip)
+                    tip = tip with
+                    {
+                        Equipment = $"{(IsEquipped(entry) ? "装备中　" : "")}攻击 {equip.AttackBase}　防御 {equip.DefendBase}　速度 {equip.SpeedBase:g}"
+                    };
+                DetailTips.ShowCard(this, entry.EntryId, tip);
+            }
         }
         if (@event is not InputEventMouseButton { Pressed: true } mouse) return;
         var hit = EntryAt(mouse.Position);
@@ -161,22 +170,21 @@ public partial class TemplateBackpackView : Control
     {
         if (authoringShapes || _readOnly || _draft == null) return default;
         var entry = EntryAt(atPosition);
-        if (entry == null || entry.EntryId == _draft.MainEntryId) return default;
+        if (entry == null || entry.EntryId == _draft.MainEntryId || _catalog == null) return default;
         DetailTips.Hide(this);
-        _cards.TryGetValue(entry.CardDefineId, out var card);
-        SetDragPreview(TemplateCardTile.DragPreview(card == null ? entry.CardDefineId : TemplateCardTile.NameOf(card)));
+        if (!_cards.TryGetValue(entry.CardDefineId, out var card) || card == null ||
+            card.Keywords.Contains("Fixed")) return default;
+        var shape = card.GetShape(_catalog.GetShape, out var expansion);
         var position = PublicPosition(atPosition);
         var anchor = entry.Position!.Value;
-        return new Godot.Collections.Dictionary
-        {
-            ["kind"] = "entry", ["id"] = entry.EntryId,
-            ["grab"] = new Vector2I(position.X - anchor.X, position.Y - anchor.Y)
-        };
+        return BackpackDragPreview.Start(this, new() { ["kind"] = "entry", ["id"] = entry.EntryId },
+            shape, expansion, entry.Rotation,
+            new BackpackCell(position.X - anchor.X, position.Y - anchor.Y));
     }
 
     private string EmptyCellHint() => authoringShapes ? "拖入形状预览新卡" : _readOnly
         ? "项目模板只读；复制到我的模板后可拖放编辑。"
-        : _layout == null ? "从卡牌库拖一门功法到丹田" : "拖入卡牌以添加 · 拖动调整位置 · 右键取下";
+        : _layout == null ? "从卡牌库拖一门功法到丹田" : "拖入或移动卡牌 · 拖动中右键旋转";
 
     private string? DropCardId(string kind, string id) =>
         kind == "card" ? id : _draft?.Entries.FirstOrDefault(entry => entry.EntryId == id)?.CardDefineId;
@@ -201,6 +209,7 @@ public partial class TemplateBackpackView : Control
     public override bool _CanDropData(Vector2 atPosition, Variant data)
     {
         if (!TryPayload(data, out string kind, out string id) || _catalog == null) return false;
+        BackpackDragPreview.TrackTarget(data, this);
         if (kind == "shape")
         {
             if (!authoringShapes || !GridRect().HasPoint(atPosition))
@@ -208,20 +217,20 @@ public partial class TemplateBackpackView : Control
                 ClearDragPreview();
                 return false;
             }
-            if (_catalog.GetShape(id) is not { } shape) return false;
-            var anchor = PublicPosition(atPosition);
-            string shapeKey = $"shape/{id}/{anchor.X}/{anchor.Y}";
+            var anchor = DropPosition(atPosition, data);
+            var rotation = BackpackDragPreview.RotationOf(data);
+            string shapeKey = $"shape/{id}/{anchor.X}/{anchor.Y}/{rotation}";
             if (_previewKey == shapeKey) return true;
-            var definition = new CardDefine { ID = id, SizeShape = id, Size = shape.Cells?.Count ?? 0 };
+            var definition = new CardDefine { ID = id, SizeShape = id };
             try
             {
-                var cells = definition.GetShape(_catalog.GetShape, out var expansion);
-                _previewCells = BackpackCoordinates.GetCells(anchor, cells);
-                expansionPreview = BackpackCoordinates.GetCells(anchor, expansion);
+                var cells = BackpackCoordinates.RotateShape(definition, _catalog.GetShape, rotation, out var expansion);
+                _previewCells = OffsetCells(anchor, cells);
+                expansionPreview = OffsetCells(anchor, expansion);
             }
             catch (InvalidOperationException) { return false; }
             _previewKey = shapeKey;
-            _previewReason = ShapeConflict(_previewCells, definition.Size);
+            _previewReason = ShapeConflict(_previewCells, _previewCells.Count);
             _previewValid = _previewReason.Length == 0;
             if (_previewValid) _previewReason = "新卡形状";
             TooltipText = _previewReason;
@@ -250,26 +259,28 @@ public partial class TemplateBackpackView : Control
             return false;
         }
         var position = DropPosition(atPosition, data);
-        string key = $"{kind}/{id}/{position.X}/{position.Y}";
+        var card = cardId == null ? null : _catalog.GetCard(cardId);
+        var direction = BackpackDragPreview.RotationOf(data,
+            (kind == "entry" ? _draft.Entries.Find(entry => entry.EntryId == id)?.Rotation : null) ?? BackpackRotation.None);
+        string key = $"{kind}/{id}/{position.X}/{position.Y}/{direction}";
         if (_previewKey == key) return true;
         ClearDragPreview();
         _previewKey = key;
         _previewValid = false;
-        var card = cardId == null ? null : _catalog.GetCard(cardId);
         if (card != null)
         {
             try
             {
-                var shape = card.GetShape(_catalog.GetShape);
-                _previewCells = shape.Select(cell => new BackpackCell(position.X - 1 + cell.X, position.Y - 1 + cell.Y)).ToList();
-                expansionPreview = _draft.PreviewVital(_catalog, card, position)?.Expansion ?? [];
+                var shape = BackpackCoordinates.RotateShape(card, _catalog.GetShape, direction, out _);
+                _previewCells = OffsetCells(position, shape);
+                expansionPreview = _draft.PreviewVital(_catalog, card, position, direction)?.Expansion ?? [];
             }
             catch (InvalidOperationException exception) { _previewReason = exception.Message; }
         }
         var candidate = TemplateJson.Clone(_draft);
         _previewValid = kind == "card"
-            ? candidate.TryAddCard(_catalog, id, position, out _previewReason)
-            : candidate.TryMoveCard(_catalog, id, position, out _previewReason);
+            ? candidate.TryAddCard(_catalog, id, position, out _previewReason, direction)
+            : candidate.TryMoveCard(_catalog, id, position, out _previewReason, direction);
         if (_previewValid)
         {
             var space = candidate.GetLayout(_catalog);
@@ -290,7 +301,7 @@ public partial class TemplateBackpackView : Control
         {
             if (!authoringShapes || !GridRect().HasPoint(atPosition)) return;
             ClearDragPreview();
-            ShapeDropped?.Invoke(id, PublicPosition(atPosition));
+            ShapeDropped?.Invoke(id, DropPosition(atPosition, data), BackpackDragPreview.RotationOf(data));
             QueueRedraw();
             return;
         }
@@ -304,8 +315,10 @@ public partial class TemplateBackpackView : Control
         }
         if (_layout == null) return;
         var position = DropPosition(atPosition, data);
-        if (kind == "card") AddRequested?.Invoke(id, position.X, position.Y);
-        else MoveRequested?.Invoke(id, position.X, position.Y);
+        var rotation = BackpackDragPreview.RotationOf(data,
+            (kind == "entry" ? _draft.Entries.Find(entry => entry.EntryId == id)?.Rotation : null) ?? BackpackRotation.None);
+        if (kind == "card") AddRequested?.Invoke(id, position.X, position.Y, rotation);
+        else MoveRequested?.Invoke(id, position.X, position.Y, rotation);
         QueueRedraw();
     }
 
@@ -358,11 +371,11 @@ public partial class TemplateBackpackView : Control
         {
             List<BackpackCell> cells;
             List<BackpackCell> expansion;
-            try { cells = authoredCard.GetShape(_catalog.GetShape, out expansion); }
+            try { cells = BackpackCoordinates.RotateShape(authoredCard, _catalog.GetShape, authoredRotation, out expansion); }
             catch (InvalidOperationException) { return; }
-            var occupied = BackpackCoordinates.GetCells(anchor, cells);
-            string conflict = ShapeConflict(occupied, authoredCard.Size);
-            foreach (var cell in BackpackCoordinates.GetCells(anchor, expansion))
+            var occupied = OffsetCells(anchor, cells);
+            string conflict = ShapeConflict(occupied, cells.Count);
+            foreach (var cell in OffsetCells(anchor, expansion))
             {
                 var rect = CellRect(cell).Grow(-4);
                 DrawRect(rect, new Color("71B7A850"));
@@ -435,13 +448,14 @@ public partial class TemplateBackpackView : Control
         string name = card == null ? entry.CardDefineId : TemplateCardTile.NameOf(card);
         if (texture != null)
         {
+            var rotation = entry.Rotation;
             var artArea = new Rect2(bounds.Position + new Vector2(5, 18), new Vector2(Math.Max(1, bounds.Size.X - 10), Math.Max(1, bounds.Size.Y - 23)));
-            if (rectangle) TemplateEditorSkin.DrawFit(this, texture, artArea, _art!.CardTranspose(card!.ID));
+            if (rectangle) TemplateEditorSkin.DrawFit(this, texture, artArea, _art!.CardTranspose(card!.ID), rotation: rotation);
             else
             {
                 // Never paint over holes in custom test shapes; use the largest occupied cell for its icon.
                 var rect = regions[0];
-                TemplateEditorSkin.DrawFit(this, texture, new Rect2(rect.Position + new Vector2(3, 17), new Vector2(Math.Max(1, rect.Size.X - 6), Math.Max(1, rect.Size.Y - 20))), _art!.CardTranspose(card!.ID));
+                TemplateEditorSkin.DrawFit(this, texture, new Rect2(rect.Position + new Vector2(3, 17), new Vector2(Math.Max(1, rect.Size.X - 6), Math.Max(1, rect.Size.Y - 20))), _art!.CardTranspose(card!.ID), rotation: rotation);
             }
         }
         bool main = entry.EntryId == _draft.MainEntryId;
@@ -473,7 +487,7 @@ public partial class TemplateBackpackView : Control
         _cards.TryGetValue(entry.CardDefineId, out var card);
         try
         {
-            var shape = card != null && _catalog != null ? card.GetShape(_catalog.GetShape) : [new(0, 0)];
+            var shape = card != null && _catalog != null ? BackpackCoordinates.RotateShape(card, _catalog.GetShape, entry.Rotation, out _) : [new(0, 0)];
             return BackpackCoordinates.GetCells(position, shape);
         }
         catch { return new[] { new BackpackCell(position.X - 1, position.Y - 1) }; }
@@ -489,8 +503,9 @@ public partial class TemplateBackpackView : Control
     private bool IsAuthoredCell(Vector2 point)
     {
         if (authoredCard == null || authoredPosition is not { } anchor || !GridRect().HasPoint(point)) return false;
-        var cells = _catalog?.GetShape(authoredCard.SizeShape)?.Cells;
-        return cells != null && BackpackCoordinates.GetCells(anchor, cells)
+        if (_catalog == null) return false;
+        var cells = BackpackCoordinates.RotateShape(authoredCard, _catalog.GetShape, authoredRotation, out _);
+        return OffsetCells(anchor, cells)
             .Contains(BackpackCoordinates.ToCell(PublicPosition(point)));
     }
 
@@ -507,11 +522,16 @@ public partial class TemplateBackpackView : Control
         var grid = GridRect(); float step = grid.Size.X / DisplayWidth;
         return new(grid.Position + new Vector2(cell.X * step, cell.Y * step), new Vector2(step, step));
     }
+    internal Vector2 GetCellCenter(BackpackPosition position) => CellRect(BackpackCoordinates.ToCell(position)).GetCenter();
+
     private BackpackPosition PublicPosition(Vector2 point)
     {
         var grid = GridRect(); float step = grid.Size.X / DisplayWidth;
         return new((int)Math.Floor((point.X - grid.Position.X) / step) + 1, (int)Math.Floor((point.Y - grid.Position.Y) / step) + 1);
     }
+    private static List<BackpackCell> OffsetCells(BackpackPosition anchor, IEnumerable<BackpackCell> cells) =>
+        cells.Select(cell => new BackpackCell(anchor.X - 1 + cell.X, anchor.Y - 1 + cell.Y)).ToList();
+
     private BackpackPosition DropPosition(Vector2 point, Variant data)
     {
         var at = PublicPosition(point);

@@ -4,8 +4,7 @@
     "DisplayName": "抓击",
     "Desc": "基础爪招，造成<武器>点刺伤",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 40,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
@@ -19,9 +18,6 @@
       "攻击",
       "刺",
       "爪"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   }
 ]

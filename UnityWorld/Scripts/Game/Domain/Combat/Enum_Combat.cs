@@ -17,17 +17,13 @@ namespace UnityWorld.Game.Domain.Combat
         Finished,
     }
 
-    /// <summary>战场卡牌的延迟变更。保留原有编号，0 曾用于列表重排。</summary>
+    /// <summary>战场卡牌的延迟变更。</summary>
     public enum CombatFieldChangeType
     {
         /// <summary>移除卡牌。</summary>
         Remove = 1,
         /// <summary>加入卡牌。</summary>
         Add = 2,
-        /// <summary>从 Reserve 部署到 Field。</summary>
-        Deploy = 3,
-        /// <summary>从 Field 召回到 Reserve。</summary>
-        Recall = 4
     }
 
     /// <summary>战斗背包中的滑移方向。整张牌沿该方向移动到阻碍前。</summary>

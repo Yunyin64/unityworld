@@ -10,8 +10,15 @@ namespace UnityWorld.Game.Domain
         public int CardId { get; set; }
         /// <summary>左上角锚点，从 (1,1) 起；候补不进入摆放条目。</summary>
         public BackpackPosition? Position { get; set; }
+        /// <summary>相对于初始形状的顺时针旋转次数。</summary>
+        public BackpackRotation Rotation { get; set; }
+        /// <summary>按行列排序的实际占格，使用背包内部坐标。</summary>
+        public List<BackpackCell> OccupiedCells { get; set; } = [];
         /// <summary>复制条目，避免布局编辑修改原配置。</summary>
-        public NpcBackpackEntry Clone() => new() { CardId = CardId, Position = Position };
+        public NpcBackpackEntry Clone() => new()
+        {
+            CardId = CardId, Position = Position, Rotation = Rotation, OccupiedCells = [.. OccupiedCells]
+        };
     }
 
     /// <summary>NPC 的战前装配。只引用持有卡，不保存卡对象、灵元或扫描状态。</summary>
@@ -23,23 +30,10 @@ namespace UnityWorld.Game.Domain
         public int Height { get; set; }
         /// <summary>按内部坐标索引的有效格及其用途。</summary>
         public Dictionary<(int X, int Y), BackpackCell> Cells { get; set; } = [];
-        /// <summary>由有效格索引投影的坐标，保留未接入新配装流程的旧写入口。</summary>
-        public List<BackpackCell> ValidCells
-        {
-            get => Cells.Values.ToList();
-            set => Cells = value.ToDictionary(cell => (cell.X, cell.Y));
-        }
+        /// <summary>由有效格索引投影的坐标。</summary>
+        public List<BackpackCell> ValidCells => Cells.Values.ToList();
         /// <summary>由格子标记投影的主功法固定格。</summary>
-        public List<BackpackCell> MainCardCells
-        {
-            get => Cells.Values.Where(cell => cell.IsMainCard).ToList();
-            set
-            {
-                var positions = value.ToHashSet();
-                foreach (var cell in Cells.Values.ToArray())
-                    Cells[(cell.X, cell.Y)] = cell with { IsMainCard = positions.Contains(cell) };
-            }
-        }
+        public List<BackpackCell> MainCardCells => Cells.Values.Where(cell => cell.IsMainCard).ToList();
         /// <summary>由出战主功法确定的角色道途。</summary>
         public PracticePath Path { get; set; }
         /// <summary>原主包在当前布局内的内部原点。</summary>
@@ -51,11 +45,19 @@ namespace UnityWorld.Game.Domain
         /// <summary>卡实例和锚点的摆放条目；Field 等选择标记仍由 NpcCardData 维护。</summary>
         public List<NpcBackpackEntry> PlacedCards { get; set; } = [];
         /// <summary>外围备战卡相对丹田的坐标。库存补量跳过这些已布置的堆。</summary>
-        public Dictionary<int, BackpackCell> Preparation { get; set; } = [];
+        public Dictionary<int, PreparedCard> Preparation { get; set; } = [];
+
+        /// <summary>外围备战卡的朝向和丹田相对坐标。</summary>
+        /// <param name="Anchor">相对丹田的外接框锚点。</param>
+        /// <param name="Rotation">相对于初始形状的顺时针旋转次数。</param>
+        /// <param name="OccupiedCells">相对丹田的实际占格。</param>
+        public sealed record PreparedCard(BackpackCell Anchor, BackpackRotation Rotation, IReadOnlyList<BackpackCell> OccupiedCells);
         /// <summary>待自动落位的伤口及其相对主包原点的战末坐标，战末无占格时坐标为空。</summary>
         public Dictionary<int, BackpackCell?> PendingWounds { get; set; } = [];
         /// <summary>查询装配中的锚点；不在场或尚未放置时返回 null。</summary>
         public BackpackPosition? GetPosition(int cardId) => PlacedCards.SingleOrDefault(entry => entry.CardId == cardId)?.Position;
+        /// <summary>取得上场摆放朝向。</summary>
+        public BackpackRotation? GetRotation(int cardId) => PlacedCards.SingleOrDefault(entry => entry.CardId == cardId)?.Rotation;
 
         /// <summary>所有集合及条目深复制；战斗和编辑候选不共享世界配置。</summary>
         public NpcBackpackData Clone() => new()
@@ -64,7 +66,8 @@ namespace UnityWorld.Game.Domain
             Cells = new(Cells),
             Path = Path, MainOrigin = MainOrigin,
             PlacedCards = PlacedCards.Select(entry => entry.Clone()).ToList(),
-            Preparation = new(Preparation),
+            Preparation = Preparation.ToDictionary(pair => pair.Key,
+                pair => pair.Value with { OccupiedCells = pair.Value.OccupiedCells.ToArray() }),
             PendingWounds = new(PendingWounds)
         };
         /// <summary>通过领域数据接口复制背包布局</summary>
@@ -89,7 +92,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>显式选择主功法和布局等级，失败保留原配置。</summary>
         public void SelectMainGongFa(int cardId, int level = 1) => NpcMgr.Instance.BackpackSystem.SelectMainGongFa(this, cardId, level);
         /// <summary>使用公开 1 起始坐标摆卡，位置归装配数据。</summary>
-        public void PlaceBackpackCard(int cardId, int x, int y) => NpcMgr.Instance.BackpackSystem.PlaceCard(this, cardId, new(x, y));
+        public void PlaceBackpackCard(int cardId, int x, int y, BackpackRotation? rotation = null) =>
+            NpcMgr.Instance.BackpackSystem.PlaceCard(this, cardId, new(x, y), rotation: rotation);
         /// <summary>专用几何回归入口，接受内部零起始坐标。</summary>
         public void PlaceBackpackCardInternal(int cardId, int x, int y)
         {

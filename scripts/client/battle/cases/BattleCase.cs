@@ -259,8 +259,7 @@ public static class BattleCaseFactory
                 ? BattleTemplateSnapshot.Copy(p.Definition ?? throw new InvalidDataException("个人快照定义缺失。"))
                 : NpcDefineMgr.Instance.Get(p.TemplateId)
                     ?? throw new InvalidDataException($"NPC 模板不存在：{p.TemplateId}。");
-            string rig = NpcAppearanceCatalog.RigFor(definition.NpcType, definition.Gender, definition.ID, 0);
-            var frozen = p.Appearance?.ToConfiguration(rig);
+            var frozen = p.Appearance?.ToConfiguration();
             if (frozen != null && definition.Appearance != null)
                 foreach (var (slot, value) in definition.Appearance)
                     frozen.TryAdd(slot, value);

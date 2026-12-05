@@ -28,57 +28,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>触发移除的事件编号</summary>
         public string RemoveTriggerId { get  ; set  ; }
 
-        /// <summary>创建在用卡事件后移除的冷却速度修正</summary>
-        public static CardModifier CDSpeed(string id,int speed)
-        {
-            return new CardModifier()
-            {
-                Id = id,
-                Duration = -1,
-                RemainingTime = -1,
-                MaxStack = 99,
-                CurrentStack = 1,
-                RefreshOnStack = false,
-                ExpirePolicy = ExpirePolicy.TriggerBased,
-                RemoveTriggerId = "OnUse",
-                StatModifiers = new List<StatModifierEntry>()
-                {
-                    new StatModifierEntry()
-                    {
-                        StatId = "CDSpeed",
-                        Type = ModifierType.Flat,
-                        Value = speed,
-                    }
-                }
-
-            };
-        }
-
-        /// <summary>创建限时冷却速度上限为零的旧式冻结修正</summary>
-        public static CardModifier Freeze(string id,int time)
-        {
-            return new CardModifier()
-            {
-                Id = id,
-                Duration = time,
-                RemainingTime = time,
-                MaxStack = 99,
-                CurrentStack = 1,
-                RefreshOnStack = false,
-                ExpirePolicy = ExpirePolicy.TimeBased,
-                StatModifiers = new List<StatModifierEntry>()
-                {
-                    new StatModifierEntry()
-                    {
-                        StatId = "CDSpeed",
-                        Type = ModifierType.ClampMax,
-                        Value = -100,
-                    }
-                }
-
-            };
-        }
-
         /// <summary>创建持续至战斗结束的固定值属性修正</summary>
         public static CardModifier StatBuff(string id, string statId, float value)
         {

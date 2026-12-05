@@ -107,9 +107,10 @@ public partial class PlayerLoadoutGrid : Control
         occupied.Clear();
         placements.Clear();
         preview = [];
-        foreach (var card in cards)
+        foreach (var source in cards)
         {
-            if (position(card) is not { } anchor) continue;
+            if (position(source) is not { } anchor) continue;
+            var card = IsBoard ? source : source with { Rotation = source.ShelfRotation };
             var start = Point(anchor);
             placements.Add((card, start));
             foreach (var cell in Cells(card, start)) occupied[cell] = card;
@@ -169,24 +170,19 @@ public partial class PlayerLoadoutGrid : Control
     {
         var card = CardAt(atPosition);
         if (card == null || owner.ActorId is not int actorId ||
-            IsBoard && card.Id == layout?.MainCardId)
+            IsBoard && card.Id == layout?.MainCardId || card.Card?.IsFixed == true && card.BoardPosition.HasValue)
             return default;
         pressed = null;
         DetailTips.Hide(this);
         var anchor = IsBoard ? card.BoardPosition : card.ShelfPosition;
         if (anchor == null) return default;
-        var previewLabel = new Label { Text = card.Name, MouseFilter = MouseFilterEnum.Ignore };
-        previewLabel.AddThemeColorOverride("font_color", Ink);
-        previewLabel.AddThemeColorOverride("font_shadow_color", Paper);
-        previewLabel.AddThemeConstantOverride("shadow_offset_x", 1);
-        SetDragPreview(previewLabel);
-        return new Godot.Collections.Dictionary
+        var grab = Hit(atPosition) - Point(anchor.Value);
+        return BackpackDragPreview.Start(this, new()
         {
             ["player_loadout_actor"] = actorId,
             ["player_loadout_card"] = card.Id,
-            ["grab"] = Hit(atPosition) - Point(anchor.Value),
             ["source"] = zone
-        };
+        }, card.InitialShape, card.InitialExpansion, card.Rotation, new BackpackCell(grab.X, grab.Y), Unit);
     }
 
     private bool ReadDrop(Vector2 point, Variant data, out int id, out Vector2I anchor)
@@ -214,11 +210,17 @@ public partial class PlayerLoadoutGrid : Control
     public override bool _CanDropData(Vector2 atPosition, Variant data)
     {
         bool accepts = ReadDrop(atPosition, data, out int id, out var anchor);
+        if (accepts) BackpackDragPreview.TrackTarget(data, this);
+        previewValid = false;
         preview = [];
         expansionPreview = [];
         expansionAttached = false;
         if (accepts && owner.FindCard(id) is { } card)
         {
+            var rotation = IsBoard && anchor == Dantian && card.IsGongFa
+                ? BackpackRotation.None
+                : BackpackDragPreview.RotationOf(data, card.Rotation);
+            card = card with { Rotation = rotation };
             preview = Cells(card, anchor).ToArray();
             var attachment = layout?.GetVitalPreview(card, new(anchor.X + 1, anchor.Y + 1));
             expansionAttached = attachment.HasValue;
@@ -230,8 +232,9 @@ public partial class PlayerLoadoutGrid : Control
             previewValid = IsBoard && anchor == Dantian && card.IsGongFa ||
                 preview.All(cell => cell.X >= 0 && cell.Y >= 0 && cell.X < columns && cell.Y < Rows &&
                     (!occupied.TryGetValue(cell, out var item) || item.Id == id)) &&
-                (!IsBoard || attachment.HasValue || inField || !card.IsEquipmentForm && (card.IsVital || !preview.Any(field.Contains))) &&
-                (!expansionAttached || expansionPreview.All(cell => !occupied.TryGetValue(cell, out var item) || item.Id == id || item.IsField));
+                (!IsBoard || attachment.HasValue || inField || !card.IsEquipmentForm && !preview.Any(field.Contains)) &&
+                (!expansionAttached || expansionPreview.All(cell => !occupied.TryGetValue(cell, out var item) || item.Id == id || item.IsField)) &&
+                (layout?.CanChangeVitalSpace(card, attachment) ?? true);
         }
         QueueRedraw();
         return accepts;
@@ -240,7 +243,13 @@ public partial class PlayerLoadoutGrid : Control
     public override void _DropData(Vector2 atPosition, Variant data)
     {
         if (ReadDrop(atPosition, data, out int id, out var anchor))
-            owner.Place(id, new BackpackPosition(anchor.X + 1, anchor.Y + 1), zone);
+        {
+            _CanDropData(atPosition, data);
+            if (previewValid)
+                owner.Place(id, new BackpackPosition(anchor.X + 1, anchor.Y + 1), zone, BackpackDragPreview.RotationOf(data));
+            else
+                owner.ShowPlacementConflict();
+        }
         preview = [];
         QueueRedraw();
     }
@@ -392,7 +401,9 @@ public partial class PlayerLoadoutGrid : Control
             float scale = (Unit - 6) / Math.Max(textureSize.X, textureSize.Y);
             var size = textureSize * Math.Max(.01f, scale);
             var center = first.Position + new Vector2(labelWidth / 2, Unit / 2);
-            DrawTextureRect(texture, new Rect2(center - size / 2, size), false, new Color(1, 1, 1, opacity));
+            DrawSetTransform(center, (int)card.Rotation * Mathf.Pi / 2);
+            DrawTextureRect(texture, new Rect2(-size / 2, size), false, new Color(1, 1, 1, opacity));
+            DrawSetTransform(Vector2.Zero);
         }
         else
         {

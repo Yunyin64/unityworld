@@ -13,6 +13,9 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>Lua 绑定的回调使用记录，每次 Tick 结束时清空。</summary>
         public HashSet<string> HookUse { get; set; } = new();
 
+        /// <summary>由入场时生效的关键词确定主动发动是否派发 Contest。</summary>
+        public bool StartsContest { get; private set; }
+
         /// <summary>
         /// 在 PreStart 加载本卡脚本、缓存回调并补全派生关键词。
         /// </summary>
@@ -28,13 +31,14 @@ namespace UnityWorld.Game.Domain.Combat
                 env["m_Owner"] = this.Owner;
             }
             // 预扫描 Lua 函数缓存
-            LuaHooks = LuaMgr.ScanLuaHooks(env);
+            this.ScanLuaHooks();
 
             // 从 Lua CardData/Keywords 覆写 BaseData
             ApplyLuaOverrides();
 
             // 遍历所有 Keyword 的 CheckCondition，派生 keyword
-            var derived = KeywordMgr.Instance.RunKeywordConditions(this);
+            var keywordMgr = KeywordMgr.Instance;
+            var derived = keywordMgr.RunKeywordConditions(this);
             foreach (var kw in derived)
             {
                 if (!GetKeywords().Contains(kw))
@@ -45,6 +49,8 @@ namespace UnityWorld.Game.Domain.Combat
             // 装配和战斗共用 Main。普通 Lua 附加词仍可加入，新增第二个主词会明确报错。
             if (CardKeywordRoles.RequireMain(GetKeywords(), DefineId) != main)
                 throw new InvalidOperationException($"卡牌 {DefineId} 的 Main Keyword 不能在 Lua 中变更。");
+
+            StartsContest = GetKeywords().Any(keywordMgr.StartsContest);
         }
 
         /// <summary>
@@ -60,14 +66,6 @@ namespace UnityWorld.Game.Domain.Combat
             /*
             if (env["CardData"] is LuaTable cardData)
             {
-                if (cardData["Size"] is long size)
-                    baseData.Size = (int)size;
-
-                if (cardData["Cooldown"] is long cd)
-                    baseData.Cooldown = cd;
-                else if (cardData["Cooldown"] is double cdD)
-                    baseData.Cooldown = (float)cdD;
-
                 if (cardData["ManaCost"] is LuaTable manaTbl)
                 {
                     baseData.ManaCost.Clear();

@@ -96,7 +96,7 @@ namespace UnityWorld.Game.Domain.Combat
             return Field.IndexOf(card);
         }
 
-        /// <summary>将旧调用视为普通效果移除。相同卡的重复请求只会实际离场一次。</summary>
+        /// <summary>请求通过普通效果移除卡牌。相同卡的重复请求只会实际离场一次。</summary>
         public void RemoveCombatCard(CombatCard card) => QueueCardRemoval(card, "Effect");
 
         /// <summary>请求治愈场上的伤势，实际离场后才通知监听者。</summary>
@@ -124,18 +124,6 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>立即滑动本角色背包中的卡牌，成功移动才返回 true。外部效果可指定发起者和来源卡。</summary>
         public bool SlideCombatCard(CombatCard card, CombatCardSlideType direction, CombatNpc mover = null, CombatCard sourceCard = null)
             => Backpack.TrySlide(card, direction, mover, sourceCard);
-
-        /// <summary>部署：将卡从 Reserve 移入 Field（延迟执行）</summary>
-        public void Deploy(CombatCard card)
-        {
-            throw new NotSupportedException("候补部署的背包摆放规则待卡牌设计迁移。");
-        }
-
-        /// <summary>召回：将卡从 Field 移入 Reserve（延迟执行）</summary>
-        public void Recall(CombatCard card)
-        {
-            throw new NotSupportedException("召回效果待卡牌设计迁移。");
-        }
 
         // ── 招式轮转 ──────────────────────────────────────────
 
@@ -230,32 +218,6 @@ namespace UnityWorld.Game.Domain.Combat
                             Scene.TriggerCombatEvent("OnWoundHealed", left);
                         }
                         Log($"[Field-] {card.DisplayName}，当前SP={GetSp()}");
-                        break;
-
-                    case CombatFieldChangeType.Deploy:
-                        if (!Reserve.Contains(card))
-                        {
-                            Log($"[Deploy] 警告：{card.DisplayName} 不在 Reserve 中，跳过");
-                            break;
-                        }
-                        Reserve.Remove(card);
-                        Field.Add(card);
-                        card.Start();
-                        card.CallLua("OnDeploy");
-                        Log($"[Deploy] {card.DisplayName} Reserve→Field，当前SP={GetSp()}");
-                        break;
-
-                    case CombatFieldChangeType.Recall:
-                        if (!Field.Contains(card))
-                        {
-                            Log($"[Recall] 警告：{card.DisplayName} 不在 Field 中，跳过");
-                            break;
-                        }
-                        Field.Remove(card);
-                        Reserve.Add(card);
-                        card.CallLua("OnRecall");
-                        card.End();
-                        Log($"[Recall] {card.DisplayName} Field→Reserve，当前SP={GetSp()}");
                         break;
                 }
             }

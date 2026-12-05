@@ -20,7 +20,7 @@ public sealed class PlaneSystemNpc
     internal bool AddNpc(Plane plane, int id)
     {
         var position = NpcMgr.Instance?.PositionSystem.GetPosition(id);
-        if (position == null || position.PlaneId != plane.Id.Value || !plane.TileSystem.CanWalk(position.TileId)) return false;
+        if (position == null || position.PlaneId != plane.Id.Value || !plane.CanWalk(position.TileId)) return false;
         return _dataTable[plane.Id].Members.Add(id);
     }
 
@@ -67,7 +67,7 @@ public sealed class PlaneSystemNpc
         ArgumentNullException.ThrowIfNull(context);
         if (context.AssemblySource != NpcAssemblySource.Generated || context.MainNpc != null)
             throw new ArgumentException("随机出生需要新的Generated创建上下文。");
-        var candidates = plane.Tiles.Values.Where(tile => plane.TileSystem.CanWalk(tile.Id))
+        var candidates = plane.Tiles.Values.Where(tile => plane.CanWalk(tile.Id))
             .OrderBy(tile => Plane.AxialToOffset(tile.Id).row).ThenBy(tile => Plane.AxialToOffset(tile.Id).col).ToArray();
         if (candidates.Length == 0) throw new InvalidOperationException("此位面没有合法的可步行陆地出生格。");
         // 先找落点再造NPC；失败不留下空壳，也不消耗成功出生序号。

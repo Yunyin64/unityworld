@@ -85,11 +85,6 @@ namespace UnityWorld.Game.Domain.Combat
             foreach (var card in Field) card.ReLoad();
         }
 
-        /// <summary>拒绝绕过背包扫描直接使用卡牌</summary>
-        public void UseCard()
-        {
-            throw new NotSupportedException("卡牌只通过背包逐格扫描使用，不再收集 Ready 卡。");
-        }
         // ── 目标 ──────────────────────────────────────────────
 
         /// <summary>

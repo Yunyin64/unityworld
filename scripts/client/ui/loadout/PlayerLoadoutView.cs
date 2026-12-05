@@ -43,12 +43,14 @@ internal sealed record PlayerLoadoutView(
         // 换主功法或拆包后，仍显示需要玩家移回有效格的卡。
         foreach (var card in held.AllCards)
         {
-            BackpackCell anchor;
-            if (placed.GetValueOrDefault(card.Id) is { } at)
-                anchor = new(at.X - 1 - main.X, at.Y - 1 - main.Y);
-            else if (!positions.Preparation.TryGetValue(card.Id, out anchor)) continue;
-            foreach (var cell in card.BaseData.Shape)
-                radius = new(Math.Max(radius.X, Math.Abs(anchor.X + cell.X)), Math.Max(radius.Y, Math.Abs(anchor.Y + cell.Y)));
+            IEnumerable<BackpackCell> cells;
+            if (layout.PlacedCards.Find(entry => entry.CardId == card.Id) is { Position: not null } entry)
+                cells = entry.OccupiedCells.Select(cell => new BackpackCell(cell.X - main.X, cell.Y - main.Y));
+            else if (positions.Preparation.TryGetValue(card.Id, out var prepared))
+                cells = prepared.OccupiedCells;
+            else continue;
+            foreach (var cell in cells)
+                radius = new(Math.Max(radius.X, Math.Abs(cell.X)), Math.Max(radius.Y, Math.Abs(cell.Y)));
         }
         var dantian = new BackpackPosition(radius.X + 1, radius.Y + 1);
         var offset = new BackpackCell(radius.X - main.X, radius.Y - main.Y);
@@ -74,26 +76,32 @@ internal sealed record PlayerLoadoutView(
                 if (isField && placed.GetValueOrDefault(card.Id) is { } local)
                     boardPosition = new(local.X + offset.X, local.Y + offset.Y);
                 else if (held.MainGongFaCardId.HasValue && positions.Preparation.TryGetValue(card.Id, out var prepared))
-                    boardPosition = new(prepared.X + dantian.X, prepared.Y + dantian.Y);
+                    boardPosition = new(prepared.Anchor.X + dantian.X, prepared.Anchor.Y + dantian.Y);
             }
             return new PlayerLoadoutCardView(card, CategoryOf(card, isArtifact, isItem), isArtifact || isItem,
                 card.IsZhaoShi, hasEquippedParent, isField, held.Reserve.Contains(card.Id), boardPosition)
             {
+                Rotation = layout.GetRotation(card.Id) ?? positions.Preparation.GetValueOrDefault(card.Id)?.Rotation ?? BackpackRotation.None,
+                ShelfRotation = positions.ShelfRotations.GetValueOrDefault(card.Id),
                 IsEquipped = held.EquippedFaBao.Contains(card.Id),
                 IsVital = isField && card.BaseData.ExpansionCells.Count > 0 && placed.GetValueOrDefault(card.Id) is { X: >= 1, Y: >= 1 } at &&
-                    NpcSystemBackpack.IsVitalCard(layout, NpcSystemBackpack.CellsFromPosition(card, at))
+                    NpcSystemBackpack.IsVitalCard(layout, NpcSystemBackpack.CellsFromPosition(card, at, layout.GetRotation(card.Id) ?? BackpackRotation.None))
             };
         }).Concat(previews.Where(form => held.Field.Contains(form.Id)).Select(form =>
             new PlayerLoadoutCardView(null, PlayerLoadoutCategory.EquipmentForm, false, true, true, true, false,
                 placed.GetValueOrDefault(form.Id) is { } at ? new BackpackPosition(at.X + offset.X, at.Y + offset.Y) : null)
-            { Preview = form })).ToArray();
+            { Preview = form, Rotation = layout.GetRotation(form.Id) ?? BackpackRotation.None })).ToArray();
 
         // 两侧是窗口内排版。返回的物件尝试回原位，但现有占格优先。
         var shelfPositions = positions.Shelf;
-        foreach (int stale in shelfPositions.Keys.Except(held.AllCardIds).ToArray()) shelfPositions.Remove(stale);
+        foreach (int stale in shelfPositions.Keys.Except(held.AllCardIds).ToArray())
+        {
+            shelfPositions.Remove(stale);
+            positions.ShelfRotations.Remove(stale);
+        }
         foreach (var group in cards.Where(card => !card.IsEquipmentForm && (!card.IsPhysical || !card.BoardPosition.HasValue))
                      .GroupBy(card => card.IsPhysical ? PlayerLoadoutCategory.All : card.Category))
-            ArrangeShelf(group, shelfPositions, returning);
+            ArrangeShelf(group.Select(card => card with { Rotation = card.ShelfRotation }), shelfPositions, returning);
         for (int i = 0; i < cards.Length; i++)
         {
             var card = cards[i];
@@ -104,7 +112,7 @@ internal sealed record PlayerLoadoutView(
 
         return new PlayerLoadoutView(held.MainGongFaCardId, radius.X * 2 + 1, radius.Y * 2 + 1,
             dantian, layout.Path, offset, field, special, soulMain, new(layout.MainOrigin.X + offset.X, layout.MainOrigin.Y + offset.Y),
-            cards, cards.Where(card => card.IsField).Sum(card => card.Card?.GetSize() ?? card.Preview!.Definition.Size), actor.GetSpMax());
+            cards, cards.Where(card => card.IsField).Sum(card => card.Card?.GetSize() ?? card.Preview!.Shape.Count), actor.GetSpMax());
     }
 
     internal bool CanPreviewVital(PlayerLoadoutCardView card) => SoulMain != null && card.Card is { } instance &&
@@ -116,6 +124,31 @@ internal sealed record PlayerLoadoutView(
         => CanPreviewVital(card)
             ? NpcSystemBackpack.JoinVitalItem(SoulMain!, MainOrigin, position, card.Shape, card.ExpansionCells)
             : null;
+
+    internal bool CanChangeVitalSpace(PlayerLoadoutCardView moved, (List<BackpackCell> Body, List<BackpackCell> Expansion)? attachment)
+    {
+        if (SoulMain == null || (!moved.IsVital && !attachment.HasValue)) return true;
+        var valid = SoulMain.GetValidCells().Select(cell => new BackpackCell(cell.X + MainOrigin.X, cell.Y + MainOrigin.Y))
+            .ToHashSet();
+        foreach (var other in Cards.Where(card => card.IsVital && card.Id != moved.Id && card.BoardPosition.HasValue))
+            if (GetVitalPreview(other, other.BoardPosition!.Value) is { } joined)
+            {
+                valid.UnionWith(joined.Body);
+                valid.UnionWith(joined.Expansion);
+            }
+        if (attachment is { } added)
+        {
+            valid.UnionWith(added.Body);
+            valid.UnionWith(added.Expansion);
+        }
+
+        foreach (var other in Cards.Where(card => card.Id != moved.Id && card.BoardPosition.HasValue))
+        {
+            var cells = BackpackCoordinates.GetCells(other.BoardPosition!.Value, other.Shape);
+            if (other.IsField ? cells.Any(cell => !valid.Contains(cell)) : cells.Any(valid.Contains)) return false;
+        }
+        return true;
+    }
 
     internal BackpackPosition ToFieldPosition(BackpackPosition display) =>
         new(display.X - FieldOffset.X, display.Y - FieldOffset.Y);
@@ -153,7 +186,7 @@ internal sealed record PlayerLoadoutView(
         return card.IsMaterial ? PlayerLoadoutCategory.Material : PlayerLoadoutCategory.Item;
     }
 
-    private static void ArrangePreparation(NpcCardData held, Dictionary<int, BackpackCell> positions,
+    private static void ArrangePreparation(NpcCardData held, Dictionary<int, NpcBackpackData.PreparedCard> positions,
         BackpackCell radius, IReadOnlySet<BackpackCell> field)
     {
         if (!held.MainGongFaCardId.HasValue)
@@ -165,14 +198,13 @@ internal sealed record PlayerLoadoutView(
         var cards = held.AllCards.Where(card => !held.Field.Contains(card.Id) &&
             !card.IsZhaoShi).ToArray();
         var occupied = new HashSet<BackpackCell>();
-        var remembered = new Dictionary<int, BackpackCell>(positions);
+        var remembered = new Dictionary<int, NpcBackpackData.PreparedCard>(positions);
         positions.Clear();
         foreach (var card in cards)
         {
-            if (!remembered.TryGetValue(card.Id, out var anchor)) continue;
-            // 草稿保留原位置，扩包碰到备战卡时由保存入口报出冲突。
-            positions.Add(card.Id, anchor);
-            occupied.UnionWith(card.BaseData.Shape.Select(cell => new BackpackCell(anchor.X + radius.X + cell.X, anchor.Y + radius.Y + cell.Y)));
+            if (!remembered.TryGetValue(card.Id, out var placement)) continue;
+            positions.Add(card.Id, placement);
+            occupied.UnionWith(placement.OccupiedCells.Select(cell => new BackpackCell(cell.X + radius.X, cell.Y + radius.Y)));
         }
 
         // 旧角色的显式候补可以没有位置。只在当前窗口会话按持有顺序补齐。
@@ -182,17 +214,17 @@ internal sealed record PlayerLoadoutView(
             for (int x = -radius.X; x <= radius.X; x++)
             {
                 var anchor = new BackpackCell(x, y);
-                if (!CanPlace(card, anchor)) continue;
-                positions.Add(card.Id, anchor);
+                var cells = card.BaseData.Shape.Select(cell => new BackpackCell(anchor.X + cell.X, anchor.Y + cell.Y)).ToArray();
+                if (!CanPlace(cells)) continue;
+                positions.Add(card.Id, new(anchor, BackpackRotation.None, cells));
                 break;
             }
         }
 
-        bool CanPlace(Card card, BackpackCell anchor)
+        bool CanPlace(BackpackCell[] relative)
         {
-            var display = new BackpackPosition(anchor.X + radius.X + 1, anchor.Y + radius.Y + 1);
-            if (display.X < 1 || display.Y < 1 || card.BaseData.Shape.Count == 0) return false;
-            var cells = BackpackCoordinates.GetCells(display, card.BaseData.Shape);
+            if (relative.Length == 0) return false;
+            var cells = relative.Select(cell => new BackpackCell(cell.X + radius.X, cell.Y + radius.Y)).ToArray();
             if (cells.Any(cell => cell.X < 0 || cell.Y < 0 || cell.X > radius.X * 2 || cell.Y > radius.Y * 2 ||
                 field.Contains(cell) || occupied.Contains(cell))) return false;
             occupied.UnionWith(cells);
@@ -247,12 +279,15 @@ internal sealed record PlayerLoadoutView(
 internal sealed class PlayerLoadoutPositions
 {
     internal Dictionary<int, BackpackPosition> Shelf { get; } = new();
-    internal Dictionary<int, BackpackCell> Preparation { get; } = new();
+    internal Dictionary<int, BackpackRotation> ShelfRotations { get; } = new();
+    internal Dictionary<int, NpcBackpackData.PreparedCard> Preparation { get; } = new();
 
     internal void CopyFrom(PlayerLoadoutPositions other)
     {
         Shelf.Clear();
+        ShelfRotations.Clear();
         Preparation.Clear();
+        foreach (var (id, rotation) in other.ShelfRotations) ShelfRotations.Add(id, rotation);
         foreach (var (id, position) in other.Shelf) Shelf.Add(id, position);
         foreach (var (id, position) in other.Preparation) Preparation.Add(id, position);
     }
@@ -269,8 +304,12 @@ internal sealed record PlayerLoadoutCardView(Card? Card, PlayerLoadoutCategory C
     internal int Stack => Card?.BaseData?.Stack ?? 0;
     internal int? ParentCardId => Card is { ParentCardId: >= 0 } instance ? instance.ParentCardId : Preview?.ParentId;
     internal bool IsGongFa => Card?.IsGongFaCard == true;
-    internal IReadOnlyList<BackpackCell> Shape => Card?.BaseData?.Shape ?? Preview?.Shape ?? [];
-    internal IReadOnlyList<BackpackCell> ExpansionCells => Card?.BaseData.ExpansionCells ?? [];
+    internal BackpackRotation Rotation { get; init; }
+    internal BackpackRotation ShelfRotation { get; init; }
+    internal IReadOnlyList<BackpackCell> InitialShape => Card?.BaseData?.Shape ?? Preview?.Shape ?? [];
+    internal IReadOnlyList<BackpackCell> InitialExpansion => Card?.BaseData.ExpansionCells ?? [];
+    internal IReadOnlyList<BackpackCell> Shape => BackpackCoordinates.Rotate(InitialShape, InitialShape, Rotation);
+    internal IReadOnlyList<BackpackCell> ExpansionCells => BackpackCoordinates.Rotate(InitialShape, InitialExpansion, Rotation);
     internal IReadOnlyDictionary<ElementType, int> ManaCost => Card?.GetManaCost() ?? ElementType.ToDic(Preview!.Definition.ManaCost);
     internal BackpackPosition? ShelfPosition { get; init; }
     internal bool IsEquipped { get; init; }

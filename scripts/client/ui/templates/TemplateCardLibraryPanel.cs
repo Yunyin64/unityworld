@@ -88,7 +88,10 @@ public partial class TemplateCardLibraryPanel : Panel
     }
 
     public IReadOnlyList<string> ReconcileFilters(TemplateCatalog catalog) =>
-        CardLibraryQuery.Reconcile(_filter, catalog.Cards, catalog.KeywordIds);
+        CardLibraryQuery.Reconcile(_filter, catalog.Cards, catalog.KeywordIds, catalog);
+
+    /// <summary>形状库下方的扩展数据表单挂载点，由当前制卡草稿决定内容。</summary>
+    internal VBoxContainer AuthoringSections => GetNode<VBoxContainer>("%AuthoringSections");
 
     public override void _Process(double delta)
     {
@@ -137,7 +140,7 @@ public partial class TemplateCardLibraryPanel : Panel
 
         _size.Clear();
         _size.AddItem("不限", 0);
-        foreach (var size in _definitions.Select(card => card.Size).Distinct().OrderBy(size => size))
+        foreach (var size in _definitions.Select(card => card.GetSize(id => _catalog?.GetShape(id))).OfType<int>().Distinct().Order())
         {
             _size.AddItem($"{size} 格", size);
             if (_filter.Size == size) _size.Select(_size.ItemCount - 1);
@@ -161,7 +164,7 @@ public partial class TemplateCardLibraryPanel : Panel
             cardTiles.Add(lease);
             var tile = lease.Instance;
             tile.Configure(card, _art.Card(card.ID), _art.CardTranspose(card.ID), _canDrag,
-                CardLibraryQuery.UnavailableReason(card, _catalog));
+                CardLibraryQuery.UnavailableReason(card, _catalog), _catalog, _art);
             tile.Selected += id => CardSelected?.Invoke(id);
             _cards.AddChild(tile);
         }
@@ -182,7 +185,7 @@ public partial class TemplateCardLibraryPanel : Panel
 
         foreach (var shape in shapes.OrderBy(shape => shape.Cells?.Count ?? int.MaxValue))
         {
-            var definition = new CardDefine { ID = shape.ID, Size = shape.Cells?.Count ?? 0, SizeShape = shape.ID };
+            var definition = new CardDefine { ID = shape.ID, SizeShape = shape.ID };
             List<BackpackCell> cells;
             List<BackpackCell> expansion;
             try { cells = definition.GetShape(_ => shape, out expansion); }
@@ -195,7 +198,7 @@ public partial class TemplateCardLibraryPanel : Panel
                 TooltipText = shape.ID
             };
             // 形状在条目上与拖拽时使用同一轮廓，浅色格是扩展格。
-            var thumbnail = ShapeThumbnail(cells, expansion);
+            var thumbnail = ShapeThumbnail(cells, expansion, out var origin, out float step);
             tile.AddChild(thumbnail);
             var caption = new Label
             {
@@ -209,17 +212,22 @@ public partial class TemplateCardLibraryPanel : Panel
             caption.AddThemeColorOverride("font_color", new Color("FFF2D0"));
             caption.AddThemeFontSizeOverride("font_size", 15);
             tile.AddChild(caption);
-            tile.SetDragForwarding(Callable.From<Vector2, Variant>(_ =>
+            var all = cells.Concat(expansion).ToArray();
+            int left = all.Min(cell => cell.X), top = all.Min(cell => cell.Y);
+            tile.SetDragForwarding(Callable.From<Vector2, Variant>(point =>
             {
-                tile.SetDragPreview(ShapeThumbnail(cells, expansion));
-                return new Godot.Collections.Dictionary { ["kind"] = "shape", ["id"] = shape.ID };
+                var grab = new BackpackCell(left + Mathf.FloorToInt((point.X - origin.X) / step),
+                    top + Mathf.FloorToInt((point.Y - origin.Y) / step));
+                return BackpackDragPreview.Start(tile, new() { ["kind"] = "shape", ["id"] = shape.ID },
+                    cells, expansion, BackpackRotation.None, cells.Contains(grab) ? grab : null);
             }), default, default);
             list.AddChild(tile);
         }
         if (list.GetChildCount() == 0) FlowText(list, "当前数据目录没有可用形状。", 16);
     }
 
-    private static Control ShapeThumbnail(IReadOnlyList<BackpackCell> cells, IReadOnlyList<BackpackCell> expansion)
+    private static Control ShapeThumbnail(IReadOnlyList<BackpackCell> cells, IReadOnlyList<BackpackCell> expansion,
+        out Vector2 thumbnailOrigin, out float thumbnailStep)
     {
         var thumbnail = new Control { Size = new Vector2(118, 66), MouseFilter = MouseFilterEnum.Ignore };
         var all = cells.Concat(expansion).ToArray();
@@ -227,6 +235,8 @@ public partial class TemplateCardLibraryPanel : Panel
         int width = all.Max(cell => cell.X) - left + 1, height = all.Max(cell => cell.Y) - top + 1;
         float step = Math.Min(18, Math.Min(100f / width, 52f / height));
         var origin = (thumbnail.Size - new Vector2(width * step, height * step)) / 2;
+        thumbnailOrigin = origin;
+        thumbnailStep = step;
         thumbnail.Draw += () =>
         {
             foreach (var cell in all)

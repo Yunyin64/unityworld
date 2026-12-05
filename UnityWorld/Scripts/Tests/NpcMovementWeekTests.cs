@@ -109,7 +109,7 @@ public static partial class NpcMovementTests
         Check(many.Npcs.Count==20 && many.Npcs.Count(x=>x.Kind=="invalid_state")==1,"两个位面20人只结算一周，单人错误不阻断");
         Check(many.Npcs.Select(x=>x.NpcId).Distinct().Count()==20,"每个NPC只处理一次");
         foreach(var person in people) mgr.Remove(person.Id);
-        var legacy=new MoveBehavior(2); legacy.OnTick(1); Check(!legacy.IsFinished,"旧秒移动不变");
-        legacy.OnTick(1); Check(legacy.IsFinished,"旧duration自然结束");
+        var timedMove = new MoveBehavior(2); timedMove.OnTick(1); Check(!timedMove.IsFinished,"限时移动还有一秒");
+        timedMove.OnTick(1); Check(timedMove.IsFinished,"限时移动按秒自然结束");
     }
 }

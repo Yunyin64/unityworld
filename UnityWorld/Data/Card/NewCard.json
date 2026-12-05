@@ -1,0 +1,72 @@
+[
+  {
+    "desc": "每次使用法术卡，造成1层灼烧",
+    "rarity": 0,
+    "SizeShape": "1",
+    "cooldown": 4,
+    "AmountMax": 0,
+    "StackMax": 0,
+    "manaCost": {},
+    "keywords": [
+      "Passive",
+      "GongFa"
+    ],
+    "ID": "card_new",
+    "DisplayName": "离火诀",
+    "Tags": []
+  },
+  {
+    "desc": "造成6火射",
+    "rarity": 0,
+    "SizeShape": "1",
+    "cooldown": 4,
+    "AmountMax": 0,
+    "StackMax": 0,
+    "manaCost": {
+      "Huo": 1
+    },
+    "keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ID": "card_new_2",
+    "DisplayName": "火球术",
+    "Tags": []
+  },
+  {
+    "desc": "造成3层灼烧",
+    "rarity": 0,
+    "SizeShape": "2",
+    "cooldown": 4,
+    "AmountMax": 0,
+    "StackMax": 0,
+    "manaCost": {
+      "Huo": 2
+    },
+    "keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ID": "card_new_3",
+    "DisplayName": "燃火术",
+    "Tags": []
+  },
+  {
+    "desc": "获得5灵盾",
+    "rarity": 0,
+    "SizeShape": "1",
+    "cooldown": 4,
+    "AmountMax": 0,
+    "StackMax": 0,
+    "manaCost": {
+      "Huo": 1
+    },
+    "keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ID": "card_new_4",
+    "DisplayName": "火盾",
+    "Tags": []
+  }
+]

@@ -45,50 +45,5 @@
     "Weight": 2,
     "ParamDefs": [],
     "LuaTemplate": "SelectCards(ctx, \"Adjacent\")"
-  },
-  {
-    "ID": "cond_all_card",
-    "APIType": "Scope",
-    "Status": "Pending",
-    "StatusReason": "旧模板传字符串，Lua Scope 接收角色实例。通用范围全选已有独立入口。",
-    "DisplayName": "所有卡牌",
-    "Desc": "获得{Target}所有卡牌",
-    "Tags": ["选取", "全体"],
-    "ConflictTags": [],
-    "Weight": 1,
-    "ParamDefs": [
-      { "Name": "Target", "Type": "CombatNpc", "Value": [""], "Score": [0] }
-    ],
-    "LuaTemplate": "AllCard(ctx, \"{Target}\")"
-  },
-  {
-    "ID": "cond_random_card_in_cd",
-    "APIType": "Scope",
-    "Status": "Pending",
-    "StatusReason": "选择依赖旧独立 CD。背包扫描下的等价条件待定义。",
-    "DisplayName": "随机CD中卡牌",
-    "Desc": "获得{Target}在CD中的随机一张卡牌",
-    "Tags": ["选取", "随机", "CD"],
-    "ConflictTags": [],
-    "Weight": 1,
-    "ParamDefs": [
-      { "Name": "Target", "Type": "CombatNpc", "Value": [""], "Score": [0] }
-    ],
-    "LuaTemplate": "RandomCardInCD(ctx, \"{Target}\")"
-  },
-  {
-    "ID": "cond_adjacent_cards",
-    "APIType": "Scope",
-    "Status": "Pending",
-    "StatusReason": "旧模板未传参考卡且全方向未接入。按方向的选卡规则待迁移。",
-    "DisplayName": "相邻卡牌",
-    "Desc": "获得目标卡牌{Direction}方向的相邻卡牌",
-    "Tags": ["选取", "位置"],
-    "ConflictTags": [],
-    "Weight": 1,
-    "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Above", "Below", "All"], "Score": [0, 0, 0], "Multiplier": [1, 1, 2] }
-    ],
-    "LuaTemplate": "AdjacentCards(ctx, \"{Direction}\")"
   }
 ]

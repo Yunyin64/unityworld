@@ -8,4 +8,7 @@ public sealed class KeywordDefine : DefineBase
 
     /// <summary>该关键词是否可作为一张卡的唯一主词。</summary>
     public bool IsMain { get; set; }
+
+    /// <summary>该关键词是否允许主动卡在成功发动时提交拼点。</summary>
+    public bool StartsContest { get; set; }
 }

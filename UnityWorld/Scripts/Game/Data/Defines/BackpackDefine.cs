@@ -52,6 +52,32 @@ namespace UnityWorld.Game.Data
             return shape.Select(cell => new BackpackCell(checked(origin.X + cell.X), checked(origin.Y + cell.Y))).ToList();
         }
 
+        /// <summary>根据摆放朝向计算卡定义的本体与扩展格。</summary>
+        public static List<BackpackCell> RotateShape(CardDefine card, Func<string, ShapeDefine?> findShape,
+            BackpackRotation rotation, out List<BackpackCell> expansion)
+        {
+            var body = card.GetShape(findShape, out var initialExpansion);
+            expansion = Rotate(body, initialExpansion, rotation);
+            return Rotate(body, body, rotation);
+        }
+
+        /// <summary>用本体外接框将本体格、扩展格或抓取格转到指定朝向，保留输入顺序。</summary>
+        public static List<BackpackCell> Rotate(IReadOnlyList<BackpackCell> body, IEnumerable<BackpackCell> cells, BackpackRotation rotation)
+        {
+            if (rotation is < BackpackRotation.None or > BackpackRotation.Clockwise270)
+                throw new InvalidOperationException($"无效的背包摆放朝向 {rotation}。");
+            if (rotation == BackpackRotation.None) return [.. cells];
+
+            int maxX = body.Max(cell => cell.X);
+            int maxY = body.Max(cell => cell.Y);
+            return cells.Select(cell => rotation switch
+            {
+                BackpackRotation.Clockwise90 => new BackpackCell(checked(maxY - cell.Y), cell.X),
+                BackpackRotation.Clockwise180 => new BackpackCell(checked(maxX - cell.X), checked(maxY - cell.Y)),
+                _ => new BackpackCell(cell.Y, checked(maxX - cell.X))
+            }).ToList();
+        }
+
         public static List<BackpackCell> HorizontalShape(int size)
         {
             if (size < 1) throw new InvalidOperationException("卡牌 Size 必须为正数，旧零格定义需要明确迁移。");

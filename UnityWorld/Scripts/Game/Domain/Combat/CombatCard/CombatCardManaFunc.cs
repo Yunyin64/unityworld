@@ -124,12 +124,6 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>点亮需求由卡牌配置的费用决定，不再读取资源池或旧减费属性。</summary>
         public Dictionary<ElementType, int> GetCombatManaCost() => new(GetManaCost());
 
-        /// <summary>保留旧支付入口，调用时报告当前采用点亮机制。</summary>
-        public bool TryPayMana()
-        {
-            throw new NotSupportedException("灵元进入卡牌即点亮，不存在额外支付。");
-        }
-
         /// <summary>按实付总量和元素分组派发耗灵事件</summary>
         private void DispatchManaUsed(IReadOnlyList<ElementType> paidMana)
         {

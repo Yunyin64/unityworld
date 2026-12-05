@@ -184,7 +184,7 @@ internal static class LandmarkEditorCheck
             {
                 Check(instances.Contains(key), $"默认大陆缺少地标实例：{key}");
                 var landmark = instances[key].First();
-                var origins = TileId.Directions.Select(dir => landmark.Position + dir).Where(plane.TileSystem.CanWalk).ToArray();
+                var origins = TileId.Directions.Select(dir => landmark.Position + dir).Where(plane.CanWalk).ToArray();
                 var origin = origins.Length == 0 ? landmark.Position : origins[0];
                 Check(NpcMgr.Instance.PositionSystem.TryPlace(session!.Snapshot.NpcId, plane.Id, origin), $"无法观察地标：{key}");
                 var state = (ExplorationSnapshot)typeof(ExplorationSession).GetMethod("ReadSnapshot", Private)!.Invoke(session, [""])!;

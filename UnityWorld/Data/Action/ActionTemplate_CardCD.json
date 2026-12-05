@@ -3,16 +3,16 @@
     "ID": "Charge",
     "APIType": "Action",
     "DisplayName": "充能",
-    "Desc": "对{Domain}整包增加{ReduceTick}个基准Tick进度，不受倍率影响",
+    "Desc": "对{Domain}整包增加{ProgressTicks}个基准Tick进度，不受倍率影响",
     "FuncName": "Charge",
     "Tags": ["辅助", "充能"],
     "ConflictTags": [],
     "Weight": 1,
     "ParamDefs": [
       { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [1, 1] },
-      { "Name": "ReduceTick", "Type": "Int", "Value": [5, 10, 15, 20], "Score": [1, 2, 3, 4] }
+      { "Name": "ProgressTicks", "Type": "Int", "Value": [5, 10, 15, 20], "Score": [1, 2, 3, 4] }
     ],
-    "LuaTemplate": "Charge(ctx, \"{Domain}\", {ReduceTick})"
+    "LuaTemplate": "Charge(ctx, \"{Domain}\", {ProgressTicks})"
   },
   {
     "ID": "action_freeze",
@@ -24,10 +24,9 @@
     "ConflictTags": [],
     "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Random", "Other", "AboveAll", "All", "TargetAll", "TargetRandom"], "Score": [1, 2, 2, 3, 4, 5, 4] },
-      { "Name": "FreezeTime", "Type": "Int", "Value": [0], "Score": [1] }
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Random", "Other", "AboveAll", "All", "TargetAll", "TargetRandom"], "Score": [1, 2, 2, 3, 4, 5, 4] }
     ],
-    "LuaTemplate": "Freeze(ctx, \"{Domain}\", {FreezeTime})"
+    "LuaTemplate": "Freeze(ctx, \"{Domain}\")"
   },
   {
     "ID": "action_slow",

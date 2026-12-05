@@ -26,16 +26,16 @@ public static partial class TcaAlignmentTests
 
         var artifactData = Place(new CardDefine
         {
-            ID = "bp_focus", Size = 2, Keywords = ["FaBao"],
+            ID = "bp_focus", SizeShape = "2", Keywords = ["FaBao"],
             ManaCost = new() { ["Huo"] = 1, ["Mu"] = 1 }
         }, 2, 0);
         var neighborData = BackpackModelTests.Place(a, "bp_attack", 4, 0);
         var sliderData = BackpackModelTests.Place(a, "bp_attack", 3, 4);
         var observerData = Place(new CardDefine
         {
-            ID = "tca_extension_observer", Size = 2, Keywords = ["Passive"]
+            ID = "tca_extension_observer", SizeShape = "2", Keywords = ["Passive"]
         }, 2, 2);
-        Place(new CardDefine { ID = "tca_extension_stop", Size = 1, Keywords = ["Passive"] }, 1, 3);
+        Place(new CardDefine { ID = "tca_extension_stop", SizeShape = "1", Keywords = ["Passive"] }, 1, 3);
         var opponentCard = BackpackModelTests.Place(b, "bp_attack", 1, 0);
 
         var scene = new CombatScene();
@@ -131,7 +131,7 @@ public static partial class TcaAlignmentTests
                 "一次混色支付只发一次，关闭表现仍保留各五行实付数量");
 
             Check(!neighbor.Freeze(), "激活光环阻止直接冻结相邻目标");
-            freeze.Call(allyCtx, "Random", 0);
+            freeze.Call(allyCtx, "Random");
             Check(allyCtx.CardTargets.Count == 1 && !allyCtx.CardTargets.Contains(neighbor) &&
                 allyCtx.CardTargets[0].IsFrozen, "随机冻结先排除免疫卡再抽取");
             thaw.Call(allyCtx, "All");

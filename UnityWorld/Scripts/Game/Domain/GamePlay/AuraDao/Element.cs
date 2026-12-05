@@ -47,13 +47,6 @@ namespace UnityWorld.Game.Domain
         public static readonly ElementType Dust = new(BaseElementType.Extra, "Dust");
         /// <summary>扩展元素 Mix</summary>
         public static ElementType Mix = new ElementType(BaseElementType.Extra,"Mix");
-        /// <summary>兼容旧配置的 Min 标识</summary>
-        public static ElementType Min = new ElementType(BaseElementType.Extra,"Min");
-        /// <summary>兼容旧配置的 Max 标识</summary>
-        public static ElementType Max = new ElementType(BaseElementType.Extra,"Max");
-        
-
-        
         /// <summary>用基础分类和编号构造元素值</summary>
         public ElementType(BaseElementType kind, string id = "None")
         {

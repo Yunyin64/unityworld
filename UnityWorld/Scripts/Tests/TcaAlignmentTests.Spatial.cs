@@ -20,7 +20,7 @@ public static partial class TcaAlignmentTests
 
         Card PlaceWide(string label, int x, int y)
         {
-            var wide = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = label, Size = 2, Keywords = ["Passive"] });
+            var wide = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = label, SizeShape = "2", Keywords = ["Passive"] });
             a.GainCard(wide);
             a.PlaceBackpackCardInternal(wide.Id, x, y);
             return wide;
@@ -30,7 +30,7 @@ public static partial class TcaAlignmentTests
         var above = PlaceWide("tca-grid-above", 1, 0);
         var right = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
-            ID = "bp_focus", Size = 2, Keywords = ["Active", "FaShu"], ManaCost = new() { ["Jin"] = 2 }
+            ID = "bp_focus", SizeShape = "2", Keywords = ["Active", "FaShu"], ManaCost = new() { ["Jin"] = 2 }
         });
         a.GainCard(right);
         a.PlaceBackpackCardInternal(right.Id, 3, 1);
@@ -205,7 +205,7 @@ public static partial class TcaAlignmentTests
         var owner = BackpackModelTests.CreateNpc();
         var wide = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
-            ID = "tca-random-slide-wide", Size = 2, Keywords = ["Passive"]
+            ID = "tca-random-slide-wide", SizeShape = "2", Keywords = ["Passive"]
         });
         owner.GainCard(wide);
         owner.PlaceBackpackCardInternal(wide.Id, 1, 0);

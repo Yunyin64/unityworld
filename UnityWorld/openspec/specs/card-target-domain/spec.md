@@ -54,22 +54,19 @@ APIDomainFunc SHALL 支持以下 Domain key，按施放者、对手或来源卡�
 - **THEN** 返回空列表
 
 ### Requirement: Lua Action 包装函数接收 Domain 字符串参数
-Lua Action 包装函数 SHALL 接收 Domain 字符串，通过 `ctx:Set("Domain", Domain)` 传入 C#。Charge 的 Self/Target 选择角色。兼容卡选择器按 Owner 去重后作用于整包，ReduceTick 表示正常速度 Tick 进度。
+Lua Action 包装函数 SHALL 接收 Domain 字符串，通过 `ctx:Set("Domain", Domain)` 传入 C#。Charge、Haste、Slow 和 Stun 的 Self/Target 选择角色。ProgressTicks 表示正常速度下的扫描进度。
 
 #### Scenario: Charge Lua 包装函数签名
 - **WHEN** Lua 调用 `Charge(ctx, "Self", 10)`
-- **THEN** ctx 中设置 Domain="Self"、ReduceTick=10，C# Charge 对本方背包增加 10 个基准 Tick 进度，不受加减速倍率影响
+- **THEN** ctx 中设置 Domain="Self"、ProgressTicks=10，C# Charge 对本方背包增加 10 个基准 Tick 进度，不受加减速倍率影响
 
 #### Scenario: LuaTemplate 展开为正确调用
-- **WHEN** ActionTemplate 中 `Charge(ctx, "{Domain}", {ReduceTick})` 选择 Domain 为 Target，ReduceTick 为 10
+- **WHEN** ActionTemplate 中 `Charge(ctx, "{Domain}", {ProgressTicks})` 选择 Domain 为 Target，ProgressTicks 为 10
 - **THEN** Lua 调用为 `Charge(ctx, "Target", 10)`，为施放者的当前对手增加 10 个基准 Tick 进度
 
-### Requirement: CombatBaseScope 标记废弃
-CombatBaseScope.cs SHALL 保留代码但在文件顶部加废弃注释，不影响编译。
+### Requirement: 选卡使用已注册的目标范围
 
-#### Scenario: Scope 代码保留但不再是主路径
-- **WHEN** 系统正常运行
-- **THEN** CombatBaseScope 中的函数仍可通过 API:Execute 调用（兼容），但新代码不再使用此路径
+场上全选、随机选卡与几何邻接 SHALL 使用 APIMgr 注册的选卡范围。Lua 选择结果写入 CardTargets 供后续动作复用。
 
 ### Requirement: Lua 选择模板返回统一的卡牌列表
 

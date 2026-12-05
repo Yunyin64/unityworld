@@ -31,7 +31,6 @@ for path in card_files:
         if active:
             costs = field(card, "ManaCost", {})
             assert costs and all(value > 0 for value in costs.values()) and sum(costs.values()) == size, f"主动资源与占格不一致: {card_id}"
-        assert field(card, "ProducesContest") in (True, False), f"拼点能力未声明: {card_id}"
 
 templates = []
 for path in sorted((root / "Data/Npc").glob("*.json")):

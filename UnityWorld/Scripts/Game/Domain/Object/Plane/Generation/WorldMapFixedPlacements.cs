@@ -40,7 +40,7 @@ public static partial class WorldMapGenerator
                     OutDirection = river.OutDirection ?? -1, IsSource = river.IsSource, IsSink = river.IsSink };
             }
         }
-        c.World.Diagnostics.BoundaryCount = c.World.Cells.Count(cell => cell.IsFixed);
+        c.World.Diagnostics.FixedCellCount = c.World.Cells.Count(cell => cell.IsFixed);
     }
 
     // Position reservation only: actual natural/artificial entities are still created around the snapshot.

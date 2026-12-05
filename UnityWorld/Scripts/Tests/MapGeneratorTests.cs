@@ -175,7 +175,7 @@ public static class MapGeneratorTests
         Reject(() => WorldMapGenerator.ValidatePlan(catalog, profile, a), "connectivity", "River crossing requires explicit capability.");
         profile.ConnectivityGroups.RemoveAt(profile.ConnectivityGroups.Count - 1);
 
-        Console.WriteLine($"MAP_GENERATOR_TESTS_OK assertions={_checks} seed1Hash={hashA} regions={a.Regions.Count} boundary={a.Diagnostics.BoundaryCount} water={a.Diagnostics.RiverCellCount}");
+        Console.WriteLine($"MAP_GENERATOR_TESTS_OK assertions={_checks} seed1Hash={hashA} regions={a.Regions.Count} fixedCells={a.Diagnostics.FixedCellCount} water={a.Diagnostics.RiverCellCount}");
     }
 
     private static void FixedPlacements(string baseDir)

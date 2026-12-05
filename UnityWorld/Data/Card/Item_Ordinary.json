@@ -3,8 +3,7 @@
     "ID": "card_item_hehe_dan",
     "DisplayName": "合和丹",
     "Desc": "与另一张丹药共边时可发动。消耗 1 份，回复 3 点气血。",
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {
       "Mu": 1
     },
@@ -14,33 +13,25 @@
       "Pill",
       "Consume"
     ],
-    "StackMax": 100,
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    "StackMax": 100
   },
   {
     "ID": "card_item_yaoxiang",
     "DisplayName": "药香囊",
     "Desc": "相邻的一叠丹药耗尽时，回复 2 点气血。",
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Keywords": [
       "Passive",
       "Item",
       "Accessory"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_item_shuangyu",
     "DisplayName": "双鱼佩",
     "Desc": "与另一件饰品共边时可发动。每发获得 3 点灵盾，每场 2 发。",
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {
       "Shui": 1
     },
@@ -50,17 +41,13 @@
       "Accessory",
       "Amount"
     ],
-    "AmountMax": 2,
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    "AmountMax": 2
   },
   {
     "ID": "card_item_huxin_dan",
     "DisplayName": "护心丹",
     "Desc": "消耗 1 份，获得 2 点灵盾。每张共边饰品额外提供 1 点灵盾。",
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {
       "Tu": 1
     },
@@ -70,17 +57,13 @@
       "Pill",
       "Consume"
     ],
-    "StackMax": 100,
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    "StackMax": 100
   },
   {
     "ID": "card_item_yinhuosha",
     "DisplayName": "引火砂",
     "Desc": "右侧共边有剩余材料时可发动。自身和该材料各消耗 1 份，给敌方施加 2 层灼烧。",
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {
       "Huo": 1
     },
@@ -90,17 +73,13 @@
       "Material",
       "Consume"
     ],
-    "StackMax": 100,
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    "StackMax": 100
   },
   {
     "ID": "card_item_daolingsha",
     "DisplayName": "导灵砂",
     "Desc": "共边的灵石被消耗时，每实扣 1 份，回复 1 点 MP。",
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Keywords": [
       "Passive",
@@ -108,17 +87,13 @@
       "Material",
       "Consume"
     ],
-    "StackMax": 100,
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    "StackMax": 100
   },
   {
     "ID": "card_item_lingshi",
     "DisplayName": "灵石",
     "Desc": "任意 1 灵元发动。消耗 1 份，回复 5 点 MP。",
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {
       "None": 1
     },
@@ -128,9 +103,6 @@
       "SpiritStone",
       "Consume"
     ],
-    "StackMax": 999,
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    "StackMax": 999
   }
 ]

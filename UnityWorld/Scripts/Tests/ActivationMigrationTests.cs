@@ -51,7 +51,6 @@ namespace UnityWorld.Tests
         {
             var card = Place(npc, "bp_focus", x, y);
             card.BaseData.Keywords = ["FaBao"];
-            card.BaseData.ProducesContest = false;
             return card;
         }
         private static void Script(CombatCard card, string body)
@@ -145,13 +144,13 @@ namespace UnityWorld.Tests
             var a = NewNpc();
             var b = NewNpc();
             var spell = Place(a, "bp_focus", 1, 0);
+            spell.BaseData.Keywords.Add("Contest");
             var attack = Place(a, "bp_attack", 1, 1);
             var scene = Scene(a, b);
             try
             {
                 var card = Find(scene, a, spell);
                 var pending = Find(scene, a, attack);
-                card.BaseData.ProducesContest = true;
                 Script(card, """
                     Contest=function(self,ctx) self.contestPhase=self.m_Self.Phase:ToString() end,
                     Apply=function(self,ctx)
@@ -221,11 +220,22 @@ namespace UnityWorld.Tests
             var hit = new ContestData { SourceCard = thrustCard, ContestType = ContestType.Ci, ContestValue = weapon.AttackBase, Element = ElementType.Jin };
             sword.Owner.Straight(hit);
             Check(hit.ContestValue == weapon.AttackBase, "直击保留装备原点数");
+            To(scene, 40);
+            using var scanCost = (LuaTable)KeywordMgr.Instance.GetKeyword("ZhaoShi")["ScanCost"];
+            using var canPay = (LuaFunction)scanCost["CanPay"];
+            Check(thrustCard.Owner.GetStat("FormUsesPerRound") == 1 && thrustCard.FormUsesThisRound == 1 &&
+                !(bool)canPay.Call(thrustCard)[0] && (bool)canPay.Call(slashCard)[0],
+                "默认每张招式一轮一次，另一张招式仍有自己的额度");
+            thrustCard.Owner.Stats.AddModifier("FormUsesPerRound", StatModifier.Flat(1, "activation-test"));
+            Check(thrustCard.Owner.GetStat("FormUsesPerRound") == 2 && (bool)canPay.Call(thrustCard)[0],
+                "角色战斗属性提高到二次时，本轮已发动一次的招式仍可支付次数");
             To(scene, 50);
             var values = scene.ReadPresentationEvents().Where(e => e.Contest != null)
                 .Select(e => e.Contest.Left.NpcId == a.Id ? e.Contest.Left.Value : e.Contest.Right.Value).ToArray();
             Check(values.SequenceEqual(new[] { 6, 6, weapon.AttackBase + 1, weapon.AttackBase }), "两次斩击获胜只存一份加值，下一次实际招式对拼使用一次");
-            Check(thrustCard.UseCount == 1 && slashCard.UseCount == 1, "剑刺和剑斩分别发动");
+            Check(thrustCard.UseCount == 1 && slashCard.UseCount == 1 &&
+                thrustCard.FormUsesThisRound == 0 && slashCard.FormUsesThisRound == 0,
+                "剑刺和剑斩分别发动，背包换轮后各自清零");
             var victory = new APIContext { Caster = sword.Owner, SourceCard = slashCard };
             victory.Set("WinnerTypeName", "Zhan");
             scene.TriggerCombatEvent("OnContestOverflow", victory);
@@ -296,6 +306,7 @@ namespace UnityWorld.Tests
             var fabao = Find(scene, a, artifact);
             var form = Find(scene, a, slash);
             var left = Find(scene, a, spell);
+            Script(left, "Contest=function(self) self.contestCalled=true end");
             Light(fabao);
             Light(form);
             To(scene, 10);
@@ -305,6 +316,7 @@ namespace UnityWorld.Tests
             To(scene, 60);
             Check(left.UseCount == 1 && fabao.UseCount == 1 && fabao.Phase != CombatCardPhase.Active && fabao.LitCount == 1 && form.UseCount == 0,
                 "法术先发动时右侧法宝到期但保留灵元，招式也等待");
+            Check(left.ApplyCount == 1 && left.env["contestCalled"] == null, "没有拼点关键词的主动卡直接结算 Apply");
             scene.Cleanup();
         }
 

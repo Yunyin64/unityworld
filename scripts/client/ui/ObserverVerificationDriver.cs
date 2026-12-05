@@ -269,7 +269,7 @@ internal sealed class ObserverVerificationDriver
         {
             string id = item.Name;
             var definition = UnityWorld.Game.Data.CardDefineMgr.Instance.Get(id);
-            int cells = Math.Max(1, definition?.Size ?? 1);
+            int cells = Math.Max(1, definition?.GetShape().Count ?? 1);
             var origin = new Vector2(30 + (index % 6) * 237, 80 + (index / 6) * 210);
             var size = new Vector2(86 * Math.Min(cells, 2), 86);
             Panel(gallery, new Rect2(origin, size), Style(new Color("cfc49e")));

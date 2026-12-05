@@ -179,10 +179,9 @@ internal static class CombatBenchmarkChecks
         var artifactCard = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
             ID = nameof(CombatBenchmarkChecks) + "_" + nameof(ArtifactPayments),
-            Size = 1,
+            SizeShape = "1",
             Keywords = ["FaBao"],
-            ManaCost = new() { [nameof(ElementType.Jin)] = 1 },
-            ProducesContest = false
+            ManaCost = new() { [nameof(ElementType.Jin)] = 1 }
         });
         a.GainCard(artifactCard);
         a.PlaceBackpackCard(artifactCard.Id, 1, 1);

@@ -16,15 +16,29 @@ public sealed record ElementAmount(string Element, int Amount);
 public sealed record PendingSnapshot(int CardId, string DefineId, string Name, string ContestType, int Value, string Element);
 /// <summary>Already-existing NPC modifier values, without dynamic stat evaluation.</summary>
 public sealed record BuffSnapshot(string Id, string DefineId, string Name, int Stacks, float Duration, float RemainingTime, string ExpirePolicy);
+/// <summary>当前战斗装备的只读数值。</summary>
+public sealed record EquipmentSnapshot(int Attack, int Defend, float Speed);
 /// <summary>A single card instance with copied occupancy, resources, and actual activation counters.</summary>
 public sealed record CardSnapshot(int Id, string DefineId, string Name, int Size, string Phase, bool IsFrozen,
     int UseCount, int ApplyCount, bool IsMain, bool IsWound, IReadOnlyList<CellSnapshot> Cells,
     IReadOnlyList<string> AssignedElements, IReadOnlyList<ElementAmount> RequiredElements)
 {
+    /// <summary>本场卡牌相对于初始形状的朝向。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Rotation { get; init; }
     /// <summary>此实例是战前生效的装备。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IsEquipped { get; init; }
     /// <summary>此实例属于本命物本体。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IsVital { get; init; }
+    /// <summary>本场卡牌现有的关键词。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<string>? Keywords { get; init; }
+    /// <summary>本场已提交的余弹。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AmmoRemaining { get; init; }
+    /// <summary>仅在可安全读取有效上限时填入。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AmmoCapacity { get; init; }
+    /// <summary>此卡自身的战斗装备属性。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EquipmentSnapshot? Equipment { get; init; }
+    /// <summary>随战斗快照带出的功法实例进度。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GongFaPoints { get; init; }
 }
 /// <summary>One participant's spatial state and independent scan clock. Row is zero-based.</summary>
 public sealed record BackpackSnapshot(int Width, int Height, int Capacity, int MainCardId, int Row, int Round,

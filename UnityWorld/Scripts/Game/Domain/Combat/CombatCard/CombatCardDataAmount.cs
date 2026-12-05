@@ -24,8 +24,29 @@ namespace UnityWorld.Game.Domain.Combat
 
         /// <summary>已配置弹药的卡按定义底值和本场属性修正计算容量。</summary>
         public override int GetAmountMax() => IsAmount
-            ? (int)Math.Clamp((long)BaseData.AmountMax + (int)GetStat("AmountMaxAdd"), 0, int.MaxValue)
+            ? CalculateAmmoCapacity(GetStat("AmountMaxAdd"))
             : -1;
+
+        /// <summary>展示可只读求出的弹药上限。若场上修正需要玩法回调，则仅展示已提交的余弹。</summary>
+        public int? ReadAmmoCapacity()
+        {
+            if (!IsAmount || Scene?.GetCombatants().Values.Any(npc => npc.IsActive &&
+                npc.GetAllModifiers().Any(modifier => modifier.HasHook("OnModifierStatAmountMaxAdd"))) == true)
+                return null;
+
+            try
+            {
+                float modifier = Stats?.GetReadOnly("AmountMaxAdd") ?? 0;
+                return float.IsFinite(modifier) ? CalculateAmmoCapacity(modifier) : null;
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+
+        private int CalculateAmmoCapacity(float modifier) =>
+            (int)Math.Clamp((long)BaseData.AmountMax + (int)modifier, 0, int.MaxValue);
 
         /// <summary>是否至少还有一发可用弹药。</summary>
         public bool HasAmount => IsAmount && CurrentAmount > 0;

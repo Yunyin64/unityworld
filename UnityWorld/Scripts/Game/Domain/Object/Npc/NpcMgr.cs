@@ -121,8 +121,6 @@ namespace UnityWorld.Game.Domain
             Npc npc = null;
             try
             {
-                if (define.InitCardDeck.Length != 0)
-                    throw new InvalidOperationException("模板不得混用 InitCardDeck 与 InitCardPlacements；每个上场实例必须有明确位置。");
                 if (string.IsNullOrWhiteSpace(define.MainGongFaId)) throw new InvalidOperationException("缺少 MainGongFaId。");
                 var cultivation = CultivationDefineMgr.Instance.Get(define.MainGongFaId)
                     ?? throw new InvalidOperationException($"不存在功法 {define.MainGongFaId}。");
@@ -204,7 +202,7 @@ namespace UnityWorld.Game.Domain
                 var card = findCard(entry.Key) ?? throw new InvalidOperationException($"找不到本命物 {entry.Key}。");
                 if (entry.Key == template.MainGongFaId || !NpcSystemBackpack.CanBeVitalItem(card.Keywords))
                     throw new InvalidOperationException($"卡 {entry.Key} 不能作为固定本命物。");
-                var body = card.GetShape(findShape, out var expansion);
+                var body = BackpackCoordinates.RotateShape(card, findShape, entry.Rotation, out var expansion);
                 var attachment = NpcSystemBackpack.JoinVitalItem(main, layout.MainOrigin, position, body, expansion)
                     ?? throw new InvalidOperationException($"本命物 {entry.Key} 须与原主包共边并伸出至少一个扩展格。");
                 attachments.Add(attachment);
@@ -226,7 +224,9 @@ namespace UnityWorld.Game.Domain
                 if (entry?.Value is not BackpackPosition position)
                     throw new InvalidOperationException($"位置条目 {i + 1} ({entry?.Key}) 缺少坐标。");
                 var card = CardSystem.GainCard(data, entry.Key);
-                backpack.PlacedCards.Add(new() { CardId = card.Id, Position = position });
+                if (entry.Rotation is < BackpackRotation.None or > BackpackRotation.Clockwise270)
+                    throw new InvalidOperationException($"位置条目 {i + 1}（{entry.Key}）的摆放朝向无效。");
+                NpcSystemBackpack.SetPosition(backpack, card, position, entry.Rotation);
                 data.Field.Add(card.Id);
             }
             var mains = data.AllCards.Where(c => c.DefineId == define.MainGongFaId).ToList();

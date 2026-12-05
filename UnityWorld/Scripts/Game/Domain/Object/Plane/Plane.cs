@@ -80,7 +80,7 @@ namespace UnityWorld.Game.Domain
 
     /// <summary>
     /// 位面核心实体：代表世界中一张独立的空间地图。
-    /// 由六边形地块组成，持有属于本位面的NPC引用列表，坐标空间独立。
+    /// 提供本位面的六边形地块与NPC成员访问入口，坐标空间独立。
     /// </summary>
     public class Plane
     {
@@ -136,10 +136,12 @@ namespace UnityWorld.Game.Domain
 
         // ── 地块 ──────────────────────────────────────────
 
-        /// <summary>位面内的地块数据</summary>
-        public PlaneTileData TileData { get; } = new();
-        /// <summary>位面地块管理系统</summary>
-        public PlaneSystemTile TileSystem { get; }
+        private static readonly PlaneTileData EmptyTileData = new();
+
+        /// <summary>按本位面编号读取共享系统中的地块表。已销毁的位面返回空表。</summary>
+        public PlaneTileData TileData => State == PlaneTypes.PlaneState.Destroyed
+            ? EmptyTileData
+            : PlaneMgr.Instance?.TileSystem.GetData(Id) ?? EmptyTileData;
 
         /// <summary>本位面所有地块（只读视图）</summary>
         public IReadOnlyDictionary<TileId, Tile> Tiles => TileData.Tiles;
@@ -162,9 +164,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>本位面所有NPC的ID（只读快照）</summary>
         public IReadOnlyCollection<int> NpcIds => NpcData.NpcIds;
 
-        /// <summary>保留旧访问名称，成员仍来自同一个NpcData。</summary>
-        public IReadOnlyCollection<int> ints => NpcIds;
-
         /// <summary>本位面当前NPC数量</summary>
         public int NpcCount => NpcData.Members.Count;
 
@@ -173,7 +172,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>通过 PlaneConfig 构造（推荐通过 PlaneMgr.CreatePlane 创建）</summary>
         internal Plane(PlaneId id, PlaneConfig config)
         {
-            TileSystem = new PlaneSystemTile(this);
             Id           = id;
             Name         = config.Name;
             Kind         = config.Kind;
@@ -189,13 +187,6 @@ namespace UnityWorld.Game.Domain
                 PlaneAuraBonus.Huo  = config.AuraBonus.Huo;
                 PlaneAuraBonus.Tu   = config.AuraBonus.Tu;
             }
-
-            if (config.InitialTiles != null)
-                foreach (var tile in config.InitialTiles)
-                {
-                    if (!IsInBounds(tile.Id) || !TileData.Entries.TryAdd(tile.Id, tile))
-                        throw new ArgumentException($"初始地块坐标重复或越界：{tile.Id}");
-                }
         }
 
         // ── 坐标工具 ──────────────────────────────────────
@@ -237,16 +228,29 @@ namespace UnityWorld.Game.Domain
         // ── 地块管理 ──────────────────────────────────────
 
         /// <summary>添加或覆盖一个地块</summary>
-        public void SetTile(Tile tile) => TileSystem.SetTile(tile);
+        public void SetTile(Tile tile)
+        {
+            if (State == PlaneTypes.PlaneState.Destroyed)
+                throw new InvalidOperationException("位面已销毁，不能添加地块。");
+            PlaneMgr.Instance.TileSystem.SetTile(Id, tile);
+        }
 
         /// <summary>获取指定坐标的地块，不存在则返回 null</summary>
-        public Tile? GetTile(TileId id) => TileSystem.GetTile(id);
+        public Tile? GetTile(TileId id) => TileData.Entries.GetValueOrDefault(id);
 
         /// <summary>移除指定坐标的地块</summary>
-        public bool RemoveTile(TileId id) => TileSystem.RemoveTile(id);
+        public bool RemoveTile(TileId id)
+            => State != PlaneTypes.PlaneState.Destroyed && PlaneMgr.Instance.TileSystem.RemoveTile(Id, id);
 
         /// <summary>判断指定坐标是否有地块</summary>
         public bool HasTile(TileId id) => TileData.Entries.ContainsKey(id);
+
+        /// <summary>检查本位面指定地块是否可步行。</summary>
+        public bool CanWalk(TileId id) => PlaneMgr.Instance?.TileSystem.CanWalk(this, id) == true;
+
+        /// <summary>读取本位面指定六边形范围内的地块观察副本。</summary>
+        public IReadOnlyList<Tile> GetTilesInRange(TileId center, double radius)
+            => PlaneMgr.Instance?.TileSystem.GetTilesInRange(this, center, radius) ?? Array.Empty<Tile>();
 
         /// <summary>
         /// 计算某地块的有效元气（地块当前值 + 位面加成）

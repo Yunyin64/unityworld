@@ -32,7 +32,7 @@ function Active.OnScanCommitted(card)
 end
 
 function Active.OnScanEnd(card, ctx, committed)
-    if committed and card.ProducesContest then card:CallLua("Contest") end
+    if committed and card.StartsContest then card:CallLua("Contest") end
 end
 
 function Active.PaidUseAwaitsApply(card)

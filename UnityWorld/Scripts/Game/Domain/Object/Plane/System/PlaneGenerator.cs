@@ -3,8 +3,7 @@ using UnityWorld.Game.Data;
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
-    /// 位面地块生成器：根据位面的 Width × Height 填充初始地块。
-    /// 坐标使用「奇数行右移（odd-r）」Offset 布局，生成后转换为 Axial 存入 Plane。
+    /// 将大陆生成结果写入位面已创建的地块，并准备地区、地标和自然元气快照。
     /// </summary>
     public static class PlaneGenerator
     {
@@ -32,17 +31,23 @@ namespace UnityWorld.Game.Domain
                 if (!regionByIndex.TryAdd(plan.Index, region)) throw new InvalidDataException("重复地区生成序号。");
                 prepared.Regions.Add(region);
             }
+            var filled = new HashSet<TileId>();
             foreach (var cell in world.Cells)
             {
+                var tile = plane.GetTile(cell.Id);
+                if (tile == null || !plane.IsInBounds(cell.Id) || !filled.Add(cell.Id))
+                    throw new InvalidDataException("候选地块缺失、重复或越界。");
                 var definition = catalog.Tiles[cell.TileDefineId];
-                var tile = new Tile(cell.Id, definition.InitialAura)
-                {
-                    TypeId = cell.TileDefineId, Source = cell.Source,
-                    IsFixed = cell.IsFixed, HasForcedLandmark = cell.HasForcedLandmark,
-                    Environment = cell.Environment.Copy(), Water = cell.Water.Copy(),
-                    BlockAllMovement = cell.BlockAllMovement || definition.BlocksAllMovement,
-                    AllowedMovement = (cell.AllowedMovement ?? definition.MovementModes).ToArray(),
-                };
+                // 保留默认格的实例身份，后续地标和快照都读写这一格。
+                tile.TypeId = cell.TileDefineId;
+                tile.Source = cell.Source;
+                tile.IsFixed = cell.IsFixed;
+                tile.HasForcedLandmark = cell.HasForcedLandmark;
+                tile.Environment = cell.Environment.Copy();
+                tile.Water = cell.Water;
+                tile.BlockAllMovement = cell.BlockAllMovement || definition.BlocksAllMovement;
+                tile.AllowedMovement = (cell.AllowedMovement ?? definition.MovementModes).ToArray();
+                tile.SetInitialAura(definition.InitialAura);
                 if (cell.RegionIndex.HasValue)
                 {
                     var region = regionByIndex[cell.RegionIndex.Value];
@@ -50,8 +55,6 @@ namespace UnityWorld.Game.Domain
                     tile.RegionId = region.Id;
                     tile.CurrentAura.AddFrom(catalog.Regions[region.DefineId].AuraProfile);
                 }
-                if (plane.HasTile(tile.Id) || !plane.IsInBounds(tile.Id)) throw new InvalidDataException("候选地块重复或越界。");
-                plane.SetTile(tile);
             }
 
             var singletons = new HashSet<string>(landMarks.ReservedSingletons, StringComparer.Ordinal);
@@ -90,33 +93,6 @@ namespace UnityWorld.Game.Domain
             foreach (var (cell, order) in authoredOrder) plane.GetTile(cell).OrderLandMarks(order);
             plane.GenerationResult = world;
             return prepared;
-        }
-
-        /// <summary>
-        /// 为指定位面填充所有地块（Width × Height 格）。
-        /// 若位面 Width 或 Height 为 0，则跳过生成（空位面）。
-        /// 已存在的地块不会被覆盖（支持存档恢复后补全）。
-        /// 
-        /// 地块全部生成后若传入了 auraDaoMgr，则立即拍摄原初元气快照（在任何后天 Modifier 加入之前）。
-        /// </summary>
-        /// <param name="plane">目标位面</param>
-        /// <param name="auraDaoMgr">天道管理器（可选），传入后在生成完毕时自动拍摄元气快照</param>
-        public static void Fill(Plane plane, AuraDaoMgr? auraDaoMgr = null)
-        {
-            if (plane.Width <= 0 || plane.Height <= 0) return;
-
-            for (int row = 0; row < plane.Height; row++)
-            {
-                for (int col = 0; col < plane.Width; col++)
-                {
-                    var axial = Plane.OffsetToAxial(col, row);
-                    if (!plane.HasTile(axial))
-                        plane.SetTile(new Tile(axial));
-                }
-            }
-
-            // 所有自然地块生成完毕后，拍摄原初元气快照（此时尚无任何后天 Modifier）
-            auraDaoMgr?.TakeSnapshot(plane);
         }
     }
 }

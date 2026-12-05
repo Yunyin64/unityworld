@@ -106,11 +106,7 @@ Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应�
 
 选卡返回独立列表，同时把该批结果登记给 `Selected`。无合法目标时清掉旧选中结果。`Adjacent` 按场序取邻卡，几何共边见[目标与坐标](玩法与接口索引.md#目标与坐标)。`IsFabao`、`IsFaShu`、`IsGongFa`、`IsItem`、`IsEquip`、`IsZhaoShi` 保留为接受 CombatCard 并返回布尔值的旧入口。
 
-| Pending ID | 原模板 | 当前缺口 |
-| --- | --- | --- |
-| [`cond_all_card`](../../../../Data/Condition/ConditionTemplate_Selector.json) | `AllCard(ctx, "{Target}")` | 旧模板传字符串，Scope 入口需角色实例 |
-| [`cond_random_card_in_cd`](../../../../Data/Condition/ConditionTemplate_Selector.json) | `RandomCardInCD(ctx, "{Target}")` | 待明确背包扫描下的候选状态及参数 |
-| [`cond_adjacent_cards`](../../../../Data/Condition/ConditionTemplate_Selector.json) | `AdjacentCards(ctx, "{Direction}")` | 待明确参考卡与各方向选择范围 |
+所有场上卡和随机选卡使用 `SelectCards`。共边邻接使用 `GridUp`、`GridDown`、`GridLeft`、`GridRight` 或 `GridNeighbor`。
 
 ## A · 动作模板及入口
 
@@ -145,11 +141,11 @@ Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应�
 | `action_target_damage_weaken`、`action_target_damage_weaken_once` / `AddNpcBuff` | 给对手出伤弱化，降低出伤。持续版或单次版 | 伤害范围、强度，持续版可选期限 | [动作模板](../../../../Data/Action/ActionTemplate_Buff.json) · [伤害 Buff 定义](../../../../Data/Modifier/CombatModifierDefines/Damage_Add.json) | [CombatNpc.ModifyHook](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |
 | `action_self_damage_resist`、`action_self_damage_resist_once` / `AddNpcBuff` | 给自己伤害抗性，降低入伤。持续版或单次版 | 伤害范围、强度，持续版可选期限 | [动作模板](../../../../Data/Action/ActionTemplate_Buff.json) · [伤害 Buff 定义](../../../../Data/Modifier/CombatModifierDefines/Damage_Add.json) | [CombatNpc.ModifyHook](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |
 | `action_target_damage_vulnerability`、`action_target_damage_vulnerability_once` / `AddNpcBuff` | 给对手易伤，增加入伤。持续版或单次版 | 伤害范围、强度，持续版可选期限 | [动作模板](../../../../Data/Action/ActionTemplate_Buff.json) · [伤害 Buff 定义](../../../../Data/Modifier/CombatModifierDefines/Damage_Add.json) | [CombatNpc.ModifyHook](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |
-| `action_add_stat_buff` / `AddStatBuff` | 加持久属性修正 | Domain、StatId（HpMax）、Value、ModifierType（Flat）；Lua 可传 SourceId | 同上；[兽肉](../../../../Data/Card/Lua/card_monster_meat.lua) Apply 带 SourceId，定义标 Unmigrated | `CombatBaseAction.AddStatBuff` → `CombatNpc.AddStatBuff`，旧 Min/Max/ManaAdj 系列会拒绝 |
-| `action_add_card_stat_buff` / `AddCardStatBuff` | 给选卡加卡牌属性修正 | 卡牌 Domain、StatId（AmountMaxAdd）、Value | 同上；金针 Lua 传卡对象并尝试 ManaAdj_Jin，卡定义标 Deprecated，禁止当作可用样例 | [CombatCDAction.AddCardStatBuff](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatCDAction.cs) → `CardModifier.StatBuff`，工厂设 Never。效果测试通过废弃属性拒绝断言 |
-| `Charge` / `Charge` | 增加整包基准扫描进度 | Self/Target、ReduceTick | [时序模板](../../../../Data/Action/ActionTemplate_CardCD.json)；[爆燃](../../../../Data/Card/Lua/card_huo_burst.lua) Apply 调用，定义标 Migrated | `CombatCDAction.Charge` → `Backpack.Charge`；时序、效果子项 |
-| `action_stun` / `Stun` | 停止目标背包自然推进，保留已有进度并接受充能 | Self/Target、DurationTicks | [时序模板](../../../../Data/Action/ActionTemplate_CardCD.json) · [眩晕脚本](../../../../Data/Card/Lua/card_tu_stun.lua)。卡牌装配费用仍为 Pending | `CombatCDAction.Stun` → `CombatBackpack.AddStun` |
-| `action_freeze` / `Freeze` | 冻结有扫描资格且未冻结、未受免疫保护的主动卡，消耗卡还须有库存，目标下次完整扫描跳过发动并解冻 | 卡牌 Domain、FreezeTime（兼容占位） | 同上；[水系冻结](../../../../Data/Card/Lua/card_shui_freeze.lua) Apply 随机冻敌卡 | `CombatCDAction.Freeze` → `CombatCard.Freeze`，随机前筛掉无效目标 |
+| `action_add_stat_buff` / `AddStatBuff` | 加持久属性修正 | Domain、StatId（HpMax）、Value、ModifierType（Flat）；Lua 可传 SourceId | 同上；[兽肉](../../../../Data/Card/Lua/card_monster_meat.lua) Apply 带 SourceId | `CombatBaseAction.AddStatBuff` → `CombatNpc.AddStatBuff`，校验已注册的角色属性 |
+| `action_add_card_stat_buff` / `AddCardStatBuff` | 给选卡加卡牌属性修正 | 卡牌 Domain、StatId（AmountMaxAdd）、Value | 同上 | [CombatCDAction.AddCardStatBuff](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatCDAction.cs) → `CardModifier.StatBuff`，工厂设 Never。校验已注册的卡牌属性 |
+| `Charge` / `Charge` | 增加整包基准扫描进度 | Self/Target、ProgressTicks | [时序模板](../../../../Data/Action/ActionTemplate_CardCD.json)；[爆燃](../../../../Data/Card/Lua/card_huo_burst.lua) Apply 调用 | `CombatCDAction.Charge` → `Backpack.Charge`；时序、效果子项 |
+| `action_stun` / `Stun` | 停止目标背包自然推进，保留已有进度并接受充能 | Self/Target、DurationTicks | [时序模板](../../../../Data/Action/ActionTemplate_CardCD.json) | `CombatCDAction.Stun` → `CombatBackpack.AddStun` |
+| `action_freeze` / `Freeze` | 冻结有扫描资格且未冻结、未受免疫保护的主动卡，消耗卡还须有库存，目标下次完整扫描跳过发动并解冻 | 卡牌 Domain | 同上；[水系冻结](../../../../Data/Card/Lua/card_shui_freeze.lua) Apply 随机冻敌卡 | `CombatCDAction.Freeze` → `CombatCard.Freeze`，随机前筛掉无效目标 |
 | `action_slow` / `Slow` | 整包半速，同类延时 | Self/Target、DurationTicks | 同上；[土系减速](../../../../Data/Card/Lua/card_tu_slow.lua) Apply | `CombatCDAction.Slow` → `Backpack.AddSlow`；时序、效果子项 |
 | `action_haste` / `Haste` | 整包双速，同类延时 | Self/Target、DurationTicks | 同上；[木系加速](../../../../Data/Card/Lua/card_mu_haste.lua) Apply | `CombatCDAction.Haste` → `Backpack.AddHaste`；时序、效果子项 |
 | `action_remove_wound` / `RemoveRandomWound` | 随机选一张场上伤口排队移除，允许选中符合尺寸的固定伤口 | Domain、Size、Exact（true 等于，false 至多） | [卡组模板](../../../../Data/Action/ActionTemplate_Deck.json)；[目标回归](../../../../Scripts/Tests/TcaAlignmentTests.Targeting.cs) · [固定伤口回归](../../../../Scripts/Tests/CombatManaRuleTests.cs)，实卡脚本调用待证 | [RemoveRandomWound](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) → [HealWound、DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) |
@@ -186,15 +182,9 @@ Ready、Pending 取自配置。这里列出主线派发和实现，卡名对应�
 | `action_root_card` / `RootCard` | 目标在若干所属扫描轮内无法滑移，含本轮 | 卡牌 Domain、Rounds | [CombatCDAction.RootCard](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatCDAction.cs) → `CombatCard.Root`，由 `TrySlide` 检查 |
 | `action_add_shield_charge` / `AddShieldCharge` | 持久灵盾的实际吸收达标，同元素档每轮触发一次 | 角色 Domain、Element（None 任意）、Amount（阈值） | [CombatBaseAction.AddShieldCharge](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) → `CombatNpc.AddShieldCharge`、`AccumulateShieldCharge` |
 
-### 保留的待接入动作
+### 神修背包动作
 
-候补部署和召回模板为 Pending。旧线性位移模板已移除，兼容接口保留拒绝行为。新卡用四向滑移。
-
-| Pending ID / 函数 | 原设计与参数 | 主线接口状态 |
-| --- | --- | --- |
-| `Displace`（旧入口） | 旧线性位移 | 模板已撤下，兼容入口拒绝执行。 [兼容接口](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) |
-| `action_deploy` / `Deploy` | 从候补池部署指定卡，Domain、CardId。 [模板](../../../../Data/Action/ActionTemplate_Reserve.json) | 兼容入口拒绝执行。 [CombatBaseFunc.Deploy](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatReserveAction.cs) |
-| `action_recall` / `Recall` | 从运转池召回指定卡，Domain、CardId。 [模板](../../../../Data/Action/ActionTemplate_Reserve.json) | 兼容入口拒绝执行。 [CombatBaseFunc.Recall](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatReserveAction.cs) |
+卡牌位移通过 `SlideCard` 执行四向滑移。部署与召回另定玩法。
 
 ### 已有函数和内联效果
 

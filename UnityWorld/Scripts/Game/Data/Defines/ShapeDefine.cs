@@ -10,5 +10,13 @@ namespace UnityWorld.Game.Data
 
         /// <summary>本命物提供的额外有效格，沿用本体锚点并允许负偏移。</summary>
         public List<BackpackCell> ExpansionCells { get; set; } = [];
+
+        internal static bool HasValidBody(List<BackpackCell>? cells) =>
+            cells is { Count: > 0 } && cells.Distinct().Count() == cells.Count &&
+            cells.All(cell => cell.X >= 0 && cell.Y >= 0) &&
+            cells.Any(cell => cell.X == 0) && cells.Any(cell => cell.Y == 0);
+
+        internal static bool HasValidExpansion(List<BackpackCell> cells, List<BackpackCell>? expansion) =>
+            expansion != null && expansion.Distinct().Count() == expansion.Count && !expansion.Any(cells.Contains);
     }
 }

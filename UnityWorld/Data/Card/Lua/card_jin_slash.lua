@@ -6,7 +6,6 @@ local card = setmetatable({}, { __index = CardBase })
 
 card.CardData = {
     Size = 1,
-    Cooldown = 2,
     ManaCost = { Jin = 1 },
 }
 

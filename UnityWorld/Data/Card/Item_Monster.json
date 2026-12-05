@@ -5,8 +5,7 @@
     "StackMax": 100,
     "Desc": "获得刺击强化1",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Keywords": [
       "Passive",
@@ -17,18 +16,14 @@
     "Tags": [
       "怪物素材",
       "狼"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_monster_shoupi",
     "DisplayName": "兽皮",
     "Desc": "获得斩击抗性1",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Tags": [
       "怪物素材",
@@ -38,18 +33,14 @@
       "Passive",
       "Item",
       "Material"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_monster_sheya",
     "DisplayName": "蛇牙",
     "Desc": "使用刺击卡后，造成1中毒",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Tags": [
       "怪物素材",
@@ -59,18 +50,14 @@
       "Passive",
       "Item",
       "Material"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "旧物品特殊事件/消耗或相邻选择效果未迁移。"
+    ]
   },
   {
     "ID": "card_monster_shepi",
     "DisplayName": "蛇皮",
     "Desc": "战斗开始时，获得4护盾",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Tags": [
       "怪物素材",
@@ -80,18 +67,14 @@
       "Passive",
       "Item",
       "Material"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "旧物品特殊事件/消耗或相邻选择效果未迁移。"
+    ]
   },
   {
     "ID": "card_monster_shedan",
     "DisplayName": "蛇胆",
     "Desc": "使用后气血+2，移除所有中毒。消耗品。",
     "Rarity": 1,
-    "Size": 1,
-    "Cooldown": 5,
+    "SizeShape": "1",
     "ManaCost": {},
     "Tags": [
       "怪物素材",
@@ -101,18 +84,14 @@
       "Passive",
       "Item",
       "Material"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "旧物品特殊事件/消耗或相邻选择效果未迁移。"
+    ]
   },
   {
     "ID": "card_monster_niaoyu",
     "DisplayName": "鸟羽",
     "Desc": "战斗开始时，相邻卡加速2",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Tags": [
       "怪物素材",
@@ -122,18 +101,14 @@
       "Passive",
       "Item",
       "Material"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "旧物品特殊事件/消耗或相邻选择效果未迁移。"
+    ]
   },
   {
     "ID": "card_monster_niaohui",
     "DisplayName": "鸟喙",
     "Desc": "直击时，该卡加速1",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Tags": [
       "怪物素材",
@@ -143,18 +118,14 @@
       "Passive",
       "Item",
       "Material"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "旧物品特殊事件/消耗或相邻选择效果未迁移。"
+    ]
   },
   {
     "ID": "card_monster_yingyan",
     "DisplayName": "鹰眼",
     "Desc": "获得刺击伤害2",
     "Rarity": 1,
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Tags": [
       "怪物素材",
@@ -165,18 +136,14 @@
       "Passive",
       "Item",
       "Material"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "旧物品特殊事件/消耗或相邻选择效果未迁移。"
+    ]
   },
   {
     "ID": "card_monster_meat",
     "DisplayName": "兽肉",
     "Desc": "气血+1",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 0,
+    "SizeShape": "1",
     "ManaCost": {},
     "Tags": [
       "怪物素材",
@@ -186,9 +153,6 @@
       "Passive",
       "Item",
       "Material"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "旧物品特殊事件/消耗或相邻选择效果未迁移。"
+    ]
   }
 ]

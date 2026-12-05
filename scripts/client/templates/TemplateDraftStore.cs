@@ -103,7 +103,6 @@ public sealed class TemplateDraftStore
         RejectDuplicateProperties(document.RootElement, "$");
         var draft = JsonSerializer.Deserialize<TemplateDraft>(json, TemplateJson.StrictOptions) ?? throw new InvalidDataException("草稿为空。");
         EnsureStructure(draft);
-        TemplateDocumentConverter.MigrateAppearance(draft);
         return draft;
     }
 

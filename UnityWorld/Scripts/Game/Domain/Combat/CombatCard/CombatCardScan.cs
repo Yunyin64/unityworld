@@ -26,9 +26,6 @@ namespace UnityWorld.Game.Domain.Combat
             if (wasFrozen) ConsumeFreezeAtScanEnd();
         }
 
-        /// <summary>兼容旧调用。事件可驱动激活中的被动，主动发动只由扫描授权。</summary>
-        public bool TryUseFromEvent(APIContext eventCtx) => false;
-
         /// <summary>检查场景、蓄灵和主词是否允许末格发动。</summary>
         private bool CanUseAtScanEnd()
         {

@@ -45,6 +45,13 @@ internal sealed class ObserverPresentationFixture
             _player.Submit(new BattlePresentationFrame(1, sessionId, 0, true, _snapshot, Array.Empty<CombatPresentationEvent>(), 0, 0));
             await Capture("00-initial", 12);
             await ObserverDetailFixture.Check(_view, _layout, _player, _directory);
+            if (OS.GetCmdlineUserArgs().Contains("--observer-card-tip-number-probe"))
+                await ObserverDetailFixture.CheckNumberProbe(_view, _directory);
+            if (OS.GetCmdlineUserArgs().Contains("--observer-card-tip-only"))
+            {
+                Finish();
+                return;
+            }
 
             var water = Card(101);
             Advance(WithCard(water with { AssignedElements = new[] { "Shui" } }),

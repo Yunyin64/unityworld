@@ -10,10 +10,11 @@ namespace Xianxia.Client.UI;
 
 public partial class PlayerCardLoadout
 {
-    private IReadOnlySet<int>? ApplyPlacement(int cardId, BackpackPosition position, string zone)
+    private IReadOnlySet<int>? ApplyPlacement(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation)
     {
         if (actor == null || snapshot == null) return null;
         var card = RequireEditableCard(cardId);
+        card = card with { Rotation = rotation ?? card.Rotation };
         if (zone == "board" && draftLayout.PendingWounds.ContainsKey(cardId))
             throw new InvalidOperationException($"{card.Name} 等待自动落位，请先腾出空间。");
         if (zone != "board")
@@ -23,9 +24,10 @@ public partial class PlayerCardLoadout
             var cells = PlayerLoadoutView.FitShelf(card, position)?.ToHashSet()
                 ?? throw new InvalidOperationException("卡牌越出卡栏。");
             if (snapshot.Cards.Any(other => other.Id != cardId && other.IsPhysical == card.IsPhysical &&
-                    (card.IsPhysical || card.Category == other.Category) && other.ShelfPosition is { } at && BackpackCoordinates.GetCells(at, other.Shape).Any(cells.Contains)))
+                    (card.IsPhysical || card.Category == other.Category) && other.ShelfPosition is { } at && BackpackCoordinates.GetCells(at, (other with { Rotation = other.ShelfRotation }).Shape).Any(cells.Contains)))
                 throw new InvalidOperationException("卡牌与卡栏中的其他卡重叠。");
             positions.Shelf[cardId] = position;
+            positions.ShelfRotations[cardId] = card.Rotation;
             return null;
         }
 
@@ -49,9 +51,10 @@ public partial class PlayerCardLoadout
             layout.Path = actor.GetNpcType() == NpcTypes.NpcType.Human ? cultivation.PathType : PracticePath.None;
             if (previousPath != PracticePath.None && layout.Path == PracticePath.None) cards.EquippedFaBao.Clear();
             RebuildDraftSpace(cards, layout, cultivation.GetBackpackDefinition(1));
-            SetDraftPosition(cards, layout, cardId, BackpackCoordinates.ToPosition(PlayerLoadoutView.MainAnchor(layout)));
+            SetDraftPosition(cards, layout, card with { Rotation = BackpackRotation.None },
+                BackpackCoordinates.ToPosition(PlayerLoadoutView.MainAnchor(layout)));
             RefreshDraftEquipment(cards, layout);
-            CheckFixedCards(cards, draftLayout, layout);
+            NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
             positions.Preparation.Remove(cardId);
         }
         else
@@ -60,13 +63,15 @@ public partial class PlayerCardLoadout
             if (snapshot.MainCardId == cardId) throw new InvalidOperationException("主功法固定在丹田。");
             var cells = BackpackCoordinates.GetCells(position, card.Shape);
             var attachment = snapshot.GetVitalPreview(card, position);
-            bool useField = attachment.HasValue || cells.All(snapshot.FieldCells.Contains) ||
-                (!card.IsVital && snapshot.FieldCells.Contains(BackpackCoordinates.ToCell(position)));
+            bool useField = attachment.HasValue || cells.All(snapshot.FieldCells.Contains);
+            if (!useField && cells.Any(snapshot.FieldCells.Contains) && !card.IsVital)
+                throw new InvalidOperationException("卡牌占格与功法区边界重叠。");
             if (useField)
             {
-                SetDraftPosition(cards, layout, cardId, snapshot.ToFieldPosition(position));
+                SetDraftPosition(cards, layout, card, snapshot.ToFieldPosition(position));
                 UpdateDraftLayout(cards, layout, cardId);
-                CheckFixedCards(cards, draftLayout, layout);
+                NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+                CheckDraftOccupancy(layout, cardId);
                 positions.Preparation.Remove(cardId);
             }
             else
@@ -74,8 +79,11 @@ public partial class PlayerCardLoadout
                 if (card.IsEquipmentForm) throw new InvalidOperationException("招式只能在功法区内移动。");
                 TakeDraftCard(cards, layout, cardId);
                 UpdateDraftLayout(cards, layout);
-                CheckFixedCards(cards, draftLayout, layout);
-                positions.Preparation[cardId] = snapshot.ToPreparationCell(position);
+                NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+                CheckDraftOccupancy(layout, cardId);
+                var anchor = snapshot.ToPreparationCell(position);
+                positions.Preparation[cardId] = new(anchor, card.Rotation, card.Shape
+                    .Select(cell => new BackpackCell(anchor.X + cell.X, anchor.Y + cell.Y)).ToArray());
             }
         }
 
@@ -111,7 +119,7 @@ public partial class PlayerCardLoadout
         }
 
         cards.Reserve.RemoveAll(returning.Contains);
-        CheckFixedCards(cards, draftLayout, layout);
+        NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
         foreach (int id in returning) positions.Preparation.Remove(id);
         draftCards = cards;
         draftLayout = layout;
@@ -124,13 +132,43 @@ public partial class PlayerCardLoadout
         layout.PlacedCards.RemoveAll(entry => entry.CardId == cardId);
     }
 
-    private static void SetDraftPosition(NpcCardData cards, NpcBackpackData layout, int cardId, BackpackPosition position)
+    private static void SetDraftPosition(NpcCardData cards, NpcBackpackData layout, PlayerLoadoutCardView card,
+        BackpackPosition position)
     {
-        cards.Reserve.Remove(cardId);
-        if (!cards.Field.Contains(cardId)) cards.Field.Add(cardId);
-        var entry = layout.PlacedCards.Find(item => item.CardId == cardId);
-        if (entry == null) layout.PlacedCards.Add(new NpcBackpackEntry { CardId = cardId, Position = position });
-        else entry.Position = position;
+        cards.Reserve.Remove(card.Id);
+        if (!cards.Field.Contains(card.Id)) cards.Field.Add(card.Id);
+        if (card.Card is { } instance)
+        {
+            NpcSystemBackpack.SetPosition(layout, instance, position, card.Rotation);
+            return;
+        }
+        // 新装备招式在保存时才有正式实例。草稿先按定义保存几何。
+        var entry = layout.PlacedCards.Find(item => item.CardId == card.Id);
+        if (entry == null)
+        {
+            entry = new NpcBackpackEntry { CardId = card.Id };
+            layout.PlacedCards.Add(entry);
+        }
+        entry.Position = position;
+        entry.Rotation = card.Rotation;
+        entry.OccupiedCells = DraftCells(position, card.Shape).OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ToList();
+    }
+
+    private void CheckDraftOccupancy(NpcBackpackData layout, int movedCardId)
+    {
+        var occupied = new HashSet<BackpackCell>();
+        foreach (var entry in layout.PlacedCards)
+            foreach (var cell in entry.OccupiedCells)
+            {
+                if (!layout.Cells.ContainsKey((cell.X, cell.Y)))
+                    throw new InvalidOperationException("此摆放会让卡牌超出有效空间或失去落点。");
+                if (!occupied.Add(cell))
+                    throw new InvalidOperationException("卡牌实际占格重叠。");
+            }
+        var center = PlayerLoadoutView.MainAnchor(layout);
+        if (positions.Preparation.Any(pair => pair.Key != movedCardId && pair.Value.OccupiedCells.Any(cell =>
+            layout.Cells.ContainsKey((cell.X + center.X, cell.Y + center.Y)))))
+            throw new InvalidOperationException("此摆放会与外围备战卡重叠。");
     }
 
     private void UpdateDraftLayout(NpcCardData cards, NpcBackpackData layout, int? movedCardId = null)
@@ -153,14 +191,20 @@ public partial class PlayerCardLoadout
             {
                 if (card.Id == cards.MainGongFaCardId || card.ExpansionCells.Count == 0 || card.Card is not { } instance ||
                     !NpcSystemBackpack.CanBeVitalItem(instance.BaseData.Keywords) || layout.GetPosition(card.Id) is not { } at) continue;
-                if (NpcSystemBackpack.JoinVitalItem(main, layout.MainOrigin, at, card.Shape, card.ExpansionCells) is { } joined)
+                var candidate = card with { Rotation = layout.GetRotation(card.Id) ?? card.Rotation };
+                if (NpcSystemBackpack.JoinVitalItem(main, layout.MainOrigin, at, candidate.Shape, candidate.ExpansionCells) is { } joined)
                     attachments.Add(joined);
             }
         }
         var shift = NpcSystemBackpack.ComposeSpace(layout, main, attachments);
         if (shift == default) return;
         foreach (var entry in layout.PlacedCards)
-            if (entry.Position is { } at) entry.Position = new(at.X + shift.X, at.Y + shift.Y);
+            if (entry.Position is { } at)
+            {
+                entry.Position = new(at.X + shift.X, at.Y + shift.Y);
+                entry.OccupiedCells = entry.OccupiedCells
+                    .Select(cell => new BackpackCell(cell.X + shift.X, cell.Y + shift.Y)).ToList();
+            }
     }
 
     private void RefreshDraftEquipment(NpcCardData cards, NpcBackpackData layout)
@@ -169,8 +213,9 @@ public partial class PlayerCardLoadout
         if (layout.Path == PracticePath.Wu)
         {
             var slots = layout.EquipmentCells.ToHashSet();
-            equipped = cards.AllCards.Where(card => card.IsEquipCard && layout.GetPosition(card.Id) is { } at &&
-                DraftCells(at, card.BaseData.Shape).Any(slots.Contains)).Select(card => card.Id).ToList();
+            var covering = layout.PlacedCards.Where(entry => entry.OccupiedCells.Any(slots.Contains))
+                .Select(entry => entry.CardId).ToHashSet();
+            equipped = cards.AllCards.Where(card => card.IsEquipCard && covering.Contains(card.Id)).Select(card => card.Id).ToList();
         }
         else if (layout.Path != PracticePath.None) equipped = [];
         cards.EquippedFaBao = equipped;
@@ -182,10 +227,7 @@ public partial class PlayerCardLoadout
         layout.PlacedCards.RemoveAll(entry => returning.Contains(entry.CardId));
         if (layout.Path != PracticePath.Wu) return;
 
-        var shapes = cards.AllCards.ToDictionary(card => card.Id, card => (IReadOnlyList<BackpackCell>)card.BaseData.Shape);
-        foreach (var form in previewForms) shapes.Add(form.Id, form.Shape);
-        var occupied = layout.PlacedCards.Where(entry => entry.Position.HasValue)
-            .SelectMany(entry => DraftCells(entry.Position!.Value, shapes[entry.CardId])).ToHashSet();
+        var occupied = layout.PlacedCards.SelectMany(entry => entry.OccupiedCells).ToHashSet();
         foreach (int parentId in equipped)
         {
             var existing = heldForms.Where(card => card.ParentCardId == parentId).ToList();
@@ -193,13 +235,11 @@ public partial class PlayerCardLoadout
             if (forms == null) continue; // 保存时按装备实例报告缺失的清单。
             for (int slot = 0; slot < forms.Count; slot++)
             {
-                int id;
-                IReadOnlyList<BackpackCell> shape;
+                PlayerLoadoutCardView card;
                 if (existing.Find(card => card.DefineId == forms[slot]) is { } held)
                 {
                     existing.Remove(held);
-                    id = held.Id;
-                    shape = held.BaseData.Shape;
+                    card = new PlayerLoadoutCardView(held, PlayerLoadoutCategory.EquipmentForm, false, true, true, true, false, null);
                 }
                 else
                 {
@@ -208,13 +248,15 @@ public partial class PlayerCardLoadout
                     {
                         var definition = CardDefineMgr.Instance.Get(forms[slot]);
                         if (definition == null) continue; // 保存时报告该装备具体缺少哪张招式。
-                        preview = new PlayerLoadoutForm(-previewForms.Count - 1, parentId, slot, definition, definition.ReadShape(out _));
+                        preview = new PlayerLoadoutForm(-previewForms.Count - 1, parentId, slot, definition, definition.GetShape());
                         previewForms.Add(preview);
                     }
-                    id = preview.Id;
-                    shape = preview.Shape;
+                    card = new PlayerLoadoutCardView(null, PlayerLoadoutCategory.EquipmentForm, false, true, true, true, false, null)
+                        { Preview = preview };
                 }
+                int id = card.Id;
                 if (layout.GetPosition(id).HasValue) continue;
+                var shape = card.Shape;
 
                 // 自动找位只服务预览。招式放不下时保留待摆项，点保存再报错。
                 var at = layout.Cells.Values.Select(BackpackCoordinates.ToPosition).FirstOrDefault(position =>
@@ -222,7 +264,7 @@ public partial class PlayerCardLoadout
                 cards.Reserve.Remove(id);
                 if (!cards.Field.Contains(id)) cards.Field.Add(id);
                 if (at == default) continue;
-                SetDraftPosition(cards, layout, id, at);
+                SetDraftPosition(cards, layout, card, at);
                 occupied.UnionWith(DraftCells(at, shape));
             }
         }
@@ -230,20 +272,6 @@ public partial class PlayerCardLoadout
 
     private static IEnumerable<BackpackCell> DraftCells(BackpackPosition position, IReadOnlyList<BackpackCell> shape)
         => shape.Select(cell => new BackpackCell(position.X - 1 + cell.X, position.Y - 1 + cell.Y));
-
-    private static void CheckFixedCards(NpcCardData cards, NpcBackpackData previous, NpcBackpackData layout)
-    {
-        foreach (var card in cards.AllCards.Where(card => card.IsFixed))
-        {
-            if (previous.GetPosition(card.Id) is not { } before) continue;
-            // 合包时坐标可能整体平移。固定卡锁的是它相对主包的格子。
-            if (layout.GetPosition(card.Id) is not { } after ||
-                before.X - previous.MainOrigin.X != after.X - layout.MainOrigin.X ||
-                before.Y - previous.MainOrigin.Y != after.Y - layout.MainOrigin.Y ||
-                NpcSystemBackpack.CellsFromPosition(card, after).Any(cell => !layout.Cells.ContainsKey((cell.X, cell.Y))))
-                throw new InvalidOperationException($"固定卡 {card.DisplayName} 必须保留原位。");
-        }
-    }
 
     private void Save() => Save(replenishWounds: false);
 
@@ -259,15 +287,14 @@ public partial class PlayerCardLoadout
                 throw new InvalidOperationException("角色的配装已在别处变动，请重新打开功法背包。");
 
             SyncOwnedCards();
-            CheckFixedCards(draftCards, sourceLayout, draftLayout);
+            NpcSystemBackpack.CheckFixedCards(draftCards, sourceLayout, draftLayout);
             var main = PlayerLoadoutView.MainAnchor(draftLayout);
             var occupied = new HashSet<BackpackCell>();
             foreach (var (id, at) in positions.Preparation)
             {
                 var prepared = RequireEditableCard(id);
-                foreach (var cell in prepared.Shape)
+                foreach (var point in at.OccupiedCells)
                 {
-                    var point = new BackpackCell(at.X + cell.X, at.Y + cell.Y);
                     if (draftLayout.Cells.ContainsKey((point.X + main.X, point.Y + main.Y)))
                         throw new InvalidOperationException($"{prepared.Name} 的备战位置与功法区重叠，请先挪开。");
                     if (!occupied.Add(point))

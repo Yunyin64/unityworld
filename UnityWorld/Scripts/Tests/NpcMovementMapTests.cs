@@ -17,7 +17,7 @@ public static partial class NpcMovementTests
         var plane=Fixture(); var center=Plane.OffsetToAxial(10,10); var npc=Placed(plane,center);
         var cache=npc.Stats.GetFinalCache().ToDictionary(x=>x.Key,x=>x.Value);
         var tiles=position.GetVisibleTiles(npc.Id);
-        Check(tiles.Count==91 && plane.TileSystem.GetTilesInRange(center,5).Count==91,"NPC查询复用位面范围查询");
+        Check(tiles.Count==91 && plane.GetTilesInRange(center,5).Count==91,"NPC查询复用位面范围查询");
         Check(!npc.Stats.Has("ExploreDisplayRadius") && cache.Count==npc.Stats.GetFinalCache().Count,"半径读取不建条目");
         Check(position.GetMoveCandidates(npc.Id).Count==7 && tiles.Any(tile=>tile.Id.DistanceTo(center)==3),"看得远但行动仍七格");
         Reject<NotSupportedException>(()=>((IList<Tile>)tiles).Clear(),"范围集合只读");

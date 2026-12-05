@@ -86,7 +86,7 @@ public static class MapHydrologyTests
         lake.Lake.Ports[0].Direction = 0; Reject(() => catalog.Validate(p), "outside footprint"); lake.Lake.Ports[0].Direction = 3;
         lake.FixedVariation.Moisture = double.NaN; Reject(() => catalog.Validate(p), "FixedVariation.Moisture"); lake.FixedVariation.Moisture = 0;
         catalog.Validate(p);
-        Check(!catalog.Tiles.ContainsKey("river_lake") && (int)TerrainType.River == 3 && (int)TerrainType.Lake == 7, "canonical types preserve legacy numeric ABI");
+        Check(!catalog.Tiles.ContainsKey("river_lake") && (int)TerrainType.River == 3 && (int)TerrainType.Lake == 7, "river and lake have distinct terrain types");
         var aura = catalog.Tiles["river"].InitialAura;
         Check(aura.Jin == .8f && aura.Mu == 1.2f && aura.Shui == 2.5f && aura.Huo == .5f && aura.Tu == .8f, "river aura unchanged");
         var water = new MapWater { Kind = "lake", BodyId = "fixture", SurfaceLevel = .7, Runoff = 12, Width = 3, DrainageElevation = .8 };

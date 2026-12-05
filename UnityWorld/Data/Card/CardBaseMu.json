@@ -4,8 +4,7 @@
     "DisplayName": "木突刺",
     "Desc": "发起4点木系刺击拼点",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 40,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu",
@@ -18,18 +17,14 @@
       "木",
       "刺",
       "攻击"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_mu_convert",
     "DisplayName": "转化",
     "Desc": "回收己方格上至多1个任意元素的未分配灵元，转为等量MP",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 120,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -41,18 +36,14 @@
       "木",
       "辅助",
       "转化"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_mu_haste",
     "DisplayName": "木灵",
     "Desc": "己方背包双速1秒（10个真实Tick），同类加时",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 50,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -64,18 +55,14 @@
       "木",
       "辅助",
       "加速"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_mu_vulnerable",
     "DisplayName": "易伤",
     "Desc": "敌方下一次承受的伤害提高1点",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 40,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -87,18 +74,14 @@
       "木",
       "控制",
       "易伤"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_mu_heal_wound",
     "DisplayName": "疗愈",
     "Desc": "随机移除己方一张恰好占1格的伤势卡",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 150,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu"
@@ -110,9 +93,6 @@
       "木",
       "治疗",
       "疗伤"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   }
 ]

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
@@ -48,8 +47,8 @@ namespace UnityWorld.Tests
             SpatialAndControl();
             ManaEffects();
             LuaEffectChain();
-            Compatibility();
-            LegacyDefinitions();
+            StatValidation();
+            CardDefinitions();
             Console.WriteLine($"EFFECT_MIGRATION_TESTS_OK assertions={_count}");
         }
 
@@ -69,11 +68,11 @@ namespace UnityWorld.Tests
             npc.GetField().Reverse();
             Check(selected.SequenceEqual(APIMgr.Instance.GetTargetCard("AboveAll", ctx).Select(c => c.Id)), "AboveAll不依赖Field列表顺序");
 
-            ctx = Ctx(npc, "All", card); ctx.Set("DurationTicks", 20);
-            CombatBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 20, "多卡选择只对角色加速一次");
+            ctx = Ctx(npc, "Self", card); ctx.Set("DurationTicks", 20);
+            CombatBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 20, "加速只应用于目标角色的背包");
             CombatBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 40, "同类加时");
             CombatBaseFunc.Slow(ctx); Check(npc.Backpack.SlowTicks == 20, "减速独立时长");
-            ctx.Set("ReduceTick", 10); CombatBaseFunc.Charge(ctx);
+            ctx.Set("ProgressTicks", 10); CombatBaseFunc.Charge(ctx);
             Check(npc.Backpack.ScanProgress == 10m && npc.Backpack.HasteTicks == 40 && npc.Backpack.SlowTicks == 20, "整包充能一次且不扣效果时间");
             Check(scene.GetCombatants()[b.Id].Backpack.ScanProgress == 0, "充能不推进对手");
 
@@ -85,7 +84,6 @@ namespace UnityWorld.Tests
             CombatBaseFunc.Freeze(ctx);
             Check(ctx.CardTargets.Count == 0 && npc.GetField().Where(c => !c.BaseData.HasActiveAbility).All(c => !c.IsFrozen),
                 "主动卡全冻结后不会改冻被动卡");
-            Check(npc.GetField().All(c => c.Ticks["CD"] == 0), "控制API不推进旧单卡CD");
             scene.Cleanup();
 
             a = Npc(); b = Npc(); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
@@ -160,63 +158,44 @@ namespace UnityWorld.Tests
             scene.Cleanup();
         }
 
-        private static void Compatibility()
+        private static void StatValidation()
         {
-            var a = Npc(); var b = Npc(); var source = BackpackModelTests.Place(a, "bp_attack", 1, 0);
-            var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
-            var card = npc.GetField().Single(c => c.Id == source.Id); Light(npc, card);
-            npc.Backpack.PlaceMana(new(5, 4), ElementType.Huo);
-            while (scene.CurrentTick < 10) scene.Tick();
-            var pending = npc.PendingSlot;
-            Check(pending != null, "拒绝操作测试先建立真实待发");
+            var a = Npc(); var b = Npc();
+            var source = BackpackModelTests.Place(a, "bp_attack", 1, 0);
+            var scene = Scene(a, b);
+            var npc = scene.GetCombatants()[a.Id];
+            var card = npc.GetField().Single(c => c.Id == source.Id);
             var ctx = Ctx(npc, "Self", card);
-            var snapshot = string.Join(";", npc.Backpack.Placements.Select(p => $"{p.Key}:{string.Join(',', p.Value)}"));
-            var sp = npc.GetSp(); var mp = npc.GetMp();
-            foreach (var stat in new[] { "Min", "Max", "ManaAdj_Jin" })
+            ctx.Set("StatId", "__unknown_stat__");
+            foreach (var action in new Func<APIContext, APIContext>[] { CombatBaseFunc.AddStatBuff, CombatBaseFunc.AddCardStatBuff })
             {
-                ctx.Set("StatId", stat); var rejected = false;
-                try { CombatBaseFunc.AddCardStatBuff(ctx); } catch (NotSupportedException e) { rejected = e.Message.Contains("Deprecated"); }
-                Check(rejected, "废弃属性运行防线:" + stat);
+                var rejected = false;
+                try { action(ctx); }
+                catch (ArgumentException e) { rejected = e.ParamName == "statId"; }
+                Check(rejected, "战斗属性修正拒绝未注册的属性");
             }
-            foreach (var action in new Func<APIContext, APIContext>[] { CombatBaseFunc.Deploy, CombatBaseFunc.Recall, CombatBaseFunc.Displace })
-            {
-                var rejected = false; try { action(ctx); } catch (NotSupportedException e) { rejected = e.Message.Contains("Pending"); }
-                Check(rejected, "待定神修操作明确拒绝");
-            }
-            Check(snapshot == string.Join(";", npc.Backpack.Placements.Select(p => $"{p.Key}:{string.Join(',', p.Value)}")) && npc.GetSp() == sp && npc.GetMp() == mp && ReferenceEquals(npc.PendingSlot, pending) && npc.Backpack.Mana.Values.Count(e => e.IsBasic) == 1 && npc.Backpack.Mana[new(5, 4)].Equals(ElementType.Huo), "拒绝后位置SP资源待发完全不变");
             scene.Cleanup();
         }
 
-        private static void LegacyDefinitions()
+        private static void CardDefinitions()
         {
             var all = CardDefineMgr.Instance.GetAll().Where(c => !c.ID.StartsWith("bp_")).ToArray();
-            Check(all.All(c => c.Size > 0), "所有旧Size0定义已明确改1");
-            // 未声明迁移状态的新卡可加载，但不进入旧卡的一次 Use/Apply 验收。
-            var migratedIds = new HashSet<string>(StringComparer.Ordinal);
-            var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip };
-            foreach (var path in Directory.EnumerateFiles(CardDefineMgr.Instance.DataDir, "*.json"))
+            Check(all.All(c => c.GetShape().Count > 0), "正式卡定义具有合法的本体占格");
+            foreach (var definition in all.Where(c => c.ID.StartsWith("card_jin_", StringComparison.Ordinal) ||
+                         c.ID.StartsWith("card_mu_", StringComparison.Ordinal) || c.ID.StartsWith("card_shui_", StringComparison.Ordinal) ||
+                         c.ID.StartsWith("card_huo_", StringComparison.Ordinal) || c.ID.StartsWith("card_tu_", StringComparison.Ordinal) ||
+                         (c.ID.StartsWith("card_monster_", StringComparison.Ordinal) && c.Keywords.Contains("Material"))))
             {
-                var content = File.ReadAllText(path);
-                if (string.IsNullOrWhiteSpace(content) || Path.GetFileName(path) == "Item_Ordinary.json") continue;
-                using var json = JsonDocument.Parse(content, options);
-                if (json.RootElement.ValueKind != JsonValueKind.Array) continue;
-                foreach (var entry in json.RootElement.EnumerateArray())
-                {
-                    if (entry.TryGetProperty("CompatibilityStatus", out var status) && status.GetString() == "Migrated")
-                        migratedIds.Add(entry.GetProperty("ID").GetString());
-                }
-            }
-
-            foreach (var definition in all.Where(c => migratedIds.Contains(c.ID) && c.CompatibilityStatus == "Migrated"))
-            {
-                if (definition.ID == "card_fabao_jian") continue; // 真实长剑激活与对拼由 ActivationMigrationTests 覆盖。
                 if (definition.Keywords?.Contains("ZhaoShi") == true) continue;
+                // 卡表也保存尚无 Lua 效果的内容。这段回归只执行已有脚本的卡。
+                var scriptPath = Path.Combine(CardDefineMgr.Instance.DataDir, "Lua", definition.ID + ".lua");
+                if (!File.Exists(scriptPath) || new FileInfo(scriptPath).Length == 0) continue;
                 var a = Npc(); var b = Npc(); var source = BackpackModelTests.Place(a, definition.ID, 1, 0);
                 var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
                 var card = npc.GetField().Single(c => c.Id == source.Id);
                 if (card.BaseData.HasActiveAbility)
                 {
-                    Check(card.GetManaCost().Values.Sum() == card.GetSize(), definition.ID + "资源总量等于Size");
+                    Check(card.GetManaCost().Values.Sum() > 0, definition.ID + "具有主动点亮需求");
                     Light(npc, card); while (scene.CurrentTick < 50 && !scene.IsFinished) scene.Tick();
                     Check(card.UseCount == 1 && card.ApplyCount == 1, definition.ID + "真实定义Lua一次Use/Apply");
                 }
@@ -228,9 +207,16 @@ namespace UnityWorld.Tests
                             "狼牙保留一次开场持续刺击强化");
                     if (definition.ID == "card_monster_shoupi")
                         Check(card.ApplyCount == 1 && npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Zhan_DamageIn_Changed")?.CurrentStack == -1,
-                            "兽皮保留一次开场斩击抗性");
+                            "兽皮开场施加一次持续斩击抗性");
+                    if (definition.ID == "card_monster_shepi")
+                        Check(card.ApplyCount == 1 && npc.ShieldValue == 4, "蛇皮开场获得 4 点灵盾");
+                    if (definition.ID == "card_monster_yingyan")
+                        Check(card.ApplyCount == 1 && npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Ci_DamageOut_Changed")?.CurrentStack == 2,
+                            "鹰眼开场获得 2 点刺击出伤修正");
+                    if (definition.ID == "card_monster_meat")
+                        Check(card.ApplyCount == 1 && npc.GetStat("QiXue") == a.GetStat("QiXue") + 1, "兽肉开场获得 1 点气血");
                 }
-                Console.WriteLine($"MIGRATED_CARD_OK id={definition.ID} size={card.GetSize()} use={card.UseCount} apply={card.ApplyCount}");
+                Console.WriteLine($"CARD_EFFECT_OK id={definition.ID} size={card.GetSize()} use={card.UseCount} apply={card.ApplyCount}");
                 scene.Cleanup();
             }
 

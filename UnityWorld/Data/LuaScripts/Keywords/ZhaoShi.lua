@@ -3,7 +3,7 @@ local ZhaoShi = setmetatable({ ScanCost = {} }, { __index = KeywordBase })
 
 function ZhaoShi.ScanCost.CanPay(card)
     return card.Owner:HasCombatFormSource(card)
-        and card.FormUsesThisRound < card.BaseData.MaxUsesPerRound
+        and card.FormUsesThisRound < math.floor(card.Owner:GetStat("FormUsesPerRound"))
 end
 
 function ZhaoShi.ScanCost.Pay(card)

@@ -1,11 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Theme" path="res://assets/presentation/test_ui_theme.tres" id="1"]
+[ext_resource type="Script" path="res://scripts/client/ui/CardTip.cs" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="Frame"]
-bg_color = Color(0.1, 0.16, 0.14, 0.985)
-border_color = Color(0.69, 0.59, 0.39, 1)
-border_width_left = 2
+bg_color = Color(0.961, 0.906, 0.784, 1)
+border_color = Color(0.58, 0.475, 0.318, 1)
+border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
@@ -20,24 +21,50 @@ corner_radius_bottom_right = 5
 shadow_color = Color(0, 0, 0, 0.28)
 shadow_size = 3
 
+[sub_resource type="StyleBoxFlat" id="Effect"]
+bg_color = Color(0.929, 0.882, 0.765, 1)
+border_color = Color(0.40, 0.51, 0.42, 1)
+border_width_left = 2
+content_margin_left = 10.0
+content_margin_top = 7.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="ProgressTrack"]
+bg_color = Color(0.81, 0.75, 0.62, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="ProgressFill"]
+bg_color = Color(0.37, 0.51, 0.41, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
 [node name="CardTip" type="PanelContainer"]
-offset_right = 320.0
+offset_right = 352.0
 grow_horizontal = 1
 mouse_filter = 2
 theme = ExtResource("1")
 theme_override_styles/panel = SubResource("Frame")
+script = ExtResource("2")
 
 [node name="Content" type="VBoxContainer" parent="."]
 mouse_filter = 2
 theme_override_constants/separation = 10
 
 [node name="Header" type="HBoxContainer" parent="Content"]
+unique_name_in_owner = true
 mouse_filter = 2
 theme_override_constants/separation = 12
 
 [node name="ImageSlot" type="ColorRect" parent="Content/Header"]
-custom_minimum_size = Vector2(62, 72)
-color = Color(0.23, 0.29, 0.23, 1)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 44)
+color = Color(0.21, 0.32, 0.27, 1)
 mouse_filter = 2
 
 [node name="Image" type="TextureRect" parent="Content/Header/ImageSlot"]
@@ -48,27 +75,289 @@ expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="Content/Header"]
-unique_name_in_owner = true
+[node name="Heading" type="HFlowContainer" parent="Content/Header"]
 size_flags_horizontal = 3
-text = "这里显示七个字"
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Content/Header/Heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+text = "磐石体"
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.97, 0.88, 0.66, 1)
-autowrap_mode = 3
+theme_override_colors/font_color = Color(0.19, 0.24, 0.19, 1)
+autowrap_mode = 2
+mouse_filter = 2
+
+[node name="Keywords" type="HFlowContainer" parent="Content/Header/Heading"]
+unique_name_in_owner = true
+mouse_filter = 2
+
+[node name="KeywordExample" type="Label" parent="Content/Header/Heading/Keywords"]
+text = "功法　被动"
+theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
 mouse_filter = 2
 
 [node name="Divider" type="HSeparator" parent="Content"]
 mouse_filter = 2
 
-[node name="Description" type="Label" parent="Content"]
+[node name="BodyScroll" type="ScrollContainer" parent="Content"]
 unique_name_in_owner = true
-text = "这里显示两行说明文字，用于检查卡牌详情的行距与左右留白。"
-autowrap_mode = 3
-theme_override_constants/line_spacing = 4
-theme_override_colors/font_color = Color(0.9, 0.89, 0.78, 1)
+mouse_filter = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Content/BodyScroll"]
+size_flags_horizontal = 3
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="ShapeRow" type="HBoxContainer" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
 mouse_filter = 2
 
-[node name="Practice" type="CheckButton" parent="Content"]
+[node name="Label" type="Label" parent="Content/BodyScroll/Body/ShapeRow"]
+text = "形状"
+custom_minimum_size = Vector2(78, 0)
+theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
+mouse_filter = 2
+
+[node name="Shape" type="GridContainer" parent="Content/BodyScroll/Body/ShapeRow"]
+unique_name_in_owner = true
+mouse_filter = 2
+
+[node name="SampleCell" type="ColorRect" parent="Content/BodyScroll/Body/ShapeRow/Shape"]
+custom_minimum_size = Vector2(15, 15)
+color = Color(0.66, 0.57, 0.41, 1)
+mouse_filter = 2
+
+[node name="ManaRow" type="HBoxContainer" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="Content/BodyScroll/Body/ManaRow"]
+custom_minimum_size = Vector2(78, 0)
+text = "灵元需求"
+theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
+mouse_filter = 2
+
+[node name="Mana" type="HFlowContainer" parent="Content/BodyScroll/Body/ManaRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="BackpackRow" type="HBoxContainer" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+mouse_filter = 2
+
+[node name="BackpackLabel" type="Label" parent="Content/BodyScroll/Body/BackpackRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
+text = "背包布局"
+theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
+mouse_filter = 2
+
+[node name="Backpack" type="GridContainer" parent="Content/BodyScroll/Body/BackpackRow"]
+unique_name_in_owner = true
+columns = 5
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+mouse_filter = 2
+
+[node name="Cell1" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell2" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell3" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell4" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.81, 0.65, 0.42, 1)
+mouse_filter = 2
+
+[node name="Cell5" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell6" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell7" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell8" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell9" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell10" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell11" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell12" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell13" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.79, 0.44, 0.38, 1)
+mouse_filter = 2
+
+[node name="Cell14" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell15" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell16" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell17" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell18" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell19" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell20" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell21" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell22" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell23" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell24" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="Cell25" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
+custom_minimum_size = Vector2(14, 14)
+color = Color(0.89, 0.82, 0.68, 1)
+mouse_filter = 2
+
+[node name="EquipmentLegend" type="Label" parent="Content/BodyScroll/Body/BackpackRow"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.48, 0.34, 0.19, 1)
+text = "■ 装备格"
+mouse_filter = 2
+
+[node name="EffectPanel" type="PanelContainer" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Effect")
+
+[node name="Content" type="VBoxContainer" parent="Content/BodyScroll/Body/EffectPanel"]
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Heading" type="Label" parent="Content/BodyScroll/Body/EffectPanel/Content"]
+text = "效果"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.26, 0.38, 0.31, 1)
+mouse_filter = 2
+
+[node name="Description" type="Label" parent="Content/BodyScroll/Body/EffectPanel/Content"]
+unique_name_in_owner = true
+text = "武修防御流功法，身如磐石，坚不可摧。"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.22, 0.22, 0.17, 1)
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="State" type="Label" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="Equipment" type="Label" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="Cultivation" type="Label" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+text = "修行进度　100/180"
+theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="Progress" type="ProgressBar" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 5)
+show_percentage = false
+value = 55.55
+theme_override_styles/background = SubResource("ProgressTrack")
+theme_override_styles/fill = SubResource("ProgressFill")
+mouse_filter = 2
+
+[node name="Reward" type="Label" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+text = "下一节点　150 · 金甲"
+theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="Practice" type="CheckButton" parent="Content/BodyScroll/Body"]
 unique_name_in_owner = true
 visible = false
 text = "修炼"

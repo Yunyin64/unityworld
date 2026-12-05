@@ -34,7 +34,7 @@ public sealed class MapCatalog
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         WriteIndented = true
     };
-    /// <summary>从项目根或 Data 根加载单文件及递归目录，重复和坏配置立即失败。</summary>
+    /// <summary>从项目根或 Data 根加载地图配置，重复定义和错误配置立即失败。</summary>
     public static MapCatalog Load(string baseDir) => Load(baseDir, null, null);
 
     /// <summary>用内存中的区域文件试读正式目录。内容为 null 时预检移除此文件。</summary>
@@ -43,45 +43,44 @@ public sealed class MapCatalog
 
     private static MapCatalog Load(string baseDir, string? regionSource, string? content)
     {
-        var dataDir = File.Exists(Path.Combine(baseDir, "TileDefines.json")) || Directory.Exists(Path.Combine(baseDir, "TileDefines")) ? baseDir : Path.Combine(baseDir, "Data");
+        var dataDir = Path.GetFullPath(baseDir);
+        if (Directory.Exists(Path.Combine(dataDir, "Data"))) dataDir = Path.Combine(dataDir, "Data");
         var result = new MapCatalog();
-        ReadSources(Path.Combine(dataDir, "TileDefines.json"), result.Tiles);
-        var legacyRegions = Path.GetFullPath(Path.Combine(dataDir, "RegionDefines.json"));
-        var regionPaths = SourcePaths(legacyRegions);
+        ReadDirectory(Path.Combine(dataDir, "TileDefines"), result.Tiles);
+        var regionDirectory = Path.Combine(dataDir, "RegionDefines");
+        var regionPaths = SourcePaths(regionDirectory);
         var pathComparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         if (regionSource != null)
         {
-            string relative = Path.GetRelativePath(Path.ChangeExtension(legacyRegions, null), regionSource);
-            if (!pathComparer.Equals(regionSource, legacyRegions) &&
-                (Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
-                 !regionSource.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))
+            string relative = Path.GetRelativePath(regionDirectory, regionSource);
+            if (Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+                !regionSource.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Preview source must be a RegionDefines JSON file.", nameof(regionSource));
             regionPaths.RemoveAll(path => pathComparer.Equals(path, regionSource));
             if (content != null) regionPaths.Add(regionSource);
         }
         foreach (var path in regionPaths)
             Read(path, result.Regions, pathComparer.Equals(path, regionSource) ? content : null, result.regionSources);
-        ReadSources(Path.GetFullPath(Path.Combine(dataDir, "LandMarkDefines.json")), result.LandMarks, result.landMarkSources);
-        ReadSources(Path.Combine(dataDir, "TileModifierDefines.json"), result.Modifiers);
+        ReadDirectory(Path.Combine(dataDir, "LandMarkDefines"), result.LandMarks, result.landMarkSources);
+        var modifierPath = Path.Combine(dataDir, "TileModifierDefines.json");
+        if (!File.Exists(modifierPath)) throw new InvalidDataException($"Map configuration missing: {modifierPath}");
+        Read(modifierPath, result.Modifiers);
         var defaults = WorldGenerationPresets.CreateDefault(result.Regions.Values);
         result.Profiles.Add(defaults.ID, defaults);
         result.Validate();
         return result;
     }
-    private static void ReadSources<T>(string legacyFile, Dictionary<string, T> destination,
+    private static void ReadDirectory<T>(string directory, Dictionary<string, T> destination,
         Dictionary<string, string>? sources = null) where T : DefineBase
     {
-        var paths = SourcePaths(legacyFile);
-        if (paths.Count == 0) throw new InvalidDataException($"Map configuration missing: {legacyFile} or {Path.ChangeExtension(legacyFile, null)}");
-        foreach (var path in paths) Read(path, destination, sources: sources);
+        foreach (var path in SourcePaths(directory)) Read(path, destination, sources: sources);
     }
 
-    private static List<string> SourcePaths(string legacyFile)
+    private static List<string> SourcePaths(string directory)
     {
-        var directory = Path.Combine(Path.GetDirectoryName(legacyFile)!, Path.GetFileNameWithoutExtension(legacyFile));
-        var paths = new List<string>();
-        if (File.Exists(legacyFile)) paths.Add(legacyFile);
-        if (Directory.Exists(directory)) paths.AddRange(Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal));
+        if (!Directory.Exists(directory)) throw new InvalidDataException($"Map configuration missing: {directory}");
+        var paths = Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.Ordinal).ToList();
+        if (paths.Count == 0) throw new InvalidDataException($"Map configuration missing: {directory}");
         return paths;
     }
     private static void Read<T>(string path, Dictionary<string, T> destination, string? content = null,
@@ -96,7 +95,7 @@ public sealed class MapCatalog
             {
                 if (typeof(T) != typeof(TileModifierDefine) && typeof(T) != typeof(LandMarkDefine) &&
                     (!node.TryGetProperty("SchemaVersion", out var schema) || schema.ValueKind != JsonValueKind.Number || schema.GetInt32() != 2))
-                    throw new InvalidDataException($"{path}: explicit SchemaVersion=2 is required; migrate old data first.");
+                    throw new InvalidDataException($"{path}: explicit SchemaVersion=2 is required.");
 
             }
             var items = JsonSerializer.Deserialize<List<T>>(doc.RootElement.GetRawText(), JsonOptions);

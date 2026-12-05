@@ -24,10 +24,10 @@ public static class MapDataTests
         foreach (var id in new[] { "mountain", "forest_mountain", "barren_mountain", "volcano", "snow_mountain" })
             Check(catalog.Tiles.ContainsKey(id) && catalog.Tiles[id].Tags.Contains("山类"), "independent mountain type " + id);
         var mountain = catalog.Tiles["mountain"].InitialAura;
-        Check(mountain.Jin == 2 && mountain.Mu == .5f && mountain.Shui == .8f && mountain.Huo == .8f && mountain.Tu == 1.2f, "legacy aura preserved");
+        Check(mountain.Jin == 2 && mountain.Mu == .5f && mountain.Shui == .8f && mountain.Huo == .8f && mountain.Tu == 1.2f, "configured aura is loaded");
         Check(TerrainAuraProfile.Get(TerrainType.Lake).Shui==catalog.Tiles["lake"].InitialAura.Shui, "independent lake enum aura projection");
-        var legacy = catalog.Regions["region_volcanic_belt"];
-        Check(legacy.Width == 8 && legacy.Height == 8 && legacy.TerrainLayout.Count == 5, "legacy rectangle does not fill implicit cells");
+        var volcanicBelt = catalog.Regions["region_volcanic_belt"];
+        Check(volcanicBelt.Width == 8 && volcanicBelt.Height == 8 && volcanicBelt.TerrainLayout.Count == 5, "sparse region only loads explicit cells");
         Check(!catalog.Regions["region_qinling"].TerrainLayout.ContainsKey((1,-1)), "authored hole stays empty");
         Check(catalog.LandMarks["natural_volcanic_pillar"].AuraOffset.Total == 0, "old rate not migrated into initial offset");
         Check(catalog.Modifiers["aura_volcanic_heat"].AuraData.Huo == 15, "old modifier rate unchanged");
@@ -90,7 +90,8 @@ public static class MapDataTests
             var plain = Path.Combine(fixture,"TileDefines","plain.json"); var original = File.ReadAllText(plain);
             File.WriteAllText(plain, original.Replace("\"ID\": \"plain\"", "\"ID\": \"plain\", \"ID\": \"plain\""));
             Reject(() => MapCatalog.Load(fixture), "duplicate property"); File.WriteAllText(plain, original);
-            File.Copy(plain,Path.Combine(fixture,"TileDefines.json")); Reject(() => MapCatalog.Load(fixture), "duplicate ID"); File.Delete(Path.Combine(fixture,"TileDefines.json"));
+            var duplicate = Path.Combine(fixture, "TileDefines", "duplicate.json");
+            File.Copy(plain, duplicate); Reject(() => MapCatalog.Load(fixture), "duplicate ID"); File.Delete(duplicate);
             File.WriteAllText(plain, "[{ broken JSON]"); Reject(() => MapCatalog.Load(fixture), "Map configuration"); File.WriteAllText(plain, original);
             File.WriteAllText(plain, original.Replace("\"SchemaVersion\": 2,", "")); Reject(() => MapCatalog.Load(fixture), "SchemaVersion"); File.WriteAllText(plain, original);
             File.WriteAllText(plain, original.Replace("\"Tags\": [\"平野\"]", "\"Tags\": null")); Reject(() => MapCatalog.Load(fixture), "null configuration"); File.WriteAllText(plain, original);

@@ -40,7 +40,7 @@ internal static class ObserverCardPainter
         }
         var artArea = new Rect2(bounds.Position + new Vector2(4, 18), new Vector2(Math.Max(1, bounds.Size.X - 8), Math.Max(1, bounds.Size.Y - 34)));
         var texture = art.Card(card.DefineId);
-        if (texture != null) DrawClippedArt(view, texture, artArea, cells, art.CardTranspose(card.DefineId), alpha);
+        if (texture != null) DrawClippedArt(view, texture, artArea, cells, art.CardTranspose(card.DefineId), alpha, card.Rotation);
         // 缺图时仍保留实际形状、元素底色及名称，不额外跨空洞画占位图。
         foreach (var cell in cells)
         {
@@ -120,22 +120,24 @@ internal static class ObserverCardPainter
         "Huo" => new Color("fb986a"), "Tu" => new Color("d8af65"), _ => new Color("9dcddd")
     };
 
-    private static void DrawClippedArt(Control view, Texture2D texture, Rect2 area, IReadOnlyList<Rect2> cells, bool transpose, float alpha)
+    private static void DrawClippedArt(Control view, Texture2D texture, Rect2 area, IReadOnlyList<Rect2> cells, bool transpose, float alpha, int rotation)
     {
-        Vector2 source = transpose ? new Vector2(texture.GetHeight(), texture.GetWidth()) : texture.GetSize();
+        int quarterTurns = (rotation + (transpose ? 3 : 0)) % 4;
+        Vector2 source = quarterTurns % 2 == 1 ? new Vector2(texture.GetHeight(), texture.GetWidth()) : texture.GetSize();
         float scale = Math.Min(area.Size.X / source.X, area.Size.Y / source.Y);
         var target = new Rect2(area.GetCenter() - source * scale / 2, source * scale);
-        if (transpose)
+        if (quarterTurns != 0)
         {
-            // AtlasTexture 的 transpose 会使区域方向错位；在旋转后的局部坐标裁切原图。
+            // 将相交区域还原到原图本地坐标裁切，让转后的图案也留在实际占格内。
             var originalSize = texture.GetSize() * scale;
-            view.DrawSetTransform(target.GetCenter(), -Mathf.Pi / 2);
+            float angle = quarterTurns == 3 ? -Mathf.Pi / 2 : quarterTurns * Mathf.Pi / 2;
+            var inverse = new Transform2D(angle, target.GetCenter()).AffineInverse();
+            view.DrawSetTransform(target.GetCenter(), angle);
             foreach (var cell in cells)
             {
                 var clipped = target.Intersection(cell);
                 if (!clipped.HasArea()) continue;
-                var local = new Rect2(target.GetCenter().Y - clipped.End.Y, clipped.Position.X - target.GetCenter().X,
-                    clipped.Size.Y, clipped.Size.X);
+                var local = inverse * clipped;
                 var region = new Rect2((local.Position + originalSize / 2) / scale, local.Size / scale);
                 view.DrawTextureRectRegion(texture, local, region, new Color(1, 1, 1, alpha * 0.84f));
             }

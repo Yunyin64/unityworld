@@ -87,26 +87,25 @@ namespace UnityWorld.Tests
             foreach (var (id, size) in new[] { ("L3", 3), ("Square4", 4), ("L5", 5) })
             {
                 var card = JsonSerializer.Deserialize<CardDefine>($$"""
-                    { "ID": "shape-{{id}}", "size": {{size}}, "SizeShape": "{{id}}", "keywords": ["Passive"] }
+                    { "ID": "shape-{{id}}", "SizeShape": "{{id}}", "keywords": ["Passive"] }
                     """, JsonOptions)!;
                 var instance = CardMgr.Instance.InstantiateFromDefine(card);
                 Check(instance.GetSize() == size && instance.BaseData.Shape.SequenceEqual(ShapeDefineMgr.Instance.Get(id).Cells),
                     $"正式 {id} 配置解析为独立占格并计入 Size");
                 instance.BaseData.Shape.Clear();
-                Check(card.GetShape().Count == size, "修改卡实例占格不污染定义");
+                Check(instance.GetSize() == 0 && card.GetShape().Count == size, "实例占格独立派生，修改实例不污染定义");
             }
 
-            var fallback = JsonSerializer.Deserialize<CardDefine>("""{"ID":"default-one"}""", JsonOptions)!;
-            Check(fallback.Size == 1 && fallback.GetShape().SequenceEqual([new(0, 0)]), "Size 和 SizeShape 缺省为单格");
-            fallback.Size = 3;
-            fallback.SizeShape = "";
-            Check(fallback.GetShape().SequenceEqual([new(0, 0), new(1, 0), new(2, 0)]), "空 SizeShape 使用横条");
-            fallback.SizeShape = "missing-shape";
-            ExpectInvalid(() => fallback.GetShape(), "未知形状被拒绝", "default-one", "missing-shape");
-            ExpectInvalid(() => fallback.GetShape(id => new ShapeDefine { ID = id, Cells = [new(0, 0), new(0, 0), new(1, 0)] }),
+            var invalid = JsonSerializer.Deserialize<CardDefine>("""{"ID":"invalid-shape"}""", JsonOptions)!;
+            ExpectInvalid(() => invalid.GetShape(), "没有配置形状引用被拒绝", "invalid-shape", "SizeShape");
+            invalid.SizeShape = "missing-shape";
+            ExpectInvalid(() => invalid.GetShape(), "未知形状被拒绝", "invalid-shape", "missing-shape");
+            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Cells = [] }),
+                "空形状被拒绝", "missing-shape", "本体格");
+            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Cells = [new(0, 0), new(0, 0), new(1, 0)] }),
                 "重复格子被拒绝", "missing-shape");
-            ExpectInvalid(() => fallback.GetShape(id => new ShapeDefine { ID = id, Cells = [new(0, 0)] }),
-                "格数不符被拒绝", "Size 3");
+            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Cells = [new(1, 0)] }),
+                "未归零的形状被拒绝", "missing-shape", "归零");
 
             var file = Path.GetTempFileName();
             try
@@ -124,12 +123,11 @@ namespace UnityWorld.Tests
         private static void ConfiguredShapeBattle()
         {
             var card = CardDefineMgr.Instance.Get("card_jin_slash");
-            var old = (card.Size, card.SizeShape, card.ManaCost);
+            var old = (card.SizeShape, card.ManaCost);
             var template = Basic();
             template.InitCardPlacements = [new() { Key = "jin_fa", Value = new(3, 3) }, new() { Key = card.ID, Value = new(2, 1) }];
             try
             {
-                card.Size = 3;
                 card.ManaCost = new() { ["Jin"] = 3 };
                 card.SizeShape = "bad-reference";
                 ExpectInvalid(() => NpcMgr.Instance.Assemble(template), "模板预检拒绝形状引用", card.ID, "bad-reference");
@@ -171,7 +169,7 @@ namespace UnityWorld.Tests
                 }
                 finally { scene.Cleanup(); }
             }
-            finally { (card.Size, card.SizeShape, card.ManaCost) = old; }
+            finally { (card.SizeShape, card.ManaCost) = old; }
         }
 
         private static void CoordinatesAndShapes()
@@ -180,7 +178,7 @@ namespace UnityWorld.Tests
             var equipmentCell = position with { IsEquipCell = true };
             Check(position == equipmentCell && new HashSet<BackpackCell> { equipmentCell }.Contains(position),
                 "卡形用同一坐标命中带装备标记的背包格");
-            var layout = new NpcBackpackData { ValidCells = [equipmentCell] };
+            var layout = new NpcBackpackData { Cells = { [(equipmentCell.X, equipmentCell.Y)] = equipmentCell } };
             var snapshot = layout.Clone();
             snapshot.Cells[(3, 0)] = position;
             Check(layout.Cells[(3, 0)].IsEquipCell && !snapshot.Cells[(3, 0)].IsEquipCell,
@@ -188,11 +186,11 @@ namespace UnityWorld.Tests
             Check(BackpackCoordinates.ToCell(new(1, 1)) == new BackpackCell(0, 0), "公开(1,1)转换");
             Check(BackpackCoordinates.ToPosition(new(4, 4)) == new BackpackPosition(5, 5), "公开(5,5)转换");
             var npc = NpcMgr.Instance.Assemble(Basic());
-            var horizontal = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "size-three-geometry", Size = 3, Keywords = ["Passive"] });
+            var horizontal = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "size-three-geometry", SizeShape = "3", Keywords = ["Passive"] });
             npc.GainCard(horizontal);
             npc.PlaceBackpackCard(horizontal.Id, 2, 4);
             Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4), "装配保存公开坐标");
-            Check(horizontal.BaseData.Shape.SequenceEqual(new[] { new BackpackCell(0, 0), new(1, 0), new(2, 0) }), "Size自动横条");
+            Check(horizontal.BaseData.Shape.SequenceEqual(new[] { new BackpackCell(0, 0), new(1, 0), new(2, 0) }), "三格横条定义");
             Check(npc.GetBackpackPlacements()[horizontal.Id].SequenceEqual(new[] { new BackpackCell(1, 3), new(2, 3), new(3, 3) }), "横条派生占格");
             var before = npc.GetBackpackPlacements()[horizontal.Id].ToList();
             ExpectInvalid(() => npc.PlaceBackpackCard(horizontal.Id, 4, 2), "越界");
@@ -206,39 +204,35 @@ namespace UnityWorld.Tests
             corrupt.PlacedCards.Single(entry => entry.CardId == horizontal.Id).Position = new(4, 4);
             ExpectInvalid(() => BackpackValidation.Validate(corrupt, npc.GetCombatCardSnapshot()), "非法候选位置");
             Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4), "布局候选位置独立");
-            var badVertical = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "bad-vertical", Size = 2, Shape = [new(0, 0), new(0, 1)], Keywords = ["Passive"] });
-            ExpectInvalid(() => NpcSystemCard.ValidateCard(badVertical), "装配时报告没有形状引用的竖条", "SizeShape");
-            var badZero = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "bad-zero", Size = 0, Keywords = ["Passive"] });
-            ExpectInvalid(() => NpcSystemCard.ValidateCard(badZero), "装配时报告零格", "Size");
-            var missingMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "missing-main", Keywords = ["Fixed"] });
+            int registered = CardMgr.Instance.Count;
+            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "no-shape", Keywords = ["Passive"] }),
+                "无形状引用的卡不能登记", "no-shape", "SizeShape");
+            Check(CardMgr.Instance.Count == registered, "形状校验发生在实例登记之前");
+            var missingMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "missing-main", SizeShape = "1", Keywords = ["Fixed"] });
             ExpectInvalid(() => NpcSystemCard.ValidateCard(missingMain), "装配时拒绝零 Main", "missing-main", "缺少 Main");
             int cardCount = CardMgr.Instance.Count;
             int itemCount = ItemMgr.Instance.Count;
             ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
-                ID = "missing-item-define", DisplayName = "缺定义的物品", Keywords = ["Passive", "Item"]
+                ID = "missing-item-define", SizeShape = "1", DisplayName = "缺定义的物品", Keywords = ["Passive", "Item"]
             }), "创建物品前必须有同 ID 的定义", "缺定义的物品", "missing-item-define", "ItemDefine");
             Check(CardMgr.Instance.Count == cardCount && ItemMgr.Instance.Count == itemCount, "缺定义时不会登记卡或物品");
-            var twoMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "two-main", Keywords = ["Active", "FaBao"] });
+            var twoMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "two-main", SizeShape = "1", Keywords = ["Active", "FaBao"] });
             ExpectInvalid(() => NpcSystemCard.ValidateCard(twoMain), "装配时拒绝多 Main", "two-main", "Active", "FaBao");
-            var passive = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "passive-size-three", Size = 3, Keywords = ["Passive"] });
+            var passive = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "passive-size-three", SizeShape = "3", Keywords = ["Passive"] });
             NpcSystemCard.ValidateCard(passive);
             Check(!passive.BaseData.HasActiveAbility && passive.GetManaCost().Count == 0, "纯被动不强制主动费用");
-            var eventOnly = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "event-fee", Size = 2, Keywords = ["FaBao"], ManaCost = new() { ["Jin"] = 1 } });
+            var eventOnly = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "event-fee", SizeShape = "2", Keywords = ["FaBao"], ManaCost = new() { ["Jin"] = 1 } });
             NpcSystemCard.ValidateCard(eventOnly);
             eventOnly.GetManaCost().Clear();
             ExpectInvalid(() => NpcSystemCard.ValidateCard(eventOnly), "主动卡费用不能为空");
             var badCost = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
-                ID = "bad-key", Keywords = ["FaBao"], ManaCost = new() { ["None"] = 1, ["Hou"] = 1 }
+                ID = "bad-key", SizeShape = "1", Keywords = ["FaBao"], ManaCost = new() { ["None"] = 1, ["Hou"] = 1 }
             });
             npc.GainCard(badCost);
             ExpectInvalid(() => npc.PlaceBackpackCardInternal(badCost.Id, 0, 1), "摆卡时报告未知费用键", "bad-key", "Hou");
             npc.RemoveCard(badCost);
-            var legacyKeyword = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "mislabelled-legacy", Keywords = ["Passive", "ManaAdj_Jin"] });
-            ExpectInvalid(() => NpcSystemCard.ValidateCard(legacyKeyword), "误标Migrated仍拒绝废弃Keyword");
-            var legacyCost = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "legacy-cost", Keywords = ["Active", "FaShu"], ManaCost = new() { ["Min"] = 1 } });
-            ExpectInvalid(() => NpcSystemCard.ValidateCard(legacyCost), "装配时报告废弃需求", "Deprecated");
         }
 
         private static void InstanceAndSnapshotIsolation()
@@ -435,8 +429,6 @@ namespace UnityWorld.Tests
                 ("越界", d => d.InitCardPlacements[1].Value = new(6, 2)),
                 ("SP不足", d => d.InitStat["ShenShi"] = 2),
                 ("SP超空间", d => d.InitStat["ShenShi"] = 26),
-                ("混用旧卡组", d => d.InitCardDeck = ["card_jin_slash"]),
-                ("待定卡", d => d.InitCardPlacements[1].Key = "card_tu_stun"),
                 ("绑定歧义", d => d.InitEquip.Add(new() { CardID = "card_jin_slash", EquipID = "long_sword" })),
                 ("绑定序号错误", d => d.InitEquip.Add(new() { CardID = "card_jin_slash", EquipID = "long_sword", PlacementIndex = 1 })),
                 ("绑定成功后布局失败", d => { d.InitEquip.Add(new() { CardID = "card_jin_slash", EquipID = "long_sword", PlacementIndex = 2 }); d.InitCardPlacements[2].Value = new(1, 1); })
@@ -463,7 +455,7 @@ namespace UnityWorld.Tests
 
         private static void FormalTemplates()
         {
-            Check(CardDefineMgr.Instance.GetAll().All(c => c.Size > 0), "所有真实旧Size0已明确迁移");
+            Check(CardDefineMgr.Instance.GetAll().All(c => c.GetShape().Count > 0), "所有正式卡引用有效的非空本体形状");
             foreach (var definition in NpcDefineMgr.Instance.GetAll())
             {
                 var npc = NpcMgr.Instance.Assemble(definition);
@@ -629,8 +621,7 @@ namespace UnityWorld.Tests
         {
             // 以现有配置做独立测试牌，正式卡表无需加入临时本命物。
             var card = CardDefineMgr.Instance.Get("card_jin_needle");
-            var original = (card.Size, card.SizeShape);
-            card.Size = 3;
+            var original = card.SizeShape;
             card.SizeShape = "L3";
             try
             {
@@ -769,7 +760,7 @@ namespace UnityWorld.Tests
                 Check(CombatNpc.CreateCombatNpc(right).Backpack.Capacity == 25,
                     "重新选择仍持有的主功法后可以进战");
             }
-            finally { (card.Size, card.SizeShape) = original; }
+            finally { card.SizeShape = original; }
         }
 
         private static void ExpectInvalid(Action action, string detail, params string[] diagnostic)

@@ -4,8 +4,7 @@
     "DisplayName": "土玄打",
     "Desc": "发起3点土系打击拼点",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 30,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu",
@@ -18,18 +17,14 @@
       "土",
       "打",
       "攻击"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_tu_block",
     "DisplayName": "格挡",
     "Desc": "发起4点防御拼点（格），赢过攻击时按差值提高己方下一次攻击拼点",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 30,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu",
@@ -42,18 +37,14 @@
       "土",
       "防御",
       "格挡"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_tu_slow",
     "DisplayName": "土缚",
     "Desc": "敌方背包半速1秒（10个真实Tick），同类加时",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 50,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -65,18 +56,14 @@
       "土",
       "控制",
       "减速"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_tu_armor",
     "DisplayName": "土盾",
     "Desc": "己方获得1点护甲，减免下一次来自敌方的伤害",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 50,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu"
@@ -88,18 +75,14 @@
       "土",
       "防御",
       "护甲"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_tu_stun",
     "DisplayName": "眩晕",
     "Desc": "使敌方背包眩晕0.5秒，期间停止自然推进，仍可通过充能扫描",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 80,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu"
@@ -111,9 +94,6 @@
       "土",
       "控制",
       "眩晕"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Pending",
-    "CompatibilityReason": "正式装配费用待定。"
+    ]
   }
 ]

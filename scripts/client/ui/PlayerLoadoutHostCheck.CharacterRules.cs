@@ -13,6 +13,63 @@ namespace Xianxia.Client.UI;
 
 internal static partial class PlayerLoadoutHostCheck
 {
+    private static async Task CheckCardTip(PlayerCardLoadout overlay)
+    {
+        var tree = overlay.GetTree();
+        var actor = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
+        NpcMgr.Instance.Add(actor.Id, actor);
+        int mainId = actor.GetCombatCardSnapshot().MainGongFaCardId!.Value;
+        CultivationMgr.Instance.AddCultivation(actor, "wu_stone_body", 180);
+        overlay.Open(actor);
+        var cards = ReadView(overlay).Cards;
+        var method = cards.Single(card => card.Id == mainId);
+        var finished = cards.Single(card => card.DefineId == "wu_stone_body" && card.Id != mainId);
+        var sword = cards.Single(card => card.DefineId == "card_fabao_jian");
+        var library = overlay.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
+        overlay.ShowDetails(library, method, true);
+        overlay.ShowDetails(library, sword, true);
+        await Frames(tree, 4);
+
+        var layer = tree.Root.GetNode<DetailTips>("ClientDetailTips");
+        CardTip Tip(string title) => layer.GetChildren().OfType<CardTip>()
+            .Single(panel => panel.IsVisibleInTree() && panel.GetNode<Label>("%Title").Text == title);
+        var tip = Tip(method.Name);
+        var backpack = tip.GetNode<GridContainer>("%Backpack");
+        Check(backpack.Columns == 5 && backpack.GetChildCount() == 25 &&
+            backpack.GetChild<ColorRect>(12).Color == new Color("c96f60") &&
+            backpack.GetChild<ColorRect>(3).Color == new Color("cfa66a"), "磐石体特殊格应读取真实配置。");
+        Check(tip.GetNode<Label>("%Cultivation").Text.Contains("100/180") &&
+            tip.GetNode<Label>("%Reward").Text.Contains("150 · 金甲"), "磐石体修行进度或下一节点错误。");
+        var practice = tip.GetNode<CheckButton>("%Practice");
+        var description = tip.GetNode<Label>("%Description");
+        var effect = tip.GetNode<Control>("%EffectPanel");
+        Check(practice.Visible && effect.GetIndex() < practice.GetIndex() && description.Visible &&
+            description.Text == CardDefineMgr.Instance.Get(method.DefineId).Desc,
+            "效果区应原样显示功法文案，修炼操作位于下方。");
+        var equipment = Tip(sword.Name).GetNode<Label>("%Equipment").Text;
+        Check(equipment.Contains("攻击") && equipment.Contains("防御") && equipment.Contains("速度") &&
+            equipment.Contains("装备中") == sword.IsEquipped, "法宝属性或装备状态错误。");
+        await Capture(tree, "card-tip-loadout.png");
+        overlay.TakeOff(sword);
+        Check(!ReadView(overlay).Cards.Single(card => card.Id == sword.Id).IsEquipped &&
+            Tip(sword.Name).GetNode<Label>("%Equipment").Text == equipment.Replace("装备中　", ""),
+            "卸下装备后应保留属性并收起装备中状态。");
+        DetailTips.ClosePinnedCard(overlay, $"{actor.Id}/{sword.Id}");
+        overlay.ShowDetails(library, finished, true);
+        await Frames(tree, 4);
+        var second = layer.GetChildren().OfType<CardTip>().Single(panel => panel.IsVisibleInTree() && panel != tip);
+        Check(second.GetNode<Label>("%Title").Text == method.Name &&
+            second.GetNode<Label>("%Cultivation").Text.Contains("180/180　已修满") &&
+            !second.GetNode<Label>("%Reward").Visible, "同名功法须各自显示进度，修满时收起下一节点。");
+        var secondPractice = second.GetNode<CheckButton>("%Practice");
+        Click(tree.Root, secondPractice.GetGlobalTransformWithCanvas() * (secondPractice.Size / 2));
+        Check(secondPractice.ButtonPressed && !practice.ButtonPressed && actor.GetNowGongFaData()?.Id == finished.Id,
+            "固定详情的修炼开关未写入所选的同名功法实例。");
+        DetailTips.ClearPinnedCards(overlay);
+        Check(!layer.GetChildren().OfType<CardTip>().Any(panel => panel.IsVisibleInTree()), "关闭后出现残留详情。");
+        GD.Print("CARD_TIP_LOADOUT_OK stone=100/180 reward=金甲 dantian=(3,3) equipment=(4,1) practice=input");
+    }
+
     // 验证配装与角色属性、修炼、伤口及战斗快照的联动。
     private static async Task CheckAttributes(PlayerCardLoadout overlay, Npc actor)
     {
@@ -206,7 +263,7 @@ internal static partial class PlayerLoadoutHostCheck
 
         var manager = NpcMgr.Instance;
         var plane = PlaneMgr.Instance.MainPlane;
-        var tile = plane.Tiles.Keys.First(plane.TileSystem.CanWalk);
+        var tile = plane.Tiles.Keys.First(plane.CanWalk);
         Check(manager.PositionSystem.TryPlace(actor.Id, plane.Id.Value, tile), "把玩家放进实际世界周。");
         actor.Stats.SetBase("WuXing", 10);
         var before = actor.PracticeData.RealmProgress;

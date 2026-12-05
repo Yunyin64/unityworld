@@ -2,6 +2,7 @@
 using System.Collections;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -23,6 +24,8 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>由位面管理器统一持有的NPC成员系统。</summary>
         public PlaneSystemNpc NpcSystem { get; } = new();
+        /// <summary>由位面管理器统一持有的地块系统。</summary>
+        public PlaneSystemTile TileSystem { get; } = new();
 
         // ── 初始化 ────────────────────────────────────────
 
@@ -52,44 +55,27 @@ namespace UnityWorld.Game.Domain
         public Plane CreatePlane(PlaneConfig config)
         {
             ArgumentNullException.ThrowIfNull(config);
+            WorldMgr.EnsureMutable();
             if (!Enum.IsDefined(config.GenerationMode)) throw new ArgumentException("未知位面生成模式。");
             if (config.Kind == PlaneTypes.PlaneKind.MainPlane && config.GenerationMode != PlaneGenerationMode.Continent)
                 throw new ArgumentException("主位面必须使用完整大陆生成模式，不允许基础填充降级。");
             if (config.Width < 0 || config.Height < 0 || (config.Width == 0) != (config.Height == 0))
                 throw new ArgumentException("位面尺寸须同为零或同为正数。");
+            if (config.GenerationMode == PlaneGenerationMode.Continent &&
+                (config.Width != 200 || config.Height != 200 || config.InitialTiles != null))
+                throw new ArgumentException("大陆生成固定 200×200，不能混用 InitialTiles 恢复。");
             var id = config.Kind == PlaneTypes.PlaneKind.MainPlane ? new PlaneId(0) : PlaneIdGenerator.Generate();
             if (_planes.ContainsKey(id)) throw new InvalidOperationException($"位面 {id} 已存在。");
             var aura = AuraDaoMgr.Instance ?? throw new InvalidOperationException("缺少 AuraDaoMgr。");
             if (aura.HasSnapshot(id)) throw new InvalidOperationException($"位面 {id} 已登记快照。");
-            var plane = new Plane(id, config);
-            PlaneGenerator.PreparedContent prepared;
-            if (config.GenerationMode == PlaneGenerationMode.Continent)
-            {
-                if (config.Width != 200 || config.Height != 200 || config.InitialTiles != null)
-                    throw new ArgumentException("大陆生成固定 200×200，不能混用 InitialTiles 恢复。");
-                var catalog = GameDataMgr.Instance?.MapCatalog ?? throw new InvalidOperationException("缺少严格地图定义库。");
-                var regions = RegionMgr.Instance ?? throw new InvalidOperationException("缺少 RegionMgr。");
-                var landmarks = LandMarkMgr.Instance ?? throw new InvalidOperationException("缺少 LandMarkMgr。");
-                if (TileMgr.Instance == null) throw new InvalidOperationException("缺少 TileMgr。");
-                var profile = config.GenerationOptions;
-                if (profile == null && !catalog.Profiles.TryGetValue(config.GenerationProfileId, out profile))
-                    throw new InvalidDataException($"缺少大陆配置 {config.GenerationProfileId}");
-                catalog.Validate();
-                landmarks.SetCatalog(catalog);
-                var generated = WorldMapGenerator.Generate(catalog, profile, config.GenerationSeed, landmarks.ReservedSingletons);
-                prepared = PlaneGenerator.BuildContinent(plane, catalog, generated, regions, landmarks);
-            }
-            else
-            {
-                PlaneGenerator.Fill(plane);
-                prepared = new PlaneGenerator.PreparedContent { NaturalSnapshot = AuraDaoMgr.PrepareSnapshot(plane) };
-            }
+            var plane = CreatePlaneWithTiles(id, config);
 
-            // 候选不在任何公开容器内。同步发布失败时撤销本次新增，保留其他位面。
+            // 填图和落地标使用已建齐的地块表，位面实例在地图准备完成后才加入查询入口。
             bool snapshotRegistered = false;
             bool npcDataRegistered = false;
             try
             {
+                var prepared = PrepareMap(plane, config);
                 FailIfRequested("prepared");
                 foreach (var region in prepared.Regions) RegionMgr.Instance.Publish(region);
                 FailIfRequested("regions");
@@ -110,10 +96,57 @@ namespace UnityWorld.Game.Domain
                 if (snapshotRegistered) aura.UnregisterPlane(id);
                 LandMarkMgr.Instance?.RemovePlane(id);
                 RegionMgr.Instance?.RemovePlane(id);
+                TileSystem.Unregister(id);
                 _planes.Remove(id);
                 throw;
             }
             return plane;
+        }
+
+        /// <summary>建立位面和地块表，已有的初始格保留原实例，空位补默认格。</summary>
+        private Plane CreatePlaneWithTiles(PlaneId id, PlaneConfig config)
+        {
+            var plane = new Plane(id, config);
+            var tileData = new PlaneTileData();
+            if (config.InitialTiles != null)
+            {
+                foreach (var tile in config.InitialTiles)
+                {
+                    if (!plane.IsInBounds(tile.Id) || !tileData.Entries.TryAdd(tile.Id, tile))
+                        throw new ArgumentException($"初始地块坐标重复或越界：{tile.Id}");
+                }
+            }
+
+            for (int row = 0; row < plane.Height; row++)
+            {
+                for (int col = 0; col < plane.Width; col++)
+                {
+                    var tileId = Plane.OffsetToAxial(col, row);
+                    if (!tileData.Entries.ContainsKey(tileId)) tileData.Entries.Add(tileId, new Tile(tileId));
+                }
+            }
+
+            TileSystem.Register(id, tileData);
+            return plane;
+        }
+
+        /// <summary>在已有地块上应用地图方案，并准备地区、地标和原初元气。</summary>
+        private static PlaneGenerator.PreparedContent PrepareMap(Plane plane, PlaneConfig config)
+        {
+            if (config.GenerationMode == PlaneGenerationMode.BasicFill)
+                return new PlaneGenerator.PreparedContent { NaturalSnapshot = AuraDaoMgr.PrepareSnapshot(plane) };
+
+            var catalog = GameDataMgr.Instance?.MapCatalog ?? throw new InvalidOperationException("缺少严格地图定义库。");
+            var regions = RegionMgr.Instance ?? throw new InvalidOperationException("缺少 RegionMgr。");
+            var landmarks = LandMarkMgr.Instance ?? throw new InvalidOperationException("缺少 LandMarkMgr。");
+            if (TileMgr.Instance == null) throw new InvalidOperationException("缺少 TileMgr。");
+            var profile = config.GenerationOptions;
+            if (profile == null && !catalog.Profiles.TryGetValue(config.GenerationProfileId, out profile))
+                throw new InvalidDataException($"缺少大陆配置 {config.GenerationProfileId}");
+            catalog.Validate();
+            landmarks.SetCatalog(catalog);
+            var generated = WorldMapGenerator.Generate(catalog, profile, config.GenerationSeed, landmarks.ReservedSingletons);
+            return PlaneGenerator.BuildContinent(plane, catalog, generated, regions, landmarks);
         }
 
         /// <summary>到达测试指定的发布阶段时抛出异常</summary>
@@ -140,7 +173,7 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public bool Destroy(PlaneId id)
         {
-            UnityWorld.Game.World.WorldMgr.EnsureMutable();
+            WorldMgr.EnsureMutable();
             if (!_planes.TryGetValue(id, out var plane)) return false;
             if (plane.Kind == PlaneTypes.PlaneKind.MainPlane) return false; // 主世界不可销毁
 
@@ -149,6 +182,7 @@ namespace UnityWorld.Game.Domain
             LandMarkMgr.Instance?.RemovePlane(id);
             RegionMgr.Instance?.RemovePlane(id);
             AuraDaoMgr.Instance?.UnregisterPlane(id);
+            TileSystem.Unregister(id);
             _planes.Remove(id);
             return true;
         }
@@ -233,7 +267,7 @@ namespace UnityWorld.Game.Domain
              
         }
 
-        /// <summary>销毁位面并清除NPC成员、地标、地区和原初元气登记。</summary>
+        /// <summary>销毁位面并清除地块、NPC成员、地标、地区和原初元气登记。</summary>
         public void End()
         {
             foreach (var plane in _planes.Values.ToArray())
@@ -244,6 +278,7 @@ namespace UnityWorld.Game.Domain
                 AuraDaoMgr.Instance?.UnregisterPlane(plane.Id);
                 plane.MarkDestroyed();
             }
+            TileSystem.Clear();
             _planes.Clear();
             MainPlane = null;
             if (ReferenceEquals(Instance, this)) Instance = null;

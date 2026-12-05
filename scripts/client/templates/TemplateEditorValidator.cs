@@ -48,9 +48,6 @@ public static class TemplateEditorValidator
         if (!Enum.IsDefined(template.NpcType)) Error("template.type", "种族值无效。", "NpcType");
         if (template.Surname == null || template.GivenName == null || template.DaoTitle == null)
             Error("template.name", "姓名和道号字段不能为 null，可使用空字符串。", "Surname");
-        if (template.InitCardDeck == null) Error("template.deck.null", "InitCardDeck 不能为 null。", "InitCardDeck");
-        else if (template.InitCardDeck.Length != 0)
-            Error("template.legacy-deck", "模板不得混用 InitCardDeck 与 InitCardPlacements；每个上场实例必须有明确位置。", "InitCardDeck");
 
         var placements = template.InitCardPlacements ?? [];
         if (template.InitCardPlacements == null) Error("placements.null", "位置列表不能为 null。", "InitCardPlacements");
@@ -101,11 +98,28 @@ public static class TemplateEditorValidator
             var card = string.IsNullOrWhiteSpace(entry.Key) ? null : definitions.GetCard(entry.Key);
             cards[i] = card;
             if (card == null) { completeSizes = false; Error("card.missing", $"卡牌定义不存在：{entry.Key}。", field + ".Key", index); continue; }
-            if (card.Size > 0) occupied += card.Size; else completeSizes = false;
-            issues.AddRange(ValidateCard(card, definitions).Select(issue => issue with { FieldPath = field + ".Key", PlacementIndex = index }));
+            var cardIssues = ValidateCard(card, definitions, out var body, out var expansion);
+            if (body != null) occupied += body.Count; else completeSizes = false;
+            issues.AddRange(cardIssues.Select(issue => issue with { FieldPath = field + ".Key", PlacementIndex = index }));
+            if (entry.Rotation is < BackpackRotation.None or > BackpackRotation.Clockwise270)
+            {
+                Error("placement.rotation", "摆放朝向无效。", field + ".Rotation", index);
+                continue;
+            }
+            if (mainIndices.Contains(i) && entry.Rotation != BackpackRotation.None)
+                Error("main.rotation", "丹田主功法按原始形状固定放置。", field + ".Rotation", index);
+            if (body == null) continue; // 定义错误由 ValidateCard 统一报告。
             List<BackpackCell> shape;
-            try { shape = card.GetShape(definitions.GetShape); }
-            catch (Exception) { continue; } // ValidateCard 已给出形状原因；不猜测未知占格。
+            try
+            {
+                shape = BackpackCoordinates.Rotate(body, body, entry.Rotation);
+                BackpackCoordinates.Rotate(body, expansion, entry.Rotation);
+            }
+            catch (OverflowException)
+            {
+                Error("placement.rotation", "旋转后的形状坐标超出范围。", field + ".Rotation", index);
+                continue;
+            }
             if (!validPosition || entry.Value is not BackpackPosition position) continue;
             List<BackpackCell> cells;
             try { cells = BackpackCoordinates.GetCells(position, shape); }
@@ -223,25 +237,22 @@ public static class TemplateEditorValidator
     }
 
     /// <summary>供目录兼容提示与模板预检使用；不读取 Lua、不需要运行实体。</summary>
-    public static IReadOnlyList<TemplateIssue> ValidateCard(CardDefine? card, ITemplateEditorDefinitions definitions)
+    public static IReadOnlyList<TemplateIssue> ValidateCard(CardDefine? card, ITemplateEditorDefinitions definitions) =>
+        ValidateCard(card, definitions, out _, out _);
+
+    private static IReadOnlyList<TemplateIssue> ValidateCard(CardDefine? card, ITemplateEditorDefinitions definitions,
+        out List<BackpackCell>? body, out List<BackpackCell> expansion)
     {
+        body = null;
+        expansion = [];
         if (card == null) return [new("card.missing", TemplateIssueSeverity.Error, "卡牌定义不存在。", "")];
-        List<BackpackCell> shape;
-        try { shape = card.GetShape(definitions.GetShape); }
-        catch (Exception exception) { return [new("card.shape", TemplateIssueSeverity.Error, exception.Message, "SizeShape")]; }
+        try { body = card.GetShape(definitions.GetShape, out expansion); }
+        catch (InvalidOperationException exception) { return [new("card.shape", TemplateIssueSeverity.Error, exception.Message, "SizeShape")]; }
         var keywords = card.Keywords;
         var mana = card.ManaCost;
-        int size = card.Size;
         var issues = new List<TemplateIssue>();
         void Add(string code, string message, string field) => issues.Add(new(code, TemplateIssueSeverity.Error, message, field));
-        if (card.CompatibilityStatus != "Migrated")
-            Add("card.compatibility", $"不可装配：{card.CompatibilityStatus}，{card.CompatibilityReason}", "CompatibilityStatus");
         if (keywords == null || mana == null) { Add("card.fields-null", "Keywords 和 ManaCost 不能为 null。", ""); return issues.AsReadOnly(); }
-        if (keywords.Any(k => k is "Min" or "Max" || k?.StartsWith("ManaAdj", StringComparison.Ordinal) == true) || mana.Keys.Any(k => k is "Min" or "Max"))
-            Add("card.deprecated", "依赖 Deprecated 的 Min/Max/ManaAdj，禁止装配。", "Keywords");
-        if (shape == null || size < 1 || shape.Count != size || shape.Distinct().Count() != size ||
-            shape.Any(p => p.X < 0 || p.Y < 0) || shape.Count > 0 && (shape.Min(p => p.X) != 0 || shape.Min(p => p.Y) != 0))
-            Add("card.shape", "形状必须规范化、无重复且占格数等于正数 Size。", "Shape");
         foreach (var keyword in keywords.Distinct(StringComparer.Ordinal))
             if (string.IsNullOrWhiteSpace(keyword) || definitions.GetKeyword(keyword) == null)
                 Add("card.keyword", $"卡 {card.ID} 引用了未定义的关键词 '{keyword}'。", "Keywords");
@@ -255,8 +266,6 @@ public static class TemplateEditorValidator
         bool isForm = keywords.Contains("ZhaoShi");
         if (isForm && validMain && main != "Active")
             Add("card.main", $"招式 {card.ID} 必须使用 Active 主词。", "Keywords");
-        if (isForm && card.MaxUsesPerRound < 1)
-            Add("card.form-limit", "招式每轮成功发动上限必须为正数。", "MaxUsesPerRound");
         return issues.AsReadOnly();
     }
 

@@ -67,7 +67,7 @@ public static class WorldMapExport
         {
             version = world.GeneratorVersion, profile = world.ProfileId, parameters=world.Parameters, world.Seed, world.Width, world.Height,
             configHash = world.ConfigHash ?? catalog.ConfigHash, structureHash, boundaryHash,
-            coverage = world.Diagnostics.RegionCoverage, boundaryCount = world.Diagnostics.BoundaryCount,
+            coverage = world.Diagnostics.RegionCoverage, fixedCellCount = world.Diagnostics.FixedCellCount,
             riverCount = world.Diagnostics.RiverCellCount, elapsedMs = world.Diagnostics.StageMilliseconds.Values.Sum(),
             warnings = world.Diagnostics.Warnings, lakes=world.Lakes, metrics=world.Diagnostics.Metrics,
             types = catalog.Tiles.Values.OrderBy(t => t.ID, StringComparer.Ordinal).Select(t => new

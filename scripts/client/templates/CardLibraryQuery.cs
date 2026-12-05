@@ -26,20 +26,22 @@ public static class CardLibraryQuery
     {
         string text = filter.Text.Trim();
         return cards.Where(c =>
-            (text.Length == 0 || c.ID.Contains(text, StringComparison.OrdinalIgnoreCase) || c.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase) || c.Desc.Contains(text, StringComparison.OrdinalIgnoreCase)) &&
+            (text.Length == 0 || c.ID.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                c.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                c.Desc.Contains(text, StringComparison.OrdinalIgnoreCase)) &&
             filter.Keywords.All(k => c.Keywords.Contains(k, StringComparer.Ordinal)) &&
             (filter.Element.Length == 0 || (filter.Element == CardLibraryFilter.NoCost ? c.ManaCost.Count == 0 : c.ManaCost.ContainsKey(filter.Element))) &&
-            (!filter.Size.HasValue || c.Size == filter.Size) && (!filter.OnlyAvailable || UnavailableReason(c, definitions) == null))
+            (!filter.Size.HasValue || c.GetSize(definitions.GetShape) == filter.Size) && (!filter.OnlyAvailable || UnavailableReason(c, definitions) == null))
             .OrderBy(c => c.DisplayName, StringComparer.Ordinal).ThenBy(c => c.ID, StringComparer.Ordinal).ToArray();
     }
 
     public static IReadOnlyList<string> Reconcile(CardLibraryFilter filter, IReadOnlyList<CardDefine> cards,
-        IReadOnlyList<string> keywordIds)
+        IReadOnlyList<string> keywordIds, ITemplateEditorDefinitions definitions)
     {
         var ids = keywordIds.ToHashSet(StringComparer.Ordinal);
         var messages = filter.Keywords.Where(k => !ids.Contains(k)).Select(k => $"关键词 {k} 已不存在，已移除筛选。").ToList();
         filter.Keywords.IntersectWith(ids);
-        if (filter.Size.HasValue && !cards.Any(c => c.Size == filter.Size)) { filter.Size = null; messages.Add("原占格选项已不存在，已清除。"); }
+        if (filter.Size.HasValue && !cards.Any(c => c.GetSize(definitions.GetShape) == filter.Size)) { filter.Size = null; messages.Add("原占格选项已不存在，已清除。"); }
         if (filter.Element.Length > 0 && filter.Element != CardLibraryFilter.NoCost && !cards.Any(c => c.ManaCost.ContainsKey(filter.Element)))
         { filter.Element = ""; messages.Add("原灵元需求选项已不存在，已清除。"); }
         return messages;

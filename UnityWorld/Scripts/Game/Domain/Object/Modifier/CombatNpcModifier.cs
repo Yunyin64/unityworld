@@ -125,7 +125,7 @@ namespace UnityWorld.Game.Domain
                 env["m_Self"] = this;
                 env["m_Owner"] = Owner;
             }
-            LuaHooks = LuaMgr.ScanLuaHooks(env);
+            this.ScanLuaHooks();
         }
 
         /// <summary>保留状态清理入口</summary>

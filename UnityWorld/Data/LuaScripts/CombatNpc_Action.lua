@@ -226,26 +226,6 @@ ReduceMP = function(ctx, Domain, Amount)
     API:Execute("ReduceMP", ctx)
 end
 
---- 将卡从候补池部署到运转池
---- @param ctx APIContext
---- @param Domain string
---- @param CardId number
-Deploy = function(ctx, Domain, CardId)
-    ctx:Set("Domain", Domain)
-    ctx:Set("CardId", tonumber(CardId))
-    API:Execute("Deploy", ctx)
-end
-
---- 将卡从运转池召回候补池
---- @param ctx APIContext
---- @param Domain string
---- @param CardId number
-Recall = function(ctx, Domain, CardId)
-    ctx:Set("Domain", Domain)
-    ctx:Set("CardId", tonumber(CardId))
-    API:Execute("Recall", ctx)
-end
-
 --- 以盾蓄力，按指定五行累计吸收
 --- @param ctx APIContext
 --- @param Domain string

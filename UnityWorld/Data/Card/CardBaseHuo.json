@@ -4,8 +4,7 @@
     "DisplayName": "射击",
     "Desc": "射出5点火系攻击，不占待发槽。格、挡、闪可接箭。",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 60,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu",
@@ -18,18 +17,14 @@
       "火",
       "射击",
       "攻击"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_huo_drain",
     "DisplayName": "回灵",
     "Desc": "立刻抽取3点MP转化为灵元",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 50,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -41,18 +36,14 @@
       "火",
       "辅助",
       "回灵"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_huo_burst",
     "DisplayName": "爆燃",
     "Desc": "立刻推进己方背包两行的扫描进度",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 100,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu"
@@ -64,18 +55,14 @@
       "火",
       "辅助",
       "充能"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_huo_spear",
     "DisplayName": "火枪",
     "Desc": "发起8点火系刺击拼点",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 150,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu",
@@ -88,18 +75,14 @@
       "火",
       "刺",
       "攻击"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_huo_self_burn",
     "DisplayName": "自燃",
     "Desc": "给自己加1层燃烧，抽取1灵元",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 20,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu"
@@ -109,18 +92,14 @@
       "火",
       "燃烧",
       "辅助"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "旧主动费用为空，无法从已确认规则推导点亮元素，不改成免费或任意灵元。"
+    ]
   },
   {
     "ID": "card_huo_flame_slash",
     "DisplayName": "烈焰斩",
     "Desc": "4点火斩，击中本体则施加1燃烧",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 50,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -133,18 +112,14 @@
       "斩",
       "攻击",
       "燃烧"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Unmigrated",
-    "CompatibilityReason": "原Lua效果缺失，本次未为该特殊内容设计替代效果。"
+    ]
   },
   {
     "ID": "card_huo_incinerate",
     "DisplayName": "焚烧",
     "Desc": "回收己方格上至多1个未分配的木灵元，转为等量MP",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 40,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -156,9 +131,6 @@
       "火",
       "辅助",
       "转化"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   }
 ]

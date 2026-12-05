@@ -429,8 +429,7 @@ namespace UnityWorld.Game.Domain.Combat
         {
             int size = ctx.Damage > GetTiPo() ? 2 : 1;
             var woundCards = CardDefineMgr.Instance?.Query(c => c.ID != ManaExhaustionWoundId
-                && c.Keywords?.Contains("Wound") == true && c.Size == size && c.GetShape().Count == size
-                && c.CompatibilityStatus == "Migrated").ToList();
+                && c.Keywords?.Contains("Wound") == true && c.GetShape().Count == size).ToList();
             if(woundCards != null && woundCards.Count > 0)
             {
                 return woundCards[Scene.Soul.Random(0,woundCards.Count)].ID;

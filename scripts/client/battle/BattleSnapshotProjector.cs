@@ -58,14 +58,21 @@ internal sealed class BattleSnapshotProjector
             // 坐标始终取自本场背包，不从世界卡或卡属性中推导位置。
             var cells = ReadOnly(pack.GetCardCells(card.Id).Select(c => new CellSnapshot(c.X, c.Y)));
             var phase = card.Phase.ToString();
+            var equip = card.GetEquip();
             return new CardSnapshot(card.Id, card.DefineId, card.DisplayName, card.BaseData.Size, phase,
                 card.IsFrozen, card.UseCount, card.ApplyCount, card.IsMainCard(),
                 card.IsWound, cells, ReadOnly(card.AssignedElements.Select(e => e.ToString())),
                 ReadOnly(card.BaseData.ManaCost.OrderBy(p => p.Key.ToString(), StringComparer.Ordinal)
                     .Select(p => new ElementAmount(p.Key.ToString(), p.Value))))
             {
+                Rotation = (int)(pack.GetCardRotation(card.Id) ?? BackpackRotation.None),
                 IsEquipped = pack.IsEquipped(card.Id),
-                IsVital = card.IsVitalCard()
+                IsVital = card.IsVitalCard(),
+                Keywords = ReadOnly(card.GetKeywords()),
+                AmmoRemaining = card.CurrentAmount >= 0 ? card.CurrentAmount : null,
+                AmmoCapacity = card.ReadAmmoCapacity(),
+                Equipment = equip == null ? null : new EquipmentSnapshot(equip.Attack, equip.Defend, equip.Speed),
+                GongFaPoints = card.IsGongFaCard ? GongFaMgr.Instance?.GetById(card.Id)?.CurrentPoint : null
             };
         }));
         var buffs = ReadOnly(npc.GetAllModifiers().OrderBy(m => m.Id, StringComparer.Ordinal)

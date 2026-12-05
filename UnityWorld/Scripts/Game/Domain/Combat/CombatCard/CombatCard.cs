@@ -78,7 +78,6 @@ namespace UnityWorld.Game.Domain.Combat
             combatCard._currentAmount = combatCard.GetAmountMax();
 
             combatCard.Ticks.Add("Main", 0);
-            combatCard.Ticks.Add("CD", 0);
 
             return combatCard;
         }
@@ -100,7 +99,6 @@ namespace UnityWorld.Game.Domain.Combat
             card.InitialConsumeStack = card.ConsumeStack;
             card._currentAmount = card.GetAmountMax();
             card.Ticks.Add("Main", 0);
-            card.Ticks.Add("CD", 0);
             return card;
         }
 
@@ -115,7 +113,6 @@ namespace UnityWorld.Game.Domain.Combat
         public void Start()
         {
             Ticks["Main"] = 0;
-            Ticks["CD"] = 0;
             CallMainKeyword("OnCardStart", CreateCtx());
         }
 

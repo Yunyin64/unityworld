@@ -11,6 +11,16 @@
     "Description": "每轮灵元抽取数量"
   },
   {
+    "ID": "FormUsesPerRound",
+    "DisplayName": "招式每轮次数",
+    "Type": "Npc",
+    "DefaultValue": 1,
+    "MinValue": 1,
+    "DisplayFormat": "Integer",
+    "Category": "战斗",
+    "Description": "该角色的每张招式卡在本方背包每轮扫描中的发动上限。"
+  },
+  {
     "ID": "ManaDrawCD",
     "DisplayName": "灵元抽取CD",
     "Type": "Npc",

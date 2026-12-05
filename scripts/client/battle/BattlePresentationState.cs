@@ -13,6 +13,8 @@ internal static class BattlePresentationState
         var facts = pendingCues.Select(c => c.Event).ToArray();
         var cards = facts.Where(e => e.Card != null && (e.ManaAssigned != null || e.CardUsed != null || e.CardAdded != null))
             .Select(e => e.Card!.Id).ToHashSet();
+        var pendingUses = facts.Where(e => e.Card != null && e.CardUsed != null)
+            .Select(e => (e.NpcId, e.Card!.Id)).ToHashSet();
         var pending = facts.Where(e => e.Pending != null).Select(e => e.NpcId)
             .Concat(facts.Where(e => e.Contest != null).SelectMany(e =>
                 new[] { e.Contest!.Left, e.Contest.Right }.Where(side => side.ContestType != "SheJi")
@@ -34,7 +36,12 @@ internal static class BattlePresentationState
                 var transitioning = old.Cards.Where(c => cards.Contains(c.Id)).Select(c =>
                 {
                     var current = next.Cards.FirstOrDefault(n => n.Id == c.Id);
-                    return current == null ? c : current with { AssignedElements = c.AssignedElements, UseCount = c.UseCount };
+                    if (current == null) return c;
+                    var bound = current with { AssignedElements = c.AssignedElements, UseCount = c.UseCount };
+                    return pendingUses.Contains((next.Id, c.Id)) ? bound with
+                    {
+                        AmmoRemaining = c.AmmoRemaining, AmmoCapacity = c.AmmoCapacity, Phase = c.Phase
+                    } : bound;
                 });
                 return next with
                 {
@@ -72,8 +79,14 @@ internal static class BattlePresentationState
                 return Card(npc, fact.Card!, c => c with { AssignedElements = mana.After });
             }
             if (fact.CardUsed is { } used && fact.Card != null)
-                return Card(npc, fact.Card, c => c with { AssignedElements = finish ? used.After : used.Before,
-                    UseCount = c.UseCount + (finish ? 1 : 0) });
+                return Card(npc, fact.Card, c => c with
+                {
+                    AssignedElements = finish ? used.After : used.Before,
+                    UseCount = c.UseCount + (finish ? 1 : 0),
+                    AmmoRemaining = finish ? fact.Card.AmmoRemaining : c.AmmoRemaining,
+                    AmmoCapacity = finish ? fact.Card.AmmoCapacity : c.AmmoCapacity,
+                    Phase = finish ? fact.Card.Phase.ToString() : c.Phase
+                });
             if (fact.Pending is { } pending && !finish)
                 return npc with { Pending = pending.Entered && fact.Card != null
                     ? new PendingSnapshot(fact.Card.Id, fact.Card.DefineId, fact.Card.Name, pending.ContestType, pending.Value, pending.Element) : null };
@@ -100,5 +113,8 @@ internal static class BattlePresentationState
     internal static CardSnapshot Copy(CombatPresentationCard card, int mainId) => new(card.Id, card.DefineId, card.Name,
         card.Size, card.Phase.ToString(), false, 0, 0, card.Id == mainId, card.Keywords.Contains("Wound"),
         Array.AsReadOnly(card.Cells.Select(c => new CellSnapshot(c.X, c.Y)).ToArray()), card.AssignedElements,
-        Array.AsReadOnly(card.ManaCost.Select(m => new ElementAmount(m.Element, m.Count)).ToArray()));
+        Array.AsReadOnly(card.ManaCost.Select(m => new ElementAmount(m.Element, m.Count)).ToArray()))
+        {
+            Keywords = card.Keywords, AmmoRemaining = card.AmmoRemaining, AmmoCapacity = card.AmmoCapacity
+        };
 }

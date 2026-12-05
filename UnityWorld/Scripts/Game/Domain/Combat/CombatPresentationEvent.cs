@@ -52,6 +52,10 @@ public sealed record CombatPresentationCard(int Id, string DefineId, string Name
     public CombatCardPhase Phase { get; init; } = CombatCardPhase.Waiting;
     /// <summary>记录本次战斗所载入的卡牌说明，供拼点近景与回放展示。</summary>
     public string? Description { get; init; }
+    /// <summary>事件发生后本卡的实际余弹。</summary>
+    public int? AmmoRemaining { get; init; }
+    /// <summary>事件发生时能只读取得的有效弹药上限。</summary>
+    public int? AmmoCapacity { get; init; }
 }
 /// <summary>记录一枚灵元从盘面分配给卡牌的变化</summary>
 /// <param name="SourceCell">灵元分配前所在的格</param>

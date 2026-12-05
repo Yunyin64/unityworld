@@ -1,10 +1,10 @@
 [
-  { "ID": "bp_main_6x5", "DisplayName": "长周天功", "Size": 1, "Shape": [{"X":0,"Y":0}], "Cooldown": 0, "Keywords": ["Passive"] },
-  { "ID": "bp_main_8x3", "DisplayName": "短周天功", "Size": 1, "Shape": [{"X":0,"Y":0}], "Cooldown": 0, "Keywords": ["Passive"] },
-  { "ID": "bp_attack", "DisplayName": "背包试招", "Size": 1, "Shape": [{"X":0,"Y":0}], "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu"] },
-  { "ID": "bp_charge", "UseCustomShapeForTests": true, "DisplayName": "三格蓄灵", "Size": 3, "Shape": [{"X":0,"Y":0},{"X":0,"Y":1},{"X":0,"Y":2}], "ManaCost": {"Jin":3}, "Keywords": ["Active", "FaShu"] },
-  { "ID": "bp_guard", "DisplayName": "背包守御", "Size": 1, "Shape": [{"X":0,"Y":0}], "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu"] },
-  { "ID": "bp_focus", "DisplayName": "凝神护体", "Size": 1, "Shape": [{"X":0,"Y":0}], "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu"] },
-  { "ID": "bp_wound_small", "DisplayName": "伤口", "Size": 1, "Shape": [{"X":0,"Y":0}], "Keywords": ["Passive", "Wound", "Resident"] },
-  { "ID": "bp_wound_wide", "DisplayName": "重伤", "Size": 2, "Shape": [{"X":0,"Y":0},{"X":1,"Y":0}], "Keywords": ["Passive", "Wound", "Resident", "Fixed"] }
+  { "ID": "bp_main_6x5", "DisplayName": "长周天功", "SizeShape": "1", "Keywords": ["Passive"] },
+  { "ID": "bp_main_8x3", "DisplayName": "短周天功", "SizeShape": "1", "Keywords": ["Passive"] },
+  { "ID": "bp_attack", "DisplayName": "背包试招", "SizeShape": "1", "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu", "Contest"] },
+  { "ID": "bp_charge", "DisplayName": "三格蓄灵", "SizeShape": "Vertical3", "ManaCost": {"Jin":3}, "Keywords": ["Active", "FaShu", "Contest"] },
+  { "ID": "bp_guard", "DisplayName": "背包守御", "SizeShape": "1", "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu", "Contest"] },
+  { "ID": "bp_focus", "DisplayName": "凝神护体", "SizeShape": "1", "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu"] },
+  { "ID": "bp_wound_small", "DisplayName": "伤口", "SizeShape": "1", "Keywords": ["Passive", "Wound", "Resident"] },
+  { "ID": "bp_wound_wide", "DisplayName": "重伤", "SizeShape": "2", "Keywords": ["Passive", "Wound", "Resident", "Fixed"] }
 ]

@@ -32,8 +32,8 @@ public static partial class NpcMovementTests
         // 主位面在每次重放都有相同的 ID；另建的子位面有独立序号，会改变随机输入。
         var plane = PlaneMgr.Instance.MainPlane;
         var center = plane.Tiles.Keys.OrderBy(tile => tile.Q).ThenBy(tile => tile.R)
-            .First(tile => plane.TileSystem.CanWalk(tile)
-                && Enumerable.Range(0, 6).All(direction => plane.TileSystem.CanWalk(tile.Neighbor(direction))));
+            .First(tile => plane.CanWalk(tile)
+                && Enumerable.Range(0, 6).All(direction => plane.CanWalk(tile.Neighbor(direction))));
         var npc = Placed(plane, center);
         var position = NpcMgr.Instance.PositionSystem;
         long birthOrder = position.GetPosition(npc.Id).BirthOrder;

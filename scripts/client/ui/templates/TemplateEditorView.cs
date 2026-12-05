@@ -31,7 +31,12 @@ public partial class TemplateEditorView : Control
 
     public override void _Ready()
     {
-        if (GameBootstrap.CurrentMode != ClientHostMode.TemplateEditor) return;
+        if (GameBootstrap.CurrentMode == ClientHostMode.TemplateEditor)
+            InitializeEditor();
+    }
+
+    internal void InitializeEditor(string? dataRoot = null, string? draftRoot = null)
+    {
         _previousAutoAcceptQuit = GetTree().AutoAcceptQuit;
         _ownsQuitSetting = true;
         GetTree().AutoAcceptQuit = false;
@@ -39,7 +44,7 @@ public partial class TemplateEditorView : Control
         {
             BindPage();
             _skin = new TemplateEditorSkin();
-            InitializeDocuments();
+            InitializeDocuments(dataRoot, draftRoot);
             if(_catalogSession.Current!=null) GD.Print($"[TemplateEditor] ready templates={Catalog.Npcs.Count} cards={Catalog.Cards.Count} personal={_personal.Count}");
         }
         catch (Exception ex)
@@ -128,7 +133,7 @@ public partial class TemplateEditorView : Control
         _loadout.AppearanceRequested += (slot, look) =>
         {
             if (_draft is not { } draft || !CanChange(draft)) return;
-            var configured = look.ToConfiguration(look.Rig);
+            var configured = look.ToConfiguration();
             if (slot == null) draft.NpcFields.Appearance = configured;
             else
             {
@@ -176,7 +181,12 @@ public partial class TemplateEditorView : Control
     {
         Revalidate(); RefreshPreview(); UpdateSummary();
     }
-    private void RefreshSelection() { RefreshDetails();RefreshPreview();UpdateSummary(); }
+    private void RefreshSelection()
+    {
+        RefreshDetails();
+        RefreshPreview();
+        UpdateSummary();
+    }
     private void ShowNotice(string message) { _notice=message; if(_status!=null) UpdateSummary(); }
 
     private void RefreshOpponents()

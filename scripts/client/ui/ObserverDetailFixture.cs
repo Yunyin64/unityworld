@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Domain;
+using UnityWorld.Game.Domain.Combat;
 using Xianxia.Client.Battle;
 using Xianxia.Client.UI.Templates;
 
@@ -21,7 +23,10 @@ internal static class ObserverDetailFixture
         var npc = snapshot.Participants[0];
         var first = new BuffSnapshot("first-instance", "timed", "计时状态", 2, 10, 3.5f, "TimeBased");
         var second = new BuffSnapshot("second-instance", "stacked", "叠层状态", 4, -1, 0, "StackBased");
-        var cards = npc.Cards.Select(c => c.Id == 103 ? c with { Name = "两格水卡", IsFrozen = true } : c).ToArray();
+        var cards = npc.Cards.Select(c => c.Id == 103 ? c with
+        {
+            Name = "两格水卡", IsFrozen = true, Phase = "Active", AmmoRemaining = 0, AmmoCapacity = 3
+        } : c).ToArray();
         var fixture = npc with { Buffs = new[] { first, second }, Cards = cards };
         actor.Submit(fixture);
         pack.Submit(fixture, snapshot.TicksPerRow, false);
@@ -36,26 +41,36 @@ internal static class ObserverDetailFixture
         void Expect(string title, params string[] fields)
         {
             var tip = Tip() ?? throw new InvalidOperationException($"详情未命中：{title}");
-            string actual = tip.GetNode<Label>("%Description").Text;
+            string actual = tip.GetNode<Label>(tip is CardTip ? "%State" : "%Description").Text;
             if (tip.GetNode<Label>("%Title").Text != title || fields.Any(field => !actual.Contains(field, StringComparison.Ordinal)))
                 throw new InvalidOperationException($"详情绑定不符：{title} / {actual}");
         }
 
         layout.FieldScroll.EnsureControlVisible(pack);
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-        // 第二个格仍命中同一实例；换到同名的另一张后冻结标记与实例号都要更新。
-        HoverCell(0, 1); Expect("两格水卡", "实例 101");
+        // 第二格仍命中同一卡，换到同名卡才显示这张卡的冻结和余弹。
+        HoverCell(0, 1); Expect("两格水卡", "点亮");
+        if (Tip()!.GetNode<Label>("%State").Text.Contains("弹药"))
+            throw new InvalidOperationException("无弹药机制的卡出现弹药行。");
         var page = pack.GetParent<Control>();
         var originalPosition = page.Position;
         var oldPoint = pack.GetGlobalTransformWithCanvas() * pack.CellCenter(0, 1);
         page.Position += new Vector2(40, 0);
         Hover(oldPoint);
         if (Tip() != null) throw new InvalidOperationException("背包移位 40 像素后仍残留旧热区。");
-        HoverCell(0, 1); Expect("两格水卡", "实例 101");
+        HoverCell(0, 1); Expect("两格水卡", "点亮");
         page.Position = originalPosition;
-        HoverCell(1, 1); Expect("两格水卡", "实例 101");
-        HoverCell(0, 3); Expect("两格水卡", "实例 103", "冻结");
+        HoverCell(1, 1); Expect("两格水卡", "点亮");
+        HoverCell(0, 3); Expect("两格水卡", "弹药 0/3", "已激活", "冻结");
         await Screenshot(view, directory, "detail-card");
+        pack.Submit(fixture with
+        {
+            Cards = cards.Select(c => c.Id == 103 ? c with { AmmoRemaining = 1, AmmoCapacity = null } : c).ToArray()
+        }, snapshot.TicksPerRow, false);
+        Expect("两格水卡", "余弹 1");
+        pack.Submit(fixture with { Cards = cards.Where(c => c.Id != 103).ToArray() }, snapshot.TicksPerRow, false);
+        if (Tip() != null) throw new InvalidOperationException("鼠标静止时，离场卡的提示未回收。");
+        pack.Submit(fixture, snapshot.TicksPerRow, false);
         HoverCell(4, 0);
         if (Tip() != null || !pack.TooltipText.Contains("格 (5, 1)")) throw new InvalidOperationException("空格残留卡牌详情或丢失坐标说明。");
 
@@ -85,14 +100,120 @@ internal static class ObserverDetailFixture
         layout.FieldScroll.ScrollVertical = 0;
         await CheckPinned(view, directory);
         await CheckTemplateTile(view);
+        await CheckTemplateBackpack(view);
+        await CheckSmallWindow(view);
         GD.Print($"OBSERVER_DETAIL_TARGETS_OK tick={snapshot.Tick} cards=2 buffs=2");
+    }
+
+    private static async Task CheckTemplateBackpack(BattleObserverView view)
+    {
+        var catalog = Xianxia.Client.Templates.TemplateCatalog.Load(GameBootstrap.ResolveDataRoot());
+        var template = catalog.GetNpc("test_npc_a")!;
+        var draft = Xianxia.Client.Templates.TemplateDocumentConverter.FromDefinition(template);
+        var backpack = new TemplateBackpackView { Position = new Vector2(345, 110), Size = new Vector2(335, 335) };
+        view.AddChild(backpack);
+        backpack.Configure(catalog, draft, true, null);
+        await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        var blade = draft.Entries.Single(entry => entry.CardDefineId == "card_fabao_jian");
+        var at = backpack.GetGlobalTransformWithCanvas() * backpack.GetCellCenter(blade.Position!.Value);
+        view.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+        var layer = view.GetWindow().GetNode<DetailTips>("ClientDetailTips");
+        var tip = layer.GetChildren().OfType<CardTip>().Single(panel => panel.IsVisibleInTree());
+        if (tip.GetNode<Label>("%Title").Text != "长剑" || tip.GetNode<GridContainer>("%Shape").GetChildCount() != 2 ||
+            !tip.GetNode<Label>("%Description").Text.Contains("己方斩击"))
+            throw new InvalidOperationException("模板背包没有按草稿的实际占格和定义绑定共享详情。");
+        backpack.QueueFree();
+        await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (layer.GetChildren().OfType<CardTip>().Any(panel => panel.IsVisibleInTree()))
+            throw new InvalidOperationException("模板背包销毁后仍显示卡牌详情。");
+        GD.Print("TEMPLATE_BACKPACK_DETAIL_OK sword=2 effect=configured");
+    }
+
+    internal static async Task CheckNumberProbe(BattleObserverView view, string directory)
+    {
+        // 只在明确启动的验证入口启用，正式详情走配置文案。
+        var a = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
+        var b = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_b"));
+        a.GetAllCards().Single(card => card.DefineId == "card_fabao_jian").GetEquip().Attack = 8;
+        var scene = new CombatScene();
+        scene.Init(48031, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
+        try
+        {
+            scene.PreStart();
+            scene.Start();
+            var owner = scene.GetCombatants()[a.Id];
+            var card = owner.GetField().Single(candidate => candidate.DefineId == "card_form_zhan");
+            var projector = new BattleSnapshotProjector();
+            int ReadAttack() => projector.CopyNpc(owner).Cards.Single(candidate => candidate.Id == card.ParentCardId).Equipment!.Attack;
+            string key = $"{owner.Id}/{card.Id}";
+            var layer = view.GetWindow().GetNode<DetailTips>("ClientDetailTips");
+            var viewport = view.GetViewport();
+            var at = new Vector2(340, 140);
+            viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+            var text = new CardTipData("斩 · 数值验证", $"以 {ReadAttack()} 点发起斩击拼点。");
+            DetailTips.ShowCard(view, key, text);
+            var tip = layer.GetChildren().OfType<CardTip>().Single(tip => tip.IsVisibleInTree());
+            if (tip.GetNode<Label>("%Description").Text != "以 8 点发起斩击拼点。")
+                throw new InvalidOperationException("斩击样例未读取 8 点装备攻击力。");
+
+            var change = new APIContext { Caster = owner, SourceCard = card, Scene = scene };
+            change.Set("Domain", "Self");
+            change.Set("Stat", "Attack");
+            change.Set("Delta", 4f);
+            change.Set("Rounds", 1);
+            CombatBaseFunc.ChangeEquipmentStat(change);
+            DetailTips.ShowCard(view, key, text with { Description = $"以 {ReadAttack()} 点发起斩击拼点。" });
+            if (layer.GetChildren().OfType<CardTip>().Single(tip => tip.IsVisibleInTree()) != tip ||
+                tip.GetNode<Label>("%Description").Text != "以 12 点发起斩击拼点。" || scene.CurrentTick != 0)
+                throw new InvalidOperationException("新快照未在鼠标静止时更新同一张详情。");
+            await Screenshot(view, directory, "detail-number-probe");
+            GD.Print("CARD_TIP_NUMBER_VIEW_OK equipment=8->12 same_instance=true mouse_static=true");
+        }
+        finally
+        {
+            DetailTips.Hide(view);
+            scene.Cleanup();
+        }
+    }
+
+    private static async Task CheckSmallWindow(BattleObserverView view)
+    {
+        var window = new Window { Size = new Vector2I(320, 242), Position = new Vector2I(80, 80), Visible = false };
+        view.GetWindow().AddChild(window);
+        var source = new Control();
+        window.AddChild(source);
+        source.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        window.Show();
+        DetailTips.ShowCard(source, "small-window", new CardTipData(new string('卡', 30), new string('效', 260)));
+        var layer = window.GetNode<DetailTips>("ClientDetailTips");
+        var hostLayer = view.GetWindow().GetNode<DetailTips>("ClientDetailTips");
+        if (hostLayer.GetChildren().OfType<CardTip>().Any(panel => panel.IsVisibleInTree()))
+            throw new InvalidOperationException("独立窗口的详情出现在主窗口。");
+        foreach (var at in new[] { new Vector2(4, 4), new Vector2(314, 4), new Vector2(4, 236), new Vector2(314, 236) })
+        {
+            window.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+            for (int frame = 0; frame < 3; frame++)
+                await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            var panel = layer.GetChildren().OfType<CardTip>().Single();
+            var bounds = new Rect2(panel.Position, panel.Size * panel.Scale);
+            if (!window.GetVisibleRect().Encloses(bounds) || !panel.GetNode<Label>("%Description").Visible)
+                throw new InvalidOperationException($"小窗口详情超出边界或正文未显示：{bounds}。");
+        }
+        window.QueueFree();
+        await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        GD.Print("SMALL_WINDOW_CARD_TIP_OK long_effect four_corners separate_window");
     }
 
     private static async Task CheckTemplateTile(BattleObserverView view)
     {
         var viewport = view.GetViewport();
         var tile = new TemplateCardTile { Position = new Vector2(370, 20), Size = new Vector2(110, 115) };
-        tile.Configure(new CardDefine { ID = "detail-fixture-tile", DisplayName = "模板验证卡" }, null, false, true);
+        var catalog = Xianxia.Client.Templates.TemplateCatalog.Load(GameBootstrap.ResolveDataRoot());
+        tile.Configure(new CardDefine
+        {
+            ID = "detail-fixture-tile", DisplayName = "模板验证卡", SizeShape = "L3", Desc = new string('效', 240),
+            ManaCost = new() { ["Huo"] = 2 }, Keywords = ["Passive"]
+        }, null, false, true, definitions: catalog, assets: new ObserverArtCatalog());
         string? selected = null;
         tile.Selected += id => selected = id;
         view.AddChild(tile);
@@ -107,6 +228,11 @@ internal static class ObserverDetailFixture
         var hover = layer.GetChildren().OfType<Control>().SingleOrDefault(control => control.IsVisibleInTree());
         if (hover?.GetNode<Label>("%Title").Text != "模板验证卡")
             throw new InvalidOperationException("模板卡片悬停丢失共享详情。");
+        if (hover.GetNode<GridContainer>("%Shape").Columns != 2 ||
+            hover.GetNode<GridContainer>("%Shape").GetChildCount() != 4 ||
+            hover.GetNode<Label>("%Description") is not { Visible: true } body || body.Text != new string('效', 240) ||
+            hover.FindChildren("Description", "Label", true, false).Count != 1)
+            throw new InvalidOperationException("模板卡片的三格 L 形或效果正文显示错误。");
         Click(at, true);
         var delta = new Vector2(36, 10);
         var target = at + delta;
@@ -172,7 +298,7 @@ internal static class ObserverDetailFixture
         await Screenshot(view, directory, "detail-pinned");
 
         DetailTips.PinCard(view, "comparison/2", "同名法术", "第二张卡 · 储物袋");
-        var close = second.FindChildren("*", "Button", true, false).OfType<Button>().Single();
+        var close = second.FindChildren("*", "Button", true, false).OfType<Button>().Single(button => button.Text == "×");
         var closeAt = close.GetGlobalRect().GetCenter();
         Move(closeAt);
         Click(closeAt, true);
@@ -193,7 +319,9 @@ internal static class ObserverDetailFixture
 
     private static async Task Screenshot(BattleObserverView view, string directory, string name)
     {
-        await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        // 首两帧让容器完成换行和避边定位。
+        for (int frame = 0; frame < 3; frame++)
+            await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         using var image = view.GetViewport().GetTexture().GetImage();
         if (image.SavePng(Path.Combine(directory, name + ".png")) != Error.Ok)
             throw new IOException("无法保存详情截图：" + name);

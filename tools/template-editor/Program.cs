@@ -81,13 +81,18 @@ MustFail(() => store.Export(copied, catalog, Path.Combine(root, "Data", "should-
 var newCard = catalog.GetCard("card_jin_slash")!; newCard.ID = "memory_only"; newCard.Keywords.Add("FutureKeyword"); newCard.ManaCost = new() { ["Jin"] = 1, ["Huo"] = 1 };
 var cards = catalog.Cards.Concat(new[] { newCard }).ToArray();
 var keywordIds = catalog.KeywordIds;
-Check(keywordIds.Count == 28 && !keywordIds.Contains("FutureKeyword") && catalog.GetKeyword("Shield")?.Script == "Equip_Shield.lua",
-    "内置词表应包含 28 个声明，并能按 Shield 查到行为脚本。");
+using (var keywordJson = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "Data", "KeywordDefines.json"))))
+{
+    var definedIds = keywordJson.RootElement.EnumerateArray().Select(word => word.GetProperty("ID").GetString()!);
+    Check(keywordIds.ToHashSet(StringComparer.Ordinal).SetEquals(definedIds) && !keywordIds.Contains("FutureKeyword") &&
+        catalog.GetKeyword("Shield")?.Script == "Equip_Shield.lua",
+        "内置词表应完整读取声明，并能按 Shield 查到行为脚本。");
+}
 Check(TemplateEditorValidator.ValidateCard(newCard, catalog).Any(issue => issue.Code == "card.keyword" &&
     issue.Message.Contains("memory_only") && issue.Message.Contains("FutureKeyword")), "未知词定位到引用它的卡。");
 var filter = new CardLibraryFilter { Keywords = new() { "FutureKeyword", "FaShu" }, Element = "Huo" };
 Check(CardLibraryQuery.Search(cards, filter, catalog).Single().ID == "memory_only", "AND/混合元素检索失败。");
-filter.Keywords.Remove("FutureKeyword"); filter.Keywords.Add("RemovedKeyword"); Check(CardLibraryQuery.Reconcile(filter, cards, keywordIds).Count == 1 && !filter.Keywords.Contains("RemovedKeyword"), "刷新筛选消失提示失败。");
+filter.Keywords.Remove("FutureKeyword"); filter.Keywords.Add("RemovedKeyword"); Check(CardLibraryQuery.Reconcile(filter, cards, keywordIds, catalog).Count == 1 && !filter.Keywords.Contains("RemovedKeyword"), "刷新筛选消失提示失败。");
 filter.Clear(); filter.Element = CardLibraryFilter.NoCost;
 Check(CardLibraryQuery.Search(cards, filter, catalog).All(c => c.ManaCost.Count == 0), "无灵元需求检索错误。");
 var dantian = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "dantian-drop");
@@ -123,13 +128,16 @@ void VerifyShapes()
     File.WriteAllText(Path.Combine(data, "Card", "Shapes.json"), JsonSerializer.Serialize(new[]
     {
         core, catalog.GetCard("hun_frost_mind")!,
-        new CardDefine { ID = "shape-l3", Size = 3, SizeShape = "L3", Keywords = ["Passive"] },
-        new CardDefine { ID = "shape-one", Keywords = ["Passive"] },
-        new CardDefine { ID = "typo-card", DisplayName = "误拼", Keywords = ["Passive", "Sheild"] },
-        new CardDefine { ID = "shape-bad", Size = 3, SizeShape = "unknown", Keywords = ["Passive"] }
+        new CardDefine { ID = "shape-l3", SizeShape = "L3", Keywords = ["Passive"] },
+        new CardDefine { ID = "shape-one", SizeShape = "1", Keywords = ["Passive"] },
+        new CardDefine { ID = "typo-card", SizeShape = "1", DisplayName = "误拼", Keywords = ["Passive", "Sheild"] },
+        new CardDefine { ID = "shape-bad", SizeShape = "unknown", Keywords = ["Passive"] }
     }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Shape", "Basic.json"),
-        JsonSerializer.Serialize(new[] { catalog.GetShape("L3") }, TemplateJson.Options));
+        JsonSerializer.Serialize(new[]
+        {
+            catalog.GetShape("1"), catalog.GetShape("2"), catalog.GetShape("3"), catalog.GetShape("L3")
+        }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Practice", "GongFa", "Core.json"),
         JsonSerializer.Serialize(new[] { catalog.GetCultivation("jin_fa"), catalog.GetCultivation("hun_frost_mind") }, TemplateJson.Options));
     File.WriteAllText(Path.Combine(data, "Stat", "Stats.json"), JsonSerializer.Serialize(catalog.Stats, TemplateJson.Options));
@@ -141,11 +149,14 @@ void VerifyShapes()
         .Append(new KeywordDefine { ID = "FixtureMain", Script = "FixtureMain.lua", IsMain = true }).ToArray();
     File.WriteAllText(Path.Combine(data, "KeywordDefines.json"), JsonSerializer.Serialize(words));
     var shapes = TemplateCatalog.Load(dataRoot);
+    var threeCells = new CardLibraryFilter { Size = 3 };
+    Check(CardLibraryQuery.Search(shapes.Cards, threeCells, shapes).Select(card => card.ID).SequenceEqual(["shape-l3"]),
+        "卡库按本体占格筛选，排除扩展格和未知形状");
     Check(shapes.GetKeyword("UnusedModKeyword")?.Script == "Fixture.Lua" && catalog.GetKeyword("UnusedModKeyword") == null,
         "未被卡牌引用的 Mod 词仅出现在声明它的目录中。");
     var customMainCard = new CardDefine
     {
-        ID = "fixture-main-card", Keywords = ["FixtureMain", "UnusedModKeyword"], ManaCost = new() { ["Jin"] = 1 }
+        ID = "fixture-main-card", SizeShape = "1", Keywords = ["FixtureMain", "UnusedModKeyword"], ManaCost = new() { ["Jin"] = 1 }
     };
     Check(shapes.GetKeyword("FixtureMain")?.IsMain == true && shapes.GetKeyword("UnusedModKeyword")?.IsMain == false &&
         !TemplateEditorValidator.ValidateCard(customMainCard, shapes).Any(issue => issue.Code == "card.main"),
@@ -161,7 +172,7 @@ void VerifyShapes()
         "卡上已存在的错词不会进入制卡菜单，错误保留在引用它的卡上。");
     typo.ID = "new-typo";
     MustFail(() => TemplateCardStore.Save(shapes, typo), "含未知关键词的新卡不能保存。");
-    var modCard = new CardDefine { ID = "mod-cost", Keywords = ["Active", "FaShu"], ManaCost = new() { ["smoke-extra"] = 1 } };
+    var modCard = new CardDefine { ID = "mod-cost", SizeShape = "1", Keywords = ["Active", "FaShu"], ManaCost = new() { ["smoke-extra"] = 1 } };
     Check(CardLibraryQuery.UnavailableReason(modCard, shapes) == null &&
         CardLibraryQuery.UnavailableReason(modCard, catalog) != null,
         "独立 Mod 目录的扩展费用可识别且不污染其他目录");
@@ -176,7 +187,7 @@ void VerifyShapes()
     Check(!fixture.TryAddCard(shapes, "shape-bad", new(5, 1), out var error) && error.Contains("unknown"),
         "拖入未知形状给出引用诊断");
     var ordinaryL3 = TemplateDocumentConverter.Validate(fixture, shapes);
-    Check(ordinaryL3.IsValid && ordinaryL3.Template.OccupiedSp == core.Size + 3 + 1 &&
+    Check(ordinaryL3.IsValid && ordinaryL3.Template.OccupiedSp == core.GetShape(shapes.GetShape).Count + 3 + 1 &&
         ordinaryL3.Template.Layout is { } ordinaryLayout && ordinaryLayout.ValidCells.All(cell => !cell.IsExpansionCell),
         "普通 L3 只占本体三格，当前背包无扩展格");
     fixture.Entries.Add(new TemplateCardEntry { CardDefineId = "shape-bad", Position = new(5, 1) });
@@ -198,6 +209,9 @@ void VerifyShapes()
     Check(soul.TryAddCard(shapes, "shape-one", new(1, 1), out _), "可以向新增扩展格放入普通卡");
     string vitalId = soul.Entries[1].EntryId;
     var positions = soul.Entries.ToDictionary(entry => entry.EntryId, entry => entry.Position);
+    Check(!soul.TryMoveCard(shapes, vitalId, positions[vitalId]!.Value, out _, BackpackRotation.Clockwise90) &&
+        soul.Entries.All(entry => entry.Position == positions[entry.EntryId]) &&
+        soul.Entries.Find(entry => entry.EntryId == vitalId)!.Rotation == BackpackRotation.None, "本命物旋转撤走受占用的扩展格时原子回滚");
     Check(!soul.RemoveCard(shapes, vitalId, out _) && soul.Entries.All(entry => entry.Position == positions[entry.EntryId]),
         "移除有占用扩展格的本命物时保留原布局");
     soul.Entries.Reverse();
@@ -214,22 +228,46 @@ void VerifyShapes()
 
     var authored = new CardDefine
     {
-        ID = "authoring-l3", DisplayName = "回风斩", Desc = "制卡测试", Size = 3, SizeShape = "L3",
-        Rarity = 2, Cooldown = 12.5f, Keywords = ["Passive"], ManaCost = new() { ["smoke-extra"] = 1 }
+        ID = "authoring-l3", DisplayName = "回风斩", Desc = "发起 4 点斩击拼点", SizeShape = "L3",
+        Rarity = 2, Keywords = ["Passive"], ManaCost = new() { ["smoke-extra"] = 1 }
     };
     string newCards = TemplateCardStore.Save(shapes, authored);
     var afterFirst = TemplateCatalog.Load(dataRoot);
     var savedCard = afterFirst.GetCard(authored.ID)!;
     Check(Path.GetFileName(newCards) == "NewCard.json" && savedCard.DisplayName == authored.DisplayName &&
-        savedCard.Cooldown == 12.5f && savedCard.ManaCost["smoke-extra"] == 1 &&
+        savedCard.Desc == authored.Desc &&
+        savedCard.ManaCost["smoke-extra"] == 1 &&
         BackpackCoordinates.GetCells(new(2, 2), savedCard.GetShape(afterFirst.GetShape))
             .SequenceEqual(new BackpackCell[] { new(1, 1), new(1, 2), new(2, 2) }), "新卡使用标准定义和真实占格");
+    var rotatedDraft = TemplateDraft.New(afterFirst, NpcTypes.NpcType.Human, "rotation-roundtrip");
+    rotatedDraft.NpcFields.InitStat["ShenShi"] = 9;
+    Check(rotatedDraft.TryPlaceMainCard(afterFirst, "jin_fa", true, out _) &&
+        rotatedDraft.TryAddCard(afterFirst, savedCard.ID, new(1, 1), out _, BackpackRotation.Clockwise90) &&
+        rotatedDraft.TryAddCard(afterFirst, savedCard.ID, new(4, 1), out _), "模板分别记录显式旋转和原始方向");
+    var rotationTemplate = TemplateDocumentConverter.ToDefinition(rotatedDraft);
+    Check(rotationTemplate.InitCardPlacements.Skip(1).Select(entry => entry.Rotation).SequenceEqual([BackpackRotation.Clockwise90, BackpackRotation.None]) &&
+        TemplateEditorValidator.Validate(rotationTemplate, afterFirst).IsValid, "导出还原每个条目的最终朝向");
+    rotationTemplate.InitCardPlacements[2].Rotation = (BackpackRotation)4;
+    Check(TemplateEditorValidator.Validate(rotationTemplate, afterFirst).Issues
+        .Any(issue => issue.FieldPath == "InitCardPlacements[2].Rotation"), "非法朝向预检定位到摆放条目");
+
     string firstContent = File.ReadAllText(newCards);
+    using (var saved = JsonDocument.Parse(firstContent))
+    {
+        var row = saved.RootElement[0];
+        Check(!row.EnumerateObject().Any(property => property.Name.Equals("Size", StringComparison.OrdinalIgnoreCase)),
+            "制卡只保存形状引用，重开后从本体格派生占格");
+        Check(!row.TryGetProperty("AmountMax", out _) && !row.TryGetProperty("StackMax", out _) &&
+            savedCard is { AmountMax: 0, StackMax: 0 }, "机制默认值省略后仍按原值读取");
+    }
     MustFail(() => TemplateCardStore.Save(afterFirst, authored), "已有 ID 不可覆盖");
     Check(File.ReadAllText(newCards) == firstContent, "重复保存保留原文件");
 
     var second = TemplateJson.Clone(authored);
     second.ID = "authoring-vital";
+    second.Desc = "";
+    second.AmountMax = 3;
+    second.StackMax = 4;
     bool TrySaveSecond()
     {
         try { TemplateCardStore.Save(afterFirst, second); return true; }
@@ -241,7 +279,8 @@ void VerifyShapes()
     using (var cards = JsonDocument.Parse(File.ReadAllText(newCards)))
         Check(cards.RootElement.GetArrayLength() == 2, "追加卡牌保留之前的条目");
     var afterSecond = TemplateCatalog.Load(dataRoot);
-    Check(afterSecond.GetCard(second.ID)?.SizeShape == "L3", "重开目录读到追加的新卡");
+    Check(afterSecond.GetCard(second.ID) is { SizeShape: "L3", Desc: "", AmountMax: 3, StackMax: 4 },
+        "重开目录可读取空效果和显式配置的机制数值");
 
     string originalPath = Path.Combine(data, "Card", "MoveSource.json");
     File.WriteAllText(originalPath, """
@@ -249,14 +288,14 @@ void VerifyShapes()
           {
             "ID": "move-fixture",
             "DisplayName": "待迁移卡牌",
-            "Size": 2,
-            "Cooldown": 81,
+            "desc": "固定效果文案",
+            "SizeShape": "2",
             "Keywords": ["Passive"],
             "Tags": ["fixture"],
-            "MaxUsesPerRound": 4,
+            "AmountMax": 4,
             "ModPayload": { "Extra": [3, 7] }
           },
-          { "ID": "neighbor", "Keywords": ["Passive"] }
+          { "ID": "neighbor", "SizeShape": "1", "Keywords": ["Passive"] }
         ]
         """);
     var beforeMove = TemplateCatalog.Load(dataRoot);
@@ -267,7 +306,6 @@ void VerifyShapes()
     modified.Rarity = 2;
     modified.ManaCost["smoke-extra"] = 3;
     modified.Keywords.Add("UnusedModKeyword");
-    modified.Cooldown = 0; // CD 不属于制卡表单，保存已有卡时不应覆盖它。
 
     if (OperatingSystem.IsWindows())
     {
@@ -288,26 +326,150 @@ void VerifyShapes()
     {
         var movedRecord = cards.RootElement.EnumerateArray().Single(value => value.GetProperty("ID").GetString() == modified.ID);
         Check(movedRecord.GetProperty("ModPayload").GetProperty("Extra")[1].GetInt32() == 7 &&
-            movedCard.Tags.Single() == "fixture" && movedCard.MaxUsesPerRound == 4 && movedCard.Cooldown == 81,
-            "迁移保留 Mod 字段、机制配置和隐藏的原 CD");
+            movedCard.Tags.Single() == "fixture" && movedCard.AmountMax == 4,
+            "迁移保留 Mod 字段与机制配置");
     }
     Check(afterMove.GetSource("Card", movedCard.ID)?.File == "Data/Card/NewCard.json" &&
         afterMove.GetSource("Card", "neighbor")?.File == "Data/Card/MoveSource.json" &&
         movedCard.DisplayName == modified.DisplayName && movedCard.Desc == modified.Desc && movedCard.Rarity == 2 &&
         movedCard.ManaCost["smoke-extra"] == 3 && movedCard.Keywords.Contains("UnusedModKeyword") &&
-        movedCard.Size == 2 && movedCard.SizeShape == "", "同 ID 迁移，保留同表其他卡与原横条形状");
+        movedCard.GetSize(afterMove.GetShape) == 2 && movedCard.SizeShape == "2", "同 ID 迁移，保留同表其他卡与原横条形状");
     var updatedCard = TemplateJson.Clone(movedCard);
     updatedCard.DisplayName = "原地再编辑";
+    updatedCard.Desc = "更新后的效果";
     TemplateCardStore.Save(afterMove, updatedCard, movedCard);
     var afterUpdate = TemplateCatalog.Load(dataRoot);
-    Check(afterUpdate.GetCard(movedCard.ID)?.DisplayName == "原地再编辑" &&
+    Check(afterUpdate.GetCard(movedCard.ID) is { DisplayName: "原地再编辑" } reedited &&
+        reedited.Desc == updatedCard.Desc &&
         afterUpdate.Cards.Count == afterMove.Cards.Count, "更新制卡文件里的已有定义不重复追加");
     MustFail(() => TemplateCardStore.Save(afterUpdate, modified, originalCard), "旧表单不能覆盖已更新的卡牌");
 
-    File.WriteAllText(newCards, "{");
-    MustFail(() => TemplateCardStore.Save(afterUpdate, new CardDefine
+    var gongfaCard = new CardDefine
     {
-        ID = "authoring-failure", DisplayName = "无法写入", SizeShape = "L3", Size = 3, Keywords = ["Passive"]
+        ID = "authoring-gongfa", DisplayName = "三格功法", SizeShape = "L3", Keywords = ["Passive", "GongFa"]
+    };
+    var gongfa = new CultivationDefine { PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 1, BackpackHeight = 4 };
+    MustFail(() => TemplateCardStore.Save(afterUpdate, gongfaCard), "新增功法卡必须同时提交功法定义");
+    MustFail(() => TemplateCardStore.Save(afterUpdate, gongfaCard, cultivation: gongfa), "主功法形状越界应拒绝保存");
+    afterUpdate.AssertDiskUnchanged();
+    gongfa.BackpackWidth = 6;
+    TemplateCardStore.Save(afterUpdate, gongfaCard, cultivation: gongfa);
+    var afterGongFa = TemplateCatalog.Load(dataRoot);
+    string gongfaPath = Path.Combine(data, "Practice", "GongFa", "NewGongFa.json");
+    var savedGongFa = afterGongFa.GetCultivation(gongfaCard.ID);
+    Check(savedGongFa?.DisplayName == gongfaCard.DisplayName && savedGongFa.PathType == PracticePath.Ling &&
+        afterGongFa.GetSource("Card", gongfaCard.ID)?.File == "Data/Card/NewCard.json" &&
+        afterGongFa.GetSource("Practice/GongFa", gongfaCard.ID)?.File == "Data/Practice/GongFa/NewGongFa.json",
+        "新卡与功法使用相同 ID，分别从两份文件重新加载");
+    var gongfaDraft = TemplateDraft.New(afterGongFa, NpcTypes.NpcType.Human, "new-gongfa");
+    Check(gongfaDraft.TryPlaceMainCard(afterGongFa, gongfaCard.ID, true, out _) &&
+        gongfaDraft.GetLayout(afterGongFa) is { Width: 6, Height: 4 } &&
+        gongfaDraft.Entries.Single().Position == new BackpackPosition(3, 2),
+        "新功法生成 6×4 背包，L 形主功法占用对应的固定格");
+
+    var turnedMethod = new CardDefine
+    {
+        ID = "authoring-horizontal-method", DisplayName = "横排功法", SizeShape = "3",
+        Keywords = ["Passive", "GongFa"]
+    };
+    var narrow = new CultivationDefine { PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 1, BackpackHeight = 3 };
+    MustFail(() => TemplateCardStore.Save(afterGongFa, turnedMethod, cultivation: narrow),
+        "横三格功法按原始形状校验，竖窄背包无法容纳");
+    TemplateCardStore.Save(afterGongFa, turnedMethod,
+        cultivation: new CultivationDefine { PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 3, BackpackHeight = 1 });
+    afterGongFa = TemplateCatalog.Load(dataRoot);
+    var horizontal = afterGongFa.GetCultivation(turnedMethod.ID)!.GetBackpackDefinition(1);
+    Check(horizontal.MainCardCells.SequenceEqual([new(0, 0), new(1, 0), new(2, 0)]), "新功法固定格按原始形状生成");
+    var turnedDraft = TemplateDraft.New(afterGongFa, NpcTypes.NpcType.Human, "horizontal-method-test");
+    Check(turnedDraft.TryPlaceMainCard(afterGongFa, turnedMethod.ID, true, out _) &&
+        turnedDraft.Entries.Single().Rotation == BackpackRotation.None, "主功法锁定原始方向");
+
+    if (OperatingSystem.IsWindows())
+    {
+        string previousCards = File.ReadAllText(newCards);
+        string previousGongFa = File.ReadAllText(gongfaPath);
+        gongfaCard.ID = "authoring-gongfa-retry";
+        using var lockedGongFa = new FileStream(gongfaPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        bool rolledBack = false;
+        try { TemplateCardStore.Save(afterGongFa, gongfaCard, cultivation: gongfa); }
+        catch (IOException exception) { rolledBack = exception.Message.Contains("卡牌保存已撤回"); }
+        Check(rolledBack && File.ReadAllText(newCards) == previousCards && File.ReadAllText(gongfaPath) == previousGongFa,
+            "功法数据无法提交时，撤回卡牌文件并保留原功法条目");
+    }
+
+    string foreignCards = Path.Combine(data, "Card", "ForeignGongFa.json");
+    string foreignCultivations = Path.Combine(data, "Practice", "GongFa", "ForeignGongFa.json");
+    File.WriteAllText(foreignCards, """
+        [{"ID":"existing-gongfa","DisplayName":"已有功法","SizeShape":"1","Keywords":["Passive","GongFa"]}]
+        """);
+    File.WriteAllText(foreignCultivations, """
+        [{
+          "ID":"existing-gongfa","PathType":"Ling","MaxPoint":100,
+          "Points":[{"Threshold":20,"Type":"Modifier","RefId":"mod-example","ModRewardNote":"keep"}],
+          "BackpackLevels":[
+            {"Level":1,"Width":6,"Height":4,"MainCardCells":[{"X":4,"Y":1}],
+             "CellOverrides":[{"X":5,"Y":3,"IsEquipCell":true}],"ModLevelNote":"keep"},
+            {"Level":2,"Width":8,"Height":5,"MainCardCells":[{"X":1,"Y":1}]}
+          ],
+          "ModBookNote":"keep"
+        }]
+        """);
+    var beforeEdit = TemplateCatalog.Load(dataRoot);
+    var beforeCard = beforeEdit.GetCard("existing-gongfa")!;
+    var beforeCultivation = beforeEdit.GetCultivation(beforeCard.ID)!;
+    var editedCard = TemplateJson.Clone(beforeCard);
+    editedCard.DisplayName = "编辑已有功法";
+    var editedCultivation = TemplateJson.Clone(beforeCultivation);
+    editedCultivation.BackpackWidth = 7;
+    editedCultivation.BackpackHeight = 4;
+    var reward = new CultivationPointDefine { Threshold = 101, Type = CultivationPointType.Card, RefId = "shape-one" };
+    editedCultivation.Points = [.. editedCultivation.Points, reward];
+    MustFail(() => TemplateCardStore.Save(beforeEdit, editedCard, beforeCard, editedCultivation, beforeCultivation),
+        "新增卡牌奖励不可超过修炼上限");
+    reward.Threshold = 30;
+    editedCultivation.BackpackWidth = 4;
+    bool rejectedFixedCell = false;
+    try { TemplateCardStore.Save(beforeEdit, editedCard, beforeCard, editedCultivation, beforeCultivation); }
+    catch (InvalidOperationException) { rejectedFixedCell = true; }
+    Check(rejectedFixedCell, "缩小至放不下原固定格时拒绝修改");
+    editedCultivation.BackpackWidth = 7;
+    beforeEdit.AssertDiskUnchanged();
+
+    if (OperatingSystem.IsWindows())
+    {
+        string previousCards = File.ReadAllText(newCards);
+        string previousSource = File.ReadAllText(foreignCards);
+        string previousCultivation = File.ReadAllText(foreignCultivations);
+        using var locked = new FileStream(foreignCultivations, FileMode.Open, FileAccess.Read, FileShare.Read);
+        bool rolledBack = false;
+        try { TemplateCardStore.Save(beforeEdit, editedCard, beforeCard, editedCultivation, beforeCultivation); }
+        catch (IOException exception) { rolledBack = exception.Message.Contains("卡牌保存已撤回"); }
+        Check(rolledBack && File.ReadAllText(newCards) == previousCards && File.ReadAllText(foreignCards) == previousSource &&
+            File.ReadAllText(foreignCultivations) == previousCultivation, "第三份功法表提交失败时，原卡表和制卡表一并恢复");
+    }
+
+    TemplateCardStore.Save(beforeEdit, editedCard, beforeCard, editedCultivation, beforeCultivation);
+    var afterEdit = TemplateCatalog.Load(dataRoot);
+    var editedGongFa = afterEdit.GetCultivation(beforeCard.ID)!;
+    var editedLayout = editedGongFa.GetBackpackDefinition(1);
+    Check(afterEdit.GetSource("Practice/GongFa", beforeCard.ID)?.File == "Data/Practice/GongFa/ForeignGongFa.json" &&
+        afterEdit.GetCard(beforeCard.ID)?.DisplayName == editedCard.DisplayName &&
+        editedGongFa.Points is [{ Type: CultivationPointType.Modifier }, { Threshold: 30, RefId: "shape-one" }],
+        "功法按原文件更新，卡表迁移和修炼节点一起生效");
+    using (var raw = JsonDocument.Parse(File.ReadAllText(foreignCultivations)))
+        Check(editedLayout.Width == 7 && editedLayout.MainCardCells.Single() == new BackpackCell(4, 1) &&
+            editedLayout.EquipmentCells.Single() == new BackpackCell(5, 3) && editedGongFa.GetBackpackDefinition(2).Width == 8 &&
+            raw.RootElement[0].GetProperty("ModBookNote").GetString() == "keep" &&
+            raw.RootElement[0].GetProperty("Points")[0].GetProperty("ModRewardNote").GetString() == "keep" &&
+            raw.RootElement[0].GetProperty("BackpackLevels")[0].GetProperty("ModLevelNote").GetString() == "keep",
+            "调整一级背包保留原锚点、特殊格、多级布局和扩展字段");
+    MustFail(() => TemplateCardStore.Save(afterEdit, editedCard, afterEdit.GetCard(beforeCard.ID)!, editedCultivation, beforeCultivation),
+        "过期功法表单不能覆盖已更新的定义");
+
+    File.WriteAllText(newCards, "{");
+    MustFail(() => TemplateCardStore.Save(afterEdit, new CardDefine
+    {
+        ID = "authoring-failure", DisplayName = "无法写入", SizeShape = "L3", Keywords = ["Passive"]
     }), "损坏的 NewCard.json 不能被新卡覆盖");
     Check(File.ReadAllText(newCards) == "{", "写入失败保留损坏现场");
 }

@@ -130,7 +130,7 @@ namespace UnityWorld.Game.Domain.Combat
         {
             if (modifier == null) return;
             if (modifier.StatModifiers != null)
-                foreach (var stat in modifier.StatModifiers) LegacyCombatCompatibility.RequireSupportedStat(stat.StatId);
+                foreach (var stat in modifier.StatModifiers) CombatStatValidation.RequireRegisteredStat(stat.StatId, nameof(Card));
 
             // 查重：同 Id 叠层
             var existing = CardModifiers.FirstOrDefault(m => m.Id == modifier.Id);

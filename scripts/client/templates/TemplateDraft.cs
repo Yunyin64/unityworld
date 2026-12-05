@@ -14,6 +14,8 @@ public sealed class TemplateCardEntry
     public string EntryId { get; set; } = Guid.NewGuid().ToString("N");
     public string CardDefineId { get; set; } = "";
     public BackpackPosition? Position { get; set; }
+    /// <summary>条目的摆放朝向，缺省时沿用初始形状。</summary>
+    public BackpackRotation Rotation { get; set; }
     public int? GongFaProgress { get; set; }
     public string? EquipDefineId { get; set; }
     public string? ParentEntryId { get; set; }
@@ -23,9 +25,6 @@ public sealed class TemplatePresentation
 {
     public string PortraitKey { get; set; } = "";
     public string ActorVisualKey { get; set; } = "";
-    /// <summary>个人草稿的拼装外观，旧草稿使用同一套客户端生成规则。</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public BattleActorLook? Appearance { get; set; }
 }
 public sealed class UnresolvedTemplateBinding
 {
@@ -43,7 +42,7 @@ public sealed class TemplateDraft
     public string SourceTemplateId { get; set; } = "";
     public string SourceFile { get; set; } = "";
     public string SourceFingerprint { get; set; } = "";
-    // Only identity/stats/legacy fields are stored here; converter rebuilds placement/binding arrays.
+    // Only identity and stats are stored here; converter rebuilds placement/binding arrays.
     public NpcDefine NpcFields { get; set; } = new();
     public string? MainEntryId { get; set; }
     public BackpackPosition MainBackpackOrigin { get; set; } = new(1, 1);
@@ -61,23 +60,23 @@ public sealed class TemplateDraft
         return draft;
     }
 
-    public bool TryAddCard(TemplateCatalog catalog, string cardId, BackpackPosition? position, out string error)
+    public bool TryAddCard(TemplateCatalog catalog, string cardId, BackpackPosition? position, out string error, BackpackRotation? rotation = null)
     {
         var card = catalog.GetCard(cardId);
         if (card == null) { error = "卡牌定义不存在。"; return false; }
         error = CardLibraryQuery.UnavailableReason(card, catalog) ?? "";
         if (error.Length != 0) return false;
-        var entry = new TemplateCardEntry { CardDefineId = cardId };
+        var entry = new TemplateCardEntry { CardDefineId = cardId, Rotation = rotation ?? BackpackRotation.None };
         if (position != null && !TrySetPosition(catalog, entry, position, out error)) return false;
         Entries.Add(entry); Dirty = true; return true;
     }
 
-    public bool TryMoveCard(TemplateCatalog catalog, string entryId, BackpackPosition position, out string error)
+    public bool TryMoveCard(TemplateCatalog catalog, string entryId, BackpackPosition position, out string error, BackpackRotation? rotation = null)
     {
         var entry = Entries.FirstOrDefault(e => e.EntryId == entryId);
         if (entry == null) { error = "卡牌条目不存在。"; return false; }
         if (entryId == MainEntryId) { error = "主功法固定在丹田，可右键取下。"; return false; }
-        if (!TrySetPosition(catalog, entry, position, out error)) return false;
+        if (!TrySetPosition(catalog, entry, position, out error, rotation)) return false;
         Dirty = true; return true;
     }
 
@@ -86,6 +85,11 @@ public sealed class TemplateDraft
         var entry = Entries.Find(e => e.EntryId == entryId);
         if (entry == null) { error = "条目不存在。"; return false; }
         error = "";
+        if (entry.Position.HasValue && catalog.GetCard(entry.CardDefineId)?.Keywords.Contains("Fixed") == true)
+        {
+            error = "固定卡已落位，无法取下。";
+            return false;
+        }
         if (MainEntryId == entryId)
         {
             MainEntryId = null;
@@ -125,6 +129,18 @@ public sealed class TemplateDraft
         }
 
         if (entryId == MainEntryId && Entries.Any(entry => entry.EntryId == entryId && entry.Position.HasValue)) return true;
+        foreach (var fixedEntry in Entries.Where(entry => entry.Position.HasValue &&
+                     catalog.GetCard(entry.CardDefineId)?.Keywords.Contains("Fixed") == true))
+        {
+            var after = candidate.Entries.Find(entry => entry.EntryId == fixedEntry.EntryId);
+            var before = fixedEntry.Position!.Value;
+            if (after?.Position is { } at &&
+                at.X - candidate.MainBackpackOrigin.X == before.X - MainBackpackOrigin.X &&
+                at.Y - candidate.MainBackpackOrigin.Y == before.Y - MainBackpackOrigin.Y &&
+                after.Rotation == fixedEntry.Rotation) continue;
+            error = $"固定卡 {fixedEntry.CardDefineId} 必须保留原位和朝向。";
+            return false;
+        }
         Entries = candidate.Entries;
         MainBackpackOrigin = candidate.MainBackpackOrigin;
         MainEntryId = candidate.MainEntryId;
@@ -159,6 +175,7 @@ public sealed class TemplateDraft
         if (previous != null && previous != entry) Entries.Remove(previous);
         MainEntryId = entry.EntryId;
         entry.IsVital = false;
+        entry.Rotation = BackpackRotation.None;
         entry.Position = BackpackCoordinates.ToPosition(origin);
         entry.GongFaProgress ??= 0;
         // 换主功法时按原主包的坐标重新整理，失去落点的卡留在未放置列表。
@@ -175,7 +192,7 @@ public sealed class TemplateDraft
             try
             {
                 if (catalog.GetCard(other.CardDefineId) is { } definition &&
-                    PreviewVital(catalog, definition, other.Position.Value) is { } joined && !joined.Body.Any(occupied.Contains))
+                    PreviewVital(catalog, definition, other.Position.Value, other.Rotation) is { } joined && !joined.Body.Any(occupied.Contains))
                 {
                     attachments.Add(joined);
                     occupied.UnionWith(joined.Body);
@@ -199,7 +216,7 @@ public sealed class TemplateDraft
             {
                 try
                 {
-                    var cells = Cells(catalog, definition, at);
+                    var cells = Cells(catalog, definition, at, other.Rotation);
                     if (cells.All(cell => space.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)))
                     { other.Position = at; occupied.UnionWith(cells); continue; }
                 }
@@ -221,16 +238,16 @@ public sealed class TemplateDraft
         Entries.Find(entry => entry.EntryId == MainEntryId) is { } main ? catalog.GetCultivation(main.CardDefineId) : null;
 
     internal (List<BackpackCell> Body, List<BackpackCell> Expansion)? PreviewVital(
-        TemplateCatalog catalog, CardDefine card, BackpackPosition position)
+        TemplateCatalog catalog, CardDefine card, BackpackPosition position, BackpackRotation? rotation = null)
     {
         if (NpcFields.NpcType != NpcTypes.NpcType.Human || GetCultivation(catalog) is not { PathType: PracticePath.Hun } cultivation ||
             !NpcSystemBackpack.CanBeVitalItem(card.Keywords)) return null;
-        var shape = card.GetShape(catalog.GetShape, out var expansion);
+        var shape = BackpackCoordinates.RotateShape(card, catalog.GetShape, rotation ?? BackpackRotation.None, out var expansion);
         return NpcSystemBackpack.JoinVitalItem(cultivation.GetBackpackDefinition(1),
             BackpackCoordinates.ToCell(MainBackpackOrigin), position, shape, expansion);
     }
 
-    private bool TrySetPosition(TemplateCatalog catalog, TemplateCardEntry entry, BackpackPosition? position, out string error)
+    private bool TrySetPosition(TemplateCatalog catalog, TemplateCardEntry entry, BackpackPosition? position, out string error, BackpackRotation? rotation = null)
     {
         error = "";
         try
@@ -242,15 +259,19 @@ public sealed class TemplateDraft
                 MainOrigin = BackpackCoordinates.ToCell(MainBackpackOrigin),
                 Path = NpcFields.NpcType == NpcTypes.NpcType.Human ? cultivation.PathType : PracticePath.None
             };
-            var attached = position is { } anchor ? PreviewVital(catalog, card, anchor) : null;
+            var direction = rotation ?? entry.Rotation;
+            if (entry.Position.HasValue && card.Keywords.Contains("Fixed") &&
+                (entry.Position != position || direction != entry.Rotation))
+                throw new InvalidOperationException("固定卡已落位，无法移动或旋转。");
+            var attached = position is { } anchor ? PreviewVital(catalog, card, anchor, direction) : null;
             var body = attached?.Body.ToHashSet() ??
-                (position is { } at ? Cells(catalog, card, at).ToHashSet() : new HashSet<BackpackCell>());
+                (position is { } at ? Cells(catalog, card, at, direction).ToHashSet() : new HashSet<BackpackCell>());
             var attachments = new List<(List<BackpackCell> Body, List<BackpackCell> Expansion)>();
             if (attached is { } joined) attachments.Add(joined);
             foreach (var other in Entries.Where(other => other != entry && other.IsVital))
             {
                 if (other.Position is not { } otherAt || catalog.GetCard(other.CardDefineId) is not { } otherCard ||
-                    PreviewVital(catalog, otherCard, otherAt) is not { } existing)
+                    PreviewVital(catalog, otherCard, otherAt, other.Rotation) is not { } existing)
                     throw new InvalidOperationException($"本命物 {other.CardDefineId} 须与原主包共边。");
                 attachments.Add(existing);
             }
@@ -261,12 +282,12 @@ public sealed class TemplateDraft
             if (body.Any(cell => !InLayout(cell)))
                 throw new InvalidOperationException("卡牌超出背包有效范围。本命物需要与原主包共边。");
 
-            int occupied = position.HasValue ? card.Size : 0;
+            int occupied = body.Count;
             foreach (var other in Entries.Where(other => other != entry && other.Position.HasValue))
             {
                 if (catalog.GetCard(other.CardDefineId) is not { } definition) continue;
-                occupied += definition.Size;
-                var cells = Cells(catalog, definition, other.Position!.Value);
+                var cells = Cells(catalog, definition, other.Position!.Value, other.Rotation);
+                occupied += cells.Count;
                 if (cells.Any(body.Contains)) throw new InvalidOperationException($"卡牌位置与 {other.CardDefineId} 重叠。");
                 if ((entry.IsVital || attached.HasValue) && cells.Any(cell => !InLayout(cell)))
                     throw new InvalidOperationException($"{other.CardDefineId} 会失去落点，请先移走这张卡。");
@@ -283,11 +304,13 @@ public sealed class TemplateDraft
                 other.Position = Shift(other.Position!.Value);
             MainBackpackOrigin = BackpackCoordinates.ToPosition(layout.MainOrigin);
             entry.Position = position is { } placed ? Shift(placed) : null;
+            entry.Rotation = direction;
             entry.IsVital = attached.HasValue;
             return true;
         }
         catch (Exception ex) { error = ex.Message; return false; }
     }
-    private static IEnumerable<BackpackCell> Cells(TemplateCatalog catalog, CardDefine card, BackpackPosition position)
-        => BackpackCoordinates.GetCells(position, card.GetShape(catalog.GetShape));
+    private static List<BackpackCell> Cells(TemplateCatalog catalog, CardDefine card, BackpackPosition position,
+        BackpackRotation? rotation = null)
+        => BackpackCoordinates.GetCells(position, BackpackCoordinates.RotateShape(card, catalog.GetShape, rotation ?? BackpackRotation.None, out _));
 }

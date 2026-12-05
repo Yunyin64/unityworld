@@ -1,9 +1,16 @@
 using Godot;
 using System;
+using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.World;
+using Xianxia.Client.Battle;
+using Xianxia.Client.Templates;
+using Xianxia.Client.UI.Templates;
 
 namespace Xianxia.Client.UI;
 
@@ -60,19 +67,39 @@ internal static partial class PlayerLoadoutHostCheck
         Check(actor.GetFieldSize() == 2, "保存后，应只有金法和木法上场。");
         Check(actor.GetNowGongFaData()?.Id == gold.Id, "保存首本主功法后自动选为当前修炼功法。");
         await CheckPracticeSelection(overlay, actor, gold, wood);
+        var swordTip = new BackpackPosition(2, 1);
+        var verticalTip = new BackpackPosition(2, 2);
+        await Drag(tree, Position(board, swordTip), Position(board, verticalTip), rotations: 1, afterTurn: _ =>
+            Check(LoadoutPreview(board).SequenceEqual([new Vector2I(1, 0), new(1, 1)]), "鼠标静止时立即刷新竖剑的预览。"));
+        var turned = ReadView(overlay).Cards.Single(card => card.Id == sword.Id);
+        Check(turned.Rotation == BackpackRotation.Clockwise90 && turned.BoardPosition == swordTip &&
+            turned.Shape.SequenceEqual([new(0, 0), new(0, 1)]), "抓住剑尖右击后，剑尖继续贴着鼠标。");
+        SaveLoadout(overlay);
+        var prepared = actor.GetBackpackSnapshot().Preparation[sword.Id];
+        Check(prepared.Rotation == BackpackRotation.Clockwise90 && prepared.OccupiedCells.Count == 2, "保存备战剑的最终朝向和占格。");
+        await Drag(tree, Position(board, verticalTip), Position(board, swordTip), rotations: 3);
+        Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id) is { Rotation: BackpackRotation.None, BoardPosition: { X: 1, Y: 1 } },
+            "四次旋转后恢复横剑。");
+        SaveLoadout(overlay);
+        await Drag(tree, Position(board, swordTip), Position(board, verticalTip), rotations: 4, cancel: true, afterTurn: turn =>
+        {
+            if (turn == 4)
+                Check(LoadoutPreview(board).SequenceEqual([new Vector2I(0, 1), new(1, 1)]), "一次拖动中四次右键回到横形。");
+        });
+        Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == outside &&
+            LoadoutPreview(board).Length == 0, "取消旋转后保留原摆放并清空预览。");
         var cross = new BackpackPosition(3, 4);
         await Drag(tree, Position(board, outside), Position(board, cross));
-        SaveLoadout(overlay);
-        Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == cross &&
+        Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == outside &&
             actor.GetBackpackCardPosition(sword.Id) == null && overlay.GetNode<Label>("%Notice").Text.Contains("重叠"),
-            "跨区草稿应留在窗口，保存时才报告冲突。");
+            "跨区落点失败时保留原备战位置。");
         float originalSpBonus = actor.Stats.GetOrCreateEntry("SpMax").AddValue;
         actor.Stats.SetBase("SpMax", originalSpBonus + 3 - actor.GetSpMax());
         try
         {
             Check(actor.GetSpMax() == 3, "没有为超出 SP 测试设置到 3 点上限。");
             var inside = new BackpackPosition(4, 4);
-            await Drag(tree, Position(board, cross), Position(board, inside));
+            await Drag(tree, Position(board, outside), Position(board, inside));
             Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == inside,
                 "超出 SP 的改动应该仍在草稿中。");
             SaveLoadout(overlay);
@@ -87,7 +114,6 @@ internal static partial class PlayerLoadoutHostCheck
         libraryTabs.CurrentTab = 1;
         await Frames(tree, 1);
         await Drag(tree, Position(library, slash.ShelfPosition), Position(board, new BackpackPosition(5, 4)));
-        SaveLoadout(overlay);
         Check(!actor.GetFieldIds().Contains(slash.Id) && actor.GetFieldSize() == 4 &&
               overlay.GetNode<Label>("%Notice").Text.Contains("重叠"), "长剑末格发生碰撞时应阻止保存。");
         var freeSpell = new BackpackPosition(8, 8);
@@ -231,7 +257,7 @@ internal static partial class PlayerLoadoutHostCheck
         {
             var card = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
-                ID = "card_monster_shoupi", DisplayName = $"本命试卡{i + 1}", Size = 3, SizeShape = "L3",
+                ID = "card_monster_shoupi", DisplayName = $"本命试卡{i + 1}", SizeShape = "L3",
                 Keywords = ["Passive", "Item"]
             });
             actor.GainCard(card);
@@ -246,12 +272,11 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(tree, 1);
         await Drag(tree, At(library, Card(blocker.Id).ShelfPosition), At(board, prep));
         await Drag(tree, At(bag, Card(vital[0].Id).ShelfPosition), At(board, target));
-        Check(Card(vital[0].Id).IsVital && Card(blocker.Id).BoardPosition == prep, "草稿应保留本命与冲突备战卡的位置。");
-        SaveLoadout(overlay);
-        Check(actor.GetBackpackCardPosition(vital[0].Id) == null &&
-            overlay.GetNode<Label>("%Notice").Text.Contains("备战位置"), "本命扩格压住备战卡时保存应该失败。");
+        Check(!Card(vital[0].Id).IsVital && Card(blocker.Id).BoardPosition == prep &&
+            overlay.GetNode<Label>("%Notice").Text.Contains("重叠"), "扩展格压住备战卡时摆放失败，保留原草稿。");
         Click(tree.Root, At(board, prep), MouseButton.Right);
         await Frames(tree, 2);
+        await Drag(tree, At(bag, Card(vital[0].Id).ShelfPosition), At(board, target));
         await Drag(tree, At(bag, Card(vital[1].Id).ShelfPosition), At(board, new BackpackPosition(4, 2)));
         Check(vital.All(card => Card(card.Id).IsVital) && ReadView(overlay).FieldCells.Count == 37,
             "两件本命物未分别拼接到原包。");
@@ -285,7 +310,7 @@ internal static partial class PlayerLoadoutHostCheck
         // 专项输入只进当前测试会话，正式配表继续使用已有物件。
         var shaped = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
-            ID = "card_monster_niaoyu", DisplayName = "验收异形材料", Size = 3, SizeShape = "L3",
+            ID = "card_monster_niaoyu", DisplayName = "验收异形材料", SizeShape = "L3",
             Keywords = ["Passive", "Item", "Material", "SpiritStone"]
         });
         actor.GainCard(shaped);
@@ -372,17 +397,194 @@ internal static partial class PlayerLoadoutHostCheck
         GD.Print("PLAYER_LOADOUT_SHELF_SHAPE_OK L_tail=material notch=stacked_item stack=3 reopened=true");
     }
 
-    private static async Task Drag(SceneTree scene, Vector2 source, Vector2 destination)
+    private static async Task CheckTemplateRotation(Control home)
+    {
+        var tree = home.GetTree();
+        string sandbox = Directory.CreateTempSubdirectory("unityworld-card-rotation-").FullName;
+        string data = Path.Combine(sandbox, "Data");
+        string personal = Path.Combine(sandbox, "Personal");
+        string source = Path.Combine(GameBootstrap.ResolveDataRoot(), "Data");
+        foreach (string path in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string destination = Path.Combine(data, Path.GetRelativePath(source, path));
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(path, destination);
+        }
+
+        var catalog = TemplateCatalog.Load(sandbox);
+        var draft = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "rotation_test_actor");
+        draft.NpcFields.DisplayName = "旋转验收人物";
+        draft.NpcFields.InitStat["ShenShi"] = 8;
+        Check(draft.TryPlaceMainCard(catalog, "jin_fa", true, out var error), error);
+        var store = new TemplateDraftStore(personal, data);
+        store.Save(draft);
+
+        var editor = GD.Load<PackedScene>(GameBootstrap.TemplateScene).Instantiate<TemplateEditorView>();
+        home.AddChild(editor);
+        editor.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        editor.InitializeEditor(sandbox, personal);
+        await Frames(tree, 3);
+        var personalButton = editor.FindChildren("*", "Button", true, false).OfType<Button>()
+            .First(button => button.Text.Contains(draft.NpcFields.DisplayName, StringComparison.Ordinal));
+        Press(personalButton);
+        await Frames(tree, 2);
+        var cardLibrary = editor.GetNode<TemplateCardLibraryPanel>("%CardLibrary");
+        var pack = editor.GetNode<TemplateLoadoutPanel>("%BackpackPanel").Backpack;
+        Vector2 At(BackpackPosition point) => pack.GetGlobalTransformWithCanvas() * pack.GetCellCenter(point);
+
+        var authoring = cardLibrary.GetNode<Button>("%ToggleAuthoring");
+        Press(authoring);
+        await Frames(tree, 2);
+        var horizontal = cardLibrary.GetNode<HFlowContainer>("%ShapeList").GetChildren().OfType<Button>()
+            .Single(button => button.TooltipText == "2");
+        await Drag(tree, horizontal.GetGlobalRect().Position + new Vector2(68, 33), At(new(1, 2)),
+            rotations: 1, rotateBeforeTarget: true);
+        var tabs = editor.GetNode<TabContainer>("%DetailsTabs");
+        tabs.CurrentTab = 0;
+        await Frames(tree, 1);
+        tabs.CurrentTab = 1;
+        await Frames(tree, 1);
+        var lShape = cardLibrary.GetNode<HFlowContainer>("%ShapeList").GetChildren().OfType<Button>()
+            .Single(button => button.TooltipText == "L3");
+        await Drag(tree, lShape.GetGlobalRect().Position + new Vector2(55, 77), At(new(2, 1)), rotations: 2, cancel: true);
+        var details = editor.GetNode<VBoxContainer>("%CardDetailsMount");
+        var fields = details.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().ToArray();
+        fields[0].Text = "rotation_authored_card";
+        fields[0].EmitSignal(LineEdit.SignalName.TextChanged, fields[0].Text);
+        fields[1].Text = "旋转验收卡";
+        fields[1].EmitSignal(LineEdit.SignalName.TextChanged, fields[1].Text);
+        Press(details.FindChildren("*", "Button", true, false).OfType<Button>().Single(button => button.Text == "保存卡牌"));
+        await Frames(tree, 2);
+        catalog = TemplateCatalog.Load(sandbox);
+        const string cardId = "rotation_authored_card";
+        Check(catalog.GetCard(cardId) is { SizeShape: "2" } saved &&
+            saved.GetShape(catalog.GetShape).SequenceEqual([new(0, 0), new(1, 0)]),
+            "旋转制卡后再次取卡，仍从横两格的原始形状起手。");
+
+        horizontal = cardLibrary.GetNode<HFlowContainer>("%ShapeList").GetChildren().OfType<Button>()
+            .Single(button => button.TooltipText == "2");
+        await Drag(tree, horizontal.GetGlobalRect().Position + new Vector2(55, 77), At(new(3, 3)), rotations: 1);
+        fields = details.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().ToArray();
+        fields[0].Text = "rotation_conflict_card";
+        fields[0].EmitSignal(LineEdit.SignalName.TextChanged, fields[0].Text);
+        fields[1].Text = "落点冲突验收卡";
+        fields[1].EmitSignal(LineEdit.SignalName.TextChanged, fields[1].Text);
+        Press(details.FindChildren("*", "Button", true, false).OfType<Button>().Single(button => button.Text == "保存卡牌"));
+        await Frames(tree, 2);
+        catalog = TemplateCatalog.Load(sandbox);
+        Check(catalog.GetCard("rotation_conflict_card")?.SizeShape == "2" &&
+            editor.GetNode<Label>("%Status").Text.Contains("未装配"), "与固定格冲突时仍可保存原始形状入库。");
+
+        Press(authoring);
+        var search = cardLibrary.GetNode<LineEdit>("%CardSearch");
+        search.Text = cardId;
+        search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
+        await tree.ToSignal(tree.CreateTimer(.25), SceneTreeTimer.SignalName.Timeout);
+        var tile = cardLibrary.GetNode<HFlowContainer>("%CardList").GetChildren().OfType<TemplateCardTile>().Single();
+        await Drag(tree, tile.GetGlobalRect().GetCenter(), At(new(4, 1)));
+        await Drag(tree, At(new(5, 1)), At(new(5, 3)), rotations: 1);
+        await Drag(tree, At(new(5, 3)), At(new(5, 1)), rotations: 3);
+        Press(editor.GetNode<Button>("%SaveDraft"));
+        await Frames(tree, 2);
+        var reloaded = store.LoadAll().Drafts.Single();
+        Check(reloaded.Entries.Where(entry => entry.CardDefineId == cardId)
+            .Select(entry => (entry.Position, entry.Rotation))
+            .SequenceEqual([(new BackpackPosition(1, 1), BackpackRotation.Clockwise90), (new BackpackPosition(4, 1), BackpackRotation.None)]),
+            "编辑器重开后还原第一张的竖放和第二张的原始横放。");
+        var exported = TemplateDocumentConverter.ToDefinition(reloaded);
+        var current = EditorDraft(editor)!;
+        PendingCardPlacement(editor) = (current, "rotation_conflict_card", new(1, 4), BackpackRotation.Clockwise270);
+        var refresh = cardLibrary.GetNode<Button>("%RefreshLibrary");
+        Press(refresh);
+        Press(refresh);
+        Check(current.Entries.Where(entry => entry.CardDefineId == "rotation_conflict_card").Single().Rotation == BackpackRotation.Clockwise270,
+            "成功刷新后按待装配的最终朝向加入一次。");
+        editor.QueueFree();
+        await Frames(tree, 2);
+
+        WorldMgr.Initialize(12345, sandbox);
+        try
+        {
+            WorldMgr.Start();
+            var actor = NpcMgr.Instance.Assemble(exported);
+            NpcMgr.Instance.Add(actor.Id, actor);
+            var instances = actor.GetAllCards().Where(card => card.DefineId == cardId).ToArray();
+            Check(actor.GetBackpackPlacements()[instances[0].Id].SequenceEqual([new(0, 0), new(0, 1)]) &&
+                actor.GetBackpackPlacements()[instances[1].Id].SequenceEqual([new(3, 0), new(4, 0)]),
+                "NPC 装配按各自朝向还原画面所见格子。");
+            var overlay = GD.Load<PackedScene>("res://scenes/loadout/player_card_loadout.tscn").Instantiate<PlayerCardLoadout>();
+            home.AddChild(overlay);
+            overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            overlay.Open(actor);
+            await Frames(tree, 2);
+            var board = overlay.GetNode<PlayerLoadoutGrid>("%BoardGrid");
+            var drawn = ReadView(overlay).Cards.Single(card => card.Id == instances[1].Id).BoardPosition!.Value;
+            var tip = new BackpackPosition(drawn.X + 1, drawn.Y);
+            var destination = new BackpackPosition(tip.X, tip.Y + 2);
+            await Drag(tree, board.GetGlobalTransformWithCanvas() * board.GetCellCenter(tip),
+                board.GetGlobalTransformWithCanvas() * board.GetCellCenter(destination), rotations: 1);
+            SaveLoadout(overlay);
+            Check(actor.GetBackpackSnapshot().GetRotation(instances[1].Id) == BackpackRotation.Clockwise90 &&
+                actor.GetBackpackPlacements()[instances[0].Id].SequenceEqual([new(0, 0), new(0, 1)]),
+                "玩家转动第二张同名卡，不影响第一张。");
+            overlay.QueueFree();
+            await Frames(tree, 2);
+
+            var combat = CombatNpc.CreateCombatNpc(actor);
+            combat.InitDeck();
+            var cells = combat.Backpack.GetCardCells(instances[1].Id);
+            Check(cells.SequenceEqual([new(4, 1), new(4, 2)]) &&
+                !combat.Backpack.IsCardCompleteAt(instances[1].Id, cells[0]) &&
+                combat.Backpack.IsCardCompleteAt(instances[1].Id, cells[1]), "战斗扫描以转后的下一行末格为准。");
+        }
+        finally { WorldMgr.End(); }
+
+        using var trial = new BattleObserverSession();
+        trial.Initialize(TemplateTrialService.Freeze(catalog, exported,
+            BattleParticipant.FromSnapshot(catalog.GetNpc("test_npc_b")!, "TeamB"), new TemplateTrialSettings(MaxTicks: 25)), sandbox);
+        Check(trial.CurrentSnapshot.Error == null, trial.CurrentSnapshot.Error ?? "");
+        var trialCards = trial.CurrentSnapshot.Participants.Single(npc => npc.Id == trial.CurrentSnapshot.MainPlayerId)
+            .Cards.Where(card => card.DefineId == cardId).ToArray();
+        Check(trialCards.Length == 2 && trialCards.Any(card => card.Rotation == 1 && card.Cells.SequenceEqual([new(0, 0), new(0, 1)])) &&
+            trialCards.Any(card => card.Rotation == 0 && card.Cells.SequenceEqual([new(3, 0), new(4, 0)])),
+            "试战快照完整还原两张新卡各自的朝向和实际格。");
+        Check(trial.Step(), "模板旋转布局应能推进试战。");
+        GD.Print("BACKPACK_ROTATION_END_TO_END_OK authoring_shape=0 template=1+0 player=1 trial=1+0");
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_draft")]
+    private static extern ref TemplateDraft? EditorDraft(TemplateEditorView editor);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "pendingAuthoredPlacement")]
+    private static extern ref (TemplateDraft Draft, string CardId, BackpackPosition Position, BackpackRotation Rotation)? PendingCardPlacement(TemplateEditorView editor);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "preview")]
+    private static extern ref Vector2I[] LoadoutPreview(PlayerLoadoutGrid grid);
+
+    private static async Task Drag(SceneTree scene, Vector2 source, Vector2 destination, int rotations = 0,
+        bool rotateBeforeTarget = false, bool cancel = false, Action<int>? afterTurn = null)
     {
         var viewport = scene.Root;
         Move(viewport, source, Vector2.Zero);
         Mouse(viewport, source, MouseButton.Left, true);
         var movement = (destination - source).Normalized() * 12;
         Move(viewport, source + movement, movement, MouseButtonMask.Left);
-        Move(viewport, destination, destination - source - movement, MouseButtonMask.Left);
+        if (!rotateBeforeTarget)
+            Move(viewport, destination, destination - source - movement, MouseButtonMask.Left);
         await Frames(scene, 1);
         Check(viewport.GuiIsDragging(), $"未开始拖放 {source} → {destination}。");
-        Move(viewport, destination, Vector2.One, MouseButtonMask.Left);
+        var turnAt = rotateBeforeTarget ? source + movement : destination;
+        Move(viewport, turnAt, Vector2.One, MouseButtonMask.Left);
+        for (int turn = 0; turn < rotations; turn++)
+        {
+            Mouse(viewport, turnAt, MouseButton.Right, true);
+            Mouse(viewport, turnAt, MouseButton.Right, false);
+            await Frames(scene, 1);
+            Check(viewport.GuiIsDragging(), "右击应旋转并让左键继续抓住卡牌。");
+            afterTurn?.Invoke(turn + 1);
+        }
+        if (rotateBeforeTarget) Move(viewport, destination, destination - turnAt, MouseButtonMask.Left);
+        if (cancel) viewport.GuiCancelDrag();
         Mouse(viewport, destination, MouseButton.Left, false);
         await Frames(scene, 2);
     }

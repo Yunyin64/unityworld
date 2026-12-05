@@ -63,7 +63,7 @@ public partial class NpcSystemBehavior
         var position = mgr.PositionSystem.GetPosition(id);
         var plane = position == null ? null : PlaneMgr.Instance?.GetPlaneById(position.PlaneId);
         if (!IsLiveMember(npc, position, plane) || plane.State != PlaneTypes.PlaneState.Active
-            || !plane.TileSystem.CanWalk(position.TileId)) return null;
+            || !plane.CanWalk(position.TileId)) return null;
 
         BehaviorBase next;
         switch (action)
@@ -173,14 +173,14 @@ public partial class NpcSystemBehavior
             return Result("skipped", "NPC不存在、死亡或不属于此位面。");
         }
         if (plane.State != PlaneTypes.PlaneState.Active) return Result("skipped", "位面未激活。");
-        bool canWalk = plane.TileSystem.CanWalk(position.TileId);
+        bool canWalk = plane.CanWalk(position.TileId);
         // 修炼和行动各结算一次，秒制主行为仍由原时钟推进。
         if (canWalk)
             CultivationMgr.Instance.SettleWeek(npc, plane, position.TileId, primary is PracticeBehavior);
         if (primary != null && weekly == null) return Result("busy", "已有秒制主行为。");
         if (!canWalk
             || weekly != null && (weekly.PlaneId != position.PlaneId || weekly.FromTile != position.TileId)
-            || weekly is MoveBehavior route && !plane.TileSystem.CanWalk(route.TargetTile))
+            || weekly is MoveBehavior route && !plane.CanWalk(route.TargetTile))
         {
             StopWeeklyAction(id);
             return Result("blocked", "周行动的来源或目标已失效。");

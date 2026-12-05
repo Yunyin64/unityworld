@@ -42,6 +42,8 @@ public partial class TestHome : Control
         };
         if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-player-loadout-host"))
             _ = PlayerLoadoutHostCheck.Run(this);
+        else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-card-tip-loadout"))
+            _ = PlayerLoadoutHostCheck.Run(this, cardTipOnly: true);
     }
 
     private void RefreshScale(int percent)
@@ -99,7 +101,7 @@ public partial class TestHome : Control
         birth.AssemblySource = NpcAssemblySource.Player;
         // 测试角色从空丹田开始。按真实获得流程附加已配置的演示卡。
         birth.Set("InitCultivationLevel", 1);
-        birth.Set("InitCardDeck", new[] { "card_jin_slash", "card_jin_heavy_slash", "card_monster_langya" });
+        birth.Set("InitialCardIds", new[] { "card_jin_slash", "card_jin_heavy_slash", "card_monster_langya" });
         birth.Set("InitGongFa", new List<InitGongFaEntry>
         {
             new() { DefineId = "jin_fa", CurrentPoint = 40 },

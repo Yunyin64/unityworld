@@ -64,6 +64,7 @@ public partial class TemplateEditorView
     private void RefreshCardDetails(TemplateDraft? target)
     {
         Clear(cardDetails);
+        RefreshAuthoringSections();
         if (authoredCard != null && _selectedEntryId == null && _selectedCardId == null)
         {
             BuildCardAuthoringForm(authoredCard);
@@ -76,22 +77,21 @@ public partial class TemplateEditorView
         var unavailable = CardLibraryQuery.UnavailableReason(card, Catalog);
         if (entry?.Position != null || (entry != null && entry.EntryId == target?.MainEntryId))
         {
-            if (existingCardEdits.TryGetValue(card.ID, out var edit))
-                BuildCardAuthoringForm(edit.Draft, edit.Original);
-            else
-                BuildCardAuthoringForm(TemplateJson.Clone(card), card);
+            if (!existingCardEdits.TryGetValue(card.ID, out var edit))
+                edit = new ExistingCardEdit(card, Catalog.GetCultivation(card.ID));
+            BuildCardAuthoringForm(edit.Card, edit);
         }
         else
         {
             var tile = new TemplateCardTile { CustomMinimumSize = new(160, 108) };
             cardDetails.AddChild(tile);
-            tile.Configure(card, _art.Card(card.ID), _art.CardTranspose(card.ID), false, unavailable);
+            tile.Configure(card, _art.Card(card.ID), _art.CardTranspose(card.ID), false, unavailable, Catalog, _art);
             FlowText(cardDetails, card.ID, 13);
-            FlowText(cardDetails, $"占格 {card.Size}", 17);
+            if (card.GetSize(Catalog.GetShape) is { } count) FlowText(cardDetails, $"占格 {count}", 17);
             FlowText(cardDetails, "灵元需求：" + (card.ManaCost.Count == 0 ? "无" :
                 string.Join(" · ", card.ManaCost.Select(p => ObserverArtCatalog.CostName(p.Key) + " × " + p.Value))), 16);
             FlowText(cardDetails, "关键词：" + KeywordDisplayText(card.Keywords, Catalog.GetKeyword, " · "), 15);
-            FlowText(cardDetails, card.Desc, 16);
+            if (!string.IsNullOrWhiteSpace(card.Desc)) FlowText(cardDetails, card.Desc, 18);
         }
         if (unavailable != null) FlowText(cardDetails, "不可装配：" + unavailable, 15);
         if(entry==null)
@@ -154,8 +154,7 @@ public partial class TemplateEditorView
         TemplateDialogLayout.AddScrollableText(dialog,
             $"初始年龄：{target.NpcFields.InitAge}（当前出生流程尚未消费）\n初始境界：{target.NpcFields.InitCultivationLevel}（尚未接通）\n特质：{string.Join("、",target.NpcFields.InitialTraits)}（尚未生效）\n"+
             "五行亲和由 Soul 生成；道途尚未由模板主功法回写。\n这些已有字段会保留在草稿和导出中。\n\n额外属性：\n"+
-            string.Join("\n",target.NpcFields.InitStat.Where(p=>!new[]{"QiXue","TiPo","QiGan","LingJi","ShenShi","WuXing","JiYuan","MeiLi"}.Contains(p.Key)).Select(p=>p.Key+" = "+p.Value))+
-            "\n\n旧卡组："+string.Join("、",target.NpcFields.InitCardDeck));
+            string.Join("\n",target.NpcFields.InitStat.Where(p=>!new[]{"QiXue","TiPo","QiGan","LingJi","ShenShi","WuXing","JiYuan","MeiLi"}.Contains(p.Key)).Select(p=>p.Key+" = "+p.Value)));
         dialog.Confirmed+=()=>dialog.QueueFree();AddChild(dialog);TemplateDialogLayout.Show(dialog,new(650,360));
     }
     private void ShowUnresolved(TemplateDraft target,UnresolvedTemplateBinding binding)

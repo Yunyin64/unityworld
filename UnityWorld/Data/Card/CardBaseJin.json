@@ -4,8 +4,7 @@
     "DisplayName": "金锋斩",
     "Desc": "发起2点金系斩击拼点",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 20,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu",
@@ -18,18 +17,14 @@
       "金",
       "斩",
       "攻击"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_jin_charge",
     "DisplayName": "加速",
     "Desc": "己方背包以双倍速度扫描，持续1秒",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 50,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu"
@@ -41,18 +36,14 @@
       "金",
       "辅助",
       "加速"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_jin_heavy_slash",
     "DisplayName": "重斩",
     "Desc": "发起6点金系斩击拼点",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 40,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu",
@@ -65,21 +56,18 @@
       "金",
       "斩",
       "攻击"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_jin_whirlwind",
     "DisplayName": "回旋斩",
     "Desc": "发起3点金系斩击。每当你发动攻击，为己方背包充能1 Tick",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 80,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
-      "FaShu"
+      "FaShu",
+      "Contest"
     ],
     "ManaCost": {
       "Jin": 1,
@@ -90,18 +78,14 @@
       "斩",
       "攻击",
       "充能"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_jin_armor_break",
     "DisplayName": "破甲",
     "Desc": "消除敌方至多5点灵盾",
     "Rarity": 0,
-    "Size": 2,
-    "Cooldown": 50,
+    "SizeShape": "2",
     "Keywords": [
       "Active",
       "FaShu"
@@ -112,21 +96,18 @@
     "Tags": [
       "金",
       "破甲"
-    ],
-    "ProducesContest": false,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_jin_armor",
     "DisplayName": "金甲",
     "Desc": "发起12点防御拼点（挡）",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 80,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
-      "FaShu"
+      "FaShu",
+      "Contest"
     ],
     "ManaCost": {
       "Jin": 1
@@ -135,18 +116,14 @@
       "金",
       "防御",
       "盾"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   },
   {
     "ID": "card_jin_needle",
     "DisplayName": "金针",
     "Desc": "发起1点金系刺击拼点。本场每次该刺击实际扣除敌方生命，本卡之后发起的金系刺击拼点提高1点",
     "Rarity": 0,
-    "Size": 1,
-    "Cooldown": 20,
+    "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu",
@@ -159,9 +136,6 @@
       "金",
       "刺",
       "攻击"
-    ],
-    "ProducesContest": true,
-    "CompatibilityStatus": "Migrated",
-    "CompatibilityReason": ""
+    ]
   }
 ]

@@ -223,7 +223,7 @@ public partial class PlayerCardLoadout : Control
         {
             knownCards.Add(card.Id);
             if (card.IsEquipmentForm && !card.HasEquippedParent) continue;
-            DetailTips.UpdatePinnedCard(this, TipKey(card.Id), card.Name, Describe(card), TextureFor(card),
+            DetailTips.UpdatePinnedCard(this, TipKey(card.Id), Describe(card),
                 PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id));
         }
 
@@ -247,12 +247,14 @@ public partial class PlayerCardLoadout : Control
         return zone == "board" || card.ShelfPosition.HasValue && (zone == "bag") == card.IsPhysical;
     }
 
-    internal void Place(int cardId, BackpackPosition position, string zone)
+    internal void ShowPlacementConflict() => notice.Text = "卡牌占格重叠或超出有效范围。";
+
+    internal void Place(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation = null)
     {
         if (actor == null) return;
         try
         {
-            var returning = ApplyPlacement(cardId, position, zone);
+            var returning = ApplyPlacement(cardId, position, zone, rotation);
             dirty = true;
             Refresh(returning);
             notice.Text = draftLayout.PendingWounds.Count > 0 ? PendingWoundNotice() : "未保存";
@@ -282,9 +284,9 @@ public partial class PlayerCardLoadout : Control
     {
         if (actor == null) return;
         if (pin)
-            DetailTips.PinCard(this, TipKey(card.Id), card.Name, Describe(card), TextureFor(card),
+            DetailTips.PinCard(this, TipKey(card.Id), Describe(card),
                 PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id));
-        else DetailTips.ShowCard(source, TipKey(card.Id), card.Name, Describe(card), TextureFor(card));
+        else DetailTips.ShowCard(source, TipKey(card.Id), Describe(card));
     }
 
     private Action? PracticeAction(PlayerLoadoutCardView card)
@@ -302,34 +304,24 @@ public partial class PlayerCardLoadout : Control
 
     private string TipKey(int cardId) => $"{actor?.Id}/{cardId}";
 
-    private string Describe(PlayerLoadoutCardView card)
+    private CardTipData Describe(PlayerLoadoutCardView card)
     {
-        var lines = new List<string> { $"{PlayerLoadoutView.CategoryLabel(card.Category)}  ·  {card.Shape.Count} 格" };
+        var definition = card.Preview?.Definition ?? CardDefineMgr.Instance?.Get(card.DefineId);
+        var method = card.IsGongFa ? GongFaMgr.Instance?.GetById(card.Id) : null;
+        var cultivation = method == null ? null : CultivationDefineMgr.Instance?.Get(method.DefineId);
+        var tip = definition == null ? new CardTipData(card.Name, "", TextureFor(card))
+            : CardTipData.Definition(definition, TextureFor(card), art, card.Shape, cultivation, PlayerLoadoutAttributes.RewardName,
+                card.Id == draftCards.MainGongFaCardId ? draftCards.MainGongFaLevel : 1, method?.CurrentPoint);
+        var lines = new List<string>();
+        if (tip.State.Length > 0) lines.Add(tip.State);
         if (card.Card?.IsResident == true) lines.Add("常驻 · 必须随身出战");
         if (card.Card?.IsFixed == true) lines.Add("固定 · 落位后无法移动");
-        int width = card.Shape.Select(cell => cell.X + 1).DefaultIfEmpty().Max();
-        int height = card.Shape.Select(cell => cell.Y + 1).DefaultIfEmpty().Max();
-        for (int y = 0; y < height; y++)
-            lines.Add(string.Join(" ", Enumerable.Range(0, width)
-                .Select(x => card.Shape.Contains(new BackpackCell(x, y)) ? "■" : "□")));
-        var manaCost = card.ManaCost;
-        if (manaCost.Count > 0)
-            lines.Add("灵元  " + string.Join(" / ", manaCost.Select(cost => $"{ObserverArtCatalog.CostName(cost.Key.ToString())} ×{cost.Value}")));
         if (card.Stack > 0) lines.Add($"堆叠  ×{card.Stack}");
         if (card.Card?.CanSplitStack == true) lines.Add("Shift + 右键拆分");
-        string? description = CardDefineMgr.Instance?.Get(card.DefineId)?.Desc;
-        if (card.IsGongFa && GongFaMgr.Instance?.GetById(card.Id) is { } method &&
-            CultivationDefineMgr.Instance?.Get(method.DefineId) is { } define)
-        {
-            if (string.IsNullOrWhiteSpace(description)) description = define.Desc;
-            if (!string.IsNullOrWhiteSpace(description)) lines.Add(description);
-            lines.Add($"修行  {method.CurrentPoint}/{define.MaxPoint}");
-            lines.Add(string.Join("  ", define.Points.Select(node => $"{node.Threshold} · {PlayerLoadoutAttributes.RewardName(node)}")));
-        }
-        else if (!string.IsNullOrWhiteSpace(description)) lines.Add(description);
         lines.AddRange(CardMgr.Instance.GetTraitDefinitions(card.Id)
             .Select(trait => trait.Description).Where(text => !string.IsNullOrWhiteSpace(text)));
-        if (card.ParentCardId is int sourceId && snapshot?.Cards.FirstOrDefault(value => value.Id == sourceId) is { } parent)
+        if (card.ParentCardId is int sourceId && sourceId != card.Id &&
+            snapshot?.Cards.FirstOrDefault(value => value.Id == sourceId) is { } parent)
             lines.Add($"来源  {parent.Name}");
         if (card.IsPhysical && snapshot != null)
         {
@@ -337,14 +329,22 @@ public partial class PlayerCardLoadout : Control
                 .Select(form => form.Name).ToArray();
             if (forms.Length > 0) lines.Add($"装备招式  {string.Join("、", forms)}");
         }
-        if (card.IsEquipped) lines.Add("已装备");
         if (card.IsVital) lines.Add("本命物");
         lines.Add(card.Id == snapshot?.MainCardId ? "丹田 · 主功法"
             : card.IsField ? card.IsGongFa ? "功法区 · 副功法" : "功法区"
             : card.BoardPosition.HasValue ? "备战区"
             : card.IsReserve ? "候补 · 待摆放"
             : card.IsPhysical ? "储物袋" : "功法与法术");
-        return string.Join("\n", lines);
+        var equip = EquipMgr.Instance?.GetById(card.Id);
+        return tip with
+        {
+            Title = card.Name, Shape = card.Shape, Assets = art,
+            Keywords = card.Card?.GetKeywords() ?? tip.Keywords,
+            Mana = card.ManaCost.Select(cost => new KeyValuePair<string, int>(cost.Key.ToString(), cost.Value)).ToArray(),
+            State = string.Join("\n", lines),
+            Equipment = equip == null ? card.IsEquipped ? "装备中" : "" :
+                $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
+        };
     }
 
     private void ClearDetails()

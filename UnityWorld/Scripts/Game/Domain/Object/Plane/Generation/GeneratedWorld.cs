@@ -230,8 +230,8 @@ public sealed class MapGenerationDiagnostics
     public int OptionalAttempts { get; set; }
     /// <summary>Fill decisions undone after a constraint conflict.</summary>
     public int FillBacktracks { get; set; }
-    /// <summary>Protected cells in forced region copies; legacy diagnostic field name.</summary>
-    public int BoundaryCount { get; set; }
+    /// <summary>Number of fixed cells in generated regions.</summary>
+    public int FixedCellCount { get; set; }
     /// <summary>Actual river footprint cells, including wide side cells; ocean/lake surfaces counted separately.</summary>
     public int RiverCellCount { get; set; }
     /// <summary>Ordinary puzzle land divided by eligible land after fixed, sea, river and whole lake-region exclusion.</summary>

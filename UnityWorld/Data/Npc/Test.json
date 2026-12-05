@@ -30,7 +30,6 @@
     "InitAge": 25,
     "InitCultivationLevel": 2,
     "InitialTraits": [],
-    "InitCardDeck": [],
     "InitStat": {
       "QiXue": 8,
       "TiPo": 10,
@@ -162,7 +161,6 @@
     "InitAge": 22,
     "InitCultivationLevel": 2,
     "InitialTraits": [],
-    "InitCardDeck": [],
     "InitStat": {
       "QiXue": 8,
       "TiPo": 10,

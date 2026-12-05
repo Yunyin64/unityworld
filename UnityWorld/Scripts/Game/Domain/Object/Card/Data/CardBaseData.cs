@@ -14,24 +14,15 @@ namespace UnityWorld.Game.Domain
 
         // ── 体量与节奏 ────────────────────────────────────────
 
-        /// <summary>卡牌体量（占用 SP 的大小）</summary>
-        public int Size { get; set; } = 1;
-        /// <summary>用于装配诊断的原始形状引用。</summary>
-        public string? SizeShape { get; set; } = "";
-        /// <summary>定义以 Shape 直接指定本体占格。</summary>
-        internal bool HasInlineShape { get; set; }
+        /// <summary>由实例本体占格派生的 SP 占用。</summary>
+        [JsonIgnore]
+        public int Size => Shape.Count;
+        /// <summary>用于装配诊断和比较配卡数据的原始形状引用。</summary>
+        public string SizeShape { get; set; } = "";
         /// <summary>卡牌相对锚点的占格形状</summary>
         public List<BackpackCell> Shape { get; set; } = [];
         /// <summary>与本体共用锚点的本命扩展格。</summary>
         public List<BackpackCell> ExpansionCells { get; set; } = [];
-        /// <summary>配置的每轮使用次数上限</summary>
-        public int MaxUsesPerRound { get; set; } = 1;
-        /// <summary>配置的拼点生成标记</summary>
-        public bool? ProducesContest { get; set; }
-        /// <summary>卡定义的迁移状态</summary>
-        public string CompatibilityStatus { get; set; } = "Migrated";
-        /// <summary>卡定义的迁移说明</summary>
-        public string CompatibilityReason { get; set; } = "";
         // Main 由 Keywords 得出，卡实例持久化时也不单独写一份。
         /// <summary>按关键词列表确定的唯一主词</summary>
         [JsonIgnore]
@@ -44,8 +35,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>事件发动能力标记，当前为否</summary>
         public bool HasEventOpportunity => false;
 
-        /// <summary>冷却时间（秒）</summary>
-        public float Cooldown { get; set; } = 3f;
         
 
         /// <summary>弹药上限</summary>
@@ -92,11 +81,9 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>比较堆叠时需要相同的配卡数据，份数由库存单独结算。</summary>
         internal bool MatchesStackDefinition(CardBaseData other) =>
-            Size == other.Size && SizeShape == other.SizeShape && HasInlineShape == other.HasInlineShape &&
+            SizeShape == other.SizeShape &&
             Shape.SequenceEqual(other.Shape) && ExpansionCells.SequenceEqual(other.ExpansionCells) &&
-            MaxUsesPerRound == other.MaxUsesPerRound && ProducesContest == other.ProducesContest &&
-            CompatibilityStatus == other.CompatibilityStatus && CompatibilityReason == other.CompatibilityReason &&
-            Cooldown == other.Cooldown && AmountMax == other.AmountMax && StackMax == other.StackMax &&
+            AmountMax == other.AmountMax && StackMax == other.StackMax &&
             Keywords.SequenceEqual(other.Keywords) && Tags.SequenceEqual(other.Tags) &&
             ManaCost.Count == other.ManaCost.Count && ManaCost.All(cost => other.ManaCost.TryGetValue(cost.Key, out int count) && count == cost.Value);
 
@@ -111,7 +98,6 @@ namespace UnityWorld.Game.Domain
                 : "无";
             LogMgr.Instance.Dbg("┌── BaseData · 基础属性 ──────────────────────");
             LogMgr.Instance.Dbg("│  体量:    {0}", Size);
-            LogMgr.Instance.Dbg("│  冷却:    {0:F1}s", Cooldown);
             LogMgr.Instance.Dbg("│  灵元:    {0}", mana);
             LogMgr.Instance.Dbg("│  标签:    [{0}]", string.Join(", ", Tags));
             LogMgr.Instance.Dbg("└───────────────────────────────────────────");
@@ -146,8 +132,6 @@ namespace UnityWorld.Game.Domain
                 _data = source.BaseData.Clone();
             }
         }
-        /// <summary>读取卡牌配置的冷却时间</summary>
-        public float GetCooldown() => BaseData.Cooldown;
         /// <summary>读取卡牌体量</summary>
         public int GetSize() => BaseData.Size;
 

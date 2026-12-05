@@ -36,6 +36,9 @@ namespace UnityWorld.Game.Data
     {
         public string Key { get; set; } = "";
         public BackpackPosition? Value { get; set; }
+        /// <summary>此摆放相对于初始形状的朝向，缺省为不旋转。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public BackpackRotation Rotation { get; set; }
         /// <summary>显式招式的父装备条目序号，1 起始；不会自动生成招式。</summary>
         public int? ParentPlacementIndex { get; set; }
     }
@@ -79,7 +82,6 @@ namespace UnityWorld.Game.Data
         /// </summary>
         public string[] InitialTraits { get; set; } = [];
 
-        public string[] InitCardDeck { get; set; } = [];
         public string MainGongFaId { get; set; } = "";
         public List<InitCardPlacement> InitCardPlacements { get; set; } = [];
         /// <summary>本命物条目和原主包原点。普通模板可以省略。</summary>

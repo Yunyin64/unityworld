@@ -26,13 +26,12 @@ public partial class TemplateEditorView
     private TemplateTrialSettings _trialSettings = new();
     private bool _leaveDialogOpen;
 
-    private void InitializeDocuments()
+    private void InitializeDocuments(string? dataRoot, string? draftRoot)
     {
         try
         {
-            _dataRoot = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://UnityWorld")
-                : Path.GetDirectoryName(OS.GetExecutablePath()) ?? throw new InvalidOperationException("无法定位玩法数据目录。");
-            _store = new(ProjectSettings.GlobalizePath("user://TemplateEditor"), Path.Combine(_dataRoot, "Data"));
+            _dataRoot = dataRoot ?? GameBootstrap.ResolveDataRoot();
+            _store = new(draftRoot ?? ProjectSettings.GlobalizePath("user://TemplateEditor"), Path.Combine(_dataRoot, "Data"));
             if (!_catalogSession.Refresh(_dataRoot, GameBootstrap.Assets.Appearance(_dataRoot)))
                 throw new InvalidDataException(_catalogSession.LastError);
             appearanceIdentity = GameBootstrap.Assets.AppearanceFingerprint(_dataRoot);
@@ -159,7 +158,7 @@ public partial class TemplateEditorView
             {
                 pendingAuthoredPlacement = null;
                 if (ReferenceEquals(pending.Draft, _draft))
-                    _notice += pending.CardId + KeepAuthoredCardInBackpack(pending.CardId, pending.Position);
+                    _notice += pending.CardId + KeepAuthoredCardInBackpack(pending.CardId, pending.Position, pending.Rotation);
             }
             Revalidate(); RefreshEditor();
         }
@@ -335,24 +334,24 @@ public partial class TemplateEditorView
         catch (Exception ex) { ShowNotice("设置主功法失败：" + ex.Message); }
     }
 
-    private void AddCard(string cardId, int x, int y)
+    private void AddCard(string cardId, int x, int y, BackpackRotation rotation)
     {
         if (!CanEdit()) return;
         try
         {
-            if (!_draft!.TryAddCard(Catalog, cardId, new BackpackPosition(x, y), out var error)) { ShowNotice(error); return; }
+            if (!_draft!.TryAddCard(Catalog, cardId, new BackpackPosition(x, y), out var error, rotation)) { ShowNotice(error); return; }
             _selectedEntryId = _draft.Entries.Last().EntryId; _selectedCardId = cardId; _notice = "已添加独立卡牌实例。";
             RefreshEditor();
         }
         catch (Exception ex) { ShowNotice("添加失败：" + ex.Message); }
     }
 
-    private void MoveCard(string entryId, int x, int y)
+    private void MoveCard(string entryId, int x, int y, BackpackRotation rotation)
     {
         if (!CanEdit()) return;
         try
         {
-            if (!_draft!.TryMoveCard(Catalog, entryId, new BackpackPosition(x, y), out var error)) { ShowNotice(error); return; }
+            if (!_draft!.TryMoveCard(Catalog, entryId, new BackpackPosition(x, y), out var error, rotation)) { ShowNotice(error); return; }
             _selectedEntryId = entryId; _notice = "已调整卡牌位置。"; RefreshAfterEdit(); RefreshSelection();
         }
         catch (Exception ex) { ShowNotice("移动失败：" + ex.Message); }

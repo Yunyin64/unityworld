@@ -26,7 +26,7 @@ public static class TemplateDocumentConverter
         {
             Source = source, SourceTemplateId = definition.ID, SourceFingerprint = fingerprint,
             SourceFile = sourceFile, NpcFields = TemplateJson.Clone(definition),
-            Entries = definition.InitCardPlacements.Select(p => new TemplateCardEntry { CardDefineId = p.Key, Position = p.Value }).ToList()
+            Entries = definition.InitCardPlacements.Select(p => new TemplateCardEntry { CardDefineId = p.Key, Position = p.Value, Rotation = p.Rotation }).ToList()
         };
         draft.NpcFields.InitCardPlacements.Clear(); draft.NpcFields.InitEquip.Clear(); draft.NpcFields.InitGongFa.Clear(); draft.NpcFields.MainGongFaId = "";
         void Unresolved(string field, object raw, string reason) => draft.UnresolvedBindings.Add(new()
@@ -96,19 +96,6 @@ public static class TemplateDocumentConverter
         return copy;
     }
 
-    /// <summary>把旧草稿展示分组转换成明确的插槽。显式的新槽配置优先。</summary>
-    public static void MigrateAppearance(TemplateDraft draft)
-    {
-        if (draft.Presentation.Appearance is not { } previous) return;
-        var definition = draft.NpcFields;
-        string rig = NpcAppearanceCatalog.RigFor(definition.NpcType, definition.Gender, definition.ID, 0);
-        var migrated = previous.ToConfiguration(rig);
-        foreach (var (slot, value) in definition.Appearance ?? new())
-            migrated[slot] = value;
-        definition.Appearance = migrated.Count == 0 ? null : migrated;
-        draft.Presentation.Appearance = null;
-    }
-
     /// <summary>Conversion also supports invalid drafts for diagnostics; callers must validate before export/trial.</summary>
     public static NpcDefine ToDefinition(TemplateDraft draft)
     {
@@ -127,6 +114,7 @@ public static class TemplateDocumentConverter
             definition.InitCardPlacements.Add(new InitCardPlacement
             {
                 Key = entry.CardDefineId, Value = entry.Position,
+                Rotation = entry.Rotation,
                 ParentPlacementIndex = entry.ParentEntryId == null ? null : indices.GetValueOrDefault(entry.ParentEntryId, -1)
             });
             if (entry.GongFaProgress is int progress) definition.InitGongFa.Add(new()
@@ -173,7 +161,7 @@ public static class TemplateDocumentConverter
     public static void EnsureDefinitionStructure(NpcDefine value)
     {
         if (value.ID == null || value.DisplayName == null || value.Surname == null || value.GivenName == null || value.DaoTitle == null || value.MainGongFaId == null ||
-            value.InitStat == null || value.Tags == null || value.InitialTraits == null || value.InitCardDeck == null || value.InitCardPlacements == null || value.InitGongFa == null || value.InitEquip == null ||
+            value.InitStat == null || value.Tags == null || value.InitialTraits == null || value.InitCardPlacements == null || value.InitGongFa == null || value.InitEquip == null ||
             value.InitCardPlacements.Any(p => p == null || p.Key == null))
             throw new InvalidDataException("NPC 包含不允许为 null 的字段。");
     }

@@ -17,10 +17,12 @@ public static partial class TcaAlignmentTests
         Check(!LuaMgr.HookToEventId.ContainsValue("trigger_none"), "空触发不会生成 Lua Hook 映射");
 
         var keywords = KeywordMgr.Instance.GetAll().ToArray();
-        Check(keywords.Length == 28 && keywords.All(word => KeywordMgr.Instance.GetKeyword(word.ID) != null),
-            "内置 28 个关键词都已成功绑定行为表");
-        Check(keywords.Single(word => word.ID == "Shield").Script == "Equip_Shield.lua",
-            "运行时可按注册名追溯脚本来源");
+        VerifyJsonCatalog([Path.Combine(dataDir, "KeywordDefines.json")], keywords.Select(word => word.ID));
+        Check(keywords.All(word => KeywordMgr.Instance.GetKeyword(word.ID) != null),
+            "内置关键词都已成功绑定行为表");
+        var shield = keywords.Single(word => word.ID == "Shield");
+        Check(shield.Script == "Equip_Shield.lua" && !shield.StartsContest,
+            "装备盾关键词绑定装备脚本，不开放拼点");
 
         var actions = ActionDefineMgr.Instance.GetAll().ToArray();
         var actionIds = VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Action"), "*.json"),

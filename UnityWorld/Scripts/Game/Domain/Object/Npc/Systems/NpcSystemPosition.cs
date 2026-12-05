@@ -46,7 +46,7 @@ namespace UnityWorld.Game.Domain
             var planeMgr = PlaneMgr.Instance;
             var plane = planeMgr?.GetPlaneById(planeId);
             if (NpcMgr.Instance.GetById(id) == null || !_dataTable.TryGetValue(id, out var data) ||
-                plane == null || !plane.TileSystem.CanWalk(tile)) return false;
+                plane == null || !plane.CanWalk(tile)) return false;
             bool entering = !data.IsPlaced || data.PlaneId != planeId;
             data.BirthOrder = planeMgr.NpcSystem.PlaceMember(plane.Id, id, entering) ?? data.BirthOrder;
             data.PlaneId = planeId; data.TileId = tile; data.IsPlaced = true;
@@ -88,13 +88,13 @@ namespace UnityWorld.Game.Domain
             if (!mgr.BioSystem.GetData(id).IsAlive || mgr.BehaviorSystem.GetPrimary(id) != null)
                 return Array.Empty<TileId>();
             var plane = PlaneMgr.Instance?.GetPlaneById(data.PlaneId);
-            if (plane == null || !plane.TileSystem.CanWalk(data.TileId)) return Array.Empty<TileId>();
+            if (plane == null || !plane.CanWalk(data.TileId)) return Array.Empty<TileId>();
             var result = new List<TileId> { data.TileId };
             if (GetActionSpeed(npc) > 0)
                 for (int direction = 0; direction < 6; direction++)
                 {
                     var target = data.TileId.Neighbor(direction);
-                    if (plane.TileSystem.CanWalk(target)) result.Add(target);
+                    if (plane.CanWalk(target)) result.Add(target);
                 }
             return result.AsReadOnly();
         }
@@ -106,7 +106,7 @@ namespace UnityWorld.Game.Domain
             var data = GetPosition(id) ?? throw new InvalidOperationException("NPC尚未落地。");
             var plane = PlaneMgr.Instance?.GetPlaneById(data.PlaneId);
             if (plane?.GetTile(data.TileId) == null) throw new InvalidOperationException("NPC所在位面或地块不存在。");
-            return plane.TileSystem.GetTilesInRange(data.TileId, GetDisplayRadius(npc));
+            return plane.GetTilesInRange(data.TileId, GetDisplayRadius(npc));
         }
 
         /// <summary>读取角色当前探索行动速度</summary>

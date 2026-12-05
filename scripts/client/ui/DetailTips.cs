@@ -21,7 +21,10 @@ public partial class DetailTips : CanvasLayer
     private double _readingSeconds;
 
     public static void ShowCard(Control source, string key, string title, string description, Texture2D? art = null)
-        => Show(source, Card, key, title, description, art);
+        => ShowCard(source, key, new CardTipData(title, description, art));
+
+    internal static void ShowCard(Control source, string key, CardTipData card)
+        => Show(source, Card, key, card.Title, card.Description, card.Art, card);
 
     public static void ShowBuff(Control source, string key, string title, string description, Texture2D? art = null)
         => Show(source, Buff, key, title, description, art);
@@ -33,7 +36,7 @@ public partial class DetailTips : CanvasLayer
         if (layer?._source == source) layer.Clear();
     }
 
-    private static void Show(Control source, PackedScene scene, string key, string title, string body, Texture2D? art)
+    private static void Show(Control source, PackedScene scene, string key, string title, string body, Texture2D? art, CardTipData? card = null)
     {
         if (!source.IsVisibleInTree() || source.GetViewport().GuiIsDragging()) return;
         var layer = GetLayer(source, true)!;
@@ -42,7 +45,7 @@ public partial class DetailTips : CanvasLayer
             Hide(source);
             return;
         }
-        layer.Bind(source, scene, key, title, body, art);
+        layer.Bind(source, scene, key, title, body, art, card);
     }
 
     private static DetailTips? GetLayer(Control control, bool create = false)
@@ -58,7 +61,7 @@ public partial class DetailTips : CanvasLayer
         return layer;
     }
 
-    private void Bind(Control source, PackedScene scene, string key, string title, string body, Texture2D? art)
+    private void Bind(Control source, PackedScene scene, string key, string title, string body, Texture2D? art, CardTipData? card)
     {
         if (_panel == null || scene != _scene)
         {
@@ -87,7 +90,17 @@ public partial class DetailTips : CanvasLayer
             source.MouseExited += Clear;
             source.TreeExiting += Clear;
         }
-        if (_key != key || _title!.Text != title || _body!.Text != body || _art!.Texture != art)
+        if (_panel is CardTip cardPanel && card != null)
+        {
+            if (cardPanel.Bind(card) || _key != key)
+            {
+                ResetMeasurement();
+                _body!.MaxLinesVisible = -1;
+                _body.LinesSkipped = 0;
+            }
+            _key = key;
+        }
+        else if (_key != key || _title!.Text != title || _body!.Text != body || _art!.Texture != art)
         {
             ResetMeasurement();
             _key = key;

@@ -59,10 +59,14 @@ public partial class CombatScene
         PresentationCopy(card.GetManaCost().OrderBy(p => p.Key.ToString()).Select(p => new PresentationManaCost(p.Key.ToString(), p.Value))),
         PresentationCopy(card.AssignedElements.Select(e => e.ToString())),
         PresentationCopy(card.Owner?.Backpack.GetCardCells(card.Id).Select(c => new PresentationCell(c.X, c.Y)) ?? Array.Empty<PresentationCell>()),
-        PresentationCopy(card.BaseData.Shape.Select(c => new PresentationCell(c.X, c.Y))))
+        PresentationCopy(BackpackCoordinates.Rotate(card.BaseData.Shape, card.BaseData.Shape,
+            card.Owner?.Backpack.GetCardRotation(card.Id) ?? BackpackRotation.None)
+            .Select(c => new PresentationCell(c.X, c.Y))))
     {
         Phase = card.Phase,
-        Description = CardDefineMgr.Instance?.Get(card.DefineId)?.Desc
+        Description = CardDefineMgr.Instance?.Get(card.DefineId)?.Desc,
+        AmmoRemaining = card.CurrentAmount >= 0 ? card.CurrentAmount : null,
+        AmmoCapacity = card.ReadAmmoCapacity()
     };
     /// <summary>读取当前效果作用域或继承的回放来源</summary>
     internal PresentationOrigin? CapturePresentationOrigin() => !PresentationRecordingEnabled ? null :

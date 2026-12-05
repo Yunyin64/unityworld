@@ -38,7 +38,6 @@ namespace UnityWorld.Game.Data
             ctx.Set("InitAge", define.InitAge);
             ctx.Set("InitCultivationLevel", define.InitCultivationLevel);
             ctx.Set("InitStat", define.InitStat);
-            ctx.Set("InitCardDeck", define.InitCardDeck);
             ctx.Set("InitTraits", define.InitialTraits);
             ctx.Set("InitGongFa", define.InitGongFa);
             ctx.Set("InitEquip", define.InitEquip);

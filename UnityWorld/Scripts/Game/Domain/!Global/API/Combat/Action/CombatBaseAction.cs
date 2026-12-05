@@ -253,7 +253,7 @@ namespace UnityWorld.Game.Domain
             ctx.NpcTargets = APIMgr.Instance.GetTargetNpc(ctx.GetStringValue("Domain"), ctx);
 
             string statId = ctx.GetValue("StatId", "");
-            LegacyCombatCompatibility.RequireSupportedStat(statId);
+            CombatStatValidation.RequireRegisteredStat(statId, nameof(Npc));
             float value = ctx.GetValue("Value", 0f);
             string modifierType = ctx.GetValue("ModifierType", "Flat");
             string sourceId = ctx.GetValue("SourceId", "");
@@ -297,14 +297,6 @@ namespace UnityWorld.Game.Domain
                 LogMgr.Instance.Dbg("[RemoveRandomWound] {0} 移除伤势卡: {1} (Size:{2})", npc.GetName(), picked.DisplayName, picked.GetSize());
             }
 
-            return ctx;
-        }
-
-        /// <summary>位移目标卡牌到指定位置的预留入口，当前拒绝执行。参数：Domain(String), Position(String: First/Last/Random)</summary>
-        [APIFunc("Displace", APIType.Action, "位移目标卡牌", Scope.CombatCard, "Domain:String", "Position:String")]
-        public static APIContext Displace(APIContext ctx)
-        {
-            LegacyCombatCompatibility.RejectPending("Displace");
             return ctx;
         }
 

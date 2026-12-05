@@ -1,7 +1,9 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityWorld.Game.Data;
+using Xianxia.Client.Templates;
 
 namespace Xianxia.Client.UI.Templates;
 
@@ -9,8 +11,10 @@ namespace Xianxia.Client.UI.Templates;
 public partial class TemplateCardTile : Control
 {
     private CardDefine? _card;
+    private TemplateCatalog? catalog;
     private Texture2D? _texture;
-    private string _description = "";
+    private CardTipData? tip;
+    private int? occupiedSize;
     private bool _transpose, _canDrag, _hovered, _unavailable;
     private readonly StyleBoxFlat _normal = TemplateEditorSkin.Flat(new Color("D5C59E"), new Color("9D8D65"), 1, 5);
     private readonly StyleBoxFlat _hover = TemplateEditorSkin.Flat(new Color("E2D4AE"), new Color("668A68"), 2, 5);
@@ -23,20 +27,26 @@ public partial class TemplateCardTile : Control
         MouseEntered += () =>
         {
             _hovered = true;
-            if (_card != null && !GetViewport().GuiIsDragging())
-                DetailTips.ShowCard(this, _card.ID, NameOf(_card), _description, _texture);
+            if (_card != null && tip != null && !GetViewport().GuiIsDragging())
+                DetailTips.ShowCard(this, _card.ID, tip);
             QueueRedraw();
         };
         MouseExited += () => { _hovered = false; DetailTips.Hide(this); QueueRedraw(); };
     }
 
-    public void Configure(CardDefine card, Texture2D? texture, bool transpose, bool canDrag, string? unavailableReason = null)
+    public void Configure(CardDefine card, Texture2D? texture, bool transpose, bool canDrag, string? unavailableReason = null,
+        TemplateCatalog? definitions = null, ObserverArtCatalog? assets = null)
     {
+        catalog = definitions;
         _card = card; _texture = texture; _transpose = transpose; _canDrag = canDrag;
         _unavailable = !string.IsNullOrWhiteSpace(unavailableReason);
-        string requirements = string.Join("、", card.ManaCost.Select(p => $"{ObserverArtCatalog.CostName(p.Key)} × {p.Value}"));
-        _description = $"[{card.ID}]\n占格 {card.Size} · {string.Join(" / ", card.Keywords)}\n灵元需求：{(requirements.Length == 0 ? "无" : requirements)}\n{card.Desc}"
-            + (string.IsNullOrWhiteSpace(unavailableReason) ? "" : "\n不可添加：" + unavailableReason);
+        List<BackpackCell> shape = [];
+        if (!_unavailable)
+            shape = catalog == null ? card.GetShape() : card.GetShape(catalog.GetShape);
+        occupiedSize = _unavailable ? card.GetSize(id => catalog?.GetShape(id)) : shape.Count;
+        tip = CardTipData.Definition(card, texture, assets, shape, catalog?.GetCultivation(card.ID),
+            node => catalog?.GetCard(node.RefId)?.DisplayName ?? node.RefId);
+        TooltipText = unavailableReason ?? "";
         MouseDefaultCursorShape = canDrag ? CursorShape.PointingHand : CursorShape.Arrow;
         QueueRedraw();
     }
@@ -49,10 +59,11 @@ public partial class TemplateCardTile : Control
 
     public override Variant _GetDragData(Vector2 atPosition)
     {
-        if (!_canDrag || _card == null) return default;
+        if (!_canDrag || _unavailable || _card == null) return default;
         DetailTips.Hide(this);
-        SetDragPreview(DragPreview(NameOf(_card)));
-        return new Godot.Collections.Dictionary { ["kind"] = "card", ["id"] = _card.ID };
+        var shape = catalog == null ? _card.GetShape(out var expansion) : _card.GetShape(catalog.GetShape, out expansion);
+        return BackpackDragPreview.Start(this, new() { ["kind"] = "card", ["id"] = _card.ID },
+            shape, expansion, BackpackRotation.None);
     }
 
     public override void _ExitTree() => DetailTips.Hide(this);
@@ -61,21 +72,13 @@ public partial class TemplateCardTile : Control
     {
         Selected = null;
         _card = null;
+        catalog = null;
         _texture = null;
-        _description = "";
+        tip = null;
+        occupiedSize = null;
+        TooltipText = "";
         _transpose = _canDrag = _hovered = _unavailable = false;
         MouseDefaultCursorShape = CursorShape.Arrow;
-    }
-
-    internal static Control DragPreview(string title)
-    {
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(120, 38), Modulate = new Color(1, 1, 1, 0.9f) };
-        panel.AddThemeStyleboxOverride("panel", TemplateEditorSkin.Flat(new Color("294C3B"), new Color("DBCB8A"), 2));
-        var label = new Label { Text = title, HorizontalAlignment = HorizontalAlignment.Center };
-        label.AddThemeColorOverride("font_color", new Color("FFF4D0"));
-        label.AddThemeFontSizeOverride("font_size", 17);
-        panel.AddChild(label);
-        return panel;
     }
 
     public override void _Draw()
@@ -103,7 +106,9 @@ public partial class TemplateCardTile : Control
                 DrawString(font, new Vector2(content.Position.X + 3, content.GetCenter().Y - (lines.Length - 1) * 10 + i * 21 + 5),
                     lines[i], HorizontalAlignment.Center, content.Size.X - 6, 17, new Color("FFF2D0"));
         }
-        DrawString(font, new Vector2(5, Size.Y - 7), $"{_card.Size} 格" + (_unavailable ? " · 不可用" : ""),
+        string size = occupiedSize is { } cellCount ? $"{cellCount} 格" : "";
+        string status = _unavailable ? (size.Length > 0 ? $"{size} · 不可用" : "不可用") : size;
+        DrawString(font, new Vector2(5, Size.Y - 7), status,
             HorizontalAlignment.Center, Size.X - 10, 13, new Color("4B4C35"));
         if (!_canDrag) DrawRect(new Rect2(Vector2.Zero, Size), new Color("6F716B28"));
     }

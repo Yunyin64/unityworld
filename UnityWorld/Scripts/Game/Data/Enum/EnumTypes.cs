@@ -1,6 +1,22 @@
 
 
 
+/// <summary>卡牌相对于初始形状的顺时针旋转。</summary>
+public enum BackpackRotation
+{
+    /// <summary>沿用形状的原始方向。</summary>
+    None = 0,
+
+    /// <summary>顺时针旋转 90 度。</summary>
+    Clockwise90 = 1,
+
+    /// <summary>顺时针旋转 180 度。</summary>
+    Clockwise180 = 2,
+
+    /// <summary>顺时针旋转 270 度。</summary>
+    Clockwise270 = 3,
+}
+
 public enum PracticePath
 {
     None,

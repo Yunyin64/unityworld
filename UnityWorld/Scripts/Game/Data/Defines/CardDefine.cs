@@ -10,6 +10,7 @@ namespace UnityWorld.Game.Data
     /// </summary>
     public class CardDefine : DefineBase
     {
+        /// <summary>卡面效果区展示的规则文案。</summary>
         [JsonPropertyName("desc")]
         public string Desc { get; set; } = "";
 
@@ -17,78 +18,44 @@ namespace UnityWorld.Game.Data
         [JsonPropertyName("rarity")]
         public int Rarity { get; set; } = 0;
 
-        /// <summary>卡牌占用格数。策划配表显式填写，缺省为单格。</summary>
-        [JsonPropertyName("size")]
-        public int Size { get; set; } = 1;
-
-        /// <summary>形状定义 ID，留空时按 Size 生成横条。</summary>
+        /// <summary>必填的形状定义 ID。本体格数决定 SP 占用。</summary>
         public string SizeShape { get; set; } = "";
 
-        /// <summary>仅供专用几何测试直接指定。</summary>
-        public List<BackpackCell> Shape { get; set; } = [];
-        /// <summary>使用专用测试的显式几何。</summary>
-        public bool UseCustomShapeForTests { get; set; }
-
-        /// <summary>招式实例每个背包扫描轮的成功发动上限。</summary>
-        /// <remarks>因强度调整次数前，先核对单次收益、灵元费用和实际发动频率。单独限次应有明确的玩法含义。</remarks>
-        public int MaxUsesPerRound { get; set; } = 1;
-        public bool? ProducesContest { get; set; }
-        public string CompatibilityStatus { get; set; } = "Migrated";
-        public string CompatibilityReason { get; set; } = "";
-
         /// <summary>从运行时目录解析形状，返回独立坐标列表。</summary>
-        public List<BackpackCell> GetShape() => GetShape(id => ShapeDefineMgr.Instance?.Get(id));
+        public List<BackpackCell> GetShape() => GetShape(out _);
+
+        /// <summary>从运行时目录解析形状，分别返回本体和扩展格的副本。</summary>
+        public List<BackpackCell> GetShape(out List<BackpackCell> expansionCells) =>
+            GetShape(id => ShapeDefineMgr.Instance?.Get(id), out expansionCells);
 
         /// <summary>从调用方的数据目录解析形状，编辑器和战斗共用此校验。</summary>
         public List<BackpackCell> GetShape(Func<string, ShapeDefine?> findShape) => GetShape(findShape, out _);
 
-        /// <summary>读取配置的占格，保留待装配校验的形状信息。</summary>
-        public List<BackpackCell> ReadShape(out List<BackpackCell> expansionCells)
-        {
-            expansionCells = [];
-            if (SizeShape is { Length: > 0 })
-            {
-                var definition = ShapeDefineMgr.Instance?.Get(SizeShape);
-                expansionCells = definition?.ExpansionCells is { } expansion ? [.. expansion] : [];
-                return definition?.Cells is { } cells ? [.. cells] : [];
-            }
-
-            if (UseCustomShapeForTests || Shape is { Count: > 0 }) return Shape is { } inline ? [.. inline] : [];
-            return Size > 0 ? BackpackCoordinates.HorizontalShape(Size) : [];
-        }
+        /// <summary>读取指定目录中合法形状的本体格数。形状无效时没有占格值。</summary>
+        public int? GetSize(Func<string, ShapeDefine?> findShape) => ResolveShape(findShape).Shape?.Cells.Count;
 
         /// <summary>一次读取并校验同一形状的本体和扩展格。</summary>
         public List<BackpackCell> GetShape(Func<string, ShapeDefine?> findShape, out List<BackpackCell> expansionCells)
         {
-            expansionCells = [];
-            if (Size < 1) throw new InvalidOperationException($"卡 {ID} 的 Size 必须为正整数。");
-            if (SizeShape == null) throw new InvalidOperationException($"卡 {ID} 的 SizeShape 必须为字符串。");
-            if (SizeShape.Length > 0)
-            {
-                var definition = findShape(SizeShape)
-                    ?? throw new InvalidOperationException($"卡 {ID} 引用了不存在的形状 {SizeShape}。");
-                var cells = definition.Cells;
-                if (cells == null || cells.Count != Size || cells.Distinct().Count() != Size ||
-                    cells.Any(cell => cell.X < 0 || cell.Y < 0) ||
-                    cells.Min(cell => cell.X) != 0 || cells.Min(cell => cell.Y) != 0)
-                    throw new InvalidOperationException($"卡 {ID} 的形状 {SizeShape} 必须从外接框左上角归零、无重复且格数等于 Size {Size}。");
-                if (definition.ExpansionCells == null || definition.ExpansionCells.Distinct().Count() != definition.ExpansionCells.Count ||
-                    definition.ExpansionCells.Any(cells.Contains))
-                    throw new InvalidOperationException($"卡 {ID} 的形状 {SizeShape} 扩展格重复或与本体重叠。");
-                expansionCells = [.. definition.ExpansionCells];
-                return [.. cells];
-            }
-
-            if (UseCustomShapeForTests) return [.. Shape];
-            var horizontal = BackpackCoordinates.HorizontalShape(Size);
-            if (Shape.Count != 0 && !Shape.SequenceEqual(horizontal))
-                throw new InvalidOperationException($"卡 {ID} 的异形需要通过 SizeShape 引用。");
-            return horizontal;
+            var (definition, error) = ResolveShape(findShape);
+            if (definition == null) throw new InvalidOperationException(error);
+            expansionCells = [.. definition.ExpansionCells];
+            return [.. definition.Cells];
         }
 
-        /// <summary>冷却回合数</summary>
-        [JsonPropertyName("cooldown")]
-        public float Cooldown { get; set; } = 4;
+        private (ShapeDefine? Shape, string? Error) ResolveShape(Func<string, ShapeDefine?> findShape)
+        {
+            if (string.IsNullOrWhiteSpace(SizeShape))
+                return (null, $"卡 {ID} 必须填写 SizeShape。");
+            var definition = findShape(SizeShape);
+            if (definition == null)
+                return (null, $"卡 {ID} 引用了不存在的形状 {SizeShape}。");
+            if (!ShapeDefine.HasValidBody(definition.Cells))
+                return (null, $"卡 {ID} 的形状 {SizeShape} 必须有本体格，坐标从外接框左上角归零且无重复。");
+            if (!ShapeDefine.HasValidExpansion(definition.Cells, definition.ExpansionCells))
+                return (null, $"卡 {ID} 的形状 {SizeShape} 的扩展格缺失、重复或与本体重叠。");
+            return (definition, null);
+        }
 
         /// <summary>弹药容量。Amount 关键词要求正数上限，每场战斗从满弹开始。</summary>
         [JsonPropertyName("AmountMax")]

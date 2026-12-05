@@ -25,33 +25,21 @@ ChangeEquipmentStat = function(ctx, Domain, Stat, Delta, Rounds)
     API:Execute("ChangeEquipmentStat", ctx)
 end
 
---- 位移目标卡牌
---- @param ctx APIContext
---- @param Domain string
---- @param Position string
-Displace = function(ctx, Domain, Position)
-    ctx:Set("Domain", Domain)
-    ctx:Set("Position", Position)
-    API:Execute("Displace", ctx)
-end
-
 --- 整包充能，增加基准Tick进度（不受速度倍率影响）
 --- @param ctx APIContext
 --- @param Domain string
---- @param ReduceTick number
-Charge = function(ctx, Domain, ReduceTick)
+--- @param ProgressTicks number
+Charge = function(ctx, Domain, ProgressTicks)
     ctx:Set("Domain", Domain)
-    ctx:Set("ReduceTick", tonumber(ReduceTick))
+    ctx:Set("ProgressTicks", tonumber(ProgressTicks))
     API:Execute("Charge", ctx)
 end
 
---- 冻结至下次完整扫描，FreezeTime旧参数忽略
+--- 冻结至下次完整扫描
 --- @param ctx APIContext
 --- @param Domain string
---- @param FreezeTime number
-Freeze = function(ctx, Domain, FreezeTime)
+Freeze = function(ctx, Domain)
     ctx:Set("Domain", Domain)
-    ctx:Set("FreezeTime", tonumber(FreezeTime))
     API:Execute("Freeze", ctx)
 end
 

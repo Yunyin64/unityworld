@@ -31,6 +31,7 @@ internal static class PresentationCoreChecks
             PassiveCardEntry();
             PassiveOwnership();
             BufferLifecycle();
+            CardTipEquipmentProbe();
             Console.WriteLine($"PRESENTATION_CORE_OK assertions={_assertions}");
         }
         finally { WorldMgr.End(); }
@@ -73,6 +74,98 @@ internal static class PresentationCoreChecks
         card.env["m_Self"] = card; card.env["m_Owner"] = card.Owner;
         card.ScanLuaHooks();
     }
+
+    private static void CardTipEquipmentProbe()
+    {
+        int[] observed = Run(true);
+        int[] control = Run(false);
+        Check(observed.SequenceEqual(control), "只读装备和数值快照与同种子未观察场的后续随机序列一致");
+        Console.WriteLine("CARD_TIP_NUMBER_PROBE_OK weapon=8,12 pending=8,15,14 damage=13");
+
+        int[] Run(bool observe)
+        {
+            var a = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
+            a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "card-tip-probe"));
+            var sword = a.GetAllCards().Single(card => card.DefineId == "card_fabao_jian");
+            sword.GetEquip().Attack = 8;
+            var b = NewNpc();
+            var scene = Scene(a, b);
+            try
+            {
+                var owner = scene.GetCombatants()[a.Id];
+                var target = scene.GetCombatants()[b.Id];
+                var slash = owner.GetField().Single(card => card.DefineId == "card_form_zhan");
+                var projector = new BattleSnapshotProjector();
+                if (observe)
+                {
+                    projector.CaptureInitial(scene);
+                    Read(8);
+                }
+
+                LightSlash();
+                To(scene, 30);
+                Check(owner.PendingSlot?.SourceCard.Id == slash.Id && owner.PendingSlot.FinalValue == 8,
+                    "武器攻击力 8 的真实斩击入槽");
+                var change = new APIContext { Scene = scene, Caster = owner, SourceCard = slash };
+                change.Set("Domain", "Self");
+                change.Set("Stat", "Attack");
+                change.Set("Delta", 4f);
+                change.Set("Rounds", 4);
+                CombatBaseFunc.ChangeEquipmentStat(change);
+                owner.AddModifier("Zhan_Changed_Once", 3);
+                target.AddModifier("Zhan_DamageIn_Changed", -2);
+                if (observe) Read(12);
+                Check(owner.PendingSlot!.FinalValue == 8 && owner.GetAllModifiers().Any(mod => mod.DefineId == "Zhan_Changed_Once"),
+                    "已入槽拼点保持原值，单次强化在下一次构造时才生效");
+
+                To(scene, 50);
+                LightSlash();
+                To(scene, 80);
+                Check(owner.PendingSlot?.SourceCard.Id == slash.Id && owner.PendingSlot.FinalValue == 15 &&
+                    owner.GetAllModifiers().All(mod => mod.DefineId != "Zhan_Changed_Once"),
+                    "斩击真实出手得到 12 + 3，单次强化消费");
+                owner.AddModifier("Zhan_Changed", 2);
+                To(scene, 100);
+                LightSlash();
+                To(scene, 130);
+                Check(owner.PendingSlot?.SourceCard.Id == slash.Id && owner.PendingSlot.FinalValue == 14 &&
+                    owner.GetAllModifiers().Any(mod => mod.DefineId == "Zhan_Changed"),
+                    "持续强化在后续入槽中贡献 2 并保留");
+                Check(scene.ReadPresentationEvents().Any(fact => fact.Damage is { HpDamage: 13 } damage &&
+                    damage.SourceCard?.Id == slash.Id && damage.TargetNpcId == b.Id),
+                    "目标斩击抗性在伤害阶段将 15 调整为 13");
+                return Enumerable.Range(0, 4).Select(_ => scene.RandomIndex(100_000)).ToArray();
+
+                void LightSlash()
+                {
+                    var cell = owner.Backpack.EmptyCells()[0];
+                    owner.Backpack.PlaceMana(cell, ElementType.Jin);
+                    Check(owner.Backpack.TryAssign(cell, slash), "通用费用的真实斩击可以用金灵元点亮");
+                }
+
+                void Read(int expected)
+                {
+                    int tick = scene.CurrentTick;
+                    int events = scene.ReadPresentationEvents().Count;
+                    var cache = slash.Stats.GetFinalCache().ToArray();
+                    var modifiers = owner.GetAllModifiers().Select(mod => (mod.Id, mod.CurrentStack, mod.RemainingTime)).ToArray();
+                    for (int repeat = 0; repeat < 3; repeat++)
+                    {
+                        var shown = projector.CopyNpc(owner);
+                        var parent = shown.Cards.Single(card => card.Id == slash.ParentCardId);
+                        Check(parent.Equipment?.Attack == expected && slash.GetEquipData().GetValue("Attack", 0) == expected,
+                            $"绑定装备的只读快照提供 {expected}");
+                    }
+                    Check(scene.CurrentTick == tick && scene.ReadPresentationEvents().Count == events &&
+                        slash.Stats.GetFinalCache().SequenceEqual(cache) &&
+                        owner.GetAllModifiers().Select(mod => (mod.Id, mod.CurrentStack, mod.RemainingTime)).SequenceEqual(modifiers),
+                        "重复读取保留 Tick、事件、属性缓存和 Buff");
+                }
+            }
+            finally { scene.Cleanup(); }
+        }
+    }
+
     private static void ManaUseAndPending()
     {
         var a = NewNpc(); var b = NewNpc();
@@ -252,7 +345,7 @@ internal static class PresentationCoreChecks
         Script(one, "OnPassiveTick=function(self,ctx) self.m_Owner:ChangeShield(1) end");
         To(scene, 1);
         Check(scene.DrainPresentationEvents().Count(e => e.Card!.Id == one.Id && e.Applied?.Origin == "OnPassiveTick") == 1, "真实 Tick 直接被动回调覆盖");
-        var triggerBuff = CardModifier.StatBuff("presentation-trigger", "Atk", 1);
+        var triggerBuff = CardModifier.StatBuff("presentation-trigger", "AmountMaxAdd", 1);
         triggerBuff.ExpirePolicy = ExpirePolicy.TriggerBased; triggerBuff.RemoveTriggerId = "OnProbe";
         one.AddCardBuff(triggerBuff);
         scene.TriggerCombatEvent("OnProbe", new APIContext { Caster = one.Owner, SourceCard = one, Scene = scene });

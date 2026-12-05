@@ -10,7 +10,7 @@ public static partial class TcaAlignmentTests
 {
     private static void VerifyAmmoInstances()
     {
-        var definition = new CardDefine { ID = "bp_focus", AmountMax = 3, Keywords = ["Active", "FaShu", "Amount"] };
+        var definition = new CardDefine { ID = "bp_focus", SizeShape = "1", AmountMax = 3, Keywords = ["Active", "FaShu", "Amount"] };
         var worldCard = CardMgr.Instance.InstantiateFromDefine(definition);
         worldCard.Stats.AddModifier("AmountMaxAdd", StatModifier.Flat(1, "world-ammo-test"));
         var first = CombatCard.CreateFromData(worldCard);
@@ -161,7 +161,7 @@ public static partial class TcaAlignmentTests
         // 两格法术：事件监听时可直接核实两个格子和 2 SP 都已腾出。
         var source = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
-            ID = "bp_attack", Size = 2, ManaCost = new() { ["Jin"] = 2 },
+            ID = "bp_attack", SizeShape = "2", ManaCost = new() { ["Jin"] = 2 },
             Keywords = ["Active", "FaShu", "Amount", "Flexible"], AmountMax = 1
         });
         a.GainCard(source);
@@ -293,7 +293,7 @@ public static partial class TcaAlignmentTests
         {
             var card = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
-                ID = fixture, StackMax = 3, ManaCost = new() { ["Jin"] = 1 },
+                ID = fixture, SizeShape = "1", StackMax = 3, ManaCost = new() { ["Jin"] = 1 },
                 Keywords = ["Active", "FaShu", "Consume", .. keywords]
             });
             Check(card.GetStack() == 3 && card.GetStackMax() == 3, "新消耗卡按定义上限初始化");
@@ -303,7 +303,7 @@ public static partial class TcaAlignmentTests
             return card;
         }
 
-        var flexible = PlaceConsumable("bp_attack", 0, "Flexible");
+        var flexible = PlaceConsumable("bp_attack", 0, "Flexible", "Contest");
         var shieldItem = PlaceConsumable("bp_focus", 1, "Flexible");
         var ordinary = PlaceConsumable("bp_focus", 2);
         var reserve = PlaceConsumable("bp_focus", 3);
@@ -363,7 +363,7 @@ public static partial class TcaAlignmentTests
             consumed.Clear(); // 开场候补扣份已经单独提交。
             var bulkWorld = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
-                ID = "bp_focus", StackMax = 3, Keywords = ["Active", "FaShu", "Consume"]
+                ID = "bp_focus", SizeShape = "1", StackMax = 3, Keywords = ["Active", "FaShu", "Consume"]
             });
             var bulk = CombatCard.CreateFromData(bulkWorld);
             bulk.Owner = owner;
@@ -466,19 +466,19 @@ public static partial class TcaAlignmentTests
             split.BaseData.Stack = 5;
             cards.AllCards.Add(split);
             cards.AllCardIds.Add(id);
-            layout.Preparation.Add(id, new BackpackCell(id, 3));
+            layout.Preparation.Add(id, new(new BackpackCell(id, 3), 0, [new BackpackCell(id, 3)]));
             preview.Add(id, held.Id);
         }
         layout.Preparation.Remove(-1);
         cards.Field.Add(-1);
-        var firstPlacement = new NpcBackpackEntry { CardId = -1, Position = layout.PlacedCards[0].Position };
-        layout.PlacedCards.Add(firstPlacement);
+        var placedSplit = cards.AllCards.Single(card => card.Id == -1);
+        NpcSystemBackpack.SetPosition(layout, placedSplit, layout.PlacedCards[0].Position.Value);
         bool collisionRejected = false;
         try { manager.BackpackSystem.SaveDraft(npc, cards, layout, [], splitSources: preview); }
         catch (InvalidOperationException) { collisionRejected = true; }
         Check(collisionRejected && held.GetStack() == 100 && npc.GetAllCards().Count(card => card.DefineId == stone) == 1,
             "场上位置冲突拒绝拆分，库存保持 100");
-        firstPlacement.Position = new BackpackPosition(2, 1);
+        NpcSystemBackpack.SetPosition(layout, placedSplit, new BackpackPosition(2, 1));
         Check(manager.BackpackSystem.SaveDraft(npc, cards, layout, [], splitSources: preview) && held.GetStack() == 90,
             "保存拆分时新建 5、5 两张，原卡保持 ID");
         var actual = npc.GetAllCards().Where(card => card.DefineId == stone && card.Id != held.Id).ToArray();

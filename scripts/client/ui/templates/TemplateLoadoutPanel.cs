@@ -23,8 +23,8 @@ public partial class TemplateLoadoutPanel : VBoxContainer
     public event Action<string>? EntrySelected;
     public event Action<string>? UnplacedSelected;
     public event Action<string>? RemoveRequested;
-    public event Action<string, int, int>? MoveRequested;
-    public event Action<string, int, int>? AddRequested;
+    public event Action<string, int, int, BackpackRotation>? MoveRequested;
+    public event Action<string, int, int, BackpackRotation>? AddRequested;
     internal event Action<string?, BattleActorLook>? AppearanceRequested;
     internal event Action? CopyForAppearanceRequested;
 
@@ -51,20 +51,20 @@ public partial class TemplateLoadoutPanel : VBoxContainer
         _summary.Text = _actorName.Text = "";
         _backpack.Selected += id => EntrySelected?.Invoke(id);
         _backpack.Removed += id => RemoveRequested?.Invoke(id);
-        _backpack.MoveRequested += (id, x, y) => MoveRequested?.Invoke(id, x, y);
-        _backpack.AddRequested += (id, x, y) => AddRequested?.Invoke(id, x, y);
+        _backpack.MoveRequested += (id, x, y, rotation) => MoveRequested?.Invoke(id, x, y, rotation);
+        _backpack.AddRequested += (id, x, y, rotation) => AddRequested?.Invoke(id, x, y, rotation);
     }
 
     internal TemplateBackpackView Backpack => _backpack;
 
-    internal void SetAuthoringPreview(bool enabled, CardDefine? card, BackpackPosition? position, TemplateValidationReport? report)
+    internal void SetAuthoringPreview(bool enabled, CardDefine? card, BackpackPosition? position, BackpackRotation rotation, TemplateValidationReport? report)
     {
-        _backpack.SetAuthoringPreview(enabled, card, position, report);
+        _backpack.SetAuthoringPreview(enabled, card, position, rotation, report);
         var help = GetNode<Label>("%Help");
         help.Visible = enabled || report?.Layout != null;
         help.Text = enabled
-            ? report?.Layout == null ? "预览背包 · 拖入预设形状" : "拖入形状 · 右键取下"
-            : "拖入添加 · 拖动摆放 · 右键取下";
+            ? "拖入形状 · 拖动中右键旋转"
+            : "拖动中右键旋转 · 右键取下";
     }
 
     public void SetPreview(TemplateCatalog catalog, TemplateDraft? draft, bool readOnly,
@@ -84,10 +84,14 @@ public partial class TemplateLoadoutPanel : VBoxContainer
             string id = entry.EntryId;
             string title = "未放置 · " + (card == null ? entry.CardDefineId : DefinitionName(card));
             var button = FlowButton(_unplaced, title, () => UnplacedSelected?.Invoke(id), height: 30);
-            if (readOnly) continue;
+            if (readOnly || card == null || CardLibraryQuery.UnavailableReason(card, catalog) != null) continue;
             // 未放置条目与格内实例共用 entry 载荷，目标背包沿用草稿的格形、占用与 SP 校验。
             button.SetDragForwarding(Callable.From<Vector2, Variant>(_ =>
-                new Godot.Collections.Dictionary { { "kind", "entry" }, { "id", id } }), default, default);
+            {
+                var shape = card.GetShape(catalog.GetShape, out var expansion);
+                return BackpackDragPreview.Start(button, new() { ["kind"] = "entry", ["id"] = id },
+                    shape, expansion, entry.Rotation);
+            }), default, default);
         }
     }
 

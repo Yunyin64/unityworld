@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
@@ -20,21 +19,15 @@ public sealed record BattleActorLook(string Rig, Dictionary<string, BattleActorP
         new(appearance.Rig, appearance.Parts.ToDictionary(pair => pair.Key,
             pair => new BattleActorPart(pair.Value.Address, pair.Value.Dye, pair.Value.SourceId), StringComparer.Ordinal));
 
-    /// <summary>转成定义地址，兼容旧草稿和案例中的整组款式及无井号色值。</summary>
-    public Dictionary<string, string> ToConfiguration(string rig)
+    /// <summary>按部位输出资源地址和染色。</summary>
+    public Dictionary<string, string> ToConfiguration()
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (slot, part) in Parts ?? new())
         {
             if (part == null || string.IsNullOrWhiteSpace(part.Id)) continue;
-            string dye = string.IsNullOrWhiteSpace(part.Dye) ? "" : "[#" + part.Dye.Trim().TrimStart('#') + "]";
-            if (part.Id.Contains('/') || part.SourceId != null)
-            {
-                result[slot] = part.Id + dye;
-                continue;
-            }
-            foreach (var choice in NpcAppearanceCatalog.Default.LegacyParts(rig, slot, part.Id))
-                result[choice.Slot] = choice.Address + (choice.Dyeable ? dye : "");
+            string dye = part.Dye == null ? "" : $"[{part.Dye}]";
+            result[slot] = part.Id + dye;
         }
         return result;
     }

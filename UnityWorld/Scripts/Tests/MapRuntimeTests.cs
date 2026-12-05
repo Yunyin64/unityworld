@@ -23,6 +23,10 @@ public static class MapRuntimeTests
         throw new InvalidOperationException("应该拒绝：" + message);
     }
     private static TileAura Fire(float amount) => new() { Jin = 0, Mu = 0, Shui = 0, Huo = amount, Tu = 0 };
+    private static Plane CreateUnpublishedPlane(PlaneMgr planes, PlaneId id, PlaneConfig config)
+        => (Plane)typeof(PlaneMgr).GetMethod("CreatePlaneWithTiles", BindingFlags.Instance | BindingFlags.NonPublic)
+            .Invoke(planes, new object[] { id, config });
+
     private static bool Same(TileAura a, TileAura b) => Math.Abs(a.Jin - b.Jin) < 0.0001f
         && Math.Abs(a.Mu - b.Mu) < 0.0001f && Math.Abs(a.Shui - b.Shui) < 0.0001f
         && Math.Abs(a.Huo - b.Huo) < 0.0001f && Math.Abs(a.Tu - b.Tu) < 0.0001f;
@@ -73,10 +77,9 @@ public static class MapRuntimeTests
         var regions = new RegionMgr(); regions.Init();
         try
         {
-            // 单坐标旧查询的数值夹具直接构造内部实体，不让公共主大陆入口为测试降级。
-            var a = (Plane)Activator.CreateInstance(typeof(Plane), BindingFlags.Instance | BindingFlags.NonPublic,
-                null, new object[] { new PlaneId(0), new PlaneConfig { Kind = PlaneTypes.PlaneKind.MainPlane,
-                    Width = 1, Height = 1, InitialTiles = new[] { new Tile(TileId.Zero, Fire(2)) } } }, null);
+            // 用内部建格步骤做单坐标夹具，公共主大陆入口仍执行完整生成。
+            var a = CreateUnpublishedPlane(planes, new PlaneId(0), new PlaneConfig { Kind = PlaneTypes.PlaneKind.MainPlane,
+                Width = 1, Height = 1, InitialTiles = new[] { new Tile(TileId.Zero, Fire(2)) } });
             dao.TakeSnapshot(a);
             var b = planes.CreatePlane(new PlaneConfig { Width = 1, Height = 1,
                 InitialTiles = new[] { new Tile(TileId.Zero, Fire(7)) } });
@@ -174,8 +177,9 @@ public static class MapRuntimeTests
             new GeneratedCell { Col = 2, TileDefineId = "mountain", Source = TileGenerationSource.Region, RegionIndex = 0, LandMarkDefineId = "building" },
             new GeneratedCell { Col = 3, TileDefineId = "mountain", Source = TileGenerationSource.Fill, LandMarkDefineId = "nature" } },
             Regions = new() { new GeneratedRegion { Index = 0, DefineId = "range", Anchor = TileId.Zero, CellIndices = new() { 0, 2 } } } };
-        var plane = (Plane)Activator.CreateInstance(typeof(Plane), BindingFlags.Instance | BindingFlags.NonPublic,
-            null, new object[] { new PlaneId(77), new PlaneConfig { Width = 4, Height = 1 } }, null);
+        var planes = new PlaneMgr(); planes.Init();
+        var plane = CreateUnpublishedPlane(planes, new PlaneId(77), new PlaneConfig { Width = 4, Height = 1 });
+        var defaultTile = plane.GetTile(TileId.Zero);
         var regions = new RegionMgr(); regions.Init();
         var landmarks = new LandMarkMgr(); landmarks.Init(); landmarks.SetCatalog(catalog);
         var dao = new AuraDaoMgr();
@@ -186,6 +190,8 @@ public static class MapRuntimeTests
                 .Invoke(null, new object[] { plane, catalog, generated, regions, landmarks });
             var snapshot = (Dictionary<TileId, TileAura>)content.GetType().GetProperty("NaturalSnapshot").GetValue(content);
             var plannedLandmarks = (List<LandMark>)content.GetType().GetProperty("LandMarks").GetValue(content);
+            Check(ReferenceEquals(defaultTile, plane.GetTile(TileId.Zero)) && defaultTile.TypeId == "mountain"
+                && defaultTile.LandMarkId.HasValue, "填图和落地标沿用管理器创建的默认格实例");
             Check(plannedLandmarks.Select(lm => catalog.LandMarks[lm.DefineId].IsNatural).SequenceEqual(new[] { true, true, false, false }),
                 "地区附带与独立地标统一分组，全部自然实体先创建、人工后创建");
             Check(snapshot[new TileId(3, 0)].Huo == 4 && snapshot[new TileId(1, 0)].Huo == 1,
@@ -203,7 +209,7 @@ public static class MapRuntimeTests
             Check(plane.GetTile(new TileId(2, 0)).CurrentAura.Huo == 3 && dao.GetOrigin(plane.Id, new TileId(2, 0)).Huo == 1,
                 "快照后人工地标的偏移4在半秒后增加2");
         }
-        finally { regions.End(); landmarks.End(); dao.End(); }
+        finally { planes.End(); regions.End(); landmarks.End(); dao.End(); }
     }
 
     private static void ForcedLandmarkRuntime(string baseDir)

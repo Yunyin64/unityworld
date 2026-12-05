@@ -81,8 +81,6 @@ public class RegionDefine : DefineBase
     public List<RegionRiverPort> RiverPorts { get; set; } = new();
     /// <summary>供通行组引用的地区内部关键位置。</summary>
     public List<RegionKeyPoint> KeyPoints { get; set; } = new();
-    /// <summary>旧调用兼容属性；实际生成以 MinCount 为准。</summary>
-    [JsonIgnore] public bool IsGuaranteed { get => MinCount > 0; set { if (value) MinCount = Math.Max(1, MinCount); } }
 }
 
 /// <summary>严格解析相对 Axial 坐标；不再吞掉坏键、重复键或数字旧类型。</summary>
@@ -104,7 +102,7 @@ public class AxialOffsetStringDictConverter : JsonConverter<Dictionary<(int, int
         using var doc = JsonDocument.ParseValue(ref reader);
         foreach (var prop in doc.RootElement.EnumerateObject())
         {
-            if (prop.Value.ValueKind != JsonValueKind.String) throw new JsonException($"Terrain at '{prop.Name}' must be a type ID; run map migration for legacy numbers.");
+            if (prop.Value.ValueKind != JsonValueKind.String) throw new JsonException($"Terrain at '{prop.Name}' must be a string containing a tile type ID.");
             if (!result.TryAdd(Parse(prop.Name), prop.Value.GetString() ?? "")) throw new JsonException($"Duplicate axial coordinate '{prop.Name}'.");
         }
         return result;

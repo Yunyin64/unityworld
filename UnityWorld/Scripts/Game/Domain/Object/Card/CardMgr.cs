@@ -93,16 +93,9 @@ namespace UnityWorld.Game.Domain
         {
             return new CardBaseData
             {
-                Size = cardDefine.Size,
                 SizeShape = cardDefine.SizeShape,
-                HasInlineShape = cardDefine.SizeShape == "" && !cardDefine.UseCustomShapeForTests && cardDefine.Shape is { Count: > 0 },
-                Shape = cardDefine.ReadShape(out var expansionCells),
+                Shape = cardDefine.GetShape(out var expansionCells),
                 ExpansionCells = expansionCells,
-                MaxUsesPerRound = cardDefine.MaxUsesPerRound,
-                ProducesContest = cardDefine.ProducesContest,
-                CompatibilityStatus = cardDefine.CompatibilityStatus,
-                CompatibilityReason = cardDefine.CompatibilityReason,
-                Cooldown = cardDefine.Cooldown,
                 AmountMax = cardDefine.AmountMax,
                 StackMax = cardDefine.StackMax,
                 Stack = cardDefine.Keywords.Contains("Consume") ? cardDefine.StackMax : 0,
