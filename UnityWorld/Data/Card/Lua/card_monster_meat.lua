@@ -10,7 +10,8 @@ card.CardData = {
     ManaCost = {},
 }
 
-function card:Apply(ctx)
+function card:OnBattleStart(event)
+    local ctx = event:CreateContextFromCard(self.m_Self, event.Scene)
     AddStatBuff(ctx, "Self", "QiXue", 1, "Flat", "card_monster_meat")
 end
 

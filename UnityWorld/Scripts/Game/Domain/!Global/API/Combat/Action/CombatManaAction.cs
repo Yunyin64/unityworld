@@ -93,7 +93,7 @@ namespace UnityWorld.Game.Domain
         // ── 五行 Buff 类 ────────────────────────────────────────
 
         /// <summary>循环Count次添加五行元素Buff。参数：Domain(String), Element(String), IsDebuff(Bool), Count(Int)</summary>
-        [APIFunc("AddElementBuff", APIType.Action, "循环添加五行元素Buff", Scope.CombatNpc, "Domain:String", "Element:String", "IsDebuff:Bool", "Count:Int")]
+        [APIFunc("AddElementBuff", APIType.Action, "循环添加五行元素Buff", Scope.CombatNpc, "Domain:NpcDomain", "Element:String", "IsDebuff:Bool", "Count:Int")]
         public static APIContext AddElementBuff(APIContext ctx)
         {
             var caster = ctx.Caster;

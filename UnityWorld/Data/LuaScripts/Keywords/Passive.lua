@@ -1,7 +1,7 @@
--- 常驻被动入场生效。开场和持续效果由卡脚本独立配置。
+-- 常驻被动入场后可以响应事件，开场动作由卡脚本监听 OnBattleStart。
 local Passive = {}
 
--- 开场效果经过 Applying 时，被动仍在生效。
+-- 执行牌效期间，被动仍在生效。
 local function inEffect(phase)
     return phase == CombatCardPhase.Active or phase == CombatCardPhase.Applying
 end
@@ -10,10 +10,8 @@ function Passive.OnCardPreStart(card, ctx)
     card:CallLua("PreStart", ctx)
 end
 
-function Passive.OnCardStart(card, ctx)
+function Passive.OnCardStart(card)
     if not card:CheckPhase(CombatCardPhase.InPending) then card:SetPhase(CombatCardPhase.Active) end
-    card:CallLua("Start", ctx)
-    if card.LuaHooks:ContainsKey("Apply") then card:Apply() end
 end
 
 function Passive.OnCardTick(card, ctx)

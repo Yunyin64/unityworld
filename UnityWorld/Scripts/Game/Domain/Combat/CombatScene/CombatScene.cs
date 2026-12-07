@@ -76,12 +76,18 @@ namespace UnityWorld.Game.Domain.Combat
 
             _phase = CombatPhase.Running;
             Log("战斗开始！");
+            // 初始卡都已完成启动。入场回调允许改变场上卡，因此先取初始阵容快照。
+            foreach (var card in OrderedCombatants.SelectMany(npc => npc.GetField()).ToArray())
+                NotifyCardEnteredField(card);
+            TriggerCombatEvent("OnBattleStart", new APIContext());
+
+            var defeated = new List<CombatNpc>();
             foreach (var npc in OrderedCombatants)
             {
-                npc.CheckDefeated();
+                if (npc.CheckDefeated()) defeated.Add(npc);
                 if (npc.IsActive) npc.BeginBackpackRound(opening: true);
             }
-            FlushCombatChanges();
+            FlushCombatChanges(defeated);
         }
 
         /// <summary>推进一个 Tick，处理到行的背包、战斗结束条件和存活角色的刷新。</summary>
@@ -96,6 +102,10 @@ namespace UnityWorld.Game.Domain.Combat
             // 先让所有人按 Tick 开始时的速度累积进度。回调里新增的速度效果从下个 Tick 生效。
             foreach (var npc in ActiveCombatants) npc.Backpack.AdvanceNaturalTick();
             foreach (var npc in ActiveCombatants) npc.Tick();
+
+            var tickContext = new APIContext();
+            tickContext.Set("Tick", CurrentTick);
+            TriggerCombatEvent("OnTick", tickContext);
             FlushCombatChanges();
             AssignTargets();
 

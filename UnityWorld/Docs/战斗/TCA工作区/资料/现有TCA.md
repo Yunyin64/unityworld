@@ -10,7 +10,7 @@
 
 Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应夹具证据，效果例子说明可设计局面。涉及本机改动的字段以固定提交链接为准。 [本轮主线增量](变更与反馈.md#2026-12-06-主线增量与交接) · [常驻、固定和伤口](变更与反馈.md#2026-12-04-主线增量与交接) · [射击与软尘](变更与反馈.md#2026-11-29-主线增量)
 
-随机组合另用 `trigger_none` 表示无额外触发，并复用 `cond_none` 表示无条件。两者按 JSON 权重抽取。 [抽样规则与组合问题](../随机组合试验/组合规则与问题.md)
+上述基线的随机组合用 `trigger_none` 表示无额外触发，用 `cond_none` 表示无条件，两者按当时的 JSON 权重抽取。现行工作台按每段模式决定有无触发，旧 Python 模拟在脚本内给“无额外触发”保留 34 份。[抽样规则与组合问题](../随机组合试验/组合规则与问题.md)
 
 ## T · 触发与生命周期
 
@@ -47,6 +47,8 @@ Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应�
 | OnManaDustCreated | 扫描吸收格上灵元。提交充入并在原格落尘，先发 OnManaCharged，再发本事件。每次成功转移一次 | Caster（背包主人）、SourceCard（接收卡）、ChargedElement、CellX、CellY（从 0 起） | [TryAssign](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [Lua 监听夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
 | OnManaDustCleared | 扫描访问尘格或减灵命中软尘，每格实际清除后各发一次。回调补回的资源留待下一次访问分配 | Caster、CellX、CellY（从 0 起），来源卡与五行为空 | [ClearManaDustAt、RemoveMana](https://github.com/Yunyin64/unityworld/blob/a9c17d34a65c4eb58856f7c07a0a95701c37846d/UnityWorld/Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [监听与减灵夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
 | OnWoundGained / OnWoundHealed | 新伤实际落格或因治疗释放占格，覆盖合格的固定伤口。临时「灵力耗尽」实际落格也发 OnWoundGained；战末临时清理不派发治愈 | Caster、SourceCard、WoundSize。治疗移除时附 RemovalReason | [DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) · [战后常驻与固定](玩法与接口索引.md#常驻固定与伤口结算) |
+| OnTick | 每个战斗 Tick 广播一次，位于角色局部更新后、伤害结算和背包扫描前。卡自身 Lua 和 C# 可监听 | Tick（从 1 起） | [CombatScene.Tick](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatScene.cs) |
+| OnDefeated | 同批角色因 SP 超限败退后，每人广播一次。TCA 效果筛选敌方败退 | Caster 为败退者 | [FlushCombatChanges](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
 | OnManaUsed | 进阶。一次发动实际提交灵元支付，通用费用仍按实付五行记账 | Caster、SourceCard、Total、Kinds、各出现元素的 PaidJin / PaidMu / PaidShui / PaidHuo / PaidTu | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnElementStackChanged | 进阶。指定五行状态实际变化 | Caster、ChangedBuffId、Before、After、Delta | [五行状态层数变更](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |
 | OnShieldExhausted | 进阶。灵盾从正数降到零 | Caster、SourceCard、SourceNpc、Before、Reason（Damage/Effect） | [CombatNpc.DispatchShieldExhausted](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcData.cs) |
@@ -70,7 +72,6 @@ Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应�
 | Pending ID | 原设计与当前缺口 |
 | --- | --- |
 | OnDeath | 敌人死亡时触发。当前已接入的是伤势和败退结算 |
-| OnTick | 全场逐 Tick 触发。局部周期回调按各自生命周期调用 |
 
 ## C · 判断与选目标
 

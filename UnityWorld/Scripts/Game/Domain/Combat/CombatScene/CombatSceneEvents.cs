@@ -27,7 +27,7 @@ namespace UnityWorld.Game.Domain.Combat
         public int LargestEventChain { get; private set; }
 
         /// <summary>
-        /// 触发本场玩法事件。每个事件先派给卡牌、关键词和 Modifier 的 Lua 回调，
+        /// 触发本场玩法事件。每个事件先派给对应的 Lua 回调，
         /// 再通过 EventMgr 通知 C# 监听者。回调中新触发的事件排在队尾。
         /// </summary>
         public void TriggerCombatEvent(string eventId, APIContext ctx)
@@ -45,6 +45,12 @@ namespace UnityWorld.Game.Domain.Combat
 
             // 一张牌发动时，先让它提交本次发动产生的全部事件，再让监听者响应。
             if (_activationFrames.Count == 0) DrainCombatEvents();
+        }
+
+        /// <summary>实际取得场上占格后，广播入场卡及其持有者。</summary>
+        internal void NotifyCardEnteredField(CombatCard card)
+        {
+            TriggerCombatEvent("OnCardEnter", new APIContext { Caster = card.Owner, SourceCard = card });
         }
 
         /// <summary>在认领双方之前广播候选，等待所有监听者处理。</summary>
@@ -132,8 +138,10 @@ namespace UnityWorld.Game.Domain.Combat
         private void DispatchToLua(APIContext ctx, HashSet<int> respondedCards)
         {
             var hookName = ctx.EventName;
+            bool isSceneTick = hookName == "OnTick";
             foreach (var npc in OrderedCombatants)
             {
+                if (isSceneTick && !npc.IsActive) continue;
                 // 一名 NPC 的场上牌按行、列、Id 响应。回调可能改变场上牌，先取本次遍历的快照。
                 var cards = npc.GetField()
                     .OrderBy(card => npc.Backpack.GetCardPosition(card.Id)?.Y ?? int.MaxValue)
@@ -145,6 +153,8 @@ namespace UnityWorld.Game.Domain.Combat
                     ThrowIfEventAborted();
                 }
 
+                // Modifier 的同名钩子由角色的局部 Tick 调用。
+                if (isSceneTick) continue;
                 foreach (var mod in npc.GetAllModifiers())
                 {
                     if (mod.HasHook(hookName)) mod.CallLuaHook<bool>(hookName, mod.env, ctx);

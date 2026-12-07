@@ -1,5 +1,4 @@
 using System.Text.Json;
-using NLua;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
@@ -9,262 +8,302 @@ namespace UnityWorld.Tests;
 
 public static partial class TcaAlignmentTests
 {
-    private static void VerifyComposition(Lua lua, string dataRoot, TcaComposer composer)
+    private static void VerifyComposition(string dataRoot, TcaEffectMgr manager)
     {
-        var singles = composer.Modes.Where(pair => !pair.Key.Contains('。')).ToArray();
-        var doubles = composer.Modes.Where(pair => pair.Key.Contains('。')).ToArray();
-        Check(singles.Length == 16 && singles.Count(pair => pair.Value > 0) == 14 && singles.Sum(pair => pair.Value) == 650,
-            "单条权重从 16 个模式中启用 14 个，合计 650");
-        Check(doubles.Length == 256 && doubles.Count(pair => pair.Value > 0) == 41 && doubles.Sum(pair => pair.Value) == 410,
-            "双条保留有序的 256 个排列，启用 41 个，合计 410");
-        Check(doubles.Where(pair => pair.Key.Split('。').All(segment => segment.StartsWith("T+"))).All(pair => pair.Value == 0) &&
-            doubles.Where(pair => pair.Key.Split('。').All(segment => segment.EndsWith("Co"))).All(pair => pair.Value == 0),
-            "双 T 和双 Co 都禁用");
-
-        var random = new Rng(715);
-        foreach (var pair in composer.Modes.Where(pair => pair.Value > 0))
+        var configuration = TcaCompositionDefine.Load(dataRoot);
+        var singles = configuration.Modes.Where(row => row.Key.Second == null).ToArray();
+        var doubles = configuration.Modes.Where(row => row.Key.Second != null).ToArray();
+        Check(singles.Length == 16 && singles.Count(row => row.Value > 0) == 14 && singles.Sum(row => row.Value) == 650,
+            "单条 16 个模式中有 14 个正权重，总权重 650");
+        Check(doubles.Length == 256 && doubles.Count(row => row.Value > 0) == 41 && doubles.Sum(row => row.Value) == 410 &&
+            doubles.Where(row => TcaCompositionDefine.PairConflict(row.Key.First, row.Key.Second!.Value) != null).All(row => row.Value == 0),
+            "双条各行区分顺序，总权重 410，双触发与双拼点禁用");
+        foreach (var result in manager.Draw(100, new Rng(715)))
         {
-            var sampled = composer.Draw(random, pair.Key);
-            Check(composer.IsComplete(sampled), "默认目录能拼出 " + pair.Key);
-            using var script = (LuaFunction)lua.DoString("return function()\n" + composer.BuildLua(sampled) + "\nend")[0];
+            if (result.Complete)
+                Check(result.SlotResults.SelectMany(row => row).All(slot => slot.NodeScore.HasValue),
+                    "完整拼装中每个节点都已算分");
+            else
+                Check(result.Score == null && result.SlotResults.SelectMany(row => row).Any(slot => slot.Message.Length > 0),
+                    "缺素材保留现场与具体槽位");
         }
 
-        var eventSlots = composer.Draw(random, "T+c+A").Segments[0];
-        eventSlots[1] = new TcaSlot("c", "", []);
-        Check(composer.Replace(eventSlots, 0, random, "OnRoundStart") &&
-            !composer.Replace(eventSlots, 1, random, "cond_check_contest_outcome"), "先选轮首时不能接胜负条件");
-        eventSlots[0] = new TcaSlot("T", "", []);
-        Check(composer.Replace(eventSlots, 1, random, "cond_check_contest_outcome") &&
-            composer.Candidates(eventSlots, 0).Select(template => template.ID).SequenceEqual(["OnContestOverflow"]),
-            "先选胜负条件时只能接实际对拼结算");
-
-        var scopeSlots = composer.Draw(random, "s+A").Segments[0];
-        scopeSlots[1] = new TcaSlot("A", "", []);
-        Check(composer.Replace(scopeSlots, 0, random, "cond_select_directional_cards") &&
-            !composer.Replace(scopeSlots, 1, random, "action_add_huo_debuff") &&
-            composer.Replace(scopeSlots, 1, random, "action_slide_card") &&
-            scopeSlots[1].Parameters["Domain"].GetString() == "Selected", "共边选卡只绑定可接卡的动作目标");
-
-        var deploySlot = new TcaSlot("A", "action_deploy_specific", []);
-        var deployParameter = composer.GetTemplate(deploySlot)!.ParamDefs.Single(parameter => parameter.Name == "CardDefineId");
-        var loadedChoices = ActionDefineMgr.Instance.Get(deploySlot.TemplateId).ParamDefs
-            .Single(parameter => parameter.Name == "CardDefineId").Value;
-        var composedChoices = composer.ParameterChoices([deploySlot], 0, deployParameter);
-        Check(loadedChoices.Count > 1 && composedChoices.Select(value => value.GetString())
-            .SequenceEqual(loadedChoices.Select(value => value.GetString())), "指定部署共用动作管理器解析出的卡牌选项");
-
-        var actionThenContest = composer.Draw(random, "A。Co");
-        var contestThenAction = composer.Draw(random, "Co。A");
-        Check(composer.BuildLua(actionThenContest).Contains("-- 第 1 段 · Apply") &&
-            composer.BuildLua(contestThenAction).Contains("-- 第 1 段 · Contest") &&
-            composer.Describe(actionThenContest).StartsWith("本卡结算时"), "Lua 保留段号，跨回调文案显示动作的结算时机");
-
-        var scoreConfig = JsonSerializer.Deserialize<TcaCompositionDefine>(File.ReadAllText(
-            Path.Combine(dataRoot, "Data", "TcaComposition.json")))!;
-        VerifyCompositionWeights(scoreConfig);
-        VerifyComposedBattle(lua, composer, random);
+        var draft = new TcaTemplate { Effects = [Chain(TcaMode.TriggerConditionAction,
+            Material(APIType.Trigger, "OnRoundStart", ("Subject", "Self")), Material(APIType.Condition, ""), Material(APIType.Action, ""))] };
+        var denied = manager.DrawSlot(draft, 0, 1, new Rng(71), "cond_check_contest_outcome");
+        Check(denied.Template.Effects[0].Slots[1].TemplateId.Length == 0, "已选轮首时不能接拼点结果条件");
+        draft.Effects[0].Slots[0] = Material(APIType.Trigger, "");
+        draft.Effects[0].Slots[1] = Material(APIType.Condition, "cond_check_contest_outcome", ("Outcome", "Win"));
+        Check(manager.Evaluate(draft).SlotResults[0][0].TemplateChoices.Select(item => item.Id).SequenceEqual(["OnContestOverflow"]),
+            "先选拼点胜负，触发只剩实际对拼结算");
+        draft.Effects[0].Slots[0] = Material(APIType.Trigger, "OnContestOverflow");
+        draft.Effects[0].Slots[2] = Material(APIType.Action, "action_gain_shield", ("Domain", "Self"), ("Amount", 2));
+        Check(manager.Evaluate(draft).Complete, "条件由 APIType 进入条件槽，按素材的触发名单完成拼装");
+        var scaledBurn = new TcaTemplate { Effects = [Chain(TcaMode.ScaleAction,
+            Material(APIType.Scale, "cond_count_directional_cards", ("Direction", "Right"), ("Keyword", "Any")),
+            Material(APIType.Action, "action_burn_scaled", ("Domain", "Target"), ("Count", 1)))] };
+        Check(manager.Evaluate(scaledBurn).Complete, "缩放由 APIType 进入缩放槽，能接可缩放灼烧");
+        VerifySpecificDeployOptions(dataRoot);
+        var random = new Rng(715);
+        var action = Chain(TcaMode.Action, Material(APIType.Action, ""));
+        var contest = Chain(TcaMode.Contest, Material(APIType.Contest, ""));
+        var paired = manager.DrawSlot(new TcaTemplate { Effects = [action, contest] }, 0, 0, random, "action_gain_shield");
+        paired = manager.DrawSlot(paired.Template, 1, 0, random, "action_atk");
+        var reversed = manager.Evaluate(new TcaTemplate { Effects = [paired.Template.Effects[1], paired.Template.Effects[0]] });
+        Check(paired.Complete && reversed.Complete && paired.Score == reversed.Score &&
+            paired.SlotResults.Select(row => row.Single().Kind).Reverse()
+                .SequenceEqual(reversed.SlotResults.Select(row => row.Single().Kind)),
+            "交换两段时保留各自的槽位，整卡总分不变");
+        VerifyCompositionWeights();
+        VerifyTriggerSubjects(manager);
+        VerifyActionEventRestriction();
+        VerifyScopedWeaponPreview(manager);
+        var slide = Material(APIType.Action, "action_slide_card", ("Domain", "Selected"), ("Direction", "Left"));
+        var selectCards = Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Right"), ("Keyword", "Any"));
+        var scopedSlide = manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.ScopeAction, selectCards, slide)] });
+        Check(ActionDefineMgr.Instance.Get(slide.TemplateId).ParamDefs.Single(parameter => parameter.Name == "Domain").Type == "CardDomain" &&
+            scopedSlide.Complete && scopedSlide.SlotResults[0][1].ParameterChoices.Any(choice => choice.ParameterName == "Domain" && choice.IsBound),
+            "滑移素材直接声明 CardDomain，Selected 接收本段选中的卡");
         Console.WriteLine("TCA_COMPOSITION_OK");
     }
 
-    private static void VerifyCompositionWeights(TcaCompositionDefine configuration)
+    private static void VerifySpecificDeployOptions(string dataRoot)
     {
-        JsonElement Number(int value) => JsonSerializer.SerializeToElement(value);
-        var first = new TcaTemplate { ID = "First", IsTrigger = true, Weight = 8, Score = 1, Multiplier = 3 };
-        var second = new TcaTemplate { ID = "Second", IsTrigger = true, Weight = 1 };
-        var gate = new TcaTemplate { ID = "Gate", APIType = APIType.Condition, LuaTemplate = "true", Score = -1, Multiplier = 2 };
-        var burn = new TcaTemplate
-        {
-            ID = "Burn", APIType = APIType.Action, Weight = 1, AllowedTriggers = ["First", "Apply"],
-            Score = 1, LuaTemplate = "Fake(ctx, {Gate}, {Value})",
-            ParamDefs =
-            [
-                new() { Name = "Gate", Type = "Int", Value = [Number(1)], Score = [1], Multiplier = [2] },
-                new() { Name = "Value", Type = "Int", Value = [Number(1), Number(2), Number(3)],
-                    Score = [2, 2, 2], Weight = [3, 2, 1] }
-            ],
-            ExcludedParameterCombinations = [new() { ["Gate"] = Number(1), ["Value"] = Number(2) }]
-        };
-        var shield = new TcaTemplate
-        {
-            ID = "Shield", APIType = APIType.Action, Weight = 8, AllowedTriggers = ["Second", "Apply"],
-            LuaTemplate = "Fake(ctx)", Score = 5
-        };
-        var fixture = new TcaComposer(configuration, [first, second, gate, burn, shield]);
-
-        // 用同一随机流复算两个区间，检出把两段槽位合并抽或让档位数量影响模板权重的实现。
-        for (int seed = 0; seed < 40; seed++)
-        {
-            var expected = new Rng(seed);
-            bool triggerFirst = expected.Range(0f, 50f) < 30;
-            bool firstPair = expected.Range(0f, 9f) < (triggerFirst ? 8 : 1);
-            var actual = fixture.Draw(new Rng(seed), "T+A。c+A");
-            Check(actual.Segments[0][0].TemplateId == (firstPair ? "First" : "Second") &&
-                actual.Segments[0][1].TemplateId == (firstPair ? "Burn" : "Shield") &&
-                actual.Segments[1][0].TemplateId == "Gate", "每段各自按槽位权重取样");
-        }
-        var isolated = new TcaComposer(configuration, [burn]);
-        for (int seed = 0; seed < 12; seed++)
-        {
-            bool low = new Rng(seed).Range(0f, 4f) < 3;
-            var actual = isolated.Draw(new Rng(seed), "A");
-            Check(actual.Segments[0][0].Parameters["Value"].GetInt32() == (low ? 1 : 3),
-                "档位权重 3、2、1 排除中档后按 3:1 取样");
-        }
-        burn.Weight = 3;
-        shield.Weight = 1;
-        for (int seed = 0; seed < 12; seed++)
-        {
-            bool pickBurn = new Rng(seed).Range(0f, 4f) < 3;
-            Check(fixture.Draw(new Rng(seed), "A").Segments[0][0].TemplateId == (pickBurn ? "Burn" : "Shield"),
-                "灼烧和灵盾的模板权重为 3:1，与参数档位数量无关");
-        }
-        var fixedAction = new TcaTemplate { ID = "Fixed", APIType = APIType.Action, LuaTemplate = "Fake(ctx)", Score = 4 };
-        var formula = new TcaComposer(configuration, [first, gate, fixedAction, shield, burn]);
-        var scored = new TcaDraft("T+c+A。A", [[new("T", first.ID, []), new("c", gate.ID, []), new("A", fixedAction.ID, [])],
-            [new("A", shield.ID, [])]]);
-        Check(formula.Score(scored) == 29, "触发、条件与动作分先加，再乘本段倍率，第二段独立加分");
-        Check(formula.NodeScore(isolated.Draw(new Rng(1), "A").Segments[0][0]) == (7, 1),
-            "模板分 1 与参数分 (1+2)×2 合计 7，缺省倍率为 1");
-        fixedAction.Score = 8;
-        fixedAction.Multiplier = 1.5f;
-        Check(formula.Score(new TcaDraft("A", [[new("A", fixedAction.ID, [])]])) == 12,
-            "改用新评分时 8×1.5 得 12，抽取权重独立");
-        Check(!isolated.Replace(isolated.Draw(new Rng(1), "A").Segments[0], 0, new Rng(1)),
-            "只有原有动作时不替换节点");
-        var missing = new TcaComposer(configuration, [first]);
-        var incomplete = missing.Draw(new Rng(1), "T+A").Segments[0];
-        Check(incomplete[0].TemplateId == first.ID && incomplete[1].TemplateId.Length == 0 &&
-            missing.Candidates(incomplete, 1).Count == 0, "无相容动作时保留已填的触发");
-        Check(fixture.Candidates(incomplete, 1).Select(action => action.ID).SequenceEqual([burn.ID]),
-            "补上兼容模板即可解除动作槽缺口");
+        var action = ActionDefineMgr.Instance.Get("action_deploy_specific");
+        var deploy = new TcaSlot { Kind = APIType.Action, TemplateId = action.ID };
+        foreach (var parameter in action.ParamDefs)
+            deploy.Parameters.Add(parameter.Name, parameter.Value[0]);
+        var template = new TcaTemplate { Effects = [new TcaEffect { Mode = TcaMode.Action, Slots = [deploy] }] };
+        var result = new TcaEffectMgr(dataRoot).Evaluate(template);
+        var expected = action.ParamDefs.Single(parameter => parameter.Name == "CardDefineId").Value;
+        var offered = result.SlotResults[0][0].ParameterChoices.Where(choice => choice.ParameterName == "CardDefineId");
+        Check(offered.Select(choice => choice.Value.GetString()).SequenceEqual(expected.Select(value => value.GetString())),
+            "指定部署逐档采用正式动作配置的卡牌 ID");
     }
 
-    private static void VerifyComposedBattle(Lua lua, TcaComposer composer, Rng random)
+    private static TcaSlot Material(APIType kind, string id, params (string Key, object Value)[] values) => new()
     {
-        lua.DoString("CardBase = CardBase or {}");
-        var a = BackpackModelTests.CreateNpc();
-        var b = BackpackModelTests.CreateNpc();
-        var actionCard = BackpackModelTests.Place(a, "bp_focus", 1, 0);
-        var shot = BackpackModelTests.Place(a, "card_huo_shot", 1, 1);
-        var targetCard = BackpackModelTests.Place(a, "bp_focus", 2, 0);
-        var scene = StartContestScene(a, b);
-        var owner = scene.GetCombatants()[a.Id];
-        var enemy = scene.GetCombatants()[b.Id];
-        var source = owner.GetField().Single(card => card.Id == actionCard.Id);
-        void Bind(CombatCard card, TcaDraft draft)
-        {
-            card.env = (LuaTable)lua.DoString(composer.BuildLua(draft))[0];
-            card.env["m_Self"] = card;
-            card.env["m_Owner"] = owner;
-            card.ScanLuaHooks();
-        }
-        APIContext Context() => new() { Caster = owner, SourceCard = source, Scene = scene };
-        void Choose(TcaSlot[] slots, int index, string id) =>
-            Check(composer.Replace(slots, index, random, id), "可直选 " + id);
-        void Value(TcaSlot slot, string key, object value) => slot.Parameters[key] = JsonSerializer.SerializeToElement(value);
+        Kind = kind, TemplateId = id,
+        Parameters = values.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value))
+    };
 
+    private static TcaEffect Chain(TcaMode mode, params TcaSlot[] slots) => new() { Mode = mode, Slots = [.. slots] };
+
+    private static void VerifyTriggerSubjects(TcaEffectMgr manager)
+    {
+        var setup = new TcaTemplate { Effects = [Chain(TcaMode.TriggerAction, Material(APIType.Trigger, ""),
+            Material(APIType.Action, "action_gain_shield", ("Domain", "Self"), ("Amount", 2)))] };
+        var rolled = manager.DrawSlot(setup, 0, 0, new Rng(715), "OnRoundStart");
+        var choices = rolled.SlotResults[0][0].ParameterChoices;
+        Check(rolled.Complete && choices.Select(choice => choice.Value.GetString())
+            .SequenceEqual(["Self", "Ally", "Enemy", "Target", "All"]), "轮首触发通过原取样接口填写同一个范围参数");
+        var defeat = manager.DrawSlot(setup, 0, 0, new Rng(715), "OnDefeated");
+        Check(defeat.Complete && defeat.SlotResults[0][0].ParameterChoices.Length == 1 &&
+            defeat.Template.Effects[0].Slots[0].Parameters["Subject"].GetString() == "Enemy", "唯一败退范围自动填入敌人");
+        foreach (string eventId in new[] { "OnTick", "OnBattleStart" })
+        {
+            var global = manager.DrawSlot(setup, 0, 0, new Rng(715), eventId);
+            Check(global.Complete && global.SlotResults[0][0].ParameterChoices.IsEmpty, eventId + " 全场事件没有角色填空");
+        }
+
+        var trigger = rolled.Template.Effects[0].Slots[0];
+        foreach (var (_, value, _, _) in choices)
+        {
+            trigger.Parameters["Subject"] = value;
+            var preview = manager.Evaluate(rolled.Template);
+            Check(preview.Complete && preview.SlotResults[0][0].Description?.Contains("{Subject}") == true &&
+                preview.Template.Effects[0].Slots[1].Parameters["Amount"].GetInt32() == 2,
+                $"{value.GetString()} 可用于复核，保留描述占位符与动作数值");
+        }
+        trigger.Parameters["Subject"] = JsonSerializer.SerializeToElement("Selected");
+        Check(!manager.Evaluate(rolled.Template).Complete, "选区的 Selected 无法填入触发范围");
+    }
+
+    private static void VerifyCompositionWeights()
+    {
+        string root = Directory.CreateTempSubdirectory("tca-weights-").FullName;
+        string data = Path.Combine(root, "Data");
+        string actionFile = Path.Combine(Directory.CreateDirectory(Path.Combine(data, "Action")).FullName, "test.json");
+        string conditionFile = Path.Combine(Directory.CreateDirectory(Path.Combine(data, "Condition")).FullName, "test.json");
+        var manager = new TcaEffectMgr(root);
+        void Configure(TcaMode first, TcaMode? second = null)
+        {
+            object[] settings =
+            [
+                new { Key = "TcaModeWeights", ListValue = new[] { new { First = first.ToString(), Second = second?.ToString(), Weight = 1 } } },
+                new { Key = "TcaSlotOrderWeights", ListValue = new[] { new { Kind = "Trigger", Weight = 30 },
+                    new { Kind = "Condition", Weight = 20 }, new { Kind = "Action", Weight = 20 } } }
+            ];
+            File.WriteAllText(Path.Combine(data, "GlobalSetting.json"), JsonSerializer.Serialize(settings));
+        }
+
+        const string burn = """
+            {"ID":"Burn","Tca":{"APIType":"Action","Weight":3,"Score":1,"AllowedTriggers":["First","Apply"],
+             "ExcludedParameterCombinations":[{"Gate":1,"Value":2}]},"Desc":"给对手施加{Value}层灼烧",
+             "ParamDefs":[{"Name":"Gate","Type":"Int","Value":[1],"Score":[1],"Multiplier":[2]},
+                          {"Name":"Value","Type":"Int","Value":[1,2,3],"Weight":[3,2,1],"Score":[2,2,2]}]}
+            """;
+        const string shield = """
+            {"ID":"Shield","Tca":{"APIType":"Action","Weight":1,"Score":5,"AllowedTriggers":["Second","Apply"]},
+             "Desc":"获得5点灵盾"}
+            """;
         try
         {
-            var scoped = composer.Draw(random, "s+A");
-            var slots = scoped.Segments[0];
-            slots[1] = new TcaSlot("A", "", []);
-            Choose(slots, 0, "cond_select_directional_cards");
-            Choose(slots, 1, "action_slide_card");
-            Value(slots[0], "Direction", "Right");
-            Value(slots[0], "Keyword", "Any");
-            Value(slots[1], "Direction", "Right");
-            Bind(source, scoped);
-            var before = owner.Backpack.GetCardPosition(targetCard.Id);
-            source.InvokeOwnHook("Apply", Context());
-            Check(owner.Backpack.GetCardPosition(targetCard.Id)?.X > before?.X &&
-                owner.Backpack.GetCardPosition(source.Id)?.X == 2, "生成的选区滑移只作用于本段选中的卡");
-
-            var paired = composer.Draw(random, "c+A。A");
-            Choose(paired.Segments[0], 0, "cond_backpack_mana_at_least");
-            Value(paired.Segments[0][0], "ManaElement", "Huo");
-            Choose(paired.Segments[0], 1, "action_add_huo_debuff");
-            Choose(paired.Segments[1], 0, "action_gain_shield");
-            Value(paired.Segments[1][0], "Domain", "Self");
-            int originalShield = owner.ShieldValue;
-            Bind(source, paired);
-            source.InvokeOwnHook("Apply", Context());
-            Check(owner.ShieldValue > originalShield && enemy.GetAllModifiers().All(buff => buff.DefineId != "Burn"),
-                "第一段的条件失败，第二段仍在同一回调结算");
-
-            var triggered = composer.Draw(random, "T+A。A");
-            Choose(triggered.Segments[0], 0, "OnRoundStart");
-            foreach (var segment in triggered.Segments)
+            File.WriteAllText(Path.Combine(data, "TriggerDefines.json"), """
+                [{"ID":"First","Tca":{"Weight":8,"Score":1,"Multiplier":3}},{"ID":"Second","Tca":{"Weight":1}}]
+                """);
+            File.WriteAllText(conditionFile, """[{"ID":"Gate","Tca":{"APIType":"Condition","Score":-1,"Multiplier":2},"Desc":"满足条件"}]""");
+            Configure(TcaMode.Action);
+            File.WriteAllText(actionFile, $"[{burn}]");
+            for (int seed = 0; seed < 32; seed++)
             {
-                Choose(segment, segment.Length - 1, "action_gain_shield");
-                Value(segment[^1], "Domain", "Self");
+                int value = new Rng(seed).Range(0f, 4f) < 3 ? 1 : 3;
+                var result = manager.Draw(1, new Rng(seed))[0];
+                Check(result.Complete && result.Template.Effects[0].Slots[0].Parameters["Value"].GetInt32() == value &&
+                    result.Score == 7, "排除中档后仍按原下标取 3∶1，节点得 7 分");
             }
-            Bind(source, triggered);
-            int shieldBeforeEvent = owner.ShieldValue;
-            scene.TriggerCombatEvent("OnRoundStart", new APIContext { Caster = enemy, Scene = scene });
-            Check(owner.ShieldValue == shieldBeforeEvent, "对方轮首不触发本方轮首效果");
-            scene.TriggerCombatEvent("OnRoundStart", new APIContext { Caster = owner, Scene = scene });
-            Check(owner.ShieldValue == shieldBeforeEvent + triggered.Segments[0][1].Parameters["Amount"].GetInt32(),
-                "本方轮首只结算带 T 的那一段");
-            int shieldBeforeApply = owner.ShieldValue;
-            source.InvokeOwnHook("Apply", Context());
-            Check(owner.ShieldValue == shieldBeforeApply + triggered.Segments[1][0].Parameters["Amount"].GetInt32(),
-                "卡牌结算只执行未带 T 的那一段");
+            foreach (string configuredBurn in new[] { burn, burn.Replace("[1,2,3]", "[1,2,3,4]") })
+            {
+                File.WriteAllText(actionFile, $"[{configuredBurn},{shield}]");
+                for (int seed = 0; seed < 32; seed++)
+                {
+                    bool isBurn = new Rng(seed).Range(0f, 4f) < 3;
+                    var actual = manager.Draw(1, new Rng(seed))[0];
+                    Check(actual.Template.Effects[0].Slots[0].TemplateId == (isBurn ? "Burn" : "Shield"),
+                        "增加参数档位后模板仍按 3∶1 抽取");
+                }
+            }
+            File.WriteAllText(actionFile, $"[{burn},{shield}]");
+            Configure(TcaMode.TriggerAction, TcaMode.ConditionAction);
+            for (int seed = 0; seed < 48; seed++)
+            {
+                var expected = new Rng(seed);
+                bool triggerFirst = expected.Range(0f, 50f) < 30;
+                bool firstPair = triggerFirst ? expected.Range(0f, 9f) < 8 : expected.Range(0f, 4f) < 3;
+                if (firstPair) expected.Range(0f, 4f); // 第一段灼烧的自由参数。
+                expected.Range(0f, 40f); // 第二段从自己的两个槽重新抽填充顺序。
+                bool secondBurn = expected.Range(0f, 4f) < 3;
+                var result = manager.Draw(1, new Rng(seed))[0];
+                var effects = result.Template.Effects;
+                Check(result.Complete && effects[0].Slots[0].TemplateId == (firstPair ? "First" : "Second")
+                    && effects[0].Slots[1].TemplateId == (firstPair ? "Burn" : "Shield")
+                    && effects[1].Slots[^1].TemplateId == (secondBurn ? "Burn" : "Shield"), "两段分开抽槽序、模板和参数");
+            }
+            Configure(TcaMode.TriggerAction);
+            File.WriteAllText(actionFile, "[]");
+            var missing = manager.Draw(1, new Rng(715))[0];
+            Check(!missing.Complete && missing.Template.Effects[0].Slots[0].TemplateId.Length > 0 &&
+                missing.SlotResults[0][1].Message == "没有相容动作", "首次缺动作仍保留已抽触发");
+            File.WriteAllText(actionFile, $"[{burn},{shield}]");
+            var repaired = manager.DrawSlot(missing.Template, 0, 1, new Rng(715));
+            string saved = JsonSerializer.Serialize(repaired.Template);
+            var retry = manager.DrawSlot(repaired.Template, 0, 1, new Rng(715));
+            Check(repaired.Complete && retry.Complete && retry.SlotResults[0][1].Message == "没有其他相容动作" &&
+                JsonSerializer.Serialize(retry.Template) == saved, "补料后可填槽，唯一动作不能被重抽丢失");
 
-            var aura = composer.Draw(random, "sc+Au");
-            Choose(aura.Segments[0], 0, "scale_backpack_mana");
-            Value(aura.Segments[0][0], "ManaElement", "Huo");
-            Choose(aura.Segments[0], 1, "aura_owner_physique_scaled");
-            float physique = owner.GetStat("TiPo");
-            Bind(source, aura);
-            source.InvokeOwnHook("PreStart", Context());
-            foreach (var cell in owner.Backpack.EmptyCells().Take(4).ToArray()) owner.Backpack.PlaceMana(cell, ElementType.Huo);
-            Check(owner.GetStat("TiPo") == physique + 4 && owner.GetStat("TiPo") == physique + 4, "体魄光环实时汇总且不累加");
-            owner.Backpack.RemoveMana(2, ElementType.Huo, scene.Soul);
-            Check(owner.GetStat("TiPo") == physique + 2, "移除两个灵元后体魄贡献随下次读取减少");
-
-            var attack = composer.Draw(random, "sc+Co");
-            Choose(attack.Segments[0], 0, "scale_backpack_mana");
-            Choose(attack.Segments[0], 1, "contest_shot_scaled");
-            Value(attack.Segments[0][0], "ManaElement", "Huo");
-            Value(attack.Segments[0][1], "Element", "Huo");
-            Value(attack.Segments[0][1], "AttackValue", 3);
-            var shotCard = owner.GetField().Single(card => card.Id == shot.Id);
-            Bind(shotCard, attack);
-            LightContest(owner, shot);
-            int hp = enemy.GetHp();
-            ScanContestRows(scene, owner, enemy);
-            ScanContestRows(scene, owner, enemy);
-            Check(shotCard.ApplyCount == 1 && enemy.GetHp() == hp - 6, "2 倍缩放的一道 3 点火射击结算为一道 6 点");
+            const string fixedAction = """{"ID":"Fixed","Tca":{"APIType":"Action","Score":4}}""";
+            File.WriteAllText(actionFile, $"[{fixedAction},{shield}]");
+            var first = new TcaEffect { Mode = TcaMode.TriggerConditionAction, Slots =
+                [new() { Kind = APIType.Trigger, TemplateId = "First" }, new() { Kind = APIType.Condition, TemplateId = "Gate" },
+                 new() { Kind = APIType.Action, TemplateId = "Fixed" }] };
+            var second = new TcaEffect { Mode = TcaMode.Action, Slots = [new() { Kind = APIType.Action, TemplateId = "Shield" }] };
+            Check(manager.Evaluate(new TcaTemplate { Effects = [first, second] }).Score == 29,
+                "第一段 (1−1+4)×3×2，第二段独立加 5，整卡得 29");
+            File.WriteAllText(actionFile, $"[{fixedAction.Replace("\"Score\":4", "\"Score\":8,\"Multiplier\":1.5")}]");
+            second.Slots[0].TemplateId = "Fixed";
+            Check(manager.Evaluate(new TcaTemplate { Effects = [second] }).Score == 12,
+                "同一素材采用新评分 8×1.5 后重算为 12");
         }
-        finally
-        {
-            scene.Cleanup();
-        }
+        finally { Directory.Delete(root, recursive: true); }
     }
 
-    private static void BindScopedWeaponAura(Lua lua, CombatCard source)
+    private static void VerifyActionEventRestriction()
     {
-        var composer = TcaComposer.Load(Path.GetDirectoryName(Path.GetDirectoryName(CardDefineMgr.Instance.DataDir))!);
-        var draft = new TcaDraft("s+Au",
-        [
-            [
-                new("s", "cond_select_directional_cards", new()
-                {
-                    ["Direction"] = JsonSerializer.SerializeToElement("Neighbor"),
-                    ["Keyword"] = JsonSerializer.SerializeToElement("FaBao")
-                }),
-                new("Au", "aura_weapon_attack", new()
-                {
-                    ["Domain"] = JsonSerializer.SerializeToElement("Selected"),
-                    ["Amount"] = JsonSerializer.SerializeToElement(1)
-                })
-            ]
-        ]);
-        lua.DoString("CardBase = CardBase or {}");
-        source.env = (LuaTable)lua.DoString(composer.BuildLua(draft))[0];
-        source.env["m_Self"] = source;
-        source.env["m_Owner"] = source.Owner;
-        source.ScanLuaHooks();
-        source.InvokeOwnHook("PreStart", new APIContext { Caster = source.Owner, SourceCard = source, Scene = source.Scene });
+        string root = Directory.CreateTempSubdirectory("tca-winner-").FullName;
+        try
+        {
+            string data = Path.Combine(root, "Data");
+            Directory.CreateDirectory(Path.Combine(data, "Action"));
+            string official = Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!;
+            foreach (string file in new[] { "GlobalSetting.json", "TriggerDefines.json" })
+                File.Copy(Path.Combine(official, file), Path.Combine(data, file));
+            File.WriteAllText(Path.Combine(data, "Action", "winner.json"), """
+                [{"ID":"winner_burn","DisplayName":"灼烧胜方","Desc":"使对拼胜方获得一层灼烧",
+                  "Tca":{"APIType":"Action","AllowedTriggers":["OnContestOverflow"]}}]
+                """);
+            var manager = new TcaEffectMgr(root);
+            var trigger = Material(APIType.Trigger, "OnRoundStart", ("Subject", "Self"));
+            var draft = new TcaTemplate { Effects = [Chain(TcaMode.TriggerAction, trigger, Material(APIType.Action, "winner_burn"))] };
+            Check(!manager.Evaluate(draft).Complete, "胜方动作由自己的事件名单限制触发");
+            draft.Effects[0].Slots[0] = Material(APIType.Trigger, "OnContestOverflow");
+            Check(manager.Evaluate(draft).Complete, "动作和它允许的实际对拼事件能完成拼装");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    private static void VerifyRoleScope(CombatNpc owner, CombatNpc enemy)
+    {
+        var ctx = new APIContext { Caster = owner, Scene = owner.Scene };
+        var api = APIMgr.Instance;
+        Check(api.Get("SelectNpcs").Method.GetCustomAttributes(typeof(APIFuncAttribute), false)
+            .Single() is APIFuncAttribute { ApiType: APIType.Scope } &&
+            api.Get("AddElementBuff").ParamsList.Single(p => p.Name == "Domain").Type == "NpcDomain", "角色选区和动作的正式签名");
+        ctx.Set("Domain", "Selected");
+        ctx.NpcTargets = [owner, enemy];
+        api.Execute("SelectNpcs", ctx);
+        Check(ctx.GetObject("Result") is List<CombatNpc> roles && roles.SequenceEqual(new[] { owner, enemy }), "角色选区传递同一批实际角色");
+        ctx.NpcTargets.Clear();
+        api.Execute("SelectNpcs", ctx);
+        Check(ctx.GetObject("Result") is List<CombatNpc> { Count: 0 } && ctx.NpcTargets.Count == 0, "角色选区为空时保留空结果");
+
+        // 用正式的灼烧素材核对角色目标接线。
+        string root = Directory.CreateTempSubdirectory("tca-role-scope-").FullName;
+        try
+        {
+            string official = Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!;
+            string data = Path.Combine(root, "Data");
+            Directory.CreateDirectory(Path.Combine(data, "Action"));
+            Directory.CreateDirectory(Path.Combine(data, "Condition"));
+            File.Copy(Path.Combine(official, "GlobalSetting.json"), Path.Combine(data, "GlobalSetting.json"));
+            File.Copy(Path.Combine(official, "Action", "ActionTemplate_ElementBuff.json"),
+                Path.Combine(data, "Action", "ActionTemplate_ElementBuff.json"));
+            foreach (string name in new[] { "ConditionTemplate_Workbench.json", "ConditionTemplate_Spatial.json" })
+                File.Copy(Path.Combine(official, "Condition", name), Path.Combine(data, "Condition", name));
+            File.WriteAllText(Path.Combine(data, "Condition", "scope_validation.json"), """
+                [{"ID":"scope_missing_domain","Tca":{"APIType":"Scope"}},
+                 {"ID":"scope_invalid_domain","Tca":{"APIType":"Scope","ScopeDomain":"String"}}]
+                """);
+            var mgr = new TcaEffectMgr(root);
+            var action = Material(APIType.Action, "action_add_huo_debuff", ("Domain", "Selected"), ("Count", 1));
+            var scope = Material(APIType.Scope, "scope_select_npcs", ("Domain", "Self"));
+            var draft = new TcaTemplate { Effects = [Chain(TcaMode.ScopeAction, scope, action)] };
+            foreach (string domain in new[] { "Self", "Target" })
+            {
+                scope.Parameters["Domain"] = JsonSerializer.SerializeToElement(domain);
+                var preview = mgr.Evaluate(draft);
+                Check(preview.Complete && preview.SlotResults[0][1].ParameterChoices.Single(choice => choice.ParameterName == "Domain").IsBound,
+                    domain + " 的角色选区能绑定后续的角色动作");
+            }
+            draft.Effects[0].Slots[0] = Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Right"), ("Keyword", "Any"));
+            Check(!mgr.Evaluate(draft).Complete, "选卡的 Scope 不能接角色灼烧");
+            foreach (string id in new[] { "scope_missing_domain", "scope_invalid_domain" })
+            {
+                draft.Effects[0].Slots[0] = Material(APIType.Scope, id);
+                var invalid = mgr.Evaluate(draft);
+                Check(!invalid.Complete && invalid.SlotResults[0][0].Message.Contains("Tca.ScopeDomain"),
+                    id + " 必须直接声明有效选区类型");
+            }
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    private static void VerifyScopedWeaponPreview(TcaEffectMgr manager)
+    {
+        var draft = new TcaTemplate { Effects = [Chain(TcaMode.ScopeAura,
+            Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Neighbor"), ("Keyword", "FaBao")),
+            Material(APIType.Aura, "aura_weapon_attack", ("Domain", "Selected"), ("Amount", 1)))] };
+        var preview = manager.Evaluate(draft);
+        Check(preview.Complete && preview.SlotResults[0][1].ParameterChoices.Any(choice => choice.IsBound &&
+            choice.ParameterName == "Domain" && choice.Value.GetString() == "Selected"), "选卡能绑定装备攻击光环的范围");
     }
 }

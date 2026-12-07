@@ -74,6 +74,9 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>待结算的伤害队列</summary>
         private Queue<DamageInfo> damageInfos { get; set; } = new();
 
+        /// <summary>是否有待结算的伤害或场上卡变化。</summary>
+        internal bool HasPendingCombatChanges => damageInfos.Count > 0 || _changes.Count > 0;
+
         /// <summary>推进活跃角色的计时、状态和场上卡</summary>
         public void Tick()
         {

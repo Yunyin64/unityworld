@@ -17,18 +17,19 @@ public static partial class TcaAlignmentTests
         var dataDir = Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!;
         using var lua = new Lua();
         lua.State.Encoding = System.Text.Encoding.UTF8;
+        lua.LoadCLRPackage();
         lua["API"] = APIMgr.Instance;
         lua["templateCard"] = new CombatCard();
         lua["templateNpc"] = new CombatNpc(0);
-        foreach (var file in new[] { "CombatCard_Condition", "CombatCard_Action", "CombatCard_Aura", "CombatNpc_Action", "CombatNpc_Contest" })
+        foreach (var file in new[] { "CombatCard_Condition", "CombatCard_Scope", "CombatCard_Action", "CombatCard_Aura", "CombatNpc_Action", "CombatNpc_Contest" })
             lua.DoString(File.ReadAllText(Path.Combine(dataDir, "LuaScripts", file + ".lua")));
 
         BackpackCombatTests.VerifyDeploySelection(lua);
         BackpackCombatTests.VerifyReserveSelection();
         string dataRoot = Path.GetDirectoryName(dataDir)!;
-        var composer = TcaComposer.Load(dataRoot);
-        VerifyCatalog(lua, dataDir, composer);
-        VerifyComposition(lua, dataRoot, composer);
+        var manager = TcaEffectMgr.Instance!;
+        VerifyCatalog(lua, dataDir);
+        VerifyComposition(dataRoot, manager);
         VerifyShotScheduling(lua);
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
@@ -45,6 +46,7 @@ public static partial class TcaAlignmentTests
             scene.Start();
             var owner = scene.GetCombatants()[a.Id];
             var opponent = scene.GetCombatants()[b.Id];
+            VerifyRoleScope(owner, opponent);
             VerifyValueBuffActions(lua, owner, opponent);
             VerifyResourceBuffActions(lua, owner, opponent);
             VerifySelectors(lua, owner, opponent);

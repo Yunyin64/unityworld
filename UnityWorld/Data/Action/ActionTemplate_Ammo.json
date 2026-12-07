@@ -1,17 +1,16 @@
 [
   {
     "ID": "action_refill_ammo",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "补充弹药",
     "Desc": "给{Domain}补充{Amount}发弹药，至多到本场上限",
     "Tags": ["弹药"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "Domain",
-        "Type": "String",
-        "Value": ["Self", "Other", "GridNeighbor", "Selected", "All", "TargetRandom"],
+        "Type": "CardDomain",
+        "Value": ["Self", "Other", "GridNeighbor", "Selected", "All", "TargetRandom"], "Labels": ["自身", "己方其他卡", "共边卡", "所选目标", "己方全场", "敌方随机一卡"],
         "Score": [0, 0, 0, 0, 0, 0]
       },
       {
@@ -21,7 +20,6 @@
         "Score": [0, 0, 0]
       }
     ],
-    "LuaTemplate": "RefillAmmo(ctx, \"{Domain}\", {Amount})",
-    "FuncName": "RefillAmmo"
+    "LuaTemplate": "RefillAmmo(ctx, \"{Domain}\", {Amount})"
   }
 ]

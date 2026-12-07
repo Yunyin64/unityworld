@@ -10,7 +10,8 @@ card.CardData = {
     ManaCost = {},
 }
 
-function card:Apply(ctx)
+function card:OnBattleStart(event)
+    local ctx = event:CreateContextFromCard(self.m_Self, event.Scene)
     AddNpcBuff(ctx, "Self", "Ci_Changed", 1,-1)
 end
 

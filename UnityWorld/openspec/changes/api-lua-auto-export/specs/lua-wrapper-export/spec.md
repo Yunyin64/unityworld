@@ -12,9 +12,9 @@ APIMgr SHALL 在 Init() 完成后，将所有已注册的 API 按 APIType 分组
 - **WHEN** 某个 APIType（如 Aura）没有任何已注册的 [APIFunc]
 - **THEN** 不生成该类型的 .lua 文件
 
-### Requirement: Action/Contest/Aura 类型生成模板
+### Requirement: 只有输入参数的接口生成调用语句
 
-对于 APIType 为 Action、Contest、Aura 的函数，生成的 Lua 包装函数 SHALL 按以下模式：设置所有输入参数到 ctx → 调用 API:Execute → 无返回值。
+签名只有输入参数时，生成的 Lua 包装函数 SHALL 按顺序将参数写入 ctx 并调用 API:Execute，调用结束时返回零个 Lua 值。
 
 #### Scenario: 生成简单 Action 函数
 - **WHEN** 存在 `[APIFunc("Heal", APIType.Action, ..., "HealValue:Int")]`
@@ -38,9 +38,14 @@ APIMgr SHALL 在 Init() 完成后，将所有已注册的 API 按 APIType 分组
   end
   ```
 
-### Requirement: Condition 类型生成模板
+### Requirement: 按签名声明导出返回值
 
-对于 APIType.Condition 的函数，生成的 Lua SHALL 剔除名为 "Result" 的参数（视为输出），并在末尾追加 `return ctx:GetObject("Result")`。
+接口签名声明 `Result` 时，生成的 Lua SHALL 以其余参数为输入，在 Execute 后返回 `ctx:GetObject("Result")`。`APIType` 决定包装所在的模块。
+
+#### Scenario: 角色选区返回实际选中的人
+
+- **WHEN** 导出角色选区并在新的 Lua 环境中调用 `SelectNpcs(ctx, "Self")`
+- **THEN** `CombatCard_Scope.lua` 中的函数接受上下文与范围两个实参，返回恰含本卡主人的角色列表
 
 #### Scenario: 生成 Condition 函数
 - **WHEN** 存在 `[APIFunc("IsFabao", APIType.Condition, ..., "Target:CombatCard", "Result:Bool")]`

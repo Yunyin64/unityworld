@@ -1,15 +1,13 @@
 [
   {
     "ID": "action_remove_wound",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 2 },
     "DisplayName": "移除伤势",
     "Desc": "移除{Domain}场上一张随机伤势卡，Exact 为{Exact}，true 选正好{Size}格，false 选至多{Size}格",
-    "FuncName": "RemoveRandomWound",
     "Tags": ["治疗", "卡组"],
     "ConflictTags": [],
-    "Weight": 2,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
       { "Name": "Size", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] },
       { "Name": "Exact", "Type": "Bool", "Value": [true, false], "Score": [0, 1] }
     ],

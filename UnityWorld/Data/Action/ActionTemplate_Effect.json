@@ -1,45 +1,39 @@
 [
   {
     "ID": "action_heal",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "治疗",
     "Desc": "恢复{Domain}至多{HealValue}点 HP，受最大 HP 限制",
-    "FuncName": "Heal",
     "Tags": ["治疗"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
       { "Name": "HealValue", "Type": "Int", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] }
     ],
     "LuaTemplate": "Heal(ctx, \"{Domain}\", {HealValue})"
   },
   {
     "ID": "action_self_damage",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "直接伤害",
     "Desc": "对{Domain}造成{DamageValue}点伤害",
-    "FuncName": "SelfDamage",
     "Tags": ["伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
       { "Name": "DamageValue", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [-1, -2, -3, -4, -5] }
     ],
     "LuaTemplate": "SelfDamage(ctx, \"{Domain}\", {DamageValue})"
   },
   {
     "ID": "action_armor_break",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "破甲",
     "Desc": "消除{Domain}{BreakValue}点护盾",
-    "FuncName": "ArmorBreak",
     "Tags": ["破甲", "穿透"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
       { "Name": "BreakValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3, 4, 5, 6] }
     ],
     "LuaTemplate": "ArmorBreak(ctx, \"{Domain}\", {BreakValue})"

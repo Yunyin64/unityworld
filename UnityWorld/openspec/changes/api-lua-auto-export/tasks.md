@@ -4,7 +4,7 @@
 - [ ] 1.2 实现 `GenerateLuaFile(APIType, List<API>)`：按设计模板拼接 Lua 字符串，写入 `Data/LuaScripts/{APIType}.lua`
 - [ ] 1.3 实现类型转换逻辑：Int/Float → `tonumber(x)`，其他 → 直接传
 - [ ] 1.4 实现可选参数守卫：`?` 前缀参数生成 `if x ~= nil then ... end`
-- [ ] 1.5 Condition 特殊处理：剔除 "Result" 参数，末尾追加 `return ctx:GetObject("Result")`
+- [x] 1.5 按签名识别 `Result` 输出，其他参数依声明顺序传入。用返回布尔的 Condition、返回角色列表的 Scope 和无返回的普通 Action 验收。[TCA 导出回归](../add-tca-effect-composition/tasks.md)
 
 ## 2. 集成调用
 
@@ -13,6 +13,6 @@
 
 ## 3. 验证
 
-- [ ] 3.1 运行游戏，确认生成的 Action.lua / Condition.lua / Contest.lua 内容与现有手写版等价
+- [ ] 3.1 在临时目录重新导出并核对现有动作、条件和拼点的 Lua 调用。发布整个 Action 模块前，分别验证 `Deploy` 与 `Recall` 的缺省实参和成功返回值。随包包装从上下文读取 `Deployed`、`Recalled`，当前签名未声明这些返回值，重新导出会遗漏它们。
 - [ ] 3.2 确认现有卡牌脚本（card_xxx.lua）调用不报错
-- [ ] 3.3 删除旧的手写 Scope.lua require（已 deprecated）
+- [x] 3.3 验证 `Init.lua` 加载生成的 `CombatCard_Scope.lua`，用两个实参调用 `SelectNpcs(ctx, "Self")` 可取得本卡主人。

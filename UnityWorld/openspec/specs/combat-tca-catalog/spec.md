@@ -32,6 +32,8 @@
 | OnDamage | 护盾处理后实际扣 HP 时 |
 | OnHeal | 实际增加 HP 后 |
 | OnExhausted | 消耗次数从正数扣至零后 |
+| OnCardEnter | 卡牌获得场上占格并开始在场生命周期后，每张入场卡一次。Caster 为持有者，SourceCard 为入场卡 |
+| OnBattleStart | 初始卡入场事件之后、首轮开始之前，全场一次，无角色主语和来源卡 |
 | OnCardLeave | 卡从场地或候补离开后 |
 | OnCardDisplaced | 四向位移实际提交后，事件主语为被移动牌的主人 |
 | OnDisplaceOtherCard | 四向位移实际提交且移的是其他角色的牌后，事件主语为位移发起者 |
@@ -41,10 +43,17 @@
 | OnManaCharged | 成功提交每枚蓄灵时 |
 | OnWoundGained | 新伤势实际落格后 |
 | OnWoundHealed | 伤势因治疗实际离场后 |
+| OnTick | 每个战斗 Tick 一次。角色局部更新后，伤害结算和扫描前。携带 Tick 编号 |
+| OnDefeated | 角色因 SP 超限而败退时。整批状态提交后每名败退者各发一次，Caster 为败退者。TCA 筛选敌方败退 |
 | OnManaUsed | 一次发动的实付灵元提交后 |
 | OnElementStackChanged | 指定的五行状态实际增减层后 |
 | OnShieldExhausted | 额外灵盾由正数降至零后 |
 | OnShieldChargeReady | 本方扫描轮的实际灵盾吸收达到蓄力阈值时 |
+
+#### Scenario: 初始阵容与后续入场
+
+- **WHEN** 初始阵容就位，一张候补卡后来部署成功，又有一张伤势卡成功落格
+- **THEN** 初始阵容的各张牌先广播入场，随后全场广播一次开战。部署和伤势落格各广播对应卡的入场事件
 
 #### Scenario: 需要判断胜负的监听
 
@@ -91,17 +100,12 @@ Heal SHALL 按角色的战斗 HP 上限结算。只有实际恢复正数 HP 时�
 
 ### Requirement: 目录保留待实现的设计
 
-TCA 配置 SHALL 保留待实现条目的 ID、参数、原始设计说明及评分数据，并在 JSON 中标记 `Pending` 和说明当前缺口。策划查阅时将 `Ready` 或省略状态的条目视为已接入。状态供目录查阅，战斗事件由实际派发点决定，Lua 接口由实际实现决定。
+已留在 TCA 目录中的待接入设计 SHALL 保留 ID、参数及评分数据，在对应 JSON 条目上方用整行 TODO 注释写明缺少的实际入口。开发时发现未实现的设计，直接向负责人列明。随机抽取由现有素材权重决定。
 
 #### Scenario: 查阅待实现设计
 
-- **WHEN** 按原 ID 查阅仍处于待定状态的位移、旧对象或 CD 选择器，或尚未派发的触发
-- **THEN** JSON 保留 `Pending` 条目及原设计资料。仅改变目录标注时，战斗派发和 Lua 调用结果保持原有行为
-
-#### Scenario: 旧数据兼容
-
-- **WHEN** 加载已接入但配置未声明状态的模板
-- **THEN** 目录按已接入理解该条目，Lua 按实际接口签名执行
+- **WHEN** 在触发表查阅 `OnDeath`
+- **THEN** ID 和基础分保留，条目上方可读到待实现的阵亡入口和原定抽取权重。
 
 ### Requirement: 新基础机制提供可复用的 TCA 节点
 

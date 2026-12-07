@@ -4,11 +4,14 @@ using UnityWorld.Core;
 namespace UnityWorld.Game.Data
 {
     /// <summary>
-    /// Condition（触发条件检查）模板定义
-    /// 包含参数化定义，Score为负数代表条件越苛刻（用于自动组卡强度计算）
+    /// 战斗条件目录中的素材定义，保存参数、Lua 表达式及制卡使用的拼装配置。
     /// </summary>
     public class ConditionDefine : DefineBase
     {
+        /// <summary>本条件作为效果拼装素材时使用的配置。</summary>
+        [JsonPropertyName("Tca")]
+        public TcaAssemblyConfig Tca { get; set; } = new();
+
         /// <summary>描述模板，用{ParamName}插值</summary>
         [JsonPropertyName("Desc")]
         public string Desc { get; set; } = "";
@@ -16,10 +19,6 @@ namespace UnityWorld.Game.Data
         /// <summary>冲突Tag列表</summary>
         [JsonPropertyName("ConflictTags")]
         public List<string> ConflictTags { get; set; } = [];
-
-        /// <summary>权重（随机选取时使用）</summary>
-        [JsonPropertyName("Weight")]
-        public float Weight { get; set; } = 1;
 
         /// <summary>参数定义列表</summary>
         [JsonPropertyName("ParamDefs")]

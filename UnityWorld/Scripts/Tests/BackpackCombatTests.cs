@@ -589,17 +589,46 @@ namespace UnityWorld.Tests
         private static void PassiveLifecycle()
         {
             var a = Npc(); var b = Npc("bp_main_8x3"); var scene = Scene(a, b);
-            var card = scene.GetCombatants()[a.Id].GetField()[0];
+            var owner = scene.GetCombatants()[a.Id];
+            var card = owner.GetField()[0];
             using var lua = new NLua.Lua();
-            card.env = (NLua.LuaTable)lua.DoString("return {OnPassiveTick=function(self,ctx) self.ticks=(self.ticks or 0)+1 end, Tick=function(self,ctx) self.genericTick=true end}")[0];
+            card.env = (NLua.LuaTable)lua.DoString("""
+                return {
+                    OnPassiveTick=function(self,ctx) self.ticks=(self.ticks or 0)+1 end,
+                    OnTick=function(self,ctx) self.sceneTicks=(self.sceneTicks or 0)+1 end,
+                    Tick=function(self,ctx) self.genericTick=true end
+                }
+                """)[0];
             card.ScanLuaHooks();
             var keyword = (NLua.LuaTable)lua.DoString("return {OnTick=function(card,ctx) card.env.keywordTicks=(card.env.keywordTicks or 0)+1 end}")[0];
             KeywordMgr.Instance.RegisterKeyword(new() { ID = "BackpackPassiveTest", Script = "BackpackCombatTests.cs" }, keyword);
             card.BaseData.Keywords.Add("BackpackPassiveTest");
-            To(scene, 3);
-            Check(Convert.ToInt32(card.env["ticks"]) == 3 && Convert.ToInt32(card.env["keywordTicks"]) == 3, "被动卡仅执行自身OnPassiveTick和关键词OnTick");
-            Check(card.env["genericTick"] == null && card.CheckPhase(CombatCardPhase.Active) && card.UseCount == 0, "被动卡不走旧Tick和主动出手流程");
-            scene.Cleanup();
+            owner.AddModifier("Affinity_Jin_Up");
+            var modifier = owner.GetAllModifiers().Single(mod => mod.DefineId == "Affinity_Jin_Up");
+            modifier.env = (NLua.LuaTable)lua.DoString("return {OnTick=function(self,ctx) self.ticks=(self.ticks or 0)+1 end}")[0];
+            modifier.ScanLuaHooks();
+
+            var ticks = new List<int>();
+            var listener = new DelegateEventListener((_, _, args) =>
+            {
+                if (args is APIContext ctx && ctx.Scene == scene && ctx.Caster == null)
+                    ticks.Add(ctx.GetValue("Tick", 0));
+            });
+            EventMgr.Instance.RegisterEvent("backpack-scene-tick", "OnTick", ScopeKey.Global, listener);
+            try
+            {
+                To(scene, 3);
+                Check(ticks.SequenceEqual([1, 2, 3]) && Convert.ToInt32(card.env["sceneTicks"]) == 3,
+                    "每个战斗 Tick 向 C# 和卡自身各派发一次公开 OnTick");
+                Check(Convert.ToInt32(card.env["ticks"]) == 3 && Convert.ToInt32(card.env["keywordTicks"]) == 3 &&
+                    Convert.ToInt32(modifier.env["ticks"]) == 3, "被动、关键词和 Modifier 的局部 Tick 各执行一次");
+                Check(card.env["genericTick"] == null && card.CheckPhase(CombatCardPhase.Active) && card.UseCount == 0, "被动卡不走旧Tick和主动出手流程");
+            }
+            finally
+            {
+                EventMgr.Instance.RemoveEvent("OnTick", ScopeKey.Global, listener);
+                scene.Cleanup();
+            }
         }
 
         private static void RowOrder()

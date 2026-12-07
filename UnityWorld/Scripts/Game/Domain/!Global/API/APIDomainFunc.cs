@@ -36,6 +36,7 @@ namespace UnityWorld.Game.Domain
             // Npc
             _npcFuncs["Self"] = GetSelfNpc;
             _npcFuncs["Target"] = GetTargetNpc;
+            _npcFuncs["Selected"] = ctx => ctx.NpcTargets.Distinct().ToList();
         }
 
         // ── Card ──────────────────────────────────────────

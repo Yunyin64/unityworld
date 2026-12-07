@@ -70,17 +70,18 @@ namespace UnityWorld.Game.Domain.Combat
             Hp += amount;
             Scene?.MarkPresentationEffect();
         }
-        /// <summary>在场上体量超限时判负并取消待发</summary>
-        public void CheckDefeated()
+        /// <summary>在场上体量超限时判负并取消待发，返回本次是否刚刚败退。</summary>
+        public bool CheckDefeated()
         {
+            if (!IsActive) return false;
             int sp = GetSp();
             int spMax = GetSpMax();
-            if (sp > spMax && Status == CombatantStatus.Active)
-            {
-                Status = CombatantStatus.Defeated;
-                CancelPending("Defeated");
-                Log($"当前SP={sp}/{spMax}，状态：{Status}");
-            } 
+            if (sp <= spMax) return false;
+
+            Status = CombatantStatus.Defeated;
+            CancelPending("Defeated");
+            Log($"当前SP={sp}/{spMax}，状态：{Status}");
+            return true;
         }
 
         /// <summary>按备战编号建立本场的场上卡和候补卡</summary>

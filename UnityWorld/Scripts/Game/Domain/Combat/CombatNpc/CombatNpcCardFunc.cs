@@ -160,6 +160,7 @@ namespace UnityWorld.Game.Domain.Combat
 
             // 候补在开战前已初始化脚本。此处只启动它的在场生命周期。
             card.Start();
+            Scene.NotifyCardEnteredField(card);
             foreach (var pair in replaced)
                 if (pair.Value.Equals(ElementType.Dust)) Backpack.DispatchDustCleared(pair.Key);
             Log($"[Deploy] {card.DisplayName}，当前SP={GetSp()}");
@@ -278,6 +279,7 @@ namespace UnityWorld.Game.Domain.Combat
                             Scene.RecordPresentation(CombatPresentationKind.CardAddedToBackpack, this, card, origin,
                                 added: new CardAddedPresentation(CombatScene.PresentationCopy(replaced.Select(c =>
                                     new PresentationManaCell(new PresentationCell(c.X, c.Y), manaBefore[c].ToString())))));
+                        Scene.NotifyCardEnteredField(card);
                         foreach (var cell in replaced)
                         {
                             if (manaBefore != null && manaBefore[cell].Equals(ElementType.Dust))

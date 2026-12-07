@@ -7,7 +7,7 @@
 ## Requirements
 
 ### Requirement: 背包战斗卡阶段
-`CombatCardPhase` SHALL 只包含 `Waiting`、`Fulling`、`Active`、`InPending`、`Applying`、`Finished`。常驻被动入场、法宝激活后均进入 `Active`。执行 Apply 回调期间进入 `Applying`，常驻被动完成开场效果后回到 `Active`。
+`CombatCardPhase` SHALL 只包含 `Waiting`、`Fulling`、`Active`、`InPending`、`Applying`、`Finished`。常驻被动入场、法宝激活后均进入 `Active`。执行 Apply 回调期间进入 `Applying`。常驻被动入场只激活被动生命周期，具体动作由显式事件回调执行。
 
 #### Scenario: 法宝续期
 - **WHEN** 已激活法宝重新蓄满灵元并成功续期
@@ -52,6 +52,10 @@
 #### Scenario: Passive keyword 生效
 - **WHEN** 以 `Passive` 为 Main 的卡进入战斗背包
 - **THEN** 在场时立即视为已激活，适用的被动效果可执行，不支付蓄灵或行额度
+
+#### Scenario: 开战加盾与重新部署
+- **WHEN** 蛇皮开局在场，首次获得 4 点灵盾，后来被召回并重新部署
+- **THEN** 只在 `OnBattleStart` 时获得 4 点灵盾。重新部署广播一次 `OnCardEnter`，牌效全程未调用自动 Apply
 
 #### Scenario: 伤口使用空被动
 - **WHEN** 只用于占格的伤口卡带 `Passive` 和 `Wound`，且没有被动效果脚本

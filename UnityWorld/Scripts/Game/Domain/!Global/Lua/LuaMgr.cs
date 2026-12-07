@@ -69,8 +69,6 @@ namespace UnityWorld.Game.Domain
             foreach (var trigger in triggers)
             {
                 var id = trigger.ID;
-                // 空触发只表示效果放在卡牌自身的结算入口。
-                if (id == "trigger_none") continue;
                 var funcname = id.Replace("trigger_", "");
                 HookToEventId.Add(funcname, id);
             }

@@ -5,47 +5,41 @@
     "Desc": "无条件，始终生效",
     "Tags": [],
     "ConflictTags": [],
-    "Weight": 36,
+    "Tca": { "Weight": 36 },
     "ParamDefs": [],
     "LuaTemplate": ""
   },
   {
     "ID": "cond_all_cards_in_domain",
-    "FuncName": "SelectCards",
-    "APIType": "Scope",
+    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 1 },
     "DisplayName": "所有卡牌",
-    "Desc": "选取{Domain}所有场上卡",
+    "Desc": "选取{Domain}场上的全部卡",
     "Tags": ["选取", "全体"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["All", "TargetAll"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "String", "Value": ["All", "TargetAll"], "Labels": ["己方", "敌方"], "Score": [0, 0] }
     ],
     "LuaTemplate": "SelectCards(ctx, \"{Domain}\")"
   },
   {
     "ID": "cond_random_card",
-    "FuncName": "SelectCards",
-    "APIType": "Scope",
+    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 1 },
     "DisplayName": "随机场上卡牌",
-    "Desc": "随机选取{Domain}一张场上卡",
+    "Desc": "随机选取{Domain}场上的一张卡",
     "Tags": ["选取", "随机"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Random", "TargetRandom"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "String", "Value": ["Random", "TargetRandom"], "Labels": ["己方", "敌方"], "Score": [0, 0] }
     ],
     "LuaTemplate": "SelectCards(ctx, \"{Domain}\")"
   },
   {
     "ID": "cond_adjacent_in_field_order",
-    "FuncName": "SelectCards",
-    "APIType": "Scope",
+    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 2 },
     "DisplayName": "场上顺序相邻卡牌",
     "Desc": "选取来源卡场序前后相邻的卡",
     "Tags": ["选取", "位置"],
     "ConflictTags": [],
-    "Weight": 2,
     "ParamDefs": [],
     "LuaTemplate": "SelectCards(ctx, \"Adjacent\")"
   }

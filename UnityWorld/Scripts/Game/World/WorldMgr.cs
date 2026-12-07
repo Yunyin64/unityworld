@@ -121,6 +121,7 @@ namespace UnityWorld.Game.World
                 // 行为卡经由此工厂创建按秒运行的实例，与世界周行为共享类型。
                 _gameplays.Add(new BehaviorMgr());
                 _gameplays.Add(new FateMgr());
+                _gameplays.Add(new TcaEffectMgr(baseDir));
             
             
             

@@ -5,9 +5,9 @@
 ## What Changes
 
 - `APIMgr` 新增 `ExportLua()` 方法，在 `Init()` 末尾调用
-- 按 `APIType`（Action / Condition / Contest / Aura）分别生成对应的 `.lua` 文件到 `Data/LuaScripts/`
+- 在各作用域内按 `APIType` 生成对应的 `.lua` 文件到 `Data/LuaScripts/`，如角色选区使用 `CombatCard_Scope.lua`
 - 生成逻辑根据参数类型自动选择 `tonumber()` 包装或直接传值
-- Condition 类型自动追加 `return ctx:GetObject("Result")`
+- 含 `Result` 声明的接口返回 `ctx:GetObject("Result")`，其余参数按原顺序传入
 - 可选参数生成 `if x then ... end` 守卫
 - 现有手写的 `Action.lua`、`Condition.lua` 被自动生成版本替代
 

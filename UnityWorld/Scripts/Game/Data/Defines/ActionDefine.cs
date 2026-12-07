@@ -9,21 +9,17 @@ namespace UnityWorld.Game.Data
     /// </summary>
     public class ActionDefine : DefineBase
     {
+        /// <summary>本动作作为效果拼装素材时使用的配置。</summary>
+        [JsonPropertyName("Tca")]
+        public TcaAssemblyConfig Tca { get; set; } = new();
+
         /// <summary>描述模板，用{ParamName}插值</summary>
         [JsonPropertyName("Desc")]
         public string Desc { get; set; } = "";
 
-        /// <summary>对应的API函数名</summary>
-        [JsonPropertyName("FuncName")]
-        public string FuncName { get; set; } = "";
-
         /// <summary>冲突Tag列表</summary>
         [JsonPropertyName("ConflictTags")]
         public List<string> ConflictTags { get; set; } = [];
-
-        /// <summary>权重（随机选取时使用）</summary>
-        [JsonPropertyName("Weight")]
-        public float Weight { get; set; } = 1;
 
         /// <summary>参数定义列表</summary>
         [JsonPropertyName("ParamDefs")]

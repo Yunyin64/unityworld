@@ -101,12 +101,7 @@ bool timingTests = args.Contains("--backpack-timing-tests");
 bool effectTests = args.Contains("--effect-tests");
 bool activationTests = args.Contains("--activation-migration-tests");
 bool templateTests = args.Contains("--template-tests");
-if (args.Contains("--tca-tests"))
-{
-    Console.Error.WriteLine("TCA 测试暂时停用，待效果拼装组件恢复后再运行。");
-    Environment.ExitCode = 1;
-    return;
-}
+bool tcaTests = args.Contains("--tca-tests");
 try
 {
     WorldMgr.Initialize(12345);
@@ -117,6 +112,10 @@ try
         if (NpcDefineMgr.Instance.Get("test_npc_a") == null || PlaneMgr.Instance.MainPlane.Tiles.Count == 0)
             throw new InvalidOperationException($"核心数据未成功加载：NPC={NpcDefineMgr.Instance.Get("test_npc_a") != null}, tiles={PlaneMgr.Instance.MainPlane.Tiles.Count}");
         Console.WriteLine($"CORE_SMOKE_OK seed={WorldTime.RandomSeed} ticks={WorldTime.CurrentTick} tiles={PlaneMgr.Instance.MainPlane.Tiles.Count}");
+    }
+    else if (tcaTests)
+    {
+        UnityWorld.Tests.TcaAlignmentTests.Run();
     }
     else if (activationTests)
     {

@@ -9,11 +9,11 @@ namespace Xianxia.Client.UI.Tca;
 
 public partial class TcaEditorView
 {
-    private void OpenTemplatePicker(Button anchor, TcaSlot[] segment, int index)
+    private void OpenTemplatePicker(Button anchor, int stage, int index)
     {
-        var slot = segment[index];
-        var candidates = composer.Candidates(segment, index)
-            .OrderBy(DefinitionName, StringComparer.CurrentCulture).ThenBy(template => template.ID, StringComparer.Ordinal)
+        var slot = effects!.Template.Effects[stage].Slots[index];
+        var candidates = effects.SlotResults[stage][index].TemplateChoices
+            .OrderBy(template => template.Name, StringComparer.CurrentCulture).ThenBy(template => template.Id, StringComparer.Ordinal)
             .ToArray();
         var popup = new PopupPanel { Name = "TemplatePicker", Theme = Theme };
         popup.AddThemeStyleboxOverride("panel", GetThemeStylebox("panel", "Panel"));
@@ -25,7 +25,7 @@ public partial class TcaEditorView
         popup.AddChild(body);
         var search = new LineEdit
         {
-            Name = "TemplateSearch", PlaceholderText = $"搜索{TcaComposer.SlotName(slot.Kind)}模板",
+            Name = "TemplateSearch", PlaceholderText = $"搜索 {slot.Kind} 模板",
             ClearButtonEnabled = true
         };
         body.AddChild(search);
@@ -48,15 +48,15 @@ public partial class TcaEditorView
             int current = -1;
             foreach (var candidate in candidates)
             {
-                string name = DefinitionName(candidate);
+                string name = candidate.Name.Length > 0 ? candidate.Name : candidate.Id;
                 if (!name.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                    !candidate.Desc.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                    !candidate.ID.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
+                    !candidate.Description.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                    !candidate.Id.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
 
                 int item = results.AddItem(name);
-                results.SetItemMetadata(item, candidate.ID);
-                results.SetItemTooltip(item, $"{candidate.Desc}\n{candidate.ID}");
-                if (candidate.ID == slot.TemplateId) current = item;
+                results.SetItemMetadata(item, candidate.Id);
+                results.SetItemTooltip(item, $"{candidate.Description}\n{candidate.Id}");
+                if (candidate.Id == slot.TemplateId) current = item;
             }
             empty.Visible = results.ItemCount == 0;
             results.Visible = !empty.Visible;
@@ -71,10 +71,7 @@ public partial class TcaEditorView
             string selected = results.GetItemMetadata(item).AsString();
             popup.Hide();
             if (selected == slot.TemplateId) return;
-            Run(() =>
-            {
-                if (composer.Replace(segment, index, random, selected)) RefreshEditedEffects();
-            });
+            Run(() => ReplaceSlot(stage, index, selected));
         }
 
         search.TextChanged += Filter;

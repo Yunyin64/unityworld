@@ -48,6 +48,7 @@ namespace UnityWorld.Tests
             ManaEffects();
             LuaEffectChain();
             StatValidation();
+            PassiveEventTiming();
             CardDefinitions();
             Console.WriteLine($"EFFECT_MIGRATION_TESTS_OK assertions={_count}");
         }
@@ -177,6 +178,67 @@ namespace UnityWorld.Tests
             scene.Cleanup();
         }
 
+        private static void PassiveEventTiming()
+        {
+            var first = Npc();
+            var second = Npc();
+            var skin = BackpackModelTests.Place(first, "card_monster_shepi", 1, 0);
+            var fang = first.GainCard("card_monster_langya");
+            first.AssignToReserve(fang.Id);
+            var events = new List<(string Name, int? Card)>();
+            var listener = new DelegateEventListener((name, _, args) =>
+            {
+                var ctx = (APIContext)args;
+                if (name == "OnCardEnter")
+                    Check(ctx.SourceCard is { } card && ctx.Caster == card.Owner && card.Owner.Backpack.Placements.ContainsKey(card.Id),
+                        "入场事件携带已经取得占格的卡和主人");
+                else if (name == "OnBattleStart")
+                    Check(ctx.Caster == null && ctx.SourceCard == null, "开战是一次全场事件");
+                events.Add((name, ctx.SourceCard?.Id));
+            });
+            string[] names = ["OnCardEnter", "OnBattleStart", "OnRoundStart"];
+            foreach (string name in names)
+                EventMgr.Instance.RegisterEvent("passive-event-timing", name, ScopeKey.Global, listener);
+            var scene = new CombatScene();
+            try
+            {
+                scene.Init(93471, [(first, CombatTeam.TeamA), (second, CombatTeam.TeamB)], 500);
+                scene.PreStart();
+                Check(events.Count == 0, "准备阶段尚未广播入场或开战");
+                scene.Start();
+
+                var owner = scene.GetCombatants()[first.Id];
+                var skinCard = owner.GetField().Single(card => card.Id == skin.Id);
+                var initial = scene.GetCombatants().Values.SelectMany(npc => npc.GetField()).Select(card => card.Id);
+                var opening = events.Where(e => e.Name == "OnCardEnter").Select(e => e.Card!.Value);
+                Check(opening.Order().SequenceEqual(initial.Order()) &&
+                    events.FindLastIndex(e => e.Name == "OnCardEnter") < events.FindIndex(e => e.Name == "OnBattleStart") &&
+                    events.FindIndex(e => e.Name == "OnBattleStart") < events.FindIndex(e => e.Name == "OnRoundStart"),
+                    "初始阵容逐卡入场，再开战一次，最后进入首轮");
+                Check(skinCard.ApplyCount == 0 && owner.ShieldValue == 4, "蛇皮在开战回调加盾，未走自动 Apply");
+
+                int firstLaterEvent = events.Count;
+                var fangCard = owner.GetReserve().Single(card => card.Id == fang.Id);
+                var skinPosition = owner.Backpack.GetCardPosition(skin.Id)!.Value;
+                Check(owner.TryDeploy(fangCard, new BackpackPosition(3, 1)), "候补狼牙首次入场");
+                Check(owner.TryRecall(skinCard) && owner.TryDeploy(skinCard, skinPosition), "开场蛇皮召回后再入场");
+                var wound = owner.AddWound("bp_wound_small");
+                owner.DealFieldChange();
+                Check(events.Skip(firstLaterEvent).SequenceEqual([
+                    ("OnCardEnter", (int?)fang.Id), ("OnCardEnter", skin.Id), ("OnCardEnter", wound.Id)
+                ]) && events.Count(e => e.Name == "OnBattleStart") == 1, "两次部署和新增伤势分别只发入场事件");
+                Check(owner.ShieldValue == 4 && skinCard.ApplyCount == 0 && fangCard.ApplyCount == 0 &&
+                    owner.GetAllModifiers().All(modifier => modifier.DefineId != "Ci_Changed"),
+                    "重新部署蛇皮不再给盾，候补狼牙不补发开战强化");
+            }
+            finally
+            {
+                foreach (string name in names)
+                    EventMgr.Instance.RemoveEvent(name, ScopeKey.Global, listener);
+                scene.Cleanup();
+            }
+        }
+
         private static void CardDefinitions()
         {
             var all = CardDefineMgr.Instance.GetAll().Where(c => !c.ID.StartsWith("bp_")).ToArray();
@@ -201,20 +263,21 @@ namespace UnityWorld.Tests
                 }
                 else
                 {
-                    Check(!card.CanAcceptMana(ElementType.Jin) && card.UseCount == 0, definition.ID + "纯被动不被强制收灵");
+                    Check(!card.CanAcceptMana(ElementType.Jin) && card.UseCount == 0 && card.ApplyCount == 0,
+                        definition.ID + "纯被动不收灵，开战也不走 Apply");
                     if (definition.ID == "card_monster_langya")
-                        Check(card.ApplyCount == 1 && npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Ci_Changed")?.CurrentStack == 1,
+                        Check(npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Ci_Changed")?.CurrentStack == 1,
                             "狼牙保留一次开场持续刺击强化");
                     if (definition.ID == "card_monster_shoupi")
-                        Check(card.ApplyCount == 1 && npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Zhan_DamageIn_Changed")?.CurrentStack == -1,
+                        Check(npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Zhan_DamageIn_Changed")?.CurrentStack == -1,
                             "兽皮开场施加一次持续斩击抗性");
                     if (definition.ID == "card_monster_shepi")
-                        Check(card.ApplyCount == 1 && npc.ShieldValue == 4, "蛇皮开场获得 4 点灵盾");
+                        Check(npc.ShieldValue == 4, "蛇皮开场获得 4 点灵盾");
                     if (definition.ID == "card_monster_yingyan")
-                        Check(card.ApplyCount == 1 && npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Ci_DamageOut_Changed")?.CurrentStack == 2,
+                        Check(npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Ci_DamageOut_Changed")?.CurrentStack == 2,
                             "鹰眼开场获得 2 点刺击出伤修正");
                     if (definition.ID == "card_monster_meat")
-                        Check(card.ApplyCount == 1 && npc.GetStat("QiXue") == a.GetStat("QiXue") + 1, "兽肉开场获得 1 点气血");
+                        Check(npc.GetStat("QiXue") == a.GetStat("QiXue") + 1, "兽肉开场获得 1 点气血");
                 }
                 Console.WriteLine($"CARD_EFFECT_OK id={definition.ID} size={card.GetSize()} use={card.UseCount} apply={card.ApplyCount}");
                 scene.Cleanup();

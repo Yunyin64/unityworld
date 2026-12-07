@@ -10,14 +10,16 @@ namespace UnityWorld.Tests;
 
 public static partial class TcaAlignmentTests
 {
-    private static void VerifyCatalog(Lua lua, string dataDir, TcaComposer composer)
+    private static void VerifyCatalog(Lua lua, string dataDir)
     {
-        VerifyJsonCatalog([Path.Combine(dataDir, "TriggerDefines.json")],
+        VerifyRegisteredLuaExports();
+        var triggerIds = VerifyJsonCatalog([Path.Combine(dataDir, "TriggerDefines.json")],
             TriggerDefineMgr.Instance.GetAll().Select(entry => entry.ID));
-        Check(!LuaMgr.HookToEventId.ContainsValue("trigger_none"), "空触发不会生成 Lua Hook 映射");
+        Check(!triggerIds.Contains("trigger_none") && triggerIds.SetEquals(LuaMgr.HookToEventId.Values),
+            "正式目录的每个触发都映射到事件，无触发由效果模式表示");
 
         var keywords = KeywordMgr.Instance.GetAll().ToArray();
-        VerifyJsonCatalog([Path.Combine(dataDir, "KeywordDefines.json")], keywords.Select(word => word.ID));
+        VerifyJsonCatalog([Path.Combine(dataDir, "KeywordDefines.json")], keywords.Select(word => word.ID), tcaMaterial: false);
         Check(keywords.All(word => KeywordMgr.Instance.GetKeyword(word.ID) != null),
             "内置关键词都已成功绑定行为表");
         var shield = keywords.Single(word => word.ID == "Shield");
@@ -25,11 +27,15 @@ public static partial class TcaAlignmentTests
             "装备盾关键词绑定装备脚本，不开放拼点");
 
         var actions = ActionDefineMgr.Instance.GetAll().ToArray();
-        var actionIds = VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Action"), "*.json"),
+        VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Action"), "*.json"),
             actions.Select(entry => entry.ID));
-        Check(actions.Any(entry => entry.FuncName == "RecoverMP")
-            && actions.Any(entry => entry.FuncName == "ReduceMP"), "目录收录直接增减 MP");
-        Check(actions.All(entry => entry.FuncName is not ("ModifyContest" or "NextContestBonus"))
+        var selectedTargets = actions.SelectMany(action => action.ParamDefs)
+            .Where(parameter => parameter.Value.Any(value => value.ValueKind == JsonValueKind.String && value.GetString() == "Selected"));
+        Check(selectedTargets.All(parameter => parameter.Type is "CardDomain" or "NpcDomain"),
+            "允许 Selected 的动作参数在素材中直接声明接收卡牌或角色");
+        Check(actions.Any(entry => CallsApi(entry, "RecoverMP"))
+            && actions.Any(entry => CallsApi(entry, "ReduceMP")), "目录收录直接增减 MP");
+        Check(actions.All(entry => !CallsApi(entry, "ModifyContest") && !CallsApi(entry, "NextContestBonus"))
             && APIMgr.Instance.Get("ModifyContest") == null && APIMgr.Instance.Get("NextContestBonus") == null,
             "拼点强化使用 Buff，不发布通用槽内改值及下次改值接口");
         Check(APIMgr.Instance.Get("ScheduleRoundAction") == null && lua["ScheduleRoundAction"] == null
@@ -38,18 +44,13 @@ public static partial class TcaAlignmentTests
         Check(actions.All(entry => entry.ID != "action_add_npc_buff"), "通用拼点模板已由用途明确的动作替代");
         var deflectionApi = APIMgr.Instance.Get("AddDeflection")?.Method
             ?.GetCustomAttributes(typeof(APIFuncAttribute), false).FirstOrDefault();
-        Check(actions.Any(entry => entry.ID == "action_add_deflection" && entry.FuncName == "AddDeflection")
-            && actions.Where(entry => entry.FuncName == "AddNpcBuff").SelectMany(entry => entry.ParamDefs)
+        Check(actions.Any(entry => entry.ID == "action_add_deflection" && CallsApi(entry, "AddDeflection"))
+            && actions.Where(entry => CallsApi(entry, "AddNpcBuff")).SelectMany(entry => entry.ParamDefs)
                 .Where(param => param.Name == "BuffId").All(param => param.Value.All(value => value.GetString() != "Deflection"))
             && deflectionApi is APIFuncAttribute { ApiType: APIType.Action },
             "卸力通过独立防御动作选择");
-        // 实时光环是返回数值的 Lua 表达式，由拼装运行用例验证。
-        foreach (var entry in actions.Where(entry => actionIds.Contains(entry.ID) &&
-            composer.GetTemplate(new TcaSlot("Au", entry.ID, []))?.Hook != "OnModifierStat"))
-            VerifyTemplate(lua, entry.ID, entry.LuaTemplate, entry.ParamDefs, entry.FuncName);
-
         var conditions = ConditionDefineMgr.Instance.GetAll().ToArray();
-        var conditionIds = VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Condition"), "*.json"),
+        VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Condition"), "*.json"),
             conditions.Select(entry => entry.ID));
         using var hasKeyword = lua.GetFunction("HasKeyword");
         var probe = new CombatCard();
@@ -63,8 +64,45 @@ public static partial class TcaAlignmentTests
             probe.BaseData.Keywords.Remove(word);
             Check(!(bool)hasKeyword.Call(query, probe, word)[0], "关键词变体读取本卡实际词表 " + word);
         }
-        foreach (var entry in conditions.Where(entry => entry.ID != "cond_none" && conditionIds.Contains(entry.ID)))
-            VerifyTemplate(lua, entry.ID, entry.LuaTemplate, entry.ParamDefs, entry.LuaTemplate.Split('(')[0]);
+        foreach (var action in actions)
+            VerifyTemplate(lua, action);
+    }
+
+    private static bool CallsApi(ActionDefine? action, string name) =>
+        action?.LuaTemplate.TrimStart().StartsWith(name + "(", StringComparison.Ordinal) == true;
+
+    private static void VerifyRegisteredLuaExports()
+    {
+        string directory = Directory.CreateTempSubdirectory("tca-api-").FullName;
+        try
+        {
+            APIMgr.Instance.ExportLua(directory);
+            using var lua = new Lua();
+            lua["API"] = APIMgr.Instance;
+            foreach (string file in Directory.GetFiles(directory, "*.lua")) lua.DoString(File.ReadAllText(file));
+            foreach (string name in new[] { "CheckContestOutcome", "SelectDirectionalCards", "CountDirectionalCards", "SelectNpcs", "SlideCard", "Deploy" })
+            {
+                var inputs = APIMgr.Instance.Get(name).ParamsList.Where(p => p.Name != "Result").Select(p => p.Name);
+                string expected = $"{name} = function(ctx, {string.Join(", ", inputs)})";
+                Check(Directory.EnumerateFiles(directory, "*.lua").Count(f => File.ReadAllText(f).Contains(expected)) == 1,
+                    name + " 导出参数与正式签名同序，含可选参数");
+            }
+            var ctx = new APIContext { Caster = new CombatNpc(0) };
+            using var outcome = lua.GetFunction("CheckContestOutcome");
+            using var select = lua.GetFunction("SelectDirectionalCards");
+            using var count = lua.GetFunction("CountDirectionalCards");
+            using var selectNpcs = lua.GetFunction("SelectNpcs");
+            using var slide = lua.GetFunction("SlideCard");
+            Check(outcome.Call(ctx, ctx.Caster, "Win")[0] is false, "生成的条件包装返回实际布尔");
+            Check(select.Call(ctx, "Right", "Any")[0] is List<CombatCard> cards && cards.Count == 0, "方向选区返回卡列表");
+            Check(Convert.ToInt32(count.Call(ctx, "Right", "Any")[0]) == 0, "数值条件返回实际整数");
+            Check(File.ReadAllText(Path.Combine(directory, "CombatCard_Scope.lua")).Contains("SelectNpcs = function(ctx, Domain)")
+                && selectNpcs.Call(ctx, "Self") is [List<CombatNpc> { Count: 1 } targets] && targets[0] == ctx.Caster,
+                "新导出的 Scope 接受两个实参并向 Lua 返回本卡主人");
+            Check(selectNpcs.Call(ctx, "Target") is [List<CombatNpc> { Count: 0 }], "再次查询缺少的目标返回空列表");
+            Check(slide.Call(ctx, "Self", "Left").Length == 0, "普通动作保留无返回调用");
+        }
+        finally { Directory.Delete(directory, recursive: true); }
     }
 
     private static void VerifyValueBuffActions(Lua lua, CombatNpc owner, CombatNpc opponent)
@@ -96,7 +134,7 @@ public static partial class TcaAlignmentTests
         {
             string suffix = once ? "_once" : "";
             var action = ActionDefineMgr.Instance.Get(prefix + suffix);
-            Check(action?.FuncName == "AddNpcBuff", prefix + suffix + " 使用通用施加接口");
+            Check(CallsApi(action, "AddNpcBuff"), prefix + suffix + " 使用通用施加接口");
             Check(action!.DisplayName.Contains("单次") == once && !action.DisplayName.Contains("下次"),
                 prefix + suffix + " 的时机显示为持续或单次");
             var axes = stage == "Contest" ? "" : "_" + stage;
@@ -152,7 +190,7 @@ public static partial class TcaAlignmentTests
         foreach (var (id, selfStage, targetStage) in cases)
         {
             var action = ActionDefineMgr.Instance.Get(id);
-            Check(action?.FuncName == "AddNpcBuff" && action.Weight == 4, id + " 使用通用施加接口和合计权重");
+            Check(CallsApi(action, "AddNpcBuff") && action!.Tca.Weight == 4, id + " 使用通用施加接口和合计权重");
             var purposes = action!.ParamDefs.Single(param => param.Name == "Purpose").Value;
             var amounts = action.ParamDefs.Single(param => param.Name == "Stacks").Value;
             var durations = action.ParamDefs.Single(param => param.Name == "Lifetime").Value;
@@ -185,10 +223,9 @@ public static partial class TcaAlignmentTests
         }
     }
 
-    private static HashSet<string> VerifyJsonCatalog(IEnumerable<string> files, IEnumerable<string> loadedIds)
+    private static HashSet<string> VerifyJsonCatalog(IEnumerable<string> files, IEnumerable<string> loadedIds, bool tcaMaterial = true)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        var callableIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in files)
         {
             using var json = JsonDocument.Parse(File.ReadAllText(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
@@ -196,54 +233,51 @@ public static partial class TcaAlignmentTests
             {
                 var id = entry.GetProperty("ID").GetString()!;
                 Check(ids.Add(id), "目录 ID 唯一：" + id);
-                // 这里核对 JSON 宣称可用的模板。战斗执行入口独立于目录状态。
-                var status = entry.TryGetProperty("Status", out var value) ? value.GetString() : "Ready";
-                Check(status is "Ready" or "Pending", id + " 状态标注有效");
                 if (entry.TryGetProperty("Tags", out var tags) && tags.EnumerateArray().Any(tag => tag.GetString() == "进阶"))
                 {
-                    var weight = entry.TryGetProperty("Weight", out var actionWeight) ? actionWeight : entry.GetProperty("weight");
+                    var weightSource = tcaMaterial ? entry.GetProperty("Tca") : entry;
+                    var weight = weightSource.TryGetProperty("Weight", out var declared) ? declared : weightSource.GetProperty("weight");
                     var desc = entry.TryGetProperty("Desc", out var actionDesc) ? actionDesc : entry.GetProperty("desc");
-                    Check(weight.GetDouble() == 0 && status == "Ready" &&
+                    Check(weight.GetDouble() == 0 &&
                         desc.GetString()!.Contains("进阶内容，有调整可能"), id + " 进阶记录可手动执行且权重为零");
                 }
-                if (status == "Pending")
-                {
-                    Check(entry.TryGetProperty("StatusReason", out var reason) && !string.IsNullOrWhiteSpace(reason.GetString()),
-                        id + " 记录待接入原因");
-                    continue;
-                }
-                callableIds.Add(id);
             }
         }
         Check(ids.SetEquals(loadedIds), "已加载目录保留全部配置 ID");
-        return callableIds;
+        return ids;
     }
 
-    private static void VerifyTemplate(Lua lua, string id, string template, List<APIParamDef> parameters, string function)
+    private static void VerifyTemplate(Lua lua, ActionDefine action)
     {
-        // 展开发布的模板并读取真实包装设置的上下文，检出参数错位、缺失以及 Lua 类型错误。
-        Check(template.StartsWith(function + "(ctx,", StringComparison.Ordinal), id + " 调用声明的 API");
-        var api = APIMgr.Instance.Get(function);
-        Check(api != null, id + " 已注册 API");
-        var input = api!.ParamsList.Where(param => param.Name != "Result").ToArray();
-        var args = template[(template.IndexOf(',') + 1)..^1].Split(',').Select(arg => arg.Trim()).ToArray();
-        Check(args.Length >= input.Count(param => !param.IsOptional) && args.Length <= input.Length, id + " 参数个数匹配");
+        string id = action.ID;
+        string template = action.LuaTemplate;
+        Check(!string.IsNullOrWhiteSpace(template), id + " 配有可执行 Lua");
+        // 测试直接执行模板。单个注册接口调用再核对包装参数的顺序和类型。
+        var call = Regex.Match(template, @"^\s*(?<name>[A-Za-z_]\w*)\(\s*ctx\s*(?:,\s*(?<args>.*))?\)\s*$");
+        var api = call.Success ? APIMgr.Instance.Get(call.Groups["name"].Value) : null;
+        var input = api?.ParamsList.Where(param => param.Name != "Result").ToArray() ?? [];
+        string arguments = call.Groups["args"].Value;
+        var args = api != null && arguments.Length > 0 ? arguments.Split(',').Select(arg => arg.Trim()).ToArray() : [];
+        if (api != null)
+            Check(args.Length >= input.Count(param => !param.IsOptional) && args.Length <= input.Length, id + " 参数个数匹配");
         for (int i = 0; i < args.Length; i++)
         {
             var placeholder = Regex.Match(args[i], @"^-?""?\{(\w+)\}""?$");
             if (!placeholder.Success) continue; // 固定元素、布尔字面量及空字符串来源 ID。
-            var parameter = parameters.SingleOrDefault(p => p.Name == placeholder.Groups[1].Value);
+            var parameter = action.ParamDefs.SingleOrDefault(p => p.Name == placeholder.Groups[1].Value);
             var sourceName = id == "action_add_artifact_power" ? input[i].Name switch
             {
                 "Stacks" => "Amount",
                 "DurationRounds" => "Rounds",
                 _ => input[i].Name
             } : input[i].Name;
-            string inputType = input[i].Type is "CardDomain" or "NpcDomain" ? "String" : input[i].Type;
-            Check(parameter != null && parameter.Name == sourceName && parameter.Type == inputType, id + " 参数 " + input[i].Name);
+            string inputType = input[i].Type;
+            bool typeMatches = parameter?.Type == inputType ||
+                (parameter?.Type, inputType) is ("String", "CardDomain" or "NpcDomain") or ("CardDomain" or "NpcDomain", "String");
+            Check(parameter != null && parameter.Name == sourceName && typeMatches, id + " 参数 " + input[i].Name);
             Check(parameter!.Value.All(value => parameter.Type switch
             {
-                "String" => value.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(value.GetString()),
+                "String" or "CardDomain" or "NpcDomain" => value.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(value.GetString()),
                 "Bool" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
                 _ => value.ValueKind == JsonValueKind.Number
             }), id + " 候选类型 " + parameter.Name);
@@ -252,7 +286,7 @@ public static partial class TcaAlignmentTests
                 ? value.GetString()! : value.GetRawText(), StringComparison.Ordinal);
         }
         // 表达式模板的用途和期限也需要展开，实际挂载由战斗回归核对。
-        foreach (var parameter in parameters)
+        foreach (var parameter in action.ParamDefs)
         {
             var value = parameter.Value.First();
             template = template.Replace("{" + parameter.Name + "}", value.ValueKind == JsonValueKind.String
@@ -262,7 +296,18 @@ public static partial class TcaAlignmentTests
         if (template.Contains("ctx.SourceCard", StringComparison.Ordinal))
             ctx.SourceCard = (CombatCard)lua["templateCard"];
         lua["sampleContext"] = ctx;
-        lua.DoString("local ctx = sampleContext\nlocal self = {m_Self = templateCard, m_Owner = templateNpc}\n" + template);
+        Check(!Regex.IsMatch(template, @"\{([\p{L}_][\w]*)\}"), id + " Lua 参数已填齐");
+        const string setup = "local ctx = sampleContext\nlocal self = {m_Self = templateCard, m_Owner = templateNpc}\n";
+        if (action.Tca.APIType == APIType.Aura && action.Tca.Hook.StartsWith("OnModifierStat", StringComparison.Ordinal))
+        {
+            const string equipmentQuery = "local caller = {definition = {Tags = {Contains = function() return true end}}, matchesCards = function() return true end}\n";
+            var result = lua.DoString(setup + equipmentQuery + "return " + template, id);
+            Check(result is [double or long], id + " 光环 Lua 返回数值");
+        }
+        else
+        {
+            lua.DoString(setup + template, id);
+        }
         foreach (var param in input.Take(args.Length))
             Check(ctx.GetObject(param.Name) != null, id + " Lua 包装传递 " + param.Name);
     }

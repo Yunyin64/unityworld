@@ -3,7 +3,7 @@
     "ID": "card_monster_langya",
     "DisplayName": "狼牙",
     "StackMax": 100,
-    "Desc": "获得刺击强化1",
+    "Desc": "战斗开始时，获得1层刺击强化",
     "Rarity": 0,
     "SizeShape": "1",
     "ManaCost": {},
@@ -21,7 +21,7 @@
   {
     "ID": "card_monster_shoupi",
     "DisplayName": "兽皮",
-    "Desc": "获得斩击抗性1",
+    "Desc": "战斗开始时，获得1点斩击抗性",
     "Rarity": 0,
     "SizeShape": "1",
     "ManaCost": {},
@@ -123,7 +123,7 @@
   {
     "ID": "card_monster_yingyan",
     "DisplayName": "鹰眼",
-    "Desc": "获得刺击伤害2",
+    "Desc": "战斗开始时，获得2点刺击伤害提高",
     "Rarity": 1,
     "SizeShape": "1",
     "ManaCost": {},
@@ -141,7 +141,7 @@
   {
     "ID": "card_monster_meat",
     "DisplayName": "兽肉",
-    "Desc": "气血+1",
+    "Desc": "战斗开始时，气血+1",
     "Rarity": 0,
     "SizeShape": "1",
     "ManaCost": {},

@@ -161,10 +161,14 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>按主关键词资格检查和链内去重后分发事件</summary>
         internal void DispatchCombatEvent(string hookName, APIContext ctx, HashSet<int> respondedCards)
         {
+            bool isSceneTick = hookName == "OnTick";
+            if (isSceneTick && !this.HasHook(hookName)) return;
             if (CallMainKeyword("CanRespond", ctx, false) is not true) return;
             // 同一条事件链内，内容相同的事件只交给这张牌处理一次。
             if (!respondedCards.Add(Id)) return;
-            CallLua(hookName, ctx);
+            // 词条的同名钩子由卡牌的局部 Tick 调用。
+            if (isSceneTick) InvokeOwnHook(hookName, ctx);
+            else CallLua(hookName, ctx);
         }
 
         /// <summary>执行本卡脚本的指定回调，供主关键词安排生命周期。</summary>

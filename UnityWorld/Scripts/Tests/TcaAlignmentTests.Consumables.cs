@@ -260,11 +260,28 @@ public static partial class TcaAlignmentTests
         source.BaseData.AmountMax = 1;
         var scene = new CombatScene();
         scene.Init(7361, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
+        var owner = scene.GetCombatants()[a.Id];
+        var opponent = scene.GetCombatants()[b.Id];
+        var defeats = new List<(CombatNpc Caster, bool Finished, bool PendingCancelled)>();
+        int? hpAtWound = null;
+        var listener = new DelegateEventListener((_, _, args) =>
+        {
+            if (args is not APIContext ctx || ctx.Scene != scene) return;
+            defeats.Add((ctx.Caster, scene.IsFinished, owner.PendingSlot == null));
+            opponent.AddDamage(new DamageInfo(null, null, opponent, opponent.GetHp()));
+        });
+        var woundListener = new DelegateEventListener((_, _, args) =>
+        {
+            if (args is not APIContext ctx || ctx.Scene != scene || ctx.Caster != opponent) return;
+            hpAtWound = opponent.GetHp();
+            opponent.AddDamage(new DamageInfo(null, null, opponent, 1));
+        });
+        EventMgr.Instance.RegisterEvent("tca-defeated-pending", "OnDefeated", ScopeKey.Global, listener);
+        EventMgr.Instance.RegisterEvent("tca-defeated-wound-follow-up", "OnWoundGained", ScopeKey.Global, woundListener);
         try
         {
             scene.PreStart();
             scene.Start();
-            var owner = scene.GetCombatants()[a.Id];
             var card = owner.GetField().Single(c => c.Id == source.Id);
             var cell = owner.Backpack.EmptyCells()[0];
             var element = card.GetManaCost().Keys.Single();
@@ -273,12 +290,53 @@ public static partial class TcaAlignmentTests
             while (scene.CurrentTick < 10) scene.Tick();
             Check(owner.PendingSlot?.SourceCard == card && owner.GetField().Contains(card), "耗尽后待发期间仍占场");
             owner.Stats.AddModifier("SpMax", StatModifier.Override(1, "defeat-test"));
-            owner.CheckDefeated();
-            scene.CheckEndConditions();
+            scene.Tick();
             Check(!owner.IsActive && owner.PendingSlot == null && card.ApplyCount == 0 &&
                 !owner.GetField().Contains(card), "败退取消待发，交给原卡灵活收尾，不伪造 Apply");
+            Check(defeats.SequenceEqual([(owner, false, true)]), "最后一名敌人取消待发后、战果锁定前只发一次败退事件");
+            Check(scene.IsFinished && hpAtWound > 1 && opponent.GetHp() == hpAtWound - 1,
+                "败退回调造成的伤口和伤口回调追加的伤害都在战果锁定前结算");
         }
-        finally { scene.Cleanup(); }
+        finally
+        {
+            EventMgr.Instance.RemoveEvent("OnDefeated", ScopeKey.Global, listener);
+            EventMgr.Instance.RemoveEvent("OnWoundGained", ScopeKey.Global, woundListener);
+            scene.Cleanup();
+        }
+
+        VerifyOpeningDefeats();
+    }
+
+    private static void VerifyOpeningDefeats()
+    {
+        var a = BackpackModelTests.CreateNpc();
+        var b = BackpackModelTests.CreateNpc();
+        var scene = new CombatScene();
+        scene.Init(7361, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
+        var first = scene.GetCombatants()[a.Id];
+        var second = scene.GetCombatants()[b.Id];
+        var defeats = new List<(int NpcId, int Tick, bool BothDefeated)>();
+        var listener = new DelegateEventListener((_, _, args) =>
+        {
+            if (args is APIContext ctx && ctx.Scene == scene)
+                defeats.Add((ctx.Caster.Id, scene.CurrentTick, !first.IsActive && !second.IsActive));
+        });
+        EventMgr.Instance.RegisterEvent("tca-opening-defeats", "OnDefeated", ScopeKey.Global, listener);
+        try
+        {
+            scene.PreStart();
+            first.Stats.AddModifier("SpMax", StatModifier.Override(0, "defeat-test"));
+            second.Stats.AddModifier("SpMax", StatModifier.Override(0, "defeat-test"));
+            scene.Start();
+            scene.Tick();
+            Check(defeats.SequenceEqual([(Math.Min(first.Id, second.Id), 0, true), (Math.Max(first.Id, second.Id), 0, true)]),
+                "开场同批败退先提交双方状态，再按角色顺序各通知一次");
+        }
+        finally
+        {
+            EventMgr.Instance.RemoveEvent("OnDefeated", ScopeKey.Global, listener);
+            scene.Cleanup();
+        }
     }
 
     private static void VerifyConsumables(Lua lua)

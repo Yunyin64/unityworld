@@ -1,13 +1,11 @@
 [
   {
     "ID": "action_self_attack_contest_boost",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己持续攻击强化",
-    "Desc": "给自己施加{BuffId}，每次匹配的攻击拼点增加{Stacks}点，首次施加期限为{Duration}",
-    "FuncName": "AddNpcBuff",
+    "Desc": "自身每次进行的{BuffId}增加{Stacks}点，首次施加后{Duration}",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -19,22 +17,21 @@
           "Mu_Changed", "Shui_Changed",
           "Huo_Changed", "Tu_Changed"
         ],
+        "Labels": ["攻击拼点", "斩击拼点", "刺击拼点", "钝击拼点", "射击拼点", "金系攻击拼点", "木系攻击拼点", "水系攻击拼点", "火系攻击拼点", "土系攻击拼点"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Score": [3, 1, 2, 3] }
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["持续到战斗结束", "持续30个战斗时步", "持续60个战斗时步", "持续90个战斗时步"], "Score": [3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, {Duration})"
   },
   {
     "ID": "action_self_attack_contest_boost_once",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己单次攻击强化",
-    "Desc": "给自己施加{BuffId}，首次匹配的攻击拼点增加{Stacks}点",
-    "FuncName": "AddNpcBuff",
+    "Desc": "自身下次进行的{BuffId}增加{Stacks}点",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -46,6 +43,7 @@
           "Mu_Changed_Once", "Shui_Changed_Once",
           "Huo_Changed_Once", "Tu_Changed_Once"
         ],
+        "Labels": ["攻击拼点", "斩击拼点", "刺击拼点", "钝击拼点", "射击拼点", "金系攻击拼点", "木系攻击拼点", "水系攻击拼点", "火系攻击拼点", "土系攻击拼点"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -54,13 +52,11 @@
   },
   {
     "ID": "action_target_attack_contest_weaken",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手持续攻击弱化",
-    "Desc": "给对手施加{BuffId}，每次匹配的攻击拼点减少{Stacks}点，首次施加期限为{Duration}",
-    "FuncName": "AddNpcBuff",
+    "Desc": "对手每次进行的{BuffId}减少{Stacks}点，首次施加后{Duration}",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -72,22 +68,21 @@
           "Mu_Changed", "Shui_Changed",
           "Huo_Changed", "Tu_Changed"
         ],
+        "Labels": ["攻击拼点", "斩击拼点", "刺击拼点", "钝击拼点", "射击拼点", "金系攻击拼点", "木系攻击拼点", "水系攻击拼点", "火系攻击拼点", "土系攻击拼点"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Score": [3, 1, 2, 3] }
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["持续到战斗结束", "持续30个战斗时步", "持续60个战斗时步", "持续90个战斗时步"], "Score": [3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, {Duration})"
   },
   {
     "ID": "action_target_attack_contest_weaken_once",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手单次攻击弱化",
-    "Desc": "给对手施加{BuffId}，首次匹配的攻击拼点减少{Stacks}点",
-    "FuncName": "AddNpcBuff",
+    "Desc": "对手下次进行的{BuffId}减少{Stacks}点",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -99,6 +94,7 @@
           "Mu_Changed_Once", "Shui_Changed_Once",
           "Huo_Changed_Once", "Tu_Changed_Once"
         ],
+        "Labels": ["攻击拼点", "斩击拼点", "刺击拼点", "钝击拼点", "射击拼点", "金系攻击拼点", "木系攻击拼点", "水系攻击拼点", "火系攻击拼点", "土系攻击拼点"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -107,13 +103,11 @@
   },
   {
     "ID": "action_self_defense_contest_boost",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己持续防御强化",
-    "Desc": "给自己施加{BuffId}，每次匹配的防御拼点增加{Stacks}点，首次施加期限为{Duration}",
-    "FuncName": "AddNpcBuff",
+    "Desc": "自身每次进行的{BuffId}增加{Stacks}点，首次施加后{Duration}",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -122,22 +116,21 @@
           "Defend_Changed", "Shield_Changed",
           "Block_Changed", "Dodge_Changed"
         ],
+        "Labels": ["防御拼点", "护盾拼点", "格挡拼点", "闪避拼点"],
         "Score": [0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Score": [3, 1, 2, 3] }
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["持续到战斗结束", "持续30个战斗时步", "持续60个战斗时步", "持续90个战斗时步"], "Score": [3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, {Duration})"
   },
   {
     "ID": "action_self_defense_contest_boost_once",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己单次防御强化",
-    "Desc": "给自己施加{BuffId}，首次匹配的防御拼点增加{Stacks}点",
-    "FuncName": "AddNpcBuff",
+    "Desc": "自身下次进行的{BuffId}增加{Stacks}点",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -146,6 +139,7 @@
           "Defend_Changed_Once", "Shield_Changed_Once",
           "Block_Changed_Once", "Dodge_Changed_Once"
         ],
+        "Labels": ["防御拼点", "护盾拼点", "格挡拼点", "闪避拼点"],
         "Score": [0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -154,13 +148,11 @@
   },
   {
     "ID": "action_target_defense_contest_weaken",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手持续防御弱化",
-    "Desc": "给对手施加{BuffId}，每次匹配的防御拼点减少{Stacks}点，首次施加期限为{Duration}",
-    "FuncName": "AddNpcBuff",
+    "Desc": "对手每次进行的{BuffId}减少{Stacks}点，首次施加后{Duration}",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -169,22 +161,21 @@
           "Defend_Changed", "Shield_Changed",
           "Block_Changed", "Dodge_Changed"
         ],
+        "Labels": ["防御拼点", "护盾拼点", "格挡拼点", "闪避拼点"],
         "Score": [0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Score": [3, 1, 2, 3] }
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["持续到战斗结束", "持续30个战斗时步", "持续60个战斗时步", "持续90个战斗时步"], "Score": [3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, {Duration})"
   },
   {
     "ID": "action_target_defense_contest_weaken_once",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手单次防御弱化",
-    "Desc": "给对手施加{BuffId}，首次匹配的防御拼点减少{Stacks}点",
-    "FuncName": "AddNpcBuff",
+    "Desc": "对手下次进行的{BuffId}减少{Stacks}点",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -193,6 +184,7 @@
           "Defend_Changed_Once", "Shield_Changed_Once",
           "Block_Changed_Once", "Dodge_Changed_Once"
         ],
+        "Labels": ["防御拼点", "护盾拼点", "格挡拼点", "闪避拼点"],
         "Score": [0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -201,13 +193,11 @@
   },
   {
     "ID": "action_self_damage_boost",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己持续伤害提高",
-    "Desc": "给自己施加{BuffId}，每次匹配的造成的伤害增加{Stacks}点，首次施加期限为{Duration}",
-    "FuncName": "AddNpcBuff",
+    "Desc": "自身每次造成的{BuffId}增加{Stacks}点，首次施加后{Duration}",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -219,22 +209,21 @@
           "Mu_DamageOut_Changed", "Shui_DamageOut_Changed",
           "Huo_DamageOut_Changed", "Tu_DamageOut_Changed"
         ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Score": [3, 1, 2, 3] }
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["持续到战斗结束", "持续30个战斗时步", "持续60个战斗时步", "持续90个战斗时步"], "Score": [3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, {Duration})"
   },
   {
     "ID": "action_self_damage_boost_once",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己单次伤害提高",
-    "Desc": "给自己施加{BuffId}，首次匹配的造成的伤害增加{Stacks}点",
-    "FuncName": "AddNpcBuff",
+    "Desc": "自身下次造成的{BuffId}增加{Stacks}点",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -246,6 +235,7 @@
           "Mu_DamageOut_Changed_Once", "Shui_DamageOut_Changed_Once",
           "Huo_DamageOut_Changed_Once", "Tu_DamageOut_Changed_Once"
         ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -254,13 +244,11 @@
   },
   {
     "ID": "action_target_damage_weaken",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手持续出伤弱化",
-    "Desc": "给对手施加{BuffId}，每次匹配的造成的伤害减少{Stacks}点，首次施加期限为{Duration}",
-    "FuncName": "AddNpcBuff",
+    "Desc": "对手每次造成的{BuffId}减少{Stacks}点，首次施加后{Duration}",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -272,22 +260,21 @@
           "Mu_DamageOut_Changed", "Shui_DamageOut_Changed",
           "Huo_DamageOut_Changed", "Tu_DamageOut_Changed"
         ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Score": [3, 1, 2, 3] }
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["持续到战斗结束", "持续30个战斗时步", "持续60个战斗时步", "持续90个战斗时步"], "Score": [3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, {Duration})"
   },
   {
     "ID": "action_target_damage_weaken_once",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手单次出伤弱化",
-    "Desc": "给对手施加{BuffId}，首次匹配的造成的伤害减少{Stacks}点",
-    "FuncName": "AddNpcBuff",
+    "Desc": "对手下次造成的{BuffId}减少{Stacks}点",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -299,6 +286,7 @@
           "Mu_DamageOut_Changed_Once", "Shui_DamageOut_Changed_Once",
           "Huo_DamageOut_Changed_Once", "Tu_DamageOut_Changed_Once"
         ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -307,13 +295,11 @@
   },
   {
     "ID": "action_self_damage_resist",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己持续伤害抗性",
-    "Desc": "给自己施加{BuffId}，每次匹配的受到的伤害减少{Stacks}点，首次施加期限为{Duration}",
-    "FuncName": "AddNpcBuff",
+    "Desc": "自身每次受到的{BuffId}减少{Stacks}点，首次施加后{Duration}",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -325,22 +311,21 @@
           "Mu_DamageIn_Changed", "Shui_DamageIn_Changed",
           "Huo_DamageIn_Changed", "Tu_DamageIn_Changed"
         ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Score": [3, 1, 2, 3] }
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["持续到战斗结束", "持续30个战斗时步", "持续60个战斗时步", "持续90个战斗时步"], "Score": [3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, {Duration})"
   },
   {
     "ID": "action_self_damage_resist_once",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己单次伤害抗性",
-    "Desc": "给自己施加{BuffId}，首次匹配的受到的伤害减少{Stacks}点",
-    "FuncName": "AddNpcBuff",
+    "Desc": "自身下次受到的{BuffId}减少{Stacks}点",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -352,6 +337,7 @@
           "Mu_DamageIn_Changed_Once", "Shui_DamageIn_Changed_Once",
           "Huo_DamageIn_Changed_Once", "Tu_DamageIn_Changed_Once"
         ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -360,13 +346,11 @@
   },
   {
     "ID": "action_target_damage_vulnerability",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手持续易伤",
-    "Desc": "给对手施加{BuffId}，每次匹配的受到的伤害增加{Stacks}点，首次施加期限为{Duration}",
-    "FuncName": "AddNpcBuff",
+    "Desc": "对手每次受到的{BuffId}增加{Stacks}点，首次施加后{Duration}",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -378,22 +362,21 @@
           "Mu_DamageIn_Changed", "Shui_DamageIn_Changed",
           "Huo_DamageIn_Changed", "Tu_DamageIn_Changed"
         ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Score": [3, 1, 2, 3] }
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["持续到战斗结束", "持续30个战斗时步", "持续60个战斗时步", "持续90个战斗时步"], "Score": [3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", {Stacks}, {Duration})"
   },
   {
     "ID": "action_target_damage_vulnerability_once",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手单次易伤",
-    "Desc": "给对手施加{BuffId}，首次匹配的受到的伤害增加{Stacks}点",
-    "FuncName": "AddNpcBuff",
+    "Desc": "对手下次受到的{BuffId}增加{Stacks}点",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
       {
         "Name": "BuffId",
@@ -405,6 +388,7 @@
           "Mu_DamageIn_Changed_Once", "Shui_DamageIn_Changed_Once",
           "Huo_DamageIn_Changed_Once", "Tu_DamageIn_Changed_Once"
         ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -413,13 +397,11 @@
   },
   {
     "ID": "action_adjust_heal",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 4 },
     "DisplayName": "治疗量调整",
     "Desc": "{Purpose}{Stacks}点（有效期为{Lifetime}）",
-    "FuncName": "AddNpcBuff",
     "Tags": ["Buff", "治疗"],
     "ConflictTags": [],
-    "Weight": 4,
     "ParamDefs": [
       { "Name": "Purpose", "Type": "String", "Value": ["提高自己施加的治疗量", "降低对手受到的治疗量"], "Score": [0, 0] },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
@@ -429,13 +411,11 @@
   },
   {
     "ID": "action_adjust_shield_gain",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 4 },
     "DisplayName": "灵盾获得量调整",
     "Desc": "{Purpose}{Stacks}点（有效期为{Lifetime}）",
-    "FuncName": "AddNpcBuff",
     "Tags": ["Buff", "灵盾"],
     "ConflictTags": [],
-    "Weight": 4,
     "ParamDefs": [
       { "Name": "Purpose", "Type": "String", "Value": ["提高自己的灵盾获得量", "降低对手的灵盾获得量"], "Score": [0, 0] },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
@@ -445,13 +425,11 @@
   },
   {
     "ID": "action_adjust_mp_recovery",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 4 },
     "DisplayName": "MP 回复量调整",
     "Desc": "{Purpose}{Stacks}点（有效期为{Lifetime}）",
-    "FuncName": "AddNpcBuff",
     "Tags": ["Buff", "MP"],
     "ConflictTags": [],
-    "Weight": 4,
     "ParamDefs": [
       { "Name": "Purpose", "Type": "String", "Value": ["提高自己的直接 MP 回复量", "降低对手的直接 MP 回复量"], "Score": [0, 0] },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
@@ -461,15 +439,13 @@
   },
   {
     "ID": "action_add_stat_buff",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "属性增益",
     "Desc": "给{Domain}{StatId}增加{Value}点",
-    "FuncName": "AddStatBuff",
     "Tags": ["Buff", "属性"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
       { "Name": "StatId", "Type": "String", "Value": ["HpMax"], "Score": [0] },
       { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
       { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
@@ -478,15 +454,13 @@
   },
   {
     "ID": "action_add_card_stat_buff",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "卡牌属性增益",
     "Desc": "给{Domain}目标卡牌{StatId}增加{Value}点",
-    "FuncName": "AddCardStatBuff",
     "Tags": ["Buff", "卡牌属性"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Random", "Other", "Adjacent", "AboveOne", "AboveAll", "BelowOne", "BelowAll", "All", "TargetAll", "TargetRandom"], "Score": [1, 2, 2, 3, 2, 3, 2, 3, 4, 5, 4] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Random", "Other", "Adjacent", "AboveOne", "AboveAll", "BelowOne", "BelowAll", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "前后相邻卡", "", "", "", "", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [1, 2, 2, 3, 2, 3, 2, 3, 4, 5, 4] },
       { "Name": "StatId", "Type": "String", "Value": ["AmountMaxAdd"], "Score": [0] },
       { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] }
     ],

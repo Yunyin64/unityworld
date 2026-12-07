@@ -1,16 +1,14 @@
 [
   {
     "ID": "action_slide_card",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 3 },
     "DisplayName": "四向位移",
     "Desc": "使{Domain}向{Direction}滑移",
-    "FuncName": "SlideCard",
     "Tags": [],
     "ConflictTags": [],
-    "Weight": 3,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "GridUp", "GridDown", "GridLeft", "GridRight", "GridNeighbor", "Selected", "TargetRandom"], "Score": [0, 0, 0, 0, 0, 0, 0, 0] },
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Random"], "Score": [0, 0, 0, 0, 0] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "GridUp", "GridDown", "GridLeft", "GridRight", "GridNeighbor", "Selected", "TargetRandom"], "Labels": ["自身", "上方共边卡", "下方共边卡", "左侧共边卡", "右侧共边卡", "共边卡", "所选目标", "敌方随机一卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0] },
+      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Random"], "Labels": ["上", "下", "左", "右", "己方随机一卡"], "Score": [0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "SlideCard(ctx, \"{Domain}\", \"{Direction}\")"
   }

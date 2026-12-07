@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json.Nodes;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
@@ -19,9 +20,10 @@ public partial class TcaEditorView : Control
     private readonly Rng random = new();
     private readonly List<TcaCardSample> samples = [];
     private TcaSampleStore store = null!;
-    private TcaComposer composer = null!;
+    private TcaEffectMgr effectMgr = null!;
+    private bool ownsEffectMgr;
     private TemplateCatalog catalog = null!;
-    private TcaDraft? effects;
+    private TcaEffectResult? effects;
     private CardDefine card = new();
     private Guid? selectedId;
     private bool propertiesEdited;
@@ -45,10 +47,24 @@ public partial class TcaEditorView : Control
         store = new TcaSampleStore(ProjectSettings.GlobalizePath("user://Tca/Samples"));
         Run(() =>
         {
+            effectMgr = TcaEffectMgr.Instance!;
+            if (effectMgr == null)
+            {
+                effectMgr = new TcaEffectMgr(GameBootstrap.ResolveDataRoot());
+                effectMgr.Init();
+                ownsEffectMgr = true;
+            }
             ReloadCatalog();
-            samples.AddRange(store.Load());
+            samples.AddRange(store.Load(out var sampleErrors));
             DrawEffects();
+            if (sampleErrors.Count > 0) Notice(string.Join("\n", sampleErrors), true);
         });
+    }
+
+    /// <summary>冷开工具页时由本页释放玩法实例，世界宿主接管的实例由世界管理。</summary>
+    public override void _ExitTree()
+    {
+        if (ownsEffectMgr) effectMgr.End();
     }
 
     private void BindControls()
@@ -80,6 +96,7 @@ public partial class TcaEditorView : Control
             if (effects == null) DrawEffects();
             else
             {
+                effects = effectMgr.Evaluate(effects.Template);
                 RenderProperties();
                 RenderEffects();
             }
@@ -90,24 +107,22 @@ public partial class TcaEditorView : Control
     private void ReloadCatalog()
     {
         string root = GameBootstrap.ResolveDataRoot();
-        var nextComposer = TcaComposer.Load(root);
-        var nextCatalog = TemplateCatalog.Load(root, GameBootstrap.Assets.Appearance(root));
-        composer = nextComposer;
-        catalog = nextCatalog;
+        catalog = TemplateCatalog.Load(root, GameBootstrap.Assets.Appearance(root));
     }
 
     private void DrawEffects()
     {
-        if (composer == null) throw new InvalidOperationException("请先刷新模板。");
-        effects = composer.Draw(random);
+        effects = effectMgr.Draw(1, random)[0];
         selectedId = null;
         dirty = true;
         if (!propertiesEdited)
         {
             // 默认费用只为方便试玩，可以在右栏直接改。
-            bool active = HasContest() || effects.Segments.Any(segment => segment[^1].Kind == "A" && segment[0].Kind != "T");
+            bool active = HasContest() || effects.Template.Effects.Any(effect => effect.Slots.Count > 0 &&
+                effect.Slots[^1].Kind == APIType.Action && effect.Slots[0].Kind != APIType.Trigger);
             card = new CardDefine { SizeShape = "1", Keywords = [active ? "Active" : "Passive"] };
             if (active) card.ManaCost.Add("None", 1);
+            AddFieldAuraKeyword(card);
             RenderProperties();
         }
         RenderEffects();
@@ -149,40 +164,47 @@ public partial class TcaEditorView : Control
     {
         if (effects == null) return;
         Clear(slotRows);
-        for (int stage = 0; stage < effects.Segments.Length; stage++)
+        var grid = new GridContainer { Name = "EffectSlots", Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 8);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        slotRows.AddChild(grid);
+        for (int stage = 0; stage < effects.Template.Effects.Count; stage++)
         {
-            var segment = effects.Segments[stage];
-            string mode = string.Join('+', segment.Select(slot => slot.Kind));
-            var heading = FlowText(slotRows, $"第 {stage + 1} 条 · {mode}", 15, false);
-            heading.CustomMinimumSize = new Vector2(0, 18);
-            var row = new HBoxContainer { Name = $"EffectSlots{stage + 1}", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            row.AddThemeConstantOverride("separation", 8);
-            slotRows.AddChild(row);
-            for (int index = 0; index < segment.Length; index++) RenderSlot(row, segment, index);
-            // 两条效果沿同一列宽排放。槽少的那行将右侧留空。
-            for (int index = segment.Length; index < 3; index++)
-                row.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+            var segment = effects.Template.Effects[stage].Slots;
+            string mode = string.Join(" → ", segment.Select(slot => slot.Kind));
+            // 标题横跨本段，文字长度不参与槽列宽的计算。
+            var heading = new Control { CustomMinimumSize = new Vector2(0, 18), MouseFilter = MouseFilterEnum.Ignore };
+            grid.AddChild(heading);
+            var title = FlowText(heading, $"第 {stage + 1} 条 · {mode}", 15, false);
+            title.CustomMinimumSize = new Vector2(0, 18);
+            grid.AddChild(new Control { MouseFilter = MouseFilterEnum.Ignore });
+            grid.AddChild(new Control { MouseFilter = MouseFilterEnum.Ignore });
+
+            for (int index = 0; index < segment.Count; index++) RenderSlot(grid, stage, index);
+            // 同一张网格为两段计算列宽。槽少的那段在右侧补空格。
+            for (int index = segment.Count; index < grid.Columns; index++)
+                grid.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         }
-        effectText.Text = composer.Describe(effects);
+        effectText.Text = TcaEffectText.Describe(effects).Description;
         effectText.TooltipText = effectText.Text;
-        bool complete = composer.IsComplete(effects);
-        total.Text = complete ? FormatScore(composer.Score(effects)) : "—";
+        bool complete = effects.Complete;
+        total.Text = effects.Score.HasValue ? FormatScore(effects.Score.Value) : "—";
         total.TooltipText = complete ? $"当前总分 {total.Text}" : "有槽位待填";
         confirm.Disabled = !complete;
     }
 
-    private void RenderSlot(HBoxContainer row, TcaSlot[] segment, int index)
+    private void RenderSlot(GridContainer grid, int stage, int index)
     {
-        var slot = segment[index];
-        var template = composer.GetTemplate(slot);
-        string typeName = TcaComposer.SlotName(slot.Kind);
+        var slot = effects!.Template.Effects[stage].Slots[index];
+        var result = effects.SlotResults[stage][index];
+        string typeName = slot.Kind.ToString();
         var frame = new PanelContainer
         {
             CustomMinimumSize = new Vector2(0, 104),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         frame.AddThemeStyleboxOverride("panel", slotStyle);
-        row.AddChild(frame);
+        grid.AddChild(frame);
         var node = new VBoxContainer();
         node.AddThemeConstantOverride("separation", 3);
         frame.AddChild(node);
@@ -190,63 +212,49 @@ public partial class TcaEditorView : Control
         var toolbar = new HBoxContainer();
         toolbar.AddThemeConstantOverride("separation", 4);
         node.AddChild(toolbar);
-        var heading = FlowText(toolbar, $"{slot.Kind} · {typeName}", 14, false);
+        var heading = FlowText(toolbar, typeName, 14, false);
         heading.CustomMinimumSize = new Vector2(0, 21);
         heading.VerticalAlignment = VerticalAlignment.Center;
 
-        bool hasCandidates = composer.Candidates(segment, index).Count > 0;
+        bool hasCandidates = !result.TemplateChoices.IsEmpty;
         var pick = new Button
         {
-            Name = "Template" + slot.Kind, Text = "换", Disabled = !hasCandidates,
-            TooltipText = $"搜索相容{typeName}",
+            Name = $"Template{typeName}", Text = "换", Disabled = !hasCandidates,
+            TooltipText = $"搜索相容的 {typeName} 模板",
             CustomMinimumSize = new Vector2(29, 25), ThemeTypeVariation = "KeywordButton"
         };
         pick.AddThemeFontSizeOverride("font_size", 13);
         toolbar.AddChild(pick);
-        pick.Pressed += () => Run(() => OpenTemplatePicker(pick, segment, index));
+        pick.Pressed += () => Run(() => OpenTemplatePicker(pick, stage, index));
 
         var slotNotice = new Label
         {
-            Visible = false, AutowrapMode = TextServer.AutowrapMode.WordSmart
+            Visible = result.Message.Length > 0, Text = result.Message, AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         slotNotice.AddThemeColorOverride("font_color", Red);
         slotNotice.AddThemeFontSizeOverride("font_size", 14);
         var reroll = new Button
         {
-            Name = "Reroll" + slot.Kind, Text = "重抽", TooltipText = "重抽此槽",
+            Name = $"Reroll{typeName}", Text = "重抽", TooltipText = "重抽此槽",
             CustomMinimumSize = new Vector2(43, 25)
         };
         reroll.AddThemeFontSizeOverride("font_size", 13);
         toolbar.AddChild(reroll);
-        reroll.Pressed += () =>
-        {
-            if (!composer.Replace(segment, index, random))
-            {
-                slotNotice.Text = slot.TemplateId.Length > 0 ? $"没有其他相容{typeName}" : $"没有相容{typeName}";
-                slotNotice.Show();
-                return;
-            }
-            RefreshEditedEffects();
-        };
+        reroll.Pressed += () => Run(() => ReplaceSlot(stage, index));
         node.AddChild(slotNotice);
-        if (template == null)
-        {
-            slotNotice.Text = hasCandidates ? "请选择一个模板" : $"没有相容{typeName}";
-            slotNotice.Show();
-            return;
-        }
+        if (slot.TemplateId.Length == 0) return;
 
         var sentence = new HFlowContainer { Name = "SlotSentence" };
         sentence.AddThemeConstantOverride("h_separation", 2);
         sentence.AddThemeConstantOverride("v_separation", 2);
         node.AddChild(sentence);
         var inSentence = new HashSet<string>();
-        foreach (var (text, parameter) in composer.TextParts(slot))
+        foreach (var (text, parameter) in TcaEffectText.TextParts(slot, result))
         {
-            if (parameter != null && slot.Parameters.ContainsKey(parameter.Name))
+            if (parameter != null)
             {
-                inSentence.Add(parameter.Name);
-                ParameterPicker(sentence, segment, index, parameter);
+                inSentence.Add(parameter);
+                ParameterPicker(sentence, stage, index, parameter);
                 continue;
             }
             // 短文字片段可随槽宽换行，紧邻原句中的参数下拉。
@@ -258,32 +266,33 @@ public partial class TcaEditorView : Control
                 literal.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             }
         }
-        foreach (var parameter in template.ParamDefs.Where(parameter => !inSentence.Contains(parameter.Name) &&
-            slot.Parameters.ContainsKey(parameter.Name)))
+        foreach (string parameter in result.ParameterChoices.Select(option => option.ParameterName).Distinct().Except(inSentence))
         {
             var extra = new HFlowContainer();
             node.AddChild(extra);
-            var label = FlowText(extra, parameter.Name, 14, false);
+            var label = FlowText(extra, parameter, 14, false);
             label.CustomMinimumSize = new Vector2(0, 23);
             label.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-            ParameterPicker(extra, segment, index, parameter);
+            ParameterPicker(extra, stage, index, parameter);
         }
-        var (score, multiplier) = composer.NodeScore(slot);
-        var summary = FlowText(node, $"节点 {FormatScore(score)} 分" +
-            (multiplier == 1 ? "" : $" · ×{FormatScore(multiplier)}"), 13, false);
+        string scoreText = result.NodeScore.HasValue ? $"{FormatScore(result.NodeScore.Value)} 分" : "待填";
+        var summary = FlowText(node, $"节点 {scoreText}" +
+            (result.Multiplier == 1 ? "" : $" · ×{FormatScore(result.Multiplier)}"), 13, false);
         summary.CustomMinimumSize = new Vector2(0, 16);
         summary.HorizontalAlignment = HorizontalAlignment.Right;
         summary.SizeFlagsVertical = SizeFlags.Expand | SizeFlags.ShrinkEnd;
     }
 
-    private void ParameterPicker(Control parent, TcaSlot[] segment, int index, TcaParameter parameter)
+    private void ParameterPicker(Control parent, int stage, int index, string parameter)
     {
-        var slot = segment[index];
-        var options = composer.ParameterChoices(segment, index, parameter).ToArray();
+        var slot = effects!.Template.Effects[stage].Slots[index];
+        var options = effects.SlotResults[stage][index].ParameterChoices.Where(option => option.ParameterName == parameter).ToArray();
+        bool hasValue = slot.Parameters.TryGetValue(parameter, out var value);
+        int current = hasValue ? Array.FindIndex(options, option => JsonNode.DeepEquals(JsonValue.Create(option.Value), JsonValue.Create(value))) : -1;
         var picker = new OptionButton
         {
-            Name = "Value" + parameter.Name, FitToLongestItem = false, ClipText = true,
-            Disabled = options.Length < 2
+            Name = "Value" + parameter, FitToLongestItem = false, ClipText = true,
+            Disabled = options.Length == 0 || options[0].IsBound || options.Length == 1 && current >= 0
         };
         parent.AddChild(picker);
         picker.AddThemeFontSizeOverride("font_size", 14);
@@ -291,12 +300,10 @@ public partial class TcaEditorView : Control
         picker.AddThemeStyleboxOverride("disabled", slotStyle);
         picker.AddThemeColorOverride("font_color", GetThemeColor("font_color", "Label"));
         picker.AddThemeColorOverride("font_disabled_color", GetThemeColor("font_color", "Label"));
-        string[] titles = options.Select(value => composer.ParameterText(parameter, value)).ToArray();
-        foreach (string text in titles) picker.AddItem(text);
-        int current = Array.FindIndex(options, value => TcaComposer.SameValue(value, slot.Parameters[parameter.Name]));
+        foreach (var option in options) picker.AddItem(TcaEffectText.ParameterText(option.Value, option.Label));
         if (current < 0)
         {
-            picker.AddItem(composer.ParameterText(parameter, slot.Parameters[parameter.Name]));
+            picker.AddItem(hasValue ? value.ToString() : "待选择");
             picker.SetItemDisabled(picker.ItemCount - 1, true);
             current = picker.ItemCount - 1;
         }
@@ -305,11 +312,30 @@ public partial class TcaEditorView : Control
         int width = (int)picker.GetThemeFont("font").GetStringSize(currentText, fontSize: 14).X + 34;
         picker.CustomMinimumSize = new Vector2(Math.Clamp(width, 46, 123), 27);
         picker.TooltipText = currentText;
-        picker.ItemSelected += value =>
+        picker.ItemSelected += choice => Run(() =>
         {
-            slot.Parameters[parameter.Name] = options[value];
+            var edited = TemplateJson.Clone(effects.Template);
+            edited.Effects[stage].Slots[index].Parameters[parameter] = options[choice].Value;
+            var result = effectMgr.Evaluate(edited);
+            string reason = result.SlotResults[stage][index].Message;
+            if (reason.Length > 0)
+            {
+                RenderEffects();
+                Notice(reason, true);
+                return;
+            }
+            effects = result;
             RefreshEditedEffects();
-        };
+        });
+    }
+
+    private void ReplaceSlot(int stage, int index, string? templateId = null)
+    {
+        var before = effects!.Template.Effects[stage].Slots[index].TemplateId;
+        effects = effectMgr.DrawSlot(effects.Template, stage, index, random, templateId);
+        if (effects.Template.Effects[stage].Slots[index].TemplateId != before) MarkEdited();
+        RenderEffects();
+        Notice("");
     }
 
     private void RefreshEditedEffects()
@@ -319,7 +345,14 @@ public partial class TcaEditorView : Control
         Notice("");
     }
 
-    private bool HasContest() => effects?.Segments.Any(segment => segment[^1].Kind == "Co") == true;
+    private bool HasContest() => effects?.Template.Effects.Any(effect => effect.Slots.Any(slot => slot.Kind == APIType.Contest)) == true;
+
+    private void AddFieldAuraKeyword(CardDefine definition)
+    {
+        if (definition.Keywords.Contains("Active") && !definition.Keywords.Contains("SubPassive") &&
+            effects?.Template.Effects.Any(effect => effect.Slots.Any(slot => slot.Kind == APIType.Aura)) == true)
+            definition.Keywords.Add("SubPassive");
+    }
 
     private static string FormatScore(double value) => value.ToString("0.##", CultureInfo.CurrentCulture);
 

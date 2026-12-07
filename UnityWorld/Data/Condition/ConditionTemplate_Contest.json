@@ -1,16 +1,13 @@
 [
   {
     "ID": "cond_check_contest_outcome",
-    "FuncName": "CheckContestOutcome",
-    "AllowedTriggers": ["OnContestOverflow"],
-    "APIType": "Condition",
+    "Tca": { "APIType": "Condition", "Weight": 2, "AllowedTriggers": ["OnContestOverflow"] },
     "DisplayName": "本方对拼结果",
     "Desc": "本方在实际对拼中的结果为{Outcome}",
     "Tags": [],
     "ConflictTags": [],
-    "Weight": 2,
     "ParamDefs": [
-      { "Name": "Outcome", "Type": "String", "Value": ["Win", "Lose", "Draw"], "Score": [0, 0, 0] }
+      { "Name": "Outcome", "Type": "String", "Value": ["Win", "Lose", "Draw"], "Labels": ["获胜", "落败", "平局"], "Score": [0, 0, 0] }
     ],
     "LuaTemplate": "CheckContestOutcome(ctx, self.m_Owner, \"{Outcome}\")"
   }

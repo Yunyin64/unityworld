@@ -34,14 +34,14 @@
 - `Contest.lua` ← APIType.Contest
 - `Aura.lua` ← APIType.Aura
 
-APIType.None 和 APIType.Scale / Scope 如果存在则归入 `Other.lua`。
+Scope 与其他已导出类别一样保留作用域及分类。角色选区 `SelectNpcs` 发布在 `CombatCard_Scope.lua`。本提案对 None 和 Scale 原定的输出模块是 `Other.lua`。
 
 ### 3. 生成模板区分
 
-| APIType | 模板 |
+| 接口签名 | 模板 |
 |---------|------|
-| Action / Contest / Aura | 设参 → Execute，无返回 |
-| Condition | 设参 → Execute → return ctx:GetObject("Result")，且剔除名为 "Result" 的输出参数 |
+| 只有输入参数 | 设参 → Execute |
+| 声明了 Result | 用其他参数设参 → Execute → return ctx:GetObject("Result") |
 
 ### 4. 类型转换规则
 

@@ -131,12 +131,32 @@ namespace UnityWorld.Game.Domain.Combat
             FlushCombatChanges();
         }
 
-        /// <summary>依次结算伤害、场上卡变化和角色战败</summary>
-        private void FlushCombatChanges()
+        /// <summary>结算伤害、场上卡变化、批量败退及败退回调产生的后续变化。</summary>
+        private void FlushCombatChanges(List<CombatNpc>? defeated = null)
         {
-            foreach (var npc in OrderedCombatants) npc.DealDamage();
-            foreach (var npc in OrderedCombatants) npc.DealFieldChange();
-            foreach (var npc in OrderedCombatants) npc.CheckDefeated();
+            int defeatFollowUpPasses = 0;
+            while (true)
+            {
+                foreach (var npc in OrderedCombatants) npc.DealDamage();
+                foreach (var npc in OrderedCombatants) npc.DealFieldChange();
+                foreach (var npc in OrderedCombatants)
+                    if (npc.CheckDefeated()) (defeated ??= []).Add(npc);
+
+                // 同批角色的败退状态全部确定，监听者才开始响应。回调新增的变化在下一次循环结算。
+                if (defeated is { Count: > 0 })
+                {
+                    foreach (var npc in defeated)
+                        TriggerCombatEvent("OnDefeated", new APIContext { Caster = npc });
+                    defeated.Clear();
+                }
+                else if (defeatFollowUpPasses == 0 || !OrderedCombatants.Any(npc => npc.HasPendingCombatChanges))
+                {
+                    return;
+                }
+
+                if (++defeatFollowUpPasses > EventChainBudget)
+                    AbortEventChain($"败退回调的后续结算超过诊断预算 {EventChainBudget}");
+            }
         }
 
         /// <summary>给缺少有效对手的角色分配首个活跃敌人</summary>

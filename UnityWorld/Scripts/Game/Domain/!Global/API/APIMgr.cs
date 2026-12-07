@@ -322,7 +322,7 @@ namespace UnityWorld.Game.Domain
                 {
                     string tags = t.Tags.Count > 0 ? string.Join(", ", t.Tags) : "-";
                     string conflicts = t.ConflictTags.Count > 0 ? string.Join(", ", t.ConflictTags) : "-";
-                    sb.AppendLine($"| {t.ID} | {t.Desc} | {t.Score} | {t.Weight} | {tags} | {conflicts} |");
+                    sb.AppendLine($"| {t.ID} | {t.Desc} | {t.Tca.Score} | {t.Tca.Weight} | {tags} | {conflicts} |");
                 }
             }
 
@@ -452,13 +452,18 @@ namespace UnityWorld.Game.Domain
             sb.AppendLine($"-- APIType: {apiType}");
             sb.AppendLine();
 
-            bool isCondition = apiType == APIType.Condition;
-
             foreach (var api in apis)
             {
-                var inputParams = isCondition
-                    ? api.ParamsList.Where(p => !p.Name.Equals("Result", StringComparison.OrdinalIgnoreCase)).ToList()
-                    : api.ParamsList;
+                // APIType 决定模块名。签名中的 Result 声明本次调用返回给 Lua 的值。
+                var inputParams = new List<Param>();
+                string? resultType = null;
+                foreach (var parameter in api.ParamsList)
+                {
+                    if (parameter.Name.Equals("Result", StringComparison.OrdinalIgnoreCase))
+                        resultType = parameter.Type;
+                    else
+                        inputParams.Add(parameter);
+                }
 
                 var requiredParams = inputParams.Where(p => !p.IsOptional).ToList();
                 var optionalParams = inputParams.Where(p => p.IsOptional).ToList();
@@ -475,8 +480,8 @@ namespace UnityWorld.Game.Domain
                     string opt = p.IsOptional ? " (optional)" : "";
                     sb.AppendLine($"--- @param {p.Name} {luaType}{opt}");
                 }
-                if (isCondition && api.ParamsList.FirstOrDefault(p => p.Name.Equals("Result", StringComparison.OrdinalIgnoreCase)) is { } result)
-                    sb.AppendLine($"--- @return {GetLuaTypeAnnotation(result.Type)}");
+                if (resultType != null)
+                    sb.AppendLine($"--- @return {GetLuaTypeAnnotation(resultType)}");
 
                 sb.AppendLine($"{api.FuncName} = function({signature})");
 
@@ -496,7 +501,7 @@ namespace UnityWorld.Game.Domain
 
                 sb.AppendLine($"    API:Execute(\"{api.FuncName}\", ctx)");
 
-                if (isCondition)
+                if (resultType != null)
                     sb.AppendLine("    return ctx:GetObject(\"Result\")");
 
                 sb.AppendLine("end");

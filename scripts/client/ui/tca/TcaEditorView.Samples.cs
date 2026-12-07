@@ -3,6 +3,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using UnityWorld.Game.Domain;
 using Xianxia.Client.Templates;
 using static Xianxia.Client.UI.Templates.TemplateEditorWidgets;
 
@@ -108,20 +109,19 @@ public partial class TcaEditorView
         text.AddThemeFontSizeOverride("bold_font_size", 14);
         body.AddChild(text);
 
-        var savedParts = sample.Card.Desc.Split("。\n", StringSplitOptions.None);
-        if (savedParts.Length != sample.Effects.Segments.Length)
+        var savedParts = sample.Card.Desc.Split('\n');
+        if (savedParts.Length != sample.Effects.Effects.Count || savedParts.Length != sample.OutcomeTexts?.Length)
         {
             text.AddText(sample.Card.Desc);
             return;
         }
         for (int index = 0; index < savedParts.Length; index++)
         {
-            if (index > 0) text.AddText("。\n");
+            if (index > 0) text.AddText("\n");
             string savedPart = savedParts[index];
             string bodyText = savedPart.TrimEnd('。');
-            string outcome = string.Concat(composer.TextParts(sample.Effects.Segments[index][^1])
-                .Select(part => part.Text)).TrimEnd('，', '。', '；', ' ');
-            // 从样本原文取正文。当前模板能定位该段的结尾时，只调整那部分的字重。
+            string outcome = sample.OutcomeTexts[index];
+            // 完整正文与加粗位置都取确认时的内容，刷新目录也能原样复查。
             if (outcome.Length == 0 || !bodyText.EndsWith(outcome, StringComparison.Ordinal))
             {
                 text.AddText(savedPart);
@@ -157,19 +157,19 @@ public partial class TcaEditorView
     private void OpenSample(TcaCardSample sample)
     {
         selectedId = sample.Id;
-        effects = TemplateJson.Clone(sample.Effects);
+        effects = effectMgr.Evaluate(TemplateJson.Clone(sample.Effects));
         card = TemplateJson.Clone(sample.Card);
         propertiesEdited = true;
         dirty = false;
         RenderProperties();
         RenderEffects();
         RenderSamples();
-        Notice(composer.IsComplete(effects) ? $"已打开「{card.DisplayName}」。" : "模板或档位有改动，补齐槽位后可另存。");
+        Notice(effects.Complete ? $"已打开「{card.DisplayName}」。" : "模板或档位有改动，补齐槽位后可另存。");
     }
 
     private void ConfirmSample()
     {
-        if (effects == null || store == null) return;
+        if (effects is not { Score: { } currentScore } || store == null) return;
         if (string.IsNullOrWhiteSpace(card.DisplayName))
         {
             Notice("请先填写卡牌名称。", true);
@@ -181,7 +181,12 @@ public partial class TcaEditorView
         var snapshot = TemplateJson.Clone(card);
         snapshot.ID = "tca_" + id.ToString("N");
         snapshot.DisplayName = snapshot.DisplayName.Trim();
-        snapshot.Desc = composer.Describe(effects);
+        var (description, outcomeTexts) = TcaEffectText.Describe(effects);
+        snapshot.Desc = description;
+        AddFieldAuraKeyword(snapshot);
+        if (snapshot.Keywords.Contains("Passive") && effects.Template.Effects.Any(effect =>
+            effect.Slots[0].Kind != APIType.Trigger && effect.Slots[^1].Kind == APIType.Action))
+            throw new InvalidDataException("被动卡的动作段需要选择触发，例如战斗开始时。");
         if (HasContest())
         {
             if (!snapshot.Keywords.Contains("Active"))
@@ -190,9 +195,11 @@ public partial class TcaEditorView
         }
         string? error = CardLibraryQuery.UnavailableReason(snapshot, catalog);
         if (error != null) throw new InvalidDataException(error);
-        string lua = composer.BuildLua(effects);
-        var sample = new TcaCardSample(id, DateTimeOffset.UtcNow, snapshot, TemplateJson.Clone(effects),
-            composer.Score(effects), null, lua);
+        var sample = new TcaCardSample(id, DateTimeOffset.UtcNow, snapshot, TemplateJson.Clone(effects.Template),
+            currentScore, null)
+        {
+            OutcomeTexts = outcomeTexts
+        };
         store.Save(sample);
         samples.Insert(0, sample);
         selectedId = id;
@@ -204,19 +211,14 @@ public partial class TcaEditorView
     private void AdoptSample()
     {
         if (dirty || samples.FirstOrDefault(sample => sample.Id == selectedId) is not { } sample) return;
-        var latest = TemplateCatalog.Load(catalog.DataRoot, catalog.Appearance);
-        if (latest.GetCard(sample.Card.ID) == null)
-        {
-            TemplateCardStore.Save(latest, sample.Card, newCardLua: sample.Lua);
-            Notice($"已将「{sample.Card.DisplayName}」写入 NewCard.json。");
-        }
-        else Notice($"「{sample.Card.DisplayName}」已采用。");
+        Notice(TcaSampleStore.Adopt(catalog, sample) ? $"已将「{sample.Card.DisplayName}」写入 NewCard.json。"
+            : $"「{sample.Card.DisplayName}」已采用。");
     }
 
     private void UpdateAdopt()
     {
         adopt.Disabled = !selectedId.HasValue || dirty;
         adopt.TooltipText = adopt.Disabled ? "先确定当前草稿，或从列表选中一个已存样本。"
-            : "将所选样本写入 Data/Card/NewCard.json 和对应的 Lua。";
+            : "将所选样本的卡牌定义写入 Data/Card/NewCard.json。";
     }
 }

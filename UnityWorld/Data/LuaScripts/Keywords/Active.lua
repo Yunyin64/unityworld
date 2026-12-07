@@ -48,7 +48,10 @@ function Active.ApplyEndPhase(card)
 end
 
 function Active.CanRespond(card, ctx, fieldEffect)
-    return not fieldEffect
+    if not fieldEffect then return true end
+    -- 附带被动的在场判定也供冻结免疫等原有规则使用。发动或支付灵元不会中断它。
+    return card:GetKeywords():Contains("SubPassive") and card.Owner ~= nil
+        and card.Owner.IsActive and card.Owner:GetField():Contains(card)
 end
 
 return setmetatable({ Lifecycle = Active }, { __index = KeywordBase })

@@ -466,6 +466,81 @@ void VerifyShapes()
     MustFail(() => TemplateCardStore.Save(afterEdit, editedCard, afterEdit.GetCard(beforeCard.ID)!, editedCultivation, beforeCultivation),
         "过期功法表单不能覆盖已更新的定义");
 
+    // 用真实制卡事务采用一份结构化样本，阻断 NewCard 的提交后再原样重试。
+    var effectMgr = new TcaEffectMgr(root);
+    var effects = new TcaTemplate
+    {
+        Effects = [new TcaEffect { Mode = TcaMode.TriggerConditionAction, Slots =
+        [
+            new() { Kind = APIType.Trigger, TemplateId = "OnRoundStart", Parameters =
+                new() { ["Subject"] = JsonSerializer.SerializeToElement("Self") } },
+            new() { Kind = APIType.Condition, TemplateId = "cond_backpack_mana_at_least", Parameters =
+                new() { ["Minimum"] = JsonSerializer.SerializeToElement(2), ["ManaElement"] = JsonSerializer.SerializeToElement("Huo") } },
+            new() { Kind = APIType.Action, TemplateId = "action_gain_shield", Parameters =
+                new() { ["Domain"] = JsonSerializer.SerializeToElement("Self"), ["Amount"] = JsonSerializer.SerializeToElement(2) } }
+        ] }]
+    };
+    var beforeEffects = effectMgr.Evaluate(effects);
+    string beforeDescription = TcaEffectText.Describe(beforeEffects).Description;
+    effects = TemplateJson.Clone(effects);
+    effects.Effects[0].Slots[2].Parameters["Amount"] = JsonSerializer.SerializeToElement(3);
+    var editedEffects = effectMgr.Evaluate(effects);
+    var (description, outcomes) = TcaEffectText.Describe(editedEffects);
+    Check(beforeEffects.Complete && editedEffects.Complete && editedEffects.Score == beforeEffects.Score + 1 &&
+        beforeDescription.Contains("获得2点灵盾") && description.Contains("至少有2个火灵元") &&
+        description.Contains("使自身获得3点灵盾") && description.Contains("自己的轮次开始时") &&
+        editedEffects.Template.Effects[0].Slots[1].Parameters["ManaElement"].GetString() == "Huo" &&
+        description.TrimEnd('。').EndsWith(outcomes.Single(), StringComparison.Ordinal),
+        "工作台按模板标签和实参组成牌面，改档后全文、结尾和分数使用同一份草稿");
+    var sampleCard = new CardDefine
+    {
+        ID = "tca_sample_check", DisplayName = "试制一式", SizeShape = "1", Keywords = ["Passive"], Desc = description
+    };
+    var firstSample = new TcaCardSample(Guid.NewGuid(), DateTimeOffset.UtcNow, sampleCard, effects, editedEffects.Score!.Value, null)
+    {
+        OutcomeTexts = outcomes
+    };
+    var sampleDir = Path.Combine(dataRoot, "test-samples");
+    var sampleStore = new TcaSampleStore(sampleDir);
+    sampleStore.Save(firstSample);
+    sampleStore.Save(firstSample with { SuggestedScore = 0 }, replace: true);
+    sampleStore.Save(firstSample with { Id = Guid.NewGuid() });
+    File.WriteAllText(Path.Combine(sampleDir, "damaged.json"), "{");
+    var loadedSamples = sampleStore.Load(out var damage);
+    Check(loadedSamples.Count == 2 && loadedSamples.Any(s => s.SuggestedScore == 0) && loadedSamples.Any(s => s.SuggestedScore == null)
+        && damage.Count == 1 && damage[0].Contains("damaged.json"), "坏样本保留文件名，其他样本与零分可重开");
+    string? duplicateSampleError = null;
+    try { sampleStore.Save(firstSample); }
+    catch (InvalidDataException failure) { duplicateSampleError = failure.Message; }
+    Check(duplicateSampleError?.Contains($"{firstSample.Id:N}.json", StringComparison.Ordinal) == true &&
+        sampleStore.Load(out _).Single(sample => sample.Id == firstSample.Id).SuggestedScore == 0,
+        "写入失败须标明样本文件，保留已存的零分");
+    string script = Path.Combine(data, "Card", "Lua", sampleCard.ID + ".lua");
+    string priorCards = File.ReadAllText(newCards);
+    if (OperatingSystem.IsWindows())
+    {
+        bool failed = false;
+        using (new FileStream(newCards, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            try { TcaSampleStore.Adopt(afterEdit, firstSample); }
+            catch (IOException) { failed = true; }
+        }
+        Check(failed && File.ReadAllText(newCards) == priorCards, "NewCard 写入受阻时原卡表完整");
+    }
+    Check(TcaSampleStore.Adopt(afterEdit, firstSample) && !File.Exists(script) &&
+        !TcaSampleStore.Adopt(afterEdit, firstSample), "采用只提交卡定义，无脚本也可以重复识别同一张卡");
+    Check(loadedSamples.All(sample => sample.Card.Desc == description) &&
+        TemplateCatalog.Load(dataRoot).GetCard(sampleCard.ID)?.Desc == description,
+        "工作台拼出的全文随样本保存，并原样写进 NewCard 的 Desc");
+    var conflicting = TemplateJson.Clone(sampleCard);
+    conflicting.DisplayName = "同 ID 不同卡";
+    MustFail(() => TcaSampleStore.Adopt(afterEdit, firstSample with { Card = conflicting }), "同 ID 不同定义报告冲突");
+    Directory.CreateDirectory(Path.GetDirectoryName(script)!);
+    const string independentScript = "-- 来自独立制卡流程的测试文件";
+    File.WriteAllText(script, independentScript);
+    Check(!TcaSampleStore.Adopt(afterEdit, firstSample) && File.ReadAllText(script) == independentScript,
+        "重复采用不改动独立流程的同名脚本");
+
     File.WriteAllText(newCards, "{");
     MustFail(() => TemplateCardStore.Save(afterEdit, new CardDefine
     {

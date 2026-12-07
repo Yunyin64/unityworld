@@ -41,7 +41,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>选择目标并尝试沿指定方向滑移，统计成功移动的卡牌。</summary>
         [APIFunc("SlideCard", APIType.Action, "将目标卡沿四向滑动至阻碍前", Scope.CombatCard,
-            "Domain:String", "Direction:String")]
+            "Domain:CardDomain", "Direction:String")]
         public static APIContext SlideCard(APIContext ctx)
         {
             var direction = CombatBackpack.ReadSlideDirection(ctx.GetObject("Direction"));

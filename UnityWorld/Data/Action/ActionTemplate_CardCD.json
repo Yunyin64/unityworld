@@ -1,74 +1,64 @@
 [
   {
     "ID": "Charge",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "充能",
     "Desc": "对{Domain}整包增加{ProgressTicks}个基准Tick进度，不受倍率影响",
-    "FuncName": "Charge",
     "Tags": ["辅助", "充能"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [1, 1] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [1, 1] },
       { "Name": "ProgressTicks", "Type": "Int", "Value": [5, 10, 15, 20], "Score": [1, 2, 3, 4] }
     ],
     "LuaTemplate": "Charge(ctx, \"{Domain}\", {ProgressTicks})"
   },
   {
     "ID": "action_freeze",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "冻结",
     "Desc": "冻结{Domain}范围内未冻结且未耗尽的主动卡",
-    "FuncName": "Freeze",
     "Tags": ["控制", "冻结"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Random", "Other", "AboveAll", "All", "TargetAll", "TargetRandom"], "Score": [1, 2, 2, 3, 4, 5, 4] }
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Random", "Other", "AboveAll", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [1, 2, 2, 3, 4, 5, 4] }
     ],
     "LuaTemplate": "Freeze(ctx, \"{Domain}\")"
   },
   {
     "ID": "action_slow",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "减速",
     "Desc": "对{Domain}整包施加半速{DurationTicks}个真实Tick，同类只加时",
-    "FuncName": "Slow",
     "Tags": ["控制", "减速"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [1, 1] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [1, 1] },
       { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "Slow(ctx, \"{Domain}\", {DurationTicks})"
   },
   {
     "ID": "action_haste",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "加速",
     "Desc": "对{Domain}整包施加双速{DurationTicks}个真实Tick，同类只加时",
-    "FuncName": "Haste",
     "Tags": ["辅助", "加速"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [1, 1] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [1, 1] },
       { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "Haste(ctx, \"{Domain}\", {DurationTicks})"
   },
   {
     "ID": "action_stun",
-    "APIType": "Action",
+    "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "眩晕",
     "Desc": "使{Domain}背包眩晕{DurationTicks} Tick。眩晕期间停止自然推进，仍可通过充能扫描",
-    "FuncName": "Stun",
     "Tags": ["控制", "眩晕"],
     "ConflictTags": [],
-    "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [1, 1] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [1, 1] },
       { "Name": "DurationTicks", "Type": "Int", "Value": [5], "Score": [1] }
     ],
     "LuaTemplate": "Stun(ctx, \"{Domain}\", {DurationTicks})"

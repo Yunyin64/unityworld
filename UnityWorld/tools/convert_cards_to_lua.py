@@ -11,7 +11,6 @@ convert_cards_to_lua.py
 """
 
 import json
-import os
 from pathlib import Path
 
 # ── 路径配置 ────────────────────────────────────────────
@@ -65,12 +64,16 @@ def render_resource_buff(action_id, action, actions_idx):
         params = [purposes[purpose_index], params[0], lifetime]
     else:
         template = action
+    return render_action_template(template, params)
 
+
+def render_action_template(template, params):
     definitions = template["ParamDefs"]
     if len(params) != len(definitions) or any(value not in definition["Value"] for definition, value in zip(definitions, params)):
-        raise ValueError("数值修正动作缺少有效的用途、点数或期限")
+        raise ValueError("动作缺少有效参数")
     values = {definition["Name"]: value for definition, value in zip(definitions, params)}
-    return template["LuaTemplate"].format_map(values), template["Desc"].format_map(values)
+    lua_values = {name: str(value).lower() if isinstance(value, bool) else value for name, value in values.items()}
+    return template["LuaTemplate"].format_map(lua_values), template["Desc"].format_map(values)
 
 
 def load_all_json(directory: Path, pattern="*.json") -> list:
@@ -91,19 +94,6 @@ def load_all_json(directory: Path, pattern="*.json") -> list:
 def build_index(items: list) -> dict:
     """将列表按 ID 索引"""
     return {item["ID"]: item for item in items if "ID" in item}
-
-
-def format_params_for_lua(func_name: str, params: list) -> str:
-    """将 ActionDefine.Params 格式化为 Lua 函数调用参数"""
-    parts = []
-    for p in params:
-        if isinstance(p, str):
-            parts.append(f'"{p}"')
-        elif isinstance(p, (int, float)):
-            parts.append(str(int(p)) if isinstance(p, int) or p == int(p) else str(p))
-        else:
-            parts.append(str(p))
-    return ", ".join(parts)
 
 
 def generate_lua_for_card(card: dict, effects_idx: dict, actions_idx: dict) -> str | None:
@@ -141,23 +131,14 @@ def generate_lua_for_card(card: dict, effects_idx: dict, actions_idx: dict) -> s
                 print(f"  [WARN] {card_id}: 找不到 Action '{act_id}'，跳过")
                 continue
 
-            func_name = act.get("FuncName", "")
-            params = act.get("Params", [])
-            act_desc = act.get("Desc", "")
-
-            if not func_name:
-                print(f"  [WARN] {card_id}: Action '{act_id}' 无 FuncName，跳过")
-                continue
-
-            if act_id in LEGACY_RESOURCE_BUFF_ACTIONS or act_id in RESOURCE_BUFF_ACTIONS:
-                try:
+            try:
+                if act_id in LEGACY_RESOURCE_BUFF_ACTIONS or act_id in RESOURCE_BUFF_ACTIONS:
                     entry = render_resource_buff(act_id, act, actions_idx)
-                except (KeyError, ValueError) as exc:
-                    print(f"  [WARN] {card_id}: Action '{act_id}' {exc}，跳过")
-                    continue
-            else:
-                lua_params = format_params_for_lua(func_name, params)
-                entry = (f"{func_name}(ctx, {lua_params})", act_desc)
+                else:
+                    entry = render_action_template(act, act.get("Params", []))
+            except (KeyError, ValueError) as exc:
+                print(f"  [WARN] {card_id}: Action '{act_id}' {exc}，跳过")
+                continue
             if hook_name == "OnUse":
                 on_use_actions.append(entry)
             else:

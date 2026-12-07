@@ -232,6 +232,11 @@ public static partial class TcaAlignmentTests
             slide.Call(ctx, "Self", "Random");
             Check(!ctx.GetValue("Ret", true) && moves.Count == 0 &&
                 npc.Backpack.GetCardPosition(card.Id) == new BackpackPosition(2, 1), "整张横卡四向受阻时随机滑移失败且不发事件");
+            var otherPosition = npc.Backpack.GetCardPosition(movable.Id);
+            ctx.CardTargets = [card];
+            slide.Call(ctx, "Selected", "Left");
+            Check(!ctx.GetValue("Ret", true) && moves.Count == 0 && npc.Backpack.GetCardPosition(movable.Id) == otherPosition,
+                "点名的卡受阻时，Selected 只尝试该卡");
 
             npc.RemoveCombatCard(Find(rightBlock));
             npc.DealFieldChange();

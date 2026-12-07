@@ -48,6 +48,15 @@ namespace UnityWorld.Game.Domain.Combat
                 }
             }
 
+            // 招式与装备本身都按同一个父卡 ID 读取。光环只查原定义和当前选区，避免递归读取最终攻击。
+            if (Scene != null && EquipDefineMgr.Instance?.Get(original.DefineId) is { } definition)
+            {
+                var query = new ContextBase();
+                query.Set("Owner", this);
+                query.Set("ParentCardId", id);
+                query.Set("EquipmentDefine", definition);
+                attack += Scene.CollectModifierStat(query, "EquipmentAttack");
+            }
             result.Attack = (int)Math.Clamp(attack, 0, int.MaxValue);
             result.Defend = (int)Math.Clamp(defense, 0, int.MaxValue);
             result.Speed = (float)Math.Clamp(speed, 0, float.MaxValue);

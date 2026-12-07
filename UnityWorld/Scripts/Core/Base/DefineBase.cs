@@ -29,6 +29,14 @@ using System.Text.Json.Serialization;
         [JsonPropertyName("Value")]
         public List<System.Text.Json.JsonElement> Value { get; set; } = [];
 
+        /// <summary>与 Value 同序的逐档抽取权重，未配置的档位权重为 1。</summary>
+        [JsonPropertyName("Weight")]
+        public List<float> Weight { get; set; } = [];
+
+        /// <summary>与 Value 同序的显示文字。编辑器优先使用本素材配置的文字。</summary>
+        [JsonPropertyName("Labels")]
+        public List<string> Labels { get; set; } = [];
+
         /// <summary>每个可选值对应的强度评分</summary>
         [JsonPropertyName("Score")]
         public List<float> Score { get; set; } = [0];
