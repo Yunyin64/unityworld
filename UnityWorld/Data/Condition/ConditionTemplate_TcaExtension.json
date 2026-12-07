@@ -1,6 +1,8 @@
 [
   {
     "ID": "cond_check_mana_charged",
+    "FuncName": "CheckManaCharged",
+    "AllowedTriggers": ["OnManaCharged"],
     "DisplayName": "灵元充入筛选",
     "Desc": "筛选充入五行、卡种及是否只在充满时匹配",
     "Tags": [],
@@ -63,6 +65,8 @@
   },
   {
     "ID": "cond_check_wound_event",
+    "FuncName": "CheckWoundEvent",
+    "AllowedTriggers": ["OnWoundGained", "OnWoundHealed"],
     "DisplayName": "伤势筛选",
     "Desc": "筛选伤势所属阵营与最小体量",
     "Tags": [],
@@ -100,6 +104,8 @@
   },
   {
     "ID": "cond_check_mana_used",
+    "FuncName": "CheckManaUsed",
+    "AllowedTriggers": ["OnManaUsed"],
     "DisplayName": "实付灵元比较",
     "Desc": "实际使用的{Measure}至少为{AtLeast}。进阶内容，有调整可能",
     "Tags": [
@@ -149,6 +155,8 @@
   },
   {
     "ID": "cond_check_element_stack_change",
+    "FuncName": "CheckElementStackChange",
+    "AllowedTriggers": ["OnElementStackChanged"],
     "DisplayName": "五行层数筛选",
     "Desc": "{StatusId}的层数发生指定的{Change}变化。进阶内容，有调整可能",
     "Tags": [
@@ -204,6 +212,8 @@
   },
   {
     "ID": "cond_card_moved_into_side",
+    "FuncName": "WasCardMovedIntoSide",
+    "AllowedTriggers": ["OnCardDisplaced"],
     "DisplayName": "入阵时",
     "Desc": "{Keyword}卡因滑移新进入本卡的{Direction}侧。进阶内容，有调整可能",
     "Tags": [
@@ -254,6 +264,8 @@
   },
   {
     "ID": "cond_check_shield_exhaustion",
+    "FuncName": "CheckShieldExhaustion",
+    "AllowedTriggers": ["OnShieldExhausted"],
     "DisplayName": "灵盾耗尽原因",
     "Desc": "灵盾以{Cause}方式耗尽。进阶内容，有调整可能",
     "Tags": [

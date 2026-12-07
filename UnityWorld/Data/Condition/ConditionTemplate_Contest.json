@@ -1,6 +1,8 @@
 [
   {
     "ID": "cond_check_contest_outcome",
+    "FuncName": "CheckContestOutcome",
+    "AllowedTriggers": ["OnContestOverflow"],
     "APIType": "Condition",
     "DisplayName": "本方对拼结果",
     "Desc": "本方在实际对拼中的结果为{Outcome}",

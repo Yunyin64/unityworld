@@ -26,17 +26,32 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>本场战斗是否已结束。</summary>
         public bool IsFinished => _phase == CombatPhase.Finished;
 
+        /// <summary>本场战斗是否正在进行。</summary>
+        internal bool IsRunning => _phase == CombatPhase.Running;
+
         /// <summary>从大世界 NPC 创建本场参战者，并设置随机种子和 Tick 上限。</summary>
-        public void Init(int guid, IEnumerable<(Npc npc, CombatTeam team)> npcParticipants, int maxTicks = 100)
+        public (bool Success, List<string> Issues) Init(int guid, IEnumerable<(Npc npc, CombatTeam team)> npcParticipants, int maxTicks = 100)
         {
             AssertPhase(CombatPhase.Idle, nameof(Init));
-            MaxTicks = maxTicks;
             if (maxTicks < 1) throw new ArgumentOutOfRangeException(nameof(maxTicks));
             if (TicksPerRow < 1) throw new ArgumentOutOfRangeException(nameof(TicksPerRow));
 
-            InitCombatants(npcParticipants);
+            var participants = npcParticipants.ToArray();
+            var validation = ValidationMgr.Instance!.Validate("准备进战", () =>
+            {
+                var issues = new List<string>();
+                foreach (var (npc, _) in participants)
+                    foreach (string issue in npc.ValidateBackpackLayout().Issues)
+                        issues.Add($"角色 {npc.Id}：{issue}");
+                return (issues.Count == 0, issues);
+            });
+            if (!validation.Success) return validation;
+
+            MaxTicks = maxTicks;
+            InitCombatants(participants);
             Soul = new SoulData(guid);
             _phase = CombatPhase.Initialized;
+            return validation;
         }
 
         /// <summary>准备各参战者的战斗数据，再分配初始目标。</summary>

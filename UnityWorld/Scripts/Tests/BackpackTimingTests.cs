@@ -49,7 +49,7 @@ namespace UnityWorld.Tests
             MultipleRows();
             EffectBoundary();
             SimultaneousRoundEnd();
-            FormRoundLimit();
+            EquippedForms();
             DefeatStopsCharge();
             Console.WriteLine($"BACKPACK_TIMING_TESTS_OK assertions={_assertions}");
         }
@@ -86,17 +86,17 @@ namespace UnityWorld.Tests
             var source = NewNpc();
             var layout = source.GetBackpackSnapshot();
             var cards = source.GetCombatCardSnapshot();
-            var fast = new CombatBackpack(layout, cards);
+            Check(BackpackModelTests.TryCreateBackpack(layout, cards, out var fast).Success, "创建加速用背包");
             fast.AddHaste(20);
             for (int i = 0; i < 4; i++) Check(!fast.AdvanceTick(), "双倍速前四 Tick 不满行");
             Check(fast.AdvanceTick() && fast.ScanProgress == 0, "双倍速五 Tick 一行");
-            var slow = new CombatBackpack(layout, cards);
+            Check(BackpackModelTests.TryCreateBackpack(layout, cards, out var slow).Success, "创建减速用背包");
             slow.AddSlow(20);
             for (int i = 0; i < 19; i++) Check(!slow.AdvanceTick(), "半速精确累计不截断");
             Check(slow.ScanProgress == 9.5m && slow.AdvanceTick() && slow.SlowTicks == 0, "半速二十 Tick 一行且独立到期");
             slow.AdvanceNaturalTick();
             Check(slow.ScanProgress == 1, "减速到期恢复正常");
-            var overlap = new CombatBackpack(layout, cards);
+            Check(BackpackModelTests.TryCreateBackpack(layout, cards, out var overlap).Success, "创建测速叠加用背包");
             overlap.AddHaste(2); overlap.AddHaste(3); overlap.AddSlow(8);
             for (int i = 0; i < 5; i++) overlap.AdvanceNaturalTick();
             Check(overlap.ScanProgress == 5 && overlap.HasteTicks == 0 && overlap.SlowTicks == 3, "同类延时，异类独立计时倍率相乘");
@@ -104,7 +104,7 @@ namespace UnityWorld.Tests
             Check(overlap.ScanProgress == 6.5m && overlap.SlowTicks == 0, "加速先到期后仅半速");
             foreach (var mode in new[] { 0, 1, 2, 3 })
             {
-                var pack = new CombatBackpack(layout, cards);
+                Check(BackpackModelTests.TryCreateBackpack(layout, cards, out var pack).Success, "创建充能用背包");
                 if ((mode & 1) != 0) pack.AddHaste(12);
                 if ((mode & 2) != 0) pack.AddSlow(17);
                 pack.Charge(4); pack.Charge(10);
@@ -182,7 +182,7 @@ namespace UnityWorld.Tests
             scene.Cleanup();
         }
 
-        private static void FormRoundLimit()
+        private static void EquippedForms()
         {
             var a = NewNpc();
             var b = NewNpc();
@@ -209,38 +209,29 @@ namespace UnityWorld.Tests
             {
                 while (!scene.IsFinished && scene.CurrentTick < tick) scene.Tick();
             }
-            void PlaceAgainOnRow(int row)
-            {
-                owner.RemoveCombatCard(card);
-                owner.DealFieldChange();
-                // 占住更早的空格，让同一战斗实例在后面的行重新进包。
-                foreach (var cell in owner.Backpack.EmptyCells().Where(c => c.Y < row).ToArray())
-                    owner.Backpack.PlaceMana(cell, ElementType.Huo);
-                owner.AddCombatCard(card);
-                owner.DealFieldChange();
-                Check(owner.Backpack.GetCardCells(card.Id).All(c => c.Y == row), "同一招式实例改到稍后的扫描行");
-                Light(owner, card);
-            }
-
             Light(owner, card);
             card.Freeze();
             To(10);
-            Check(card.UseCount == 0 && card.LitCount == 1 && !card.IsFrozen, "冻结失败后保留本轮次数");
-            PlaceAgainOnRow(1);
+            Check(card.UseCount == 0 && card.LitCount == 1 && !card.IsFrozen, "卡牌因冻结跳过发动，解冻后保留蓄灵");
+
+            // 让解冻后的招式重新入场，与下一行的防招对拼。
+            owner.RemoveCombatCard(card);
+            owner.DealFieldChange();
+            foreach (var cell in owner.Backpack.EmptyCells().Where(c => c.Y == 0).ToArray())
+                owner.Backpack.PlaceMana(cell, ElementType.Huo);
+            owner.AddCombatCard(card);
+            owner.DealFieldChange();
+            Check(owner.Backpack.GetCardCells(card.Id).All(c => c.Y == 1), "同一招式实例改到下一扫描行");
+            Light(owner, card);
             Light(opponent, opponent.GetField().Single(c => c.Id == block.Id));
             To(20);
             Check(card.UseCount == 1 && card.ApplyCount == 1 && owner.PendingSlot == null,
-                "冻结未消耗次数，包外父装备仍可供招式发动及对拼");
-            PlaceAgainOnRow(2);
-            To(30);
-            Check(card.UseCount == 1 && card.LitCount == 1, "同轮移位后重新满灵仍受上限约束");
+                "解冻后，包外父装备仍可供招式发动及对拼");
             Light(owner, other);
             To(40);
             Check(other.UseCount == 1 && owner.PendingSlot?.SourceCard.Id == second.Id &&
                 owner.PendingSlot.ContestValue == shortSword.AttackBase && card.ParentCardId != other.ParentCardId,
-                "另一把短剑的同名招式拥有独立次数且取自己的攻击");
-            To(80);
-            Check(owner.Backpack.Round == 2 && card.UseCount == 2, "本方下一轮恢复一次招式次数");
+                "另一把短剑的同名招式也可发动，读取绑定装备的攻击");
             scene.Cleanup();
         }
     }

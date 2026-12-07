@@ -4,14 +4,12 @@ using Godot;
 namespace Xianxia.Client.UI.Regions;
 
 /// <summary>区域模板编辑器的三栏工作区。</summary>
-public partial class RegionEditorView : Control
+public partial class RegionEditorView : VBoxContainer
 {
-    private static readonly Color Ink = new("efe8d4");
-    private static readonly Color Muted = new("aebcae");
-    private static readonly Color Gold = new("e4cb8c");
-    private static readonly Color Border = new("3e5145");
-    private static readonly Color Panel = new("222f29");
-    private static readonly Color Field = new("17221d");
+    private static readonly Color Ink = new("33382b");
+    private static readonly Color Muted = new("515648");
+    private static readonly Color Accent = new("73592c");
+    internal static readonly Color OnDark = new("e8e3ce");
 
     private LineEdit regionSearch = null!;
     private OptionButton regionPicker = null!;
@@ -46,71 +44,31 @@ public partial class RegionEditorView : Control
     private AcceptDialog errorDialog = null!;
     private TextEdit errorDetail = null!;
 
-    private void Build()
+    private void Build(HBoxContainer header)
     {
-        Theme = Theme.Duplicate() as Theme ?? new Theme();
-        Theme.DefaultFontSize = 15;
-        Theme.SetStylebox("normal", "LineEdit", Surface(Field, Border, 5, 8));
-        Theme.SetStylebox("read_only", "LineEdit", Surface(Field, Border, 5, 8));
-        Theme.SetStylebox("normal", "TextEdit", Surface(Field, Border, 5, 8));
-        Theme.SetStylebox("focus", "LineEdit", Surface(Colors.Transparent, Gold, 5));
-        Theme.SetStylebox("focus", "TextEdit", Surface(Colors.Transparent, Gold, 5));
-        Theme.SetStylebox("panel", "TabContainer", Surface(Panel, Border, 5));
-        Theme.SetStylebox("tab_selected", "TabContainer", Surface(new Color("34483c"), Border, 5, 8));
-        Theme.SetStylebox("tab_unselected", "TabContainer", Surface(Field, Border, 5, 8));
-        foreach (string type in new[] { "Button", "OptionButton" })
-        {
-            Theme.SetStylebox("normal", type, Surface(new Color("30453a"), Border, 5, 8));
-            Theme.SetStylebox("hover", type, Surface(new Color("425c4c"), new Color("79927e"), 5, 8));
-            Theme.SetStylebox("pressed", type, Surface(new Color("435944"), Gold, 5, 8));
-            Theme.SetStylebox("disabled", type, Surface(Field, Border, 5, 8));
-            Theme.SetStylebox("focus", type, Surface(Colors.Transparent, Gold, 5));
-        }
-
-        var backdrop = new ColorRect { Color = new Color("131b18"), MouseFilter = MouseFilterEnum.Ignore };
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(backdrop);
-        var page = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Auto, VerticalScrollMode = ScrollContainer.ScrollMode.Auto };
-        page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(page);
-        var margin = new MarginContainer { CustomMinimumSize = new Vector2(995, 570), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-        foreach (string side in new[] { "left", "right", "top", "bottom" }) margin.AddThemeConstantOverride("margin_" + side, 16);
-        page.AddChild(margin);
-        var body = new VBoxContainer();
-        body.AddThemeConstantOverride("separation", 11);
-        margin.AddChild(body);
-
-        var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 9);
-        body.AddChild(header);
-        AddButton(header, "返回首页", () => Leave(GameBootstrap.OpenHome));
-        var title = Text("区域模板编辑器", 28, Ink);
-        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        header.AddChild(title);
         AddButton(header, "重新读取", Reload);
         AddButton(header, "新建", () => Leave(() => NewDraft(null)));
         copy = AddButton(header, "复制", Duplicate);
         archive = AddButton(header, "归档…", ConfirmArchive);
         save = AddButton(header, "保存模板", Save);
-        save.AddThemeStyleboxOverride("normal", Surface(new Color("ba9f64"), Gold, 5, 11));
-        save.AddThemeStyleboxOverride("hover", Surface(new Color("d2b97e"), Gold, 5, 11));
-        save.AddThemeColorOverride("font_color", Field);
-        save.AddThemeColorOverride("font_hover_color", Field);
+        save.ThemeTypeVariation = "SelectedButton";
         save.TooltipText = "Ctrl + S";
 
         var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 11);
-        body.AddChild(columns);
+        AddChild(columns);
         BuildProperties(Column(columns, 270));
         BuildCanvas(Column(columns, 0));
         BuildLibrary(Column(columns, 264));
-        status = Text("正在读取地图定义…", 13, Muted);
-        status.Name = "EditorStatus";
+        var statusBar = new PanelContainer { ThemeTypeVariation = "EditorStatusBar" };
+        AddChild(statusBar);
+        status = new Label { Name = "EditorStatus", Text = "正在读取地图定义…", ThemeTypeVariation = "EditorStatusText" };
         status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        body.AddChild(status);
+        statusBar.AddChild(status);
 
         confirmation = new ConfirmationDialog { Title = "区域模板编辑器", OkButtonText = "确认", CancelButtonText = "取消" };
         AddChild(confirmation);
+        confirmation.GetLabel().ThemeTypeVariation = "EditorStatusText";
         confirmation.Confirmed += () => { var next = pendingAction; pendingAction = null; next?.Invoke(); };
         confirmation.Canceled += () => pendingAction = null;
         errorDialog = new AcceptDialog { Title = "区域配置校验", OkButtonText = "关闭" };
@@ -132,7 +90,7 @@ public partial class RegionEditorView : Control
         sourceLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         column.AddChild(sourceLabel);
 
-        tabs = new TabContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        tabs = new TabContainer { ThemeTypeVariation = "EditorTabs", SizeFlagsVertical = SizeFlags.ExpandFill };
         column.AddChild(tabs);
         var basic = TabScroll("基本信息");
         idField = new LineEdit { Name = "RegionId", PlaceholderText = "例如 mist_valley" };
@@ -167,7 +125,7 @@ public partial class RegionEditorView : Control
         canvasTitle.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         column.AddChild(canvasTitle);
         var toolbar = new HBoxContainer();
-        toolbar.AddThemeConstantOverride("separation", 5);
+        toolbar.AddThemeConstantOverride("separation", 3);
         column.AddChild(toolbar);
         pointer = AddButton(toolbar, "选择", () => SetTool(null, false));
         eraser = AddButton(toolbar, "擦除", () => SetTool(null, true));
@@ -187,6 +145,8 @@ public partial class RegionEditorView : Control
         AddButton(toolbar, "−", () => canvas.Zoom(1 / 1.2f));
         AddButton(toolbar, "+", () => canvas.Zoom(1.2f));
         AddButton(toolbar, "适配", () => canvas.Fit());
+        foreach (Node child in toolbar.GetChildren())
+            if (child is Button button) button.ThemeTypeVariation = "EditorCanvasButton";
 
         canvas = new RegionEditorCanvas { Name = "RegionCanvas", ClipContents = true, SizeFlagsVertical = SizeFlags.ExpandFill };
         column.AddChild(canvas);
@@ -201,7 +161,7 @@ public partial class RegionEditorView : Control
         cursorLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         cursorLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(cursorLabel);
-        footprint = Text("0 格", 13, Gold);
+        footprint = Text("0 格", 13, Accent);
         row.AddChild(footprint);
         canvasHelp = Text(TerrainHelp, 12, Muted);
         canvasHelp.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -210,7 +170,7 @@ public partial class RegionEditorView : Control
 
     private void BuildLibrary(VBoxContainer column)
     {
-        var libraryTabs = new TabContainer { Name = "RegionContentTabs", SizeFlagsVertical = SizeFlags.ExpandFill };
+        var libraryTabs = new TabContainer { Name = "RegionContentTabs", ThemeTypeVariation = "EditorTabs", SizeFlagsVertical = SizeFlags.ExpandFill };
         column.AddChild(libraryTabs);
         var terrain = LibraryPage(libraryTabs, "地形");
         BuildTileLibrary(terrain);
@@ -250,7 +210,7 @@ public partial class RegionEditorView : Control
         var title = Text("地块库", 19, Ink);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         heading.AddChild(title);
-        tileCount = Text("", 13, Gold);
+        tileCount = Text("", 13, Accent);
         heading.AddChild(tileCount);
         tileSearch = new LineEdit { Name = "TileSearch", PlaceholderText = "搜索 Tile 名称、ID 或标签", ClearButtonEnabled = true };
         column.AddChild(tileSearch);
@@ -286,9 +246,8 @@ public partial class RegionEditorView : Control
 
     private static VBoxContainer Column(HBoxContainer parent, int width)
     {
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(width, 0) };
+        var panel = new PanelContainer { ThemeTypeVariation = "EditorPaper", CustomMinimumSize = new Vector2(width, 0) };
         if (width == 0) panel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        panel.AddThemeStyleboxOverride("panel", Surface(Panel, Border, 8, 12));
         parent.AddChild(panel);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 9);
@@ -323,7 +282,7 @@ public partial class RegionEditorView : Control
 
     private static void AddField(VBoxContainer parent, string caption, Control field)
     {
-        parent.AddChild(Text(caption, 13, Gold));
+        parent.AddChild(Text(caption, 13, Accent));
         parent.AddChild(field);
     }
 }

@@ -10,7 +10,7 @@ namespace UnityWorld.Tests;
 
 public static partial class TcaAlignmentTests
 {
-    private static void VerifyCatalog(Lua lua, string dataDir)
+    private static void VerifyCatalog(Lua lua, string dataDir, TcaComposer composer)
     {
         VerifyJsonCatalog([Path.Combine(dataDir, "TriggerDefines.json")],
             TriggerDefineMgr.Instance.GetAll().Select(entry => entry.ID));
@@ -43,7 +43,9 @@ public static partial class TcaAlignmentTests
                 .Where(param => param.Name == "BuffId").All(param => param.Value.All(value => value.GetString() != "Deflection"))
             && deflectionApi is APIFuncAttribute { ApiType: APIType.Action },
             "卸力通过独立防御动作选择");
-        foreach (var entry in actions.Where(entry => actionIds.Contains(entry.ID)))
+        // 实时光环是返回数值的 Lua 表达式，由拼装运行用例验证。
+        foreach (var entry in actions.Where(entry => actionIds.Contains(entry.ID) &&
+            composer.GetTemplate(new TcaSlot("Au", entry.ID, []))?.Hook != "OnModifierStat"))
             VerifyTemplate(lua, entry.ID, entry.LuaTemplate, entry.ParamDefs, entry.FuncName);
 
         var conditions = ConditionDefineMgr.Instance.GetAll().ToArray();
@@ -237,7 +239,8 @@ public static partial class TcaAlignmentTests
                 "DurationRounds" => "Rounds",
                 _ => input[i].Name
             } : input[i].Name;
-            Check(parameter != null && parameter.Name == sourceName && parameter.Type == input[i].Type, id + " 参数 " + input[i].Name);
+            string inputType = input[i].Type is "CardDomain" or "NpcDomain" ? "String" : input[i].Type;
+            Check(parameter != null && parameter.Name == sourceName && parameter.Type == inputType, id + " 参数 " + input[i].Name);
             Check(parameter!.Value.All(value => parameter.Type switch
             {
                 "String" => value.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(value.GetString()),

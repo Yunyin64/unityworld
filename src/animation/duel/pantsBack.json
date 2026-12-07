@@ -1,0 +1,21 @@
+{
+  "id": "duel.pantsBack",
+  "part": "thigh",
+  "side": "right",
+  "templateId": "duel.thigh.v1",
+  "image": "pantsBack.png",
+  "size": [
+    101,
+    99
+  ],
+  "anchors": {
+    "hip": [
+      30,
+      50
+    ],
+    "knee": [
+      81.546211,
+      50
+    ]
+  }
+}

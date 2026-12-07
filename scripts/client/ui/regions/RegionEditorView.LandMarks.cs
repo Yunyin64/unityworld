@@ -17,7 +17,7 @@ public partial class RegionEditorView
 
     private void BuildLandMarkLibrary(VBoxContainer column)
     {
-        selectedCellLabel = Text("选中地块", 15, Gold);
+        selectedCellLabel = Text("选中地块", 15, Accent);
         selectedCellLabel.Name = "SelectedLandMarkCell";
         column.AddChild(selectedCellLabel);
         var placed = new ScrollContainer
@@ -35,7 +35,7 @@ public partial class RegionEditorView
         var title = Text("地标库", 19, Ink);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         heading.AddChild(title);
-        landMarkCount = Text("", 13, Gold);
+        landMarkCount = Text("", 13, Accent);
         heading.AddChild(landMarkCount);
         landMarkSearch = new LineEdit { Name = "RegionLandMarkSearch", PlaceholderText = "搜索地标名称、ID 或标签", ClearButtonEnabled = true };
         column.AddChild(landMarkSearch);
@@ -67,7 +67,7 @@ public partial class RegionEditorView
             var card = new RegionLandMarkCard
             {
                 Name = "LandMark_" + definition.ID.ValidateNodeName(), LandMarkId = definition.ID,
-                Text = definition.DisplayName, Alignment = HorizontalAlignment.Left, ToggleMode = true,
+                Text = definition.DisplayName, Alignment = HorizontalAlignment.Left, ToggleMode = true, ThemeTypeVariation = "EditorTool",
                 ExpandIcon = true, Icon = string.IsNullOrWhiteSpace(definition.ImagePath) ? null : GameBootstrap.Assets.Texture(definition.ImagePath),
                 CustomMinimumSize = new Vector2(0, 38), TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 TooltipText = $"{definition.DisplayName} · {definition.ID}\n{(definition.IsNatural ? "自然地标" : "人工地标")}{(definition.IsSingleton ? " · 全局唯一" : "")}",
@@ -120,7 +120,7 @@ public partial class RegionEditorView
             }
             else
             {
-                var symbol = Text("地", 12, Gold);
+                var symbol = Text("地", 12, Accent);
                 symbol.CustomMinimumSize = new Vector2(27, 27);
                 symbol.HorizontalAlignment = HorizontalAlignment.Center;
                 row.AddChild(symbol);

@@ -8,9 +8,9 @@ namespace UnityWorld.Game.Domain
     {
         /// <summary>持有卡实例 Id，不是卡定义 Id。</summary>
         public int CardId { get; set; }
-        /// <summary>左上角锚点，从 (1,1) 起；候补不进入摆放条目。</summary>
+        /// <summary>相对背包原点的 1 起始锚点，包外候补的坐标可以小于 1。</summary>
         public BackpackPosition? Position { get; set; }
-        /// <summary>相对于初始形状的顺时针旋转次数。</summary>
+        /// <summary>配装时相对于原始卡形的顺时针旋转次数。</summary>
         public BackpackRotation Rotation { get; set; }
         /// <summary>按行列排序的实际占格，使用背包内部坐标。</summary>
         public List<BackpackCell> OccupiedCells { get; set; } = [];
@@ -42,22 +42,22 @@ namespace UnityWorld.Game.Domain
         public IEnumerable<BackpackCell> EquipmentCells => Cells.Values.Where(cell => cell.IsEquipCell);
         /// <summary>从格子标记取得本命物提供的额外空间。</summary>
         public IEnumerable<BackpackCell> ExpansionCells => Cells.Values.Where(cell => cell.IsExpansionCell);
-        /// <summary>卡实例和锚点的摆放条目；Field 等选择标记仍由 NpcCardData 维护。</summary>
+        /// <summary>上场及备战卡的摆放，卡组归属由 NpcCardData 维护。</summary>
         public List<NpcBackpackEntry> PlacedCards { get; set; } = [];
-        /// <summary>外围备战卡相对丹田的坐标。库存补量跳过这些已布置的堆。</summary>
-        public Dictionary<int, PreparedCard> Preparation { get; set; } = [];
-
-        /// <summary>外围备战卡的朝向和丹田相对坐标。</summary>
-        /// <param name="Anchor">相对丹田的外接框锚点。</param>
-        /// <param name="Rotation">相对于初始形状的顺时针旋转次数。</param>
-        /// <param name="OccupiedCells">相对丹田的实际占格。</param>
-        public sealed record PreparedCard(BackpackCell Anchor, BackpackRotation Rotation, IReadOnlyList<BackpackCell> OccupiedCells);
         /// <summary>待自动落位的伤口及其相对主包原点的战末坐标，战末无占格时坐标为空。</summary>
         public Dictionary<int, BackpackCell?> PendingWounds { get; set; } = [];
-        /// <summary>查询装配中的锚点；不在场或尚未放置时返回 null。</summary>
+        /// <summary>查询上场或备战摆放的锚点，未摆放时返回 null。</summary>
         public BackpackPosition? GetPosition(int cardId) => PlacedCards.SingleOrDefault(entry => entry.CardId == cardId)?.Position;
-        /// <summary>取得上场摆放朝向。</summary>
+        /// <summary>取得上场或备战摆放的朝向。</summary>
         public BackpackRotation? GetRotation(int cardId) => PlacedCards.SingleOrDefault(entry => entry.CardId == cardId)?.Rotation;
+
+        /// <summary>从已拼接的背包格生成空间定义。</summary>
+        public BackpackLevelDefine ToLevelDefinition(int level = 1) => new()
+        {
+            Level = level, Width = Width, Height = Height,
+            ValidCells = ValidCells, MainCardCells = MainCardCells,
+            CellOverrides = EquipmentCells.Select(cell => new BackpackCellDefine { X = cell.X, Y = cell.Y, IsEquipCell = true }).ToList()
+        };
 
         /// <summary>所有集合及条目深复制；战斗和编辑候选不共享世界配置。</summary>
         public NpcBackpackData Clone() => new()
@@ -66,8 +66,6 @@ namespace UnityWorld.Game.Domain
             Cells = new(Cells),
             Path = Path, MainOrigin = MainOrigin,
             PlacedCards = PlacedCards.Select(entry => entry.Clone()).ToList(),
-            Preparation = Preparation.ToDictionary(pair => pair.Key,
-                pair => pair.Value with { OccupiedCells = pair.Value.OccupiedCells.ToArray() }),
             PendingWounds = new(PendingWounds)
         };
         /// <summary>通过领域数据接口复制背包布局</summary>
@@ -85,8 +83,9 @@ namespace UnityWorld.Game.Domain
     {
         /// <summary>读取独立的战前装配快照，不复制闲置持有卡。</summary>
         public NpcBackpackData GetBackpackSnapshot() => BackpackData.Clone();
-        /// <summary>查询当前上下文的卡位；战斗子类使用本场布局。</summary>
-        public BackpackPosition? GetBackpackCardPosition(int cardId) => BackpackData.GetPosition(cardId);
+        /// <summary>查询当前场上卡位；战斗子类使用本场布局。</summary>
+        public BackpackPosition? GetBackpackCardPosition(int cardId) =>
+            CardData.Field.Contains(cardId) ? BackpackData.GetPosition(cardId) : null;
         /// <summary>取得派生的独立占格索引，不允许通过索引修改装配。</summary>
         public Dictionary<int, List<BackpackCell>> GetBackpackPlacements() => NpcSystemBackpack.GetPlacements(BackpackData, CardData);
         /// <summary>显式选择主功法和布局等级，失败保留原配置。</summary>
@@ -101,14 +100,8 @@ namespace UnityWorld.Game.Domain
             PlaceBackpackCard(cardId, position.X, position.Y);
         }
         /// <summary>校验已完成的装配，包含装备自带招式和角色 SP。</summary>
-        public BackpackLevelDefine ValidateBackpackLayout()
-        {
-            BackpackValidation.EnsureResidents(BackpackData, CardData);
-            BackpackValidation.EnsureEquipmentForms(BackpackData, CardData);
-            var layout = BackpackValidation.Validate(BackpackData, CardData);
-            BackpackValidation.ValidateCapacity(this, CardData, BackpackData.Cells.Count);
-            return layout;
-        }
+        public (bool Success, List<string> Issues) ValidateBackpackLayout() =>
+            ValidationMgr.Instance!.Backpack.ValidateLoadout(this, BackpackData, CardData);
 
     }
 }

@@ -206,26 +206,6 @@ def read_painted_sheet(path, columns, rows):
     return parts
 
 
-def add_painted_pieces(pieces, directory):
-    for style in ROBES:
-        for slot, image in zip(ROBE_PARTS, read_painted_sheet(directory / f'{style}.png', 3, 3)):
-            if slot in ('robe', 'neck'):
-                continue
-            if slot == 'armBack':
-                image = trim(image, FAR_CUFF)
-            pieces[f'paint_{slot}_{style}'] = image
-        pieces.pop(f'paint_neck_{style}', None)
-    for style, image in zip(ROBES, read_painted_sheet(directory / 'torso-neck.png', 2, 2)):
-        pieces[f'paint_robe_{style}'] = image
-    for style in ('dark', 'light'):
-        for slot, image in zip(LOWER_PARTS, read_painted_sheet(directory / f'lower-{style}.png', 3, 2)):
-            if style == 'dark' and slot in THIGH_TAB:
-                image = trim(image, THIGH_TAB[slot])
-            pieces[f'paint_{slot}_{style}'] = ImageOps.mirror(image) if slot == 'bootBack' else image
-    for style, image in zip(('jade', 'cinnabar'), read_painted_sheet(directory / 'cape.png', 2, 1)):
-        pieces[f'paint_cape_{style}'] = image
-
-
 def trim(image, contour):
     width, height = image.width * 4, image.height * 4
     keep = Image.new('L', (width, height), 255)
@@ -484,16 +464,6 @@ def apply_paint(rig, pieces, identity):
     apply_head_rig(rig, pieces, identity)
     stable = {key: value for key, value in rig.items() if key != 'skeleton'}
     rig['skeleton']['hash'] = hashlib.sha256(json.dumps(stable).encode()).hexdigest()[:16]
-
-
-def unpack_atlas(directory):
-    lines = (directory / 'duel_parts.atlas').read_text(encoding='utf-8').splitlines()[4:]
-    with Image.open(directory / 'duel_parts.png') as image:
-        pieces = {}
-        for name, bounds in zip(lines[::2], lines[1::2]):
-            left, top, width, height = map(int, bounds.partition(':')[2].split(','))
-            pieces[name] = image.crop((left, top, left + width, top + height))
-    return pieces
 
 
 def dressed_rig(rig, sample):

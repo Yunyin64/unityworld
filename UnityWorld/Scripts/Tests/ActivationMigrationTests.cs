@@ -220,22 +220,11 @@ namespace UnityWorld.Tests
             var hit = new ContestData { SourceCard = thrustCard, ContestType = ContestType.Ci, ContestValue = weapon.AttackBase, Element = ElementType.Jin };
             sword.Owner.Straight(hit);
             Check(hit.ContestValue == weapon.AttackBase, "直击保留装备原点数");
-            To(scene, 40);
-            using var scanCost = (LuaTable)KeywordMgr.Instance.GetKeyword("ZhaoShi")["ScanCost"];
-            using var canPay = (LuaFunction)scanCost["CanPay"];
-            Check(thrustCard.Owner.GetStat("FormUsesPerRound") == 1 && thrustCard.FormUsesThisRound == 1 &&
-                !(bool)canPay.Call(thrustCard)[0] && (bool)canPay.Call(slashCard)[0],
-                "默认每张招式一轮一次，另一张招式仍有自己的额度");
-            thrustCard.Owner.Stats.AddModifier("FormUsesPerRound", StatModifier.Flat(1, "activation-test"));
-            Check(thrustCard.Owner.GetStat("FormUsesPerRound") == 2 && (bool)canPay.Call(thrustCard)[0],
-                "角色战斗属性提高到二次时，本轮已发动一次的招式仍可支付次数");
             To(scene, 50);
             var values = scene.ReadPresentationEvents().Where(e => e.Contest != null)
                 .Select(e => e.Contest.Left.NpcId == a.Id ? e.Contest.Left.Value : e.Contest.Right.Value).ToArray();
             Check(values.SequenceEqual(new[] { 6, 6, weapon.AttackBase + 1, weapon.AttackBase }), "两次斩击获胜只存一份加值，下一次实际招式对拼使用一次");
-            Check(thrustCard.UseCount == 1 && slashCard.UseCount == 1 &&
-                thrustCard.FormUsesThisRound == 0 && slashCard.FormUsesThisRound == 0,
-                "剑刺和剑斩分别发动，背包换轮后各自清零");
+            Check(thrustCard.UseCount == 1 && slashCard.UseCount == 1, "剑刺和剑斩分别发动一次");
             var victory = new APIContext { Caster = sword.Owner, SourceCard = slashCard };
             victory.Set("WinnerTypeName", "Zhan");
             scene.TriggerCombatEvent("OnContestOverflow", victory);

@@ -84,7 +84,7 @@ namespace UnityWorld.Game.Domain.Combat
         public NpcBackpackData GetLayoutSnapshot() => _layout.Clone();
         /// <summary>位置归本场布局，卡自身没有位置字段。</summary>
         public BackpackPosition? GetCardPosition(int cardId) => _layout.GetPosition(cardId);
-        /// <summary>取得本场已放置卡的朝向。</summary>
+        /// <summary>取得本场上场卡的朝向。</summary>
         public BackpackRotation? GetCardRotation(int cardId) => _layout.GetRotation(cardId);
         /// <summary>取得本场卡的只读占格；历史/已移除卡返回空集合。</summary>
         public IReadOnlyList<BackpackCell> GetCardCells(int cardId) => _placements.TryGetValue(cardId, out var cells)

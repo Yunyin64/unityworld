@@ -10,8 +10,10 @@ namespace Xianxia.Client.UI;
 
 public partial class PlayerCardLoadout
 {
-    private IReadOnlySet<int>? ApplyPlacement(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation)
+    private IReadOnlySet<int>? ApplyPlacement(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation,
+        out List<string> issues)
     {
+        issues = [];
         if (actor == null || snapshot == null) return null;
         var card = RequireEditableCard(cardId);
         card = card with { Rotation = rotation ?? card.Rotation };
@@ -55,7 +57,6 @@ public partial class PlayerCardLoadout
                 BackpackCoordinates.ToPosition(PlayerLoadoutView.MainAnchor(layout)));
             RefreshDraftEquipment(cards, layout);
             NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
-            positions.Preparation.Remove(cardId);
         }
         else
         {
@@ -63,27 +64,31 @@ public partial class PlayerCardLoadout
             if (snapshot.MainCardId == cardId) throw new InvalidOperationException("主功法固定在丹田。");
             var cells = BackpackCoordinates.GetCells(position, card.Shape);
             var attachment = snapshot.GetVitalPreview(card, position);
-            bool useField = attachment.HasValue || cells.All(snapshot.FieldCells.Contains);
-            if (!useField && cells.Any(snapshot.FieldCells.Contains) && !card.IsVital)
-                throw new InvalidOperationException("卡牌占格与功法区边界重叠。");
-            if (useField)
+            if (!snapshot.CanChangeVitalSpace(card, attachment, out var candidateField))
             {
-                SetDraftPosition(cards, layout, card, snapshot.ToFieldPosition(position));
-                UpdateDraftLayout(cards, layout, cardId);
-                NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
-                CheckDraftOccupancy(layout, cardId);
-                positions.Preparation.Remove(cardId);
+                issues = ["本命物改形后会让其他卡重叠或失去落点。"];
+                return null;
             }
-            else
+            bool useField = cells.All(candidateField.Contains);
+            if (!useField && cells.Any(candidateField.Contains))
             {
-                if (card.IsEquipmentForm) throw new InvalidOperationException("招式只能在功法区内移动。");
-                TakeDraftCard(cards, layout, cardId);
-                UpdateDraftLayout(cards, layout);
-                NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
-                CheckDraftOccupancy(layout, cardId);
-                var anchor = snapshot.ToPreparationCell(position);
-                positions.Preparation[cardId] = new(anchor, card.Rotation, card.Shape
-                    .Select(cell => new BackpackCell(anchor.X + cell.X, anchor.Y + cell.Y)).ToArray());
+                issues = ["卡牌占格与功法区边界重叠。"];
+                return null;
+            }
+            if (!useField && card.IsEquipmentForm)
+            {
+                issues = ["招式只能在功法区内移动。"];
+                return null;
+            }
+
+            SetDraftPosition(cards, layout, card, snapshot.ToBackpackPosition(position), useField);
+            UpdateDraftLayout(cards, layout, useField ? cardId : null);
+            NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+            var result = ValidationMgr.Instance!.Validate("摆放卡牌", () => ValidateDraftPlacement(cards, layout, cardId));
+            if (!result.Success)
+            {
+                issues = result.Issues;
+                return null;
             }
         }
 
@@ -105,22 +110,21 @@ public partial class PlayerCardLoadout
         if (snapshot.MainCardId == cardId)
         {
             returning.UnionWith(cards.Field);
-            returning.UnionWith(positions.Preparation.Keys);
+            returning.UnionWith(cards.Reserve);
             cards.MainGongFaCardId = null;
             cards.MainGongFaLevel = 1;
             cards.Field.Clear();
+            cards.Reserve.Clear();
             cards.EquippedFaBao.Clear();
             layout = new NpcBackpackData { PendingWounds = new(layout.PendingWounds) };
         }
-        else if (card.IsField)
+        else
         {
             TakeDraftCard(cards, layout, cardId);
-            UpdateDraftLayout(cards, layout);
+            if (card.IsField) UpdateDraftLayout(cards, layout);
         }
 
-        cards.Reserve.RemoveAll(returning.Contains);
         NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
-        foreach (int id in returning) positions.Preparation.Remove(id);
         draftCards = cards;
         draftLayout = layout;
         return returning;
@@ -129,14 +133,17 @@ public partial class PlayerCardLoadout
     private static void TakeDraftCard(NpcCardData cards, NpcBackpackData layout, int cardId)
     {
         cards.Field.Remove(cardId);
+        cards.Reserve.Remove(cardId);
         layout.PlacedCards.RemoveAll(entry => entry.CardId == cardId);
     }
 
     private static void SetDraftPosition(NpcCardData cards, NpcBackpackData layout, PlayerLoadoutCardView card,
-        BackpackPosition position)
+        BackpackPosition position, bool isField = true)
     {
-        cards.Reserve.Remove(card.Id);
-        if (!cards.Field.Contains(card.Id)) cards.Field.Add(card.Id);
+        var group = isField ? cards.Field : cards.Reserve;
+        (isField ? cards.Reserve : cards.Field).Remove(card.Id);
+        if (!group.Contains(card.Id)) group.Add(card.Id);
+        if (!isField) cards.EquippedFaBao.Remove(card.Id);
         if (card.Card is { } instance)
         {
             NpcSystemBackpack.SetPosition(layout, instance, position, card.Rotation);
@@ -154,21 +161,26 @@ public partial class PlayerCardLoadout
         entry.OccupiedCells = DraftCells(position, card.Shape).OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ToList();
     }
 
-    private void CheckDraftOccupancy(NpcBackpackData layout, int movedCardId)
+    private static (bool Success, List<string> Issues) ValidateDraftPlacement(NpcCardData cards, NpcBackpackData layout, int movedCardId)
     {
+        var issues = new List<string>();
+        var field = layout.ValidCells.ToHashSet();
         var occupied = new HashSet<BackpackCell>();
         foreach (var entry in layout.PlacedCards)
-            foreach (var cell in entry.OccupiedCells)
+        {
+            if (cards.Field.Contains(entry.CardId))
             {
-                if (!layout.Cells.ContainsKey((cell.X, cell.Y)))
-                    throw new InvalidOperationException("此摆放会让卡牌超出有效空间或失去落点。");
-                if (!occupied.Add(cell))
-                    throw new InvalidOperationException("卡牌实际占格重叠。");
+                if (entry.OccupiedCells.Any(cell => !field.Contains(cell)))
+                    issues.Add("此摆放会让卡牌超出有效空间或失去落点。");
             }
-        var center = PlayerLoadoutView.MainAnchor(layout);
-        if (positions.Preparation.Any(pair => pair.Key != movedCardId && pair.Value.OccupiedCells.Any(cell =>
-            layout.Cells.ContainsKey((cell.X + center.X, cell.Y + center.Y)))))
-            throw new InvalidOperationException("此摆放会与外围备战卡重叠。");
+            else if (entry.CardId == movedCardId)
+                issues.AddRange(ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(field, entry.OccupiedCells).Issues);
+            else if (entry.OccupiedCells.Any(field.Contains))
+                issues.Add("此摆放会与外围备战卡重叠。");
+            if (occupied.Overlaps(entry.OccupiedCells)) issues.Add("卡牌实际占格重叠。");
+            occupied.UnionWith(entry.OccupiedCells);
+        }
+        return (issues.Count == 0, issues);
     }
 
     private void UpdateDraftLayout(NpcCardData cards, NpcBackpackData layout, int? movedCardId = null)
@@ -189,7 +201,7 @@ public partial class PlayerCardLoadout
         {
             foreach (var card in snapshot!.Cards.Where(card => card.IsVital || card.Id == movedCardId))
             {
-                if (card.Id == cards.MainGongFaCardId || card.ExpansionCells.Count == 0 || card.Card is not { } instance ||
+                if (!cards.Field.Contains(card.Id) || card.Id == cards.MainGongFaCardId || card.ExpansionCells.Count == 0 || card.Card is not { } instance ||
                     !NpcSystemBackpack.CanBeVitalItem(instance.BaseData.Keywords) || layout.GetPosition(card.Id) is not { } at) continue;
                 var candidate = card with { Rotation = layout.GetRotation(card.Id) ?? card.Rotation };
                 if (NpcSystemBackpack.JoinVitalItem(main, layout.MainOrigin, at, candidate.Shape, candidate.ExpansionCells) is { } joined)
@@ -213,7 +225,7 @@ public partial class PlayerCardLoadout
         if (layout.Path == PracticePath.Wu)
         {
             var slots = layout.EquipmentCells.ToHashSet();
-            var covering = layout.PlacedCards.Where(entry => entry.OccupiedCells.Any(slots.Contains))
+            var covering = layout.PlacedCards.Where(entry => cards.Field.Contains(entry.CardId) && entry.OccupiedCells.Any(slots.Contains))
                 .Select(entry => entry.CardId).ToHashSet();
             equipped = cards.AllCards.Where(card => card.IsEquipCard && covering.Contains(card.Id)).Select(card => card.Id).ToList();
         }
@@ -227,7 +239,7 @@ public partial class PlayerCardLoadout
         layout.PlacedCards.RemoveAll(entry => returning.Contains(entry.CardId));
         if (layout.Path != PracticePath.Wu) return;
 
-        var occupied = layout.PlacedCards.SelectMany(entry => entry.OccupiedCells).ToHashSet();
+        var occupied = layout.PlacedCards.Where(entry => cards.Field.Contains(entry.CardId)).SelectMany(entry => entry.OccupiedCells).ToHashSet();
         foreach (int parentId in equipped)
         {
             var existing = heldForms.Where(card => card.ParentCardId == parentId).ToList();
@@ -287,25 +299,14 @@ public partial class PlayerCardLoadout
                 throw new InvalidOperationException("角色的配装已在别处变动，请重新打开功法背包。");
 
             SyncOwnedCards();
-            NpcSystemBackpack.CheckFixedCards(draftCards, sourceLayout, draftLayout);
-            var main = PlayerLoadoutView.MainAnchor(draftLayout);
-            var occupied = new HashSet<BackpackCell>();
-            foreach (var (id, at) in positions.Preparation)
-            {
-                var prepared = RequireEditableCard(id);
-                foreach (var point in at.OccupiedCells)
-                {
-                    if (draftLayout.Cells.ContainsKey((point.X + main.X, point.Y + main.Y)))
-                        throw new InvalidOperationException($"{prepared.Name} 的备战位置与功法区重叠，请先挪开。");
-                    if (!occupied.Add(point))
-                        throw new InvalidOperationException($"{prepared.Name} 与另一张备战卡重叠。");
-                }
-            }
-
             var newForms = previewForms.Where(form => draftCards.Field.Contains(form.Id))
                 .Select(form => (form.Id, form.ParentId, form.Definition.ID));
-            draftLayout.Preparation = new(positions.Preparation);
-            if (!manager.BackpackSystem.SaveDraft(actor, draftCards, draftLayout, newForms, replenishWounds, splitSources)) return;
+            var result = manager.BackpackSystem.SaveDraft(actor, draftCards, draftLayout, newForms, replenishWounds, splitSources);
+            if (!result.Success)
+            {
+                if (!replenishWounds) notice.Text = string.Join(System.Environment.NewLine, result.Issues);
+                return;
+            }
             PositionsByActor.GetValue(actor, _ => new PlayerLoadoutPositions()).CopyFrom(positions);
             BeginDraft(actor);
             Refresh();

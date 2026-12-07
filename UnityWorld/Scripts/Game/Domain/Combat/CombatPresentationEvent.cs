@@ -19,7 +19,9 @@ public enum CombatPresentationKind
     /// <summary>卡牌效果生效事件</summary>
     CardApplied,
     /// <summary>格上灵元或软尘被实际移除。</summary>
-    ManaRemoved
+    ManaRemoved,
+    /// <summary>场上卡被召回候补，卡牌快照保留离场前的占格。</summary>
+    CardRecalledFromBackpack
 }
 /// <summary>保存回放用的格坐标</summary>
 /// <param name="X">横向格坐标</param>

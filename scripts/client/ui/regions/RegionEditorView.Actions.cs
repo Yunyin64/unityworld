@@ -37,42 +37,39 @@ public partial class RegionEditorView
     private bool updating;
     private bool dirty;
     private bool unsavedCopy;
-    private bool autoAcceptQuit;
     private Action? pendingAction;
 
-    /// <summary>建立编辑器并读取正式地图目录。</summary>
-    public override void _Ready()
+    internal bool HasChanges => dirty;
+    internal event Action? StateChanged;
+
+    internal void Initialize(HBoxContainer actions)
     {
-        if (GameBootstrap.CurrentMode != ClientHostMode.RegionEditor) return;
         store = new(GameBootstrap.ResolveDataRoot());
-        Build();
+        Build(actions);
         RefreshDocumentState();
-        autoAcceptQuit = GetTree().AutoAcceptQuit;
-        GetTree().AutoAcceptQuit = false;
-        GetWindow().CloseRequested += CloseWindow;
         Reload();
     }
 
-    /// <summary>恢复宿主的窗口关闭行为。</summary>
-    public override void _ExitTree()
+    internal void RefreshLandMarkDefinitions(MapCatalog updated)
     {
-        if (store == null) return;
-        GetWindow().CloseRequested -= CloseWindow;
-        GetTree().AutoAcceptQuit = autoAcceptQuit;
+        // 只重建地标库和选中格的显示，画布中的布局、选中格和撤销历史继续由当前草稿持有。
+        catalog = updated;
+        canvas.LandMarkDefinitions = updated.LandMarks;
+        RefreshLandMarkLibrary();
+        RefreshSelectedLandMarks();
+        canvas.QueueRedraw();
     }
 
     /// <summary>接收编辑器快捷键，文本编辑框继续处理自己的撤销。</summary>
     public override void _UnhandledInput(InputEvent input)
     {
-        if (store == null || confirmation.Visible || errorDialog.Visible) return;
+        if (store == null || !IsVisibleInTree() || confirmation.Visible || errorDialog.Visible) return;
         if (input is not InputEventKey { Pressed: true, Echo: false, CtrlPressed: true, AltPressed: false } key) return;
         if (key.Keycode == Key.S && !save.Disabled) Save();
         else if (key.Keycode == Key.Z && GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit)) canvas.Undo();
         else return;
         GetViewport().SetInputAsHandled();
     }
-
-    private void CloseWindow() => Leave(() => GetTree().Quit());
 
     private void Reload() => Leave(() =>
     {
@@ -337,6 +334,7 @@ public partial class RegionEditorView
         undo.Disabled = !canvas.CanUndo;
         canvasTitle.Text = string.IsNullOrWhiteSpace(nameField.Text) ? "区域画布" : nameField.Text;
         footprint.Text = $"{canvas.Layout.Count} 格";
+        StateChanged?.Invoke();
     }
 
     private void Save()
@@ -434,13 +432,13 @@ public partial class RegionEditorView
         {
             var card = new RegionTileCard
             {
-                Name = "Tile_" + tile.ID.ValidateNodeName(), Tile = tile, ToggleMode = true,
+                Name = "Tile_" + tile.ID.ValidateNodeName(), Tile = tile, ToggleMode = true, ThemeTypeVariation = "EditorTool",
                 ButtonPressed = canvas.Brush == tile.ID && !canvas.Eraser,
-                CustomMinimumSize = new Vector2(110, 83), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(98, 83), SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 TooltipText = $"{tile.DisplayName}  ·  {tile.ID}\n{string.Join(" / ", tile.Tags)}\n{tile.Description}",
                 ShowTerrainArt = canvas.ShowTerrainArt
             };
-            var cardText = Text(tile.DisplayName, 14, Ink);
+            var cardText = Text(tile.DisplayName, 14, OnDark);
             cardText.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             cardText.HorizontalAlignment = HorizontalAlignment.Center;
             cardText.MouseFilter = MouseFilterEnum.Ignore;

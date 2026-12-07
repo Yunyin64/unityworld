@@ -210,17 +210,27 @@ public static partial class TcaAlignmentTests
 
             var moves = Track("OnCardDisplaced");
             using var root = lua.GetFunction("RootCard");
+            using var unroot = lua.GetFunction("UnrootCard");
+            using var grantRootImmunity = lua.GetFunction("GrantRootImmunity");
             using var slide = lua.GetFunction("SlideCard");
             using var entered = lua.GetFunction("WasCardMovedIntoSide");
-            root.Call(sliderCtx, "Self", 1);
+            root.Call(sliderCtx, "Self");
             slide.Call(sliderCtx, "Self", "Up");
             Check(moves.Count == 0 && !sliderCtx.GetValue("Ret", true), "定身阻止滑移和位移广播");
             for (int i = 0; i < owner.Backpack.Height; i++) owner.Backpack.FinishRow();
             slide.Call(sliderCtx, "Self", "Up");
+            Check(slider.IsRooted && moves.Count == 0, "定身跨轮仍然生效");
+            grantRootImmunity.Call(sliderCtx, "Self");
+            Check(slider.IsRooted, "获得免疫后，已有定身仍然生效");
+            unroot.Call(sliderCtx, "Self");
+            Check(!slider.IsRooted, "解除动作立即移除定身");
+            root.Call(sliderCtx, "Self");
+            Check(!slider.IsRooted, "免疫阻止新定身");
+            slide.Call(sliderCtx, "Self", "Up");
             slide.Call(sliderCtx, "Self", "Left");
             Check(moves.Count == 2 && (bool)entered.Call(moves[0], observer, "Down", "FaShu")[0] &&
                 !(bool)entered.Call(moves[1], observer, "Down", "FaShu")[0],
-                "定身跨轮结束，滑入下邻时匹配，沿相同方位滑动继续共边时不匹配");
+                "解除定身后，滑入下邻时匹配，沿相同方位滑动继续共边时不匹配");
 
             // 活跃法宝离场走同一个状态边沿，即使已离开 Field 也会广播给其他卡。
             Fill(watchedCell, ElementType.Mu);

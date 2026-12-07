@@ -116,7 +116,6 @@ namespace UnityWorld.Game.Domain
             var manager = NpcMgr.Instance;
             bool clearedLoadout = manager.BackpackSystem.ClearLoadoutIfEquipped(npc, cardId);
             data = GetWorldData(npc);
-            manager.BackpackSystem.GetData(npc.Id).Preparation.Remove(cardId);
             data.AllCardIds.Remove(cardId);
             data.AllCards.RemoveAll(card => card.Id == cardId);
             data.Reserve.Remove(cardId);
@@ -135,7 +134,8 @@ namespace UnityWorld.Game.Domain
             var data = GetWorldData(npc);
             if (!data.AllCardIds.Contains(cardId)) throw new InvalidOperationException($"未持有卡 {cardId}。");
             ValidateConsumeSelection(data.AllCards.Single(card => card.Id == cardId));
-            if (data.MainGongFaCardId != null && NpcMgr.Instance.BackpackSystem.GetData(npc.Id).GetPosition(cardId) == null)
+            if (data.MainGongFaCardId != null && (data.Reserve.Contains(cardId) ||
+                NpcMgr.Instance.BackpackSystem.GetData(npc.Id).GetPosition(cardId) == null))
                 throw new InvalidOperationException("背包卡请通过 PlaceBackpackCard 显式指定位置。");
             data.Reserve.Remove(cardId);
             if (!data.Field.Contains(cardId)) data.Field.Add(cardId);
@@ -275,10 +275,9 @@ namespace UnityWorld.Game.Domain
                 throw new InvalidOperationException("战斗中请操作 CombatBackpack/CombatCard，不能通过 NPC 入口修改世界持有卡或战前装配。");
         }
 
-        /// <summary>检查完整装配后复制本场所选卡，避免裁掉未放置的装备而漏报其招式。</summary>
+        /// <summary>复制本场所选卡和装备。进战入口须先校验完整配装。</summary>
         public NpcCardData GetCombatCardSnapshot()
         {
-            ValidateBackpackLayout();
             var snapshot = CardData.CloneSelectedCards();
             snapshot.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(BackpackData, CardData);
             return snapshot;

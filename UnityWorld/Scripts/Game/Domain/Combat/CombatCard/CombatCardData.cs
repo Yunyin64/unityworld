@@ -18,35 +18,41 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>本卡在持有者场上卡牌列表中的位置。</summary>
         public int GetDeckIndex() => Owner?.GetField().IndexOf(this) ?? -1;
 
-        // ── 阶段与计数 ──
-
+        // ── 阶段 ──
 
         // 法术与招式每次发动只结算一次。法宝发动与常驻被动的开场结算各走自己的时序。
         /// <summary>已提交的用卡是否仍待生效</summary>
         private bool AwaitingApply => CallMainKeyword("PaidUseAwaitsApply") is true;
 
-        // 只在发动提交时累计；离场再入场沿用本轮次数，由所属背包换轮时清零。
-        /// <summary>所属背包本轮已经使用的招式次数。</summary>
-        public int FormUsesThisRound { get; internal set; }
+        // ── 定身与冻结 ──
 
-        /// <summary>主关键词在招式成功提交时记录一次使用。</summary>
-        public void RecordFormUse() => FormUsesThisRound++;
+        /// <summary>本卡是否处于定身，定身期间无法滑移。</summary>
+        internal bool IsRooted { get; private set; }
 
-        // ── 固定与冻结 ──
+        /// <summary>本卡在本场战斗中是否免疫新施加的定身。</summary>
+        private bool IsRootImmune { get; set; }
 
-        /// <summary>锚定持续至哪一轮</summary>
-        private int _rootedThroughRound;
-
-        /// <summary>当前轮是否仍受锚定</summary>
-        internal bool IsRooted => Owner != null && _rootedThroughRound >= Owner.Backpack.Round;
-
-        /// <summary>延长在场卡牌的锚定期限</summary>
-        internal void Root(int rounds)
+        /// <summary>使在场卡牌定身，持续到解除或召回。</summary>
+        internal void Root()
         {
-            if (rounds <= 0 || Owner == null || !Owner.Backpack.Placements.ContainsKey(Id)) return;
-            int lastRound = Owner.GetLastEffectRound(rounds);
-            if (lastRound <= _rootedThroughRound) return;
-            _rootedThroughRound = lastRound;
+            if (IsRooted || IsRootImmune || !HasFieldPlacement) return;
+            IsRooted = true;
+            Scene?.MarkPresentationEffect();
+        }
+
+        /// <summary>解除本卡的定身。</summary>
+        internal void ClearRoot()
+        {
+            if (!IsRooted) return;
+            IsRooted = false;
+            Scene?.MarkPresentationEffect();
+        }
+
+        /// <summary>给场上卡牌授予定身免疫，已施加的定身由解除动作处理。</summary>
+        internal void GrantRootImmunity()
+        {
+            if (IsRootImmune || !HasFieldPlacement) return;
+            IsRootImmune = true;
             Scene?.MarkPresentationEffect();
         }
 

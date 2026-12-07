@@ -142,13 +142,13 @@
     "ID": "action_add_huo_debuff",
     "APIType": "Action",
     "DisplayName": "灼烧",
-    "Desc": "给{Domain}附加{Count}层灼烧(火减益)",
+    "Desc": "给{Domain}附加{Count}层灼烧",
     "FuncName": "AddElementBuff",
     "Tags": ["灵元", "Debuff", "火"],
     "ConflictTags": [],
     "Weight": 1,
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target", "Selected"], "Score": [0, 0, 0] },
       { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Huo\", true, {Count})"

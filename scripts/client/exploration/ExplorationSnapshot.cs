@@ -12,7 +12,7 @@ public sealed record ExplorationTile(Tile Tile, string Name, string Symbol, stri
     public string LandmarkImage { get; init; } = "";
     /// <summary>主地标在地图中的画法。</summary>
     public string LandmarkDrawType { get; init; } = "Icon";
-    /// <summary>当前地形定义的图集或独立 PNG 引用。</summary>
+    /// <summary>当前地形定义的独立 PNG 引用。</summary>
     public string TerrainAssetRef { get; init; } = "";
     /// <summary>主地标以外的同格地标，按地标在模板中的顺序展示。</summary>
     public IReadOnlyList<string> AdditionalLandmarkNames { get; init; } = System.Array.Empty<string>();

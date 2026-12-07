@@ -23,7 +23,12 @@ public static partial class TcaAlignmentTests
         foreach (var file in new[] { "CombatCard_Condition", "CombatCard_Action", "CombatCard_Aura", "CombatNpc_Action", "CombatNpc_Contest" })
             lua.DoString(File.ReadAllText(Path.Combine(dataDir, "LuaScripts", file + ".lua")));
 
-        VerifyCatalog(lua, dataDir);
+        BackpackCombatTests.VerifyDeploySelection(lua);
+        BackpackCombatTests.VerifyReserveSelection();
+        string dataRoot = Path.GetDirectoryName(dataDir)!;
+        var composer = TcaComposer.Load(dataRoot);
+        VerifyCatalog(lua, dataDir, composer);
+        VerifyComposition(lua, dataRoot, composer);
         VerifyShotScheduling(lua);
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();

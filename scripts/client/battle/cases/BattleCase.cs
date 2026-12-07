@@ -250,9 +250,13 @@ public static class BattleCaseFactory
     }
 
     // Called only after WorldMgr.Initialize -> Start. Assembly order matches the original console.
-    internal static CombatScene Assemble(BattleCase input, out BattleCase assembled, out int mainPlayerId,
-        out IReadOnlyList<int> participantOrder)
+    internal static CombatScene? Assemble(BattleCase input, out BattleCase assembled, out int mainPlayerId,
+        out IReadOnlyList<int> participantOrder, out List<string> issues)
     {
+        assembled = input;
+        mainPlayerId = 0;
+        participantOrder = [];
+        issues = [];
         var participants = input.Participants.Select(p =>
         {
             var definition = p.Source == BattleParticipant.SnapshotSource
@@ -265,12 +269,20 @@ public static class BattleCaseFactory
                     frozen.TryAdd(slot, value);
             return (NpcMgr.Instance.Assemble(definition, frozen), Enum.Parse<CombatTeam>(p.Team));
         }).ToArray();
+        for (int i = 0; i < participants.Length; i++)
+            if (participants[i].Item1 == null) issues.Add($"NPC 模板 {input.Participants[i].TemplateId} 的配装未通过校验。");
+        if (issues.Count > 0) return null;
         int playerIndex = input.Participants.Select((participant, index) =>
             participant.MainPlayer == true ? (int?)index : null).FirstOrDefault(index => index.HasValue) ?? 0;
         mainPlayerId = participants[playerIndex].Item1.Id;
         participantOrder = Array.AsReadOnly(participants.Select(participant => participant.Item1.Id).ToArray());
         var scene = new CombatScene { TicksPerRow = input.TicksPerRow };
-        scene.Init(input.CombatSeed, participants, input.MaxTicks);
+        var initialization = scene.Init(input.CombatSeed, participants, input.MaxTicks);
+        if (!initialization.Success)
+        {
+            issues = initialization.Issues;
+            return null;
+        }
         assembled = input with
         {
             Participants = Array.AsReadOnly(input.Participants.Select((participant, index) =>

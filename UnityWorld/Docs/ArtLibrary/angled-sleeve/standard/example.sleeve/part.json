@@ -1,0 +1,21 @@
+{
+  "id": "example.sleeve",
+  "part": "forearm",
+  "side": "right",
+  "templateId": "example.forearm.v1",
+  "image": "part-f0c30961f234098b.png",
+  "size": [
+    160,
+    96
+  ],
+  "anchors": {
+    "elbow": [
+      28,
+      48
+    ],
+    "wrist": [
+      128,
+      48
+    ]
+  }
+}

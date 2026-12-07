@@ -53,7 +53,7 @@ internal static partial class PlayerLoadoutHostCheck
             overlay = home.GetChildren().OfType<PlayerCardLoadout>().Single();
             Check(ReferenceEquals(NpcMgr.Instance.GetById(actorId), actor) &&
                 actor.GetAllCards().Count == held, "重开后更换了角色或重复发卡。");
-            Check(ReadView(overlay).Cards.Single(card => card.Id == sword).BoardPosition == new BackpackPosition(1, 1),
+            Check(ReadView(overlay).Cards.Single(card => card.Id == sword).BoardPosition == new BackpackPosition(4, 3),
                 "重开后备战长剑的位置丢失。");
             CheckCombat(actor, sword);
             await CheckMainRemoval(overlay, actor);
@@ -62,6 +62,7 @@ internal static partial class PlayerLoadoutHostCheck
             Press(overlay.GetNode<Button>("%CloseButton"));
             await Frames(tree, 2);
 
+            await CheckWidePreparation(home);
             await CheckShelfShapes(home, entry, actor);
             await CheckEmbeddedHost(home, actor);
             Press(home.GetNode<Button>("%LeaveLoadoutSession"));

@@ -15,7 +15,7 @@ internal static class TemplateCardStore
 {
     /// <summary>保存新卡及功法数据，或按原定义迁移、更新已有卡，返回实际保存路径。</summary>
     internal static string Save(TemplateCatalog catalog, CardDefine definition, CardDefine? original = null,
-        CultivationDefine? cultivation = null, CultivationDefine? originalCultivation = null)
+        CultivationDefine? cultivation = null, CultivationDefine? originalCultivation = null, string? newCardLua = null)
     {
         if (string.IsNullOrWhiteSpace(definition.ID))
             throw new InvalidDataException("卡牌 ID 不能为空。");
@@ -63,6 +63,21 @@ internal static class TemplateCardStore
             var source = current.GetSource("Card", definition.ID);
             if (original == null && currentCard != null)
                 throw new InvalidDataException("已有同 ID 卡牌：" + definition.ID);
+            if (newCardLua != null)
+            {
+                if (original != null || !definition.ID.All(character => char.IsAsciiLetterOrDigit(character) || character == '_'))
+                    throw new InvalidDataException("卡牌脚本只能随合法 ID 的新卡保存。");
+                string folder = Path.Combine(catalog.DataRoot, "Data", "Card", "Lua");
+                Directory.CreateDirectory(folder);
+                string script = Path.Combine(folder, definition.ID + ".lua");
+                if (File.Exists(script)) throw new InvalidDataException("已有同 ID 的卡牌脚本：" + definition.ID);
+                string stagingScript = script + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                writes.Add((script, stagingScript, false));
+                // 先落脚本，再提交引用它的卡牌 JSON，沿用卡牌保存的回滚机制。
+                using var stream = new FileStream(stagingScript, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                stream.Write(Encoding.UTF8.GetBytes(newCardLua));
+                stream.Flush(true);
+            }
             if (original != null && (source == null || currentCard == null ||
                 JsonSerializer.Serialize(original, TemplateJson.Options) != JsonSerializer.Serialize(currentCard, TemplateJson.Options)))
                 throw new InvalidDataException("这张卡的定义已变化，请刷新卡库并还原表单后重新编辑。");

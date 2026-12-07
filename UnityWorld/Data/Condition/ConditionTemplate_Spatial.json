@@ -1,6 +1,7 @@
 [
   {
     "ID": "cond_select_directional_cards",
+    "FuncName": "SelectDirectionalCards",
     "APIType": "Scope",
     "DisplayName": "选取方位匹配卡",
     "Desc": "选取来源卡{Direction}方位共边且关键词匹配{Keyword}的卡",
@@ -15,6 +16,7 @@
   },
   {
     "ID": "cond_has_directional_card",
+    "FuncName": "HasDirectionalCard",
     "APIType": "Condition",
     "DisplayName": "某方位有匹配卡",
     "Desc": "来源卡{Direction}方位有共边且关键词匹配{Keyword}的卡",
@@ -29,9 +31,10 @@
   },
   {
     "ID": "cond_count_directional_cards",
+    "FuncName": "CountDirectionalCards",
     "APIType": "Scale",
     "DisplayName": "计算方位匹配卡数",
-    "Desc": "计算来源卡{Direction}方位共边且关键词匹配{Keyword}的卡数",
+    "Desc": "本卡{Direction}方位每有一张共边的{Keyword}卡",
     "Tags": [],
     "ConflictTags": [],
     "Weight": 1,
@@ -43,6 +46,8 @@
   },
   {
     "ID": "cond_was_card_used_on_side",
+    "FuncName": "WasCardUsedOnSide",
+    "AllowedTriggers": ["OnUse"],
     "APIType": "Condition",
     "DisplayName": "某方位匹配卡发动时",
     "Desc": "使用事件的来源在本卡{Direction}方位且关键词匹配{Keyword}",
@@ -57,6 +62,8 @@
   },
   {
     "ID": "cond_was_card_displaced",
+    "FuncName": "WasCardDisplaced",
+    "AllowedTriggers": ["OnCardDisplaced"],
     "APIType": "Condition",
     "DisplayName": "本卡被位移时",
     "Desc": "位移事件中被移动的卡是本卡",

@@ -466,25 +466,25 @@ public static partial class TcaAlignmentTests
             split.BaseData.Stack = 5;
             cards.AllCards.Add(split);
             cards.AllCardIds.Add(id);
-            layout.Preparation.Add(id, new(new BackpackCell(id, 3), 0, [new BackpackCell(id, 3)]));
+            cards.Reserve.Add(id);
+            NpcSystemBackpack.SetPosition(layout, split, new BackpackPosition(0, id + 3));
             preview.Add(id, held.Id);
         }
-        layout.Preparation.Remove(-1);
+        cards.Reserve.Remove(-1);
         cards.Field.Add(-1);
         var placedSplit = cards.AllCards.Single(card => card.Id == -1);
         NpcSystemBackpack.SetPosition(layout, placedSplit, layout.PlacedCards[0].Position.Value);
-        bool collisionRejected = false;
-        try { manager.BackpackSystem.SaveDraft(npc, cards, layout, [], splitSources: preview); }
-        catch (InvalidOperationException) { collisionRejected = true; }
+        bool collisionRejected = !manager.BackpackSystem.SaveDraft(npc, cards, layout, [], splitSources: preview).Success;
         Check(collisionRejected && held.GetStack() == 100 && npc.GetAllCards().Count(card => card.DefineId == stone) == 1,
             "场上位置冲突拒绝拆分，库存保持 100");
         NpcSystemBackpack.SetPosition(layout, placedSplit, new BackpackPosition(2, 1));
-        Check(manager.BackpackSystem.SaveDraft(npc, cards, layout, [], splitSources: preview) && held.GetStack() == 90,
+        Check(manager.BackpackSystem.SaveDraft(npc, cards, layout, [], splitSources: preview).Success && held.GetStack() == 90,
             "保存拆分时新建 5、5 两张，原卡保持 ID");
         var actual = npc.GetAllCards().Where(card => card.DefineId == stone && card.Id != held.Id).ToArray();
         Check(actual.Length == 2 && actual.All(card => card.Id > 0 && card.IsItemCard && card.GetStack() == 5) &&
             npc.GetBackpackCardPosition(actual[0].Id) == new BackpackPosition(2, 1) &&
-            npc.GetBackpackSnapshot().Preparation.Keys.SequenceEqual([actual[1].Id]), "保存重映射实际物品的场上和外围位置");
+            npc.GetBackpackSnapshot().GetPosition(actual[1].Id) == new BackpackPosition(0, 1) &&
+            npc.GetReserveIds().SequenceEqual([actual[1].Id]), "保存重映射实际物品的场上、外围位置和候补名单");
         npc.GainCard(stone, 3);
         Check(held.GetStack() == 93 && actual.All(card => card.GetStack() == 5), "获卡不改变已经摆好的堆");
 

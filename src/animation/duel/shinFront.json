@@ -1,0 +1,21 @@
+{
+  "id": "duel.shinFront",
+  "part": "shin",
+  "side": "left",
+  "templateId": "duel.shin.v1",
+  "image": "shinFront.png",
+  "size": [
+    65,
+    65
+  ],
+  "anchors": {
+    "knee": [
+      21,
+      30
+    ],
+    "ankle": [
+      51.454582,
+      30
+    ]
+  }
+}

@@ -11,6 +11,26 @@ SlideCard = function(ctx, Domain, Direction)
     API:Execute("SlideCard", ctx)
 end
 
+--- 部署一张候补卡。Specified 时可传卡定义，脚本也可传具体候补实例。
+Deploy = function(ctx, Selection, Keyword, Landing, CardDefineId, card)
+    ctx:Set("Selection", Selection)
+    ctx:Set("Keyword", Keyword or "Any")
+    ctx:Set("Landing", Landing or "Random")
+    ctx:Set("CardDefineId", CardDefineId or "")
+    ctx:Set("ReserveCard", card or false)
+    API:Execute("Deploy", ctx)
+    return ctx:GetObject("Deployed")
+end
+
+--- 召回一张己方场上卡。响应战斗事件时传入执行牌效的卡实例。
+Recall = function(ctx, Selection, Keyword, RecallSourceCard)
+    ctx:Set("Selection", Selection)
+    ctx:Set("Keyword", Keyword or "Any")
+    ctx:Set("RecallSourceCard", RecallSourceCard or false)
+    API:Execute("Recall", ctx)
+    return ctx:GetObject("Recalled")
+end
+
 --- 修改目标装备的攻防速
 --- @param ctx APIContext
 --- @param Domain string
@@ -93,14 +113,28 @@ ThawCard = function(ctx, Domain)
     API:Execute("ThawCard", ctx)
 end
 
---- 指定卡牌在若干轮内无法位移
+--- 使指定卡牌定身，持续到解除或召回
 --- @param ctx APIContext
 --- @param Domain string
---- @param Rounds number
-RootCard = function(ctx, Domain, Rounds)
+RootCard = function(ctx, Domain)
     ctx:Set("Domain", Domain)
-    ctx:Set("Rounds", tonumber(Rounds))
     API:Execute("RootCard", ctx)
+end
+
+--- 立即解除指定卡牌的定身
+--- @param ctx APIContext
+--- @param Domain string
+UnrootCard = function(ctx, Domain)
+    ctx:Set("Domain", Domain)
+    API:Execute("UnrootCard", ctx)
+end
+
+--- 使指定卡牌在本场战斗中免疫新定身
+--- @param ctx APIContext
+--- @param Domain string
+GrantRootImmunity = function(ctx, Domain)
+    ctx:Set("Domain", Domain)
+    API:Execute("GrantRootImmunity", ctx)
 end
 
 --- 剥离指定卡的蓄灵

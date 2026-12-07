@@ -113,6 +113,7 @@ namespace UnityWorld.Game.Domain.Combat
         public void Start()
         {
             Ticks["Main"] = 0;
+            StartCardBuffTriggers();
             CallMainKeyword("OnCardStart", CreateCtx());
         }
 
@@ -166,7 +167,7 @@ namespace UnityWorld.Game.Domain.Combat
         public void End()
         {
             if (Phase != CombatCardPhase.InPending) SetPhase(CombatCardPhase.Waiting);
-            Cleanup();
+            StopCardBuffTriggers();
         }
     }
 }

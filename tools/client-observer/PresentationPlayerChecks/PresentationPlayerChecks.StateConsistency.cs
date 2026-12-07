@@ -66,6 +66,27 @@ public static partial class PresentationPlayerChecks
         checks.Check(failed.StartedCueCount == 0, "failed insertion with no success fact invents no animation");
     }
 
+    private static void RecallFreesSpaceBeforeDeployment(CheckContext checks)
+    {
+        var player = Start();
+        var deployed = Card(302) with { AmmoRemaining = 1, AmmoCapacity = 3 };
+        var recall = Fact(CombatPresentationKind.CardRecalledFromBackpack, 1, 10, Card(101));
+        var add = Fact(CombatPresentationKind.CardAddedToBackpack, 2, 10, deployed) with
+            { CardAdded = new(Array.Empty<PresentationManaCell>()) };
+        var final = Change(Snapshot(1), 10, npc => npc with
+        {
+            Cards = npc.Cards.Where(card => card.Id != 101)
+                .Append(BattlePresentationState.Copy(deployed, npc.Backpack.MainCardId)).ToArray()
+        });
+        player.Submit(Frame(final, 0, [recall, add]));
+        var during = player.DisplaySnapshot.Participants.Single(npc => npc.Id == 10);
+        checks.Check(during.Cards.All(card => card.Id != 101 && card.Id != 302) &&
+            during.Sp == final.Participants.Single(npc => npc.Id == 10).Sp - deployed.Size,
+            "recall releases actual SP and cells before deployment appears");
+        checks.Drain(player);
+        checks.Same(final, player.DisplaySnapshot, "deployment settles final snapshot and retained ammo");
+    }
+
     // 伤害动画等待父动作时，普通属性和权威血量仍立即更新。
     private static void OrdinaryStateUpdatesWhileDamageWaits(CheckContext checks)
     {

@@ -36,7 +36,9 @@ public partial class RegionTileCard : Button
                 MouseFilter = MouseFilterEnum.Ignore
             });
         }
-        content.AddChild(new Label { Text = Tile.DisplayName, HorizontalAlignment = HorizontalAlignment.Center });
+        var title = new Label { Text = Tile.DisplayName, HorizontalAlignment = HorizontalAlignment.Center };
+        title.AddThemeColorOverride("font_color", RegionEditorView.OnDark);
+        content.AddChild(title);
         SetDragPreview(preview);
         return new Dictionary { ["region_tile_id"] = Tile.ID };
     }

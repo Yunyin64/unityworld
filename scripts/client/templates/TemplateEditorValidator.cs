@@ -31,6 +31,7 @@ public static class TemplateEditorValidator
     public static TemplateValidationReport Validate(NpcDefine? template, ITemplateEditorDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(definitions);
+        var backpackValidation = new NpcBackpackValidation();
         var issues = new List<TemplateIssue>();
         void Error(string code, string message, string field, int? index = null, IEnumerable<BackpackPosition>? cells = null)
             => issues.Add(new(code, TemplateIssueSeverity.Error, message, field, index,
@@ -74,7 +75,7 @@ public static class TemplateEditorValidator
                 try
                 {
                     space = NpcMgr.ResolveTemplateSpace(template, cultivation, definitions.GetCard, definitions.GetShape);
-                    layout = BackpackValidation.GetDefinition(space, new NpcCardData());
+                    layout = space.ToLevelDefinition();
                     validCells = space.ValidCells.ToHashSet();
                 }
                 catch (Exception exception)
@@ -176,7 +177,7 @@ public static class TemplateEditorValidator
 
         if (template.InitEquip == null) Error("equip.null", "装备绑定列表不能为 null。", "InitEquip");
         var equipEntries = template.InitEquip ?? [];
-        var equipBindings = new Dictionary<int, BackpackValidation.EquippedForms>();
+        var equipBindings = new Dictionary<int, NpcBackpackValidation.EquippedForms>();
         for (int i = 0; i < equipEntries.Count; i++)
         {
             var entry = equipEntries[i]; string field = $"InitEquip[{i}]";
@@ -186,7 +187,7 @@ public static class TemplateEditorValidator
             if (index is int cardIndex && equip != null && !equipBindings.TryAdd(cardIndex, new(equip.ID, equip.FormListBase)))
                 Error("equip.duplicate", "同一实例被重复绑定装备。", field, index);
         }
-        var forms = new List<BackpackValidation.PlacedForm>();
+        var forms = new List<NpcBackpackValidation.PlacedForm>();
         for (int i = 0; i < placements.Count; i++)
         {
             var entry = placements[i];
@@ -204,7 +205,8 @@ public static class TemplateEditorValidator
             activeEquipment = equipBindings.Where(pair => space.Path == PracticePath.Wu &&
                 cellsByEntry.TryGetValue(pair.Key - 1, out var cells) && cells.Any(space.EquipmentCells.Contains))
                 .ToDictionary(pair => pair.Key, pair => pair.Value);
-        foreach (var issue in BackpackValidation.CheckEquipmentForms(activeEquipment, forms))
+        backpackValidation.ValidateEquipmentForms(activeEquipment, forms, out var equipmentIssues);
+        foreach (var issue in equipmentIssues)
         {
             string field = issue.Code switch
             {

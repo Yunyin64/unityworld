@@ -11,6 +11,7 @@
   },
   {
     "ID": "cond_all_cards_in_domain",
+    "FuncName": "SelectCards",
     "APIType": "Scope",
     "DisplayName": "所有卡牌",
     "Desc": "选取{Domain}所有场上卡",
@@ -24,6 +25,7 @@
   },
   {
     "ID": "cond_random_card",
+    "FuncName": "SelectCards",
     "APIType": "Scope",
     "DisplayName": "随机场上卡牌",
     "Desc": "随机选取{Domain}一张场上卡",
@@ -37,6 +39,7 @@
   },
   {
     "ID": "cond_adjacent_in_field_order",
+    "FuncName": "SelectCards",
     "APIType": "Scope",
     "DisplayName": "场上顺序相邻卡牌",
     "Desc": "选取来源卡场序前后相邻的卡",

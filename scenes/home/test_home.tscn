@@ -29,9 +29,9 @@ anchor_left = 0.16
 anchor_right = 0.16
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_top = -268
+offset_top = -322
 offset_right = 340
-offset_bottom = 268
+offset_bottom = 322
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="Menu"]
@@ -66,15 +66,25 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
 text = "角色模板编辑器"
 
-[node name="LandmarkEditor" type="Button" parent="Menu/Margin/Entries"]
+[node name="TcaEditor" type="Button" parent="Menu/Margin/Entries"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
-text = "地标编辑器"
+text = "TCA 制卡工作台"
 
-[node name="RegionEditor" type="Button" parent="Menu/Margin/Entries"]
+[node name="AnimationEditor" type="Button" parent="Menu/Margin/Entries"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
-text = "区域模板编辑器"
+text = "动画编辑器"
+
+[node name="ArtLibrary" type="Button" parent="Menu/Margin/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+text = "素材库"
+
+[node name="MapEditor" type="Button" parent="Menu/Margin/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+text = "地图编辑器"
 
 [node name="CardLoadout" type="Button" parent="Menu/Margin/Entries"]
 unique_name_in_owner = true

@@ -27,7 +27,7 @@ namespace UnityWorld.Game.Domain.Combat
             _combatants = new Dictionary<int, CombatNpc>();
             foreach (var (npc, team) in participants)
             {
-                var combatNpc = CombatNpc.CreateCombatNpc(npc);
+                var combatNpc = CombatNpc.CreateCombatNpc(npc, npc.GetCombatCardSnapshot());
                 combatNpc.Team = team;
                 combatNpc.Scene = this;
                 _combatants[combatNpc.Id] = combatNpc;

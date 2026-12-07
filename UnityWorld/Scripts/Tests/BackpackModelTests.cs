@@ -150,11 +150,12 @@ namespace UnityWorld.Tests
         private static void Layouts()
         {
             var missing = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "geometry-test", InitStat = new() { ["QiXue"] = 10, ["TiPo"] = 10, ["QiGan"] = 10, ["LingJi"] = 10, ["ShenShi"] = 10, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10 } });
-            Reject(() => CombatNpc.CreateCombatNpc(missing), "没有主功法");
+            Check(CombatNpc.CreateCombatNpc(missing) == null, "没有主功法时不创建战斗角色");
             var a = CreateNpc();
             var b = CreateNpc("bp_main_8x3");
-            var da = a.ValidateBackpackLayout();
-            var db = b.ValidateBackpackLayout();
+            var validation = new NpcBackpackValidation();
+            var da = a.GetBackpackSnapshot().ToLevelDefinition();
+            var db = b.GetBackpackSnapshot().ToLevelDefinition();
             Check(da.Width == 6 && da.Height == 5 && da.GetValidCells().Count == 30, "宽6高5");
             Check(db.Width == 8 && db.Height == 3 && db.GetValidCells().Count == 24, "宽8高3");
             var main = a.GetCombatCardSnapshot().MainGongFaCardId.Value;
@@ -175,7 +176,7 @@ namespace UnityWorld.Tests
             var secondary = a.GainCard("bp_main_8x3");
             GongFaMgr.Instance.InstantiateFromDefine(secondary.Id, CultivationDefineMgr.Instance.Get("bp_main_8x3"));
             a.PlaceBackpackCardInternal(secondary.Id, 5, 4);
-            Check(a.ValidateBackpackLayout().GetValidCells().Count == 30, "副功法不扩包");
+            Check(a.ValidateBackpackLayout().Success && a.GetBackpackSnapshot().ValidCells.Count == 30, "副功法不扩包");
             var cloned = a.GetBackpackSnapshot();
             cloned.PlacedCards.Clear();
             var clonedCards = a.GetCombatCardSnapshot();
@@ -183,15 +184,16 @@ namespace UnityWorld.Tests
             Check(a.GetBackpackPlacements()[card.Id].Count == 3 && a.GetFieldIds().Count == 4, "布局及选择标记分别深拷贝");
             var duplicate = a.GetCombatCardSnapshot();
             duplicate.Field.Add(card.Id);
-            Reject(() => BackpackValidation.Validate(a.GetBackpackSnapshot(), duplicate), "重复Field");
+            Check(!validation.ValidatePlacements(a.GetBackpackSnapshot(), duplicate).Success, "重复Field");
             var duplicateLayout = a.GetBackpackSnapshot();
             duplicateLayout.PlacedCards.Add(duplicateLayout.PlacedCards.Single(entry => entry.CardId == card.Id).Clone());
-            Reject(() => BackpackValidation.Validate(duplicateLayout, a.GetCombatCardSnapshot()), "重复摆放条目");
+            Check(!validation.ValidatePlacements(duplicateLayout, a.GetCombatCardSnapshot()).Success, "重复摆放条目");
             duplicateLayout = a.GetBackpackSnapshot();
             duplicateLayout.PlacedCards.Single(entry => entry.CardId == main).Position = new(4, 1);
-            Reject(() => BackpackValidation.Validate(duplicateLayout, a.GetCombatCardSnapshot()), "篡改主功法固定位置");
+            Check(!validation.ValidatePlacements(duplicateLayout, a.GetCombatCardSnapshot()).Success, "篡改主功法固定位置");
             a.SelectMainGongFa(main, 2);
-            Check(a.ValidateBackpackLayout().Width == 8 && a.GetBackpackPlacements()[main][0] == new BackpackCell(1, 0), "等级更新空间与固定格");
+            Check(a.ValidateBackpackLayout().Success && a.GetBackpackSnapshot().Width == 8 &&
+                a.GetBackpackPlacements()[main][0] == new BackpackCell(1, 0), "等级更新空间与固定格");
             var badDefinition = da.Clone();
             badDefinition.MainCardCells.Add(new(0, 0));
             Reject(() => badDefinition.GetValidCells(), "固定格重复");
@@ -206,10 +208,12 @@ namespace UnityWorld.Tests
             var mismatchedMain = CreateNpc();
             var mainCard = mismatchedMain.GetAllCards().Single(c => c.Id == mismatchedMain.GetCombatCardSnapshot().MainGongFaCardId);
             mainCard.BaseData.Shape = [new(0, 0), new(1, 0)];
-            Reject(() => mismatchedMain.ValidateBackpackLayout(), "固定主卡位置与本体形状不符");
+            Check(!mismatchedMain.ValidateBackpackLayout().Success, "固定主卡位置与本体形状不符");
             var highSp = CreateNpc("bp_main_8x3");
             highSp.Stats.SetBase("SpMax", 100);
-            Reject(() => CombatNpc.CreateCombatNpc(highSp), "SP上限超过空间");
+            var scene = new CombatScene();
+            var refused = scene.Init(5, [(a, CombatTeam.TeamA), (highSp, CombatTeam.TeamB)]);
+            Check(!refused.Success && refused.Issues.Any(issue => issue.Contains("SP")), "正式进战遇到 SP 超限返回问题");
             var sparse = new BackpackLevelDefine { Width = 3, Height = 2, ValidCells = [new(0, 0), new(2, 1)], MainCardCells = [new(0, 0)] };
             Check(sparse.GetValidCells().Count == 2, "非矩形有效格");
 
@@ -261,7 +265,8 @@ namespace UnityWorld.Tests
             beforeInit.InitDeck();
             Check(Find(beforeInit, card).BaseData.Shape.Count == 3 && !Find(beforeInit, card).GetKeywords().Contains("world-later"), "创建时快照不受后续世界变更影响");
             var clockSource = CreateNpc("bp_main_8x3");
-            var shortClock = new CombatBackpack(clockSource.GetBackpackSnapshot(), clockSource.GetCombatCardSnapshot());
+            Check(TryCreateBackpack(clockSource.GetBackpackSnapshot(), clockSource.GetCombatCardSnapshot(), out var shortClock).Success,
+                "短时钟使用合法战斗背包");
             for (var tick = 0; tick < 30; tick++) if (shortClock.AdvanceTick()) shortClock.FinishRow();
             Check(shortClock.Round == 2, "3行30Tick");
         }

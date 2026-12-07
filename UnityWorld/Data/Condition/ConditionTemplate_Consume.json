@@ -1,6 +1,7 @@
 [
   {
     "ID": "cond_check_consume_count",
+    "FuncName": "CheckConsumeCount",
     "APIType": "Condition",
     "DisplayName": "消耗次数条件",
     "Desc": "本卡剩余消耗次数满足{Comparison}{Amount}",
@@ -15,6 +16,7 @@
   },
   {
     "ID": "cond_ammo_exhausted",
+    "FuncName": "CheckAmmoExhausted",
     "APIType": "Condition",
     "DisplayName": "弹药已耗尽",
     "Desc": "本卡有弹药且当前余弹为零",
@@ -26,6 +28,7 @@
   },
   {
     "ID": "cond_has_consume_stock",
+    "FuncName": "CheckConsumeCount",
     "APIType": "Condition",
     "DisplayName": "还有消耗存量",
     "Desc": "本卡至少还有一份可用物品",
@@ -37,6 +40,7 @@
   },
   {
     "ID": "cond_self_has_keyword",
+    "FuncName": "HasKeyword",
     "APIType": "Condition",
     "DisplayName": "本卡有关键词",
     "Desc": "本卡有{Keyword}关键词",
@@ -55,6 +59,7 @@
   },
   {
     "ID": "cond_source_has_keyword",
+    "FuncName": "HasKeyword",
     "APIType": "Condition",
     "DisplayName": "事件来源卡有关键词",
     "Desc": "事件来源卡有{Keyword}关键词",

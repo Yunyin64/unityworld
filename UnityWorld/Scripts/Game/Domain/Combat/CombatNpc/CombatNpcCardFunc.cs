@@ -105,10 +105,13 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>把带原因和回放来源的卡牌移除请求入队</summary>
         internal void QueueCardRemoval(CombatCard card, string reason)
         {
-            if (card.IsMainCard() || card.IsVitalCard() || Backpack.IsEquipped(card.Id)) return;
+            if (IsRemovalProtected(card)) return;
             _changes.Enqueue((CombatFieldChangeType.Remove, card, Scene.CapturePresentationOrigin(), reason));
             if (Field.Contains(card)) Scene.MarkPresentationEffect();
         }
+
+        private bool IsRemovalProtected(CombatCard card) =>
+            card.IsMainCard() || card.IsVitalCard() || Backpack.IsEquipped(card.Id);
 
         /// <summary>把卡牌入场请求连同回放来源入队</summary>
         public void AddCombatCard(CombatCard card)
@@ -124,6 +127,96 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>立即滑动本角色背包中的卡牌，成功移动才返回 true。外部效果可指定发起者和来源卡。</summary>
         public bool SlideCombatCard(CombatCard card, CombatCardSlideType direction, CombatNpc mover = null, CombatCard sourceCard = null)
             => Backpack.TrySlide(card, direction, mover, sourceCard);
+
+        /// <summary>检查同一候补实例能否加入本场运转池。</summary>
+        internal bool CanDeploy(CombatCard card) => Scene?.IsRunning == true && IsActive && card != null &&
+            ReferenceEquals(card.Owner, this) && Reserve.Contains(card) && !card.MarkedForDestruction &&
+            (long)GetSp() + card.GetSize() <= GetSpMax();
+
+        /// <summary>按随机或左右方向为指定候补牌找位。左右以执行牌效的卡当前占格为参照。</summary>
+        public bool TryDeploy(CombatCard card, CombatCardSlideType direction, CombatCard sourceCard)
+        {
+            if (!CanDeploy(card)) return false;
+            IReadOnlyList<BackpackCell> reference = ReferenceEquals(sourceCard?.Owner, this)
+                ? Backpack.GetCardCells(sourceCard.Id) : [];
+            var positions = Backpack.FindPlacementAnchors(card.BaseData.Shape, direction, reference);
+            if (positions.Count == 0) return false;
+            int index = direction == CombatCardSlideType.Random && positions.Count > 1 ? Scene.RandomIndex(positions.Count) : 0;
+            return TryDeploy(card, positions[index]);
+        }
+
+        /// <summary>尝试将指定候补实例部署到公开锚点。成功后启动该实例的在场效果。</summary>
+        public bool TryDeploy(CombatCard card, BackpackPosition position)
+        {
+            if (!CanDeploy(card) || !Backpack.TryInsertDeployed(card, position, out var replaced)) return false;
+            Reserve.Remove(card);
+            Field.Add(card);
+            card.ClearAssignedMana();
+            Scene.MarkPresentationEffect();
+            if (Scene.PresentationRecordingEnabled)
+                Scene.RecordPresentation(CombatPresentationKind.CardAddedToBackpack, this, card,
+                    added: new CardAddedPresentation(CombatScene.PresentationCopy(replaced.Select(pair =>
+                        new PresentationManaCell(new PresentationCell(pair.Key.X, pair.Key.Y), pair.Value.ToString())))));
+
+            // 候补在开战前已初始化脚本。此处只启动它的在场生命周期。
+            card.Start();
+            foreach (var pair in replaced)
+                if (pair.Value.Equals(ElementType.Dust)) Backpack.DispatchDustCleared(pair.Key);
+            Log($"[Deploy] {card.DisplayName}，当前SP={GetSp()}");
+            return true;
+        }
+
+        /// <summary>检查场上实例是否能召回，供选卡和结算共用。</summary>
+        internal bool CanRecall(CombatCard card) => Scene?.IsRunning == true && IsActive && card != null &&
+            ReferenceEquals(card.Owner, this) && Field.Contains(card) && Backpack.Placements.ContainsKey(card.Id) &&
+            !card.MarkedForDestruction && !card.CheckPhase(CombatCardPhase.InPending) &&
+            !ReferenceEquals(PendingSlot?.SourceCard, card) && !IsRemovalProtected(card);
+
+        /// <summary>腾出实际占格和 SP，停止在场效果后把原实例放进候补。</summary>
+        public bool TryRecall(CombatCard card)
+        {
+            if (!CanRecall(card)) return false;
+            var recalled = Scene.PresentationRecordingEnabled ? CombatScene.PresentationCard(card) : null;
+            var removed = Backpack.RemoveCard(card.Id, clearMana: true);
+            Field.Remove(card);
+            if (CurrentZhaoShiCardId == card.Id) InitZhaoShiRotation();
+
+            // 腾格后先记录原位置，离场回调产生的动作排在召回之后。
+            if (recalled != null)
+                Scene.RecordPresentation(CombatPresentationKind.CardRecalledFromBackpack, this, cardSnapshot: recalled);
+
+            // 离场回调收尾前，这张卡不能重新部署。
+            APIContext left;
+            try
+            {
+                card.Thaw();
+                card.ClearRoot();
+                left = EndCardPresence(card, "Recall", acceptDestruction: false);
+            }
+            finally
+            {
+                Reserve.Add(card);
+                CardData.Reserve.Add(card.Id);
+            }
+
+            Scene.MarkPresentationEffect();
+            Scene.TriggerCombatEvent("OnCardLeave", left);
+            foreach (var pair in removed)
+                if (pair.Value.Equals(ElementType.Dust)) Backpack.DispatchDustCleared(pair.Key);
+            Log($"[Recall] {card.DisplayName}，当前SP={GetSp()}");
+            return true;
+        }
+
+        private APIContext EndCardPresence(CombatCard card, string reason, bool acceptDestruction)
+        {
+            card.ClearAssignedMana();
+            var left = new APIContext { Caster = this, SourceCard = card, Scene = Scene };
+            left.Set("RemovalReason", reason);
+            card.InvokeOwnHook("OnLeave", left);
+            card.DispatchKeywordHooks("OnLeave", left, acceptDestruction: acceptDestruction);
+            card.End();
+            return left;
+        }
 
         // ── 招式轮转 ──────────────────────────────────────────
 
@@ -172,7 +265,8 @@ namespace UnityWorld.Game.Domain.Combat
                 {
                     case CombatFieldChangeType.Add:
                         if (card.MarkedForDestruction) break;
-                        var manaBefore = Scene.PresentationRecordingEnabled ? Backpack.Mana.ToDictionary(p => p.Key, p => p.Value) : null;
+                        var manaBefore = card.IsWound || Scene.PresentationRecordingEnabled
+                            ? Backpack.Mana.ToDictionary(p => p.Key, p => p.Value) : null;
                         var replaced = Backpack.Insert(card, card.IsWound);
                         // 原背包在入场时创建空蓄灵；现在由战斗卡重置自己的状态。
                         card.ClearAssignedMana();
@@ -180,11 +274,16 @@ namespace UnityWorld.Game.Domain.Combat
                         card.Owner = this;
                         card.PreStart();
                         card.Start();
-                        if (manaBefore != null)
+                        if (Scene.PresentationRecordingEnabled && manaBefore != null)
                             Scene.RecordPresentation(CombatPresentationKind.CardAddedToBackpack, this, card, origin,
                                 added: new CardAddedPresentation(CombatScene.PresentationCopy(replaced.Select(c =>
                                     new PresentationManaCell(new PresentationCell(c.X, c.Y), manaBefore[c].ToString())))));
-                        foreach (var cell in replaced) Log($"伤口替代灵元 卡={card.DefineId} 格({cell.X + 1},{cell.Y + 1})");
+                        foreach (var cell in replaced)
+                        {
+                            if (manaBefore != null && manaBefore[cell].Equals(ElementType.Dust))
+                                Backpack.DispatchDustCleared(cell);
+                            Log($"伤口替代灵元 卡={card.DefineId} 格({cell.X + 1},{cell.Y + 1})");
+                        }
                         Log($"[Field+] {card.DisplayName}，当前SP={GetSp()}");
                         if (card.IsWound)
                         {
@@ -201,13 +300,7 @@ namespace UnityWorld.Game.Domain.Combat
                         Field.Remove(card);
                         Reserve.Remove(card);
                         CardData.Reserve.Remove(card.Id);
-                        card.ClearAssignedMana();
-                        var left = new APIContext { Caster = this, SourceCard = card, Scene = Scene };
-                        // 只有实际生效的请求能说明离场原因。此时占格和在场 SP 已经释放。
-                        left.Set("RemovalReason", removalReason);
-                        card.InvokeOwnHook("OnLeave", left);
-                        card.DispatchKeywordHooks("OnLeave", left, acceptDestruction: true);
-                        card.End();
+                        var left = EndCardPresence(card, removalReason, acceptDestruction: true);
                         Scene.TriggerCombatEvent("OnCardLeave", left);
                         if (healed)
                         {

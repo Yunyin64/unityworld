@@ -41,6 +41,6 @@
 
 ## 7. 招式、消耗响应与物品栏职责
 
-- [x] 7.1 将招式改为 Active + ZhaoShi。招式附加词提供装备资格、本轮次数与配对修正。将固定身份判断集中在 Card 对应 Data 的 partial 扩展。
+- [x] 7.1 将招式改为 Active + ZhaoShi。招式附加词提供装备资格与配对修正。将固定身份判断集中在 Card 对应 Data 的 partial 扩展。
 - [x] 7.2 移除消耗专用方向条件，药香囊和导灵砂读取事件来源并检查当前共边。
 - [x] 7.3 将查询和库存补堆接入 NpcSystemInventory，复用 NpcInventoryData 和角色持卡登记。

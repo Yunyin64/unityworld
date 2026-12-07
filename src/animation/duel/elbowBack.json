@@ -1,0 +1,21 @@
+{
+  "id": "duel.elbowBack",
+  "part": "forearm",
+  "side": "right",
+  "templateId": "duel.forearm.v1",
+  "image": "elbowBack.png",
+  "size": [
+    32,
+    23
+  ],
+  "anchors": {
+    "elbow": [
+      12,
+      13
+    ],
+    "wrist": [
+      23.846133,
+      13
+    ]
+  }
+}

@@ -77,7 +77,8 @@ public partial class RegionEditorCanvas : Control
     /// <summary>从视口输入跟踪拖放指针，兼容界面缩放和视口转发的鼠标输入。</summary>
     public override void _Input(InputEvent input)
     {
-        if (input is InputEventMouse mouse) pointerInCanvas = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
+        if (IsVisibleInTree() && input is InputEventMouse mouse)
+            pointerInCanvas = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
     }
 
     private void ZoomAt(float factor, Vector2 point)

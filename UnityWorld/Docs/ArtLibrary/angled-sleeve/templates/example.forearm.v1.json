@@ -1,0 +1,16 @@
+{
+  "id": "example.forearm.v1",
+  "part": "forearm",
+  "size": [
+    160,
+    96
+  ],
+  "start": [
+    28,
+    48
+  ],
+  "end": [
+    128,
+    48
+  ]
+}

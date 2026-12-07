@@ -38,28 +38,28 @@
   },
   "actors": {
     "jade_swordsman": {
-      "texture": "res://assets/art/battle/duel_transition_poses.png",
-      "region": [13, 17, 571, 531],
+      "texture": "res://assets/art/battle/poses/swordsman_windup.png",
+      "region": null,
       "displayScale": 1.0,
       "source": "reused"
     },
     "crimson_cultivator": {
-      "texture": "res://assets/art/battle/duel_transition_poses.png",
-      "region": [63, 582, 514, 595],
+      "texture": "res://assets/art/battle/poses/pyromancer_windup.png",
+      "region": null,
       "displayScale": 1.0,
       "source": "reused"
     }
   },
   "portraits": {
     "jade_swordsman": {
-      "texture": "res://assets/art/battle/duel_transition_poses.png",
-      "region": [264, 20, 175, 175],
+      "texture": "res://assets/art/battle/poses/template_portraits_jade_swordsman.png",
+      "region": null,
       "displayScale": 1.0,
       "source": "reused"
     },
     "crimson_cultivator": {
-      "texture": "res://assets/art/battle/duel_transition_poses.png",
-      "region": [217, 633, 195, 171],
+      "texture": "res://assets/art/battle/poses/template_portraits_crimson_cultivator.png",
+      "region": null,
       "displayScale": 1.0,
       "source": "reused"
     }

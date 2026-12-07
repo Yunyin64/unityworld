@@ -1,0 +1,222 @@
+using Godot;
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Xianxia.Client.Templates;
+using static Xianxia.Client.UI.Templates.TemplateEditorWidgets;
+
+namespace Xianxia.Client.UI.Tca;
+
+public partial class TcaEditorView
+{
+    private const int SampleRowInset = 8;
+
+    private void RenderSamples()
+    {
+        Clear(sampleRows);
+        sampleCount.Text = $"{samples.Count} 条";
+        if (samples.Count == 0) FlowText(sampleRows, "点「确定」保存第一条样本。", 16);
+        var outcomeFont = new FontVariation { BaseFont = GetThemeDefaultFont(), VariationEmbolden = 0.7f };
+        foreach (var sample in samples)
+        {
+            var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+            bool selected = sample.Id == selectedId;
+            string variation = selected ? "SelectedKeyword" : "KeywordButton";
+            var rowStyle = (StyleBoxFlat)GetThemeStylebox("normal", variation).Duplicate();
+            rowStyle.BgColor = new Color(rowStyle.BgColor, selected ? 0.24f : 0.28f);
+            rowStyle.ContentMarginLeft = rowStyle.ContentMarginRight = SampleRowInset;
+            rowStyle.ContentMarginTop = rowStyle.ContentMarginBottom = 6;
+            panel.AddThemeStyleboxOverride("panel", rowStyle);
+            sampleRows.AddChild(panel);
+            var body = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass };
+            body.AddThemeConstantOverride("separation", 5);
+            panel.AddChild(body);
+            var row = new HBoxContainer { Name = "SampleHeader", MouseFilter = MouseFilterEnum.Pass };
+            row.AddThemeConstantOverride("separation", 5);
+            body.AddChild(row);
+            var name = new Button
+            {
+                Name = "Sample_" + sample.Id.ToString("N"), Text = sample.Card.DisplayName,
+                TooltipText = sample.Card.DisplayName, CustomMinimumSize = new Vector2(64, 26), ClipText = true,
+                SizeFlagsVertical = SizeFlags.ShrinkCenter, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                ThemeTypeVariation = variation
+            };
+            name.AddThemeFontSizeOverride("font_size", 12);
+            row.AddChild(name);
+            name.Pressed += () => Run(() => OpenSample(sample));
+            panel.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+                    Run(() => OpenSample(sample));
+            };
+            var score = FlowText(row, $"当前 {FormatScore(sample.CurrentScore)}", 13, false);
+            score.ClipText = true;
+            score.TooltipText = score.Text;
+            score.HorizontalAlignment = HorizontalAlignment.Right;
+            score.VerticalAlignment = VerticalAlignment.Center;
+            var suggestionLabel = FlowText(row, "建议分", 13, false);
+            suggestionLabel.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            suggestionLabel.VerticalAlignment = VerticalAlignment.Center;
+            var suggestion = new LineEdit
+            {
+                Name = "SuggestedScore", PlaceholderText = "—", CustomMinimumSize = new Vector2(52, 28),
+                Alignment = HorizontalAlignment.Center, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                Text = sample.SuggestedScore?.ToString("G", CultureInfo.CurrentCulture) ?? ""
+            };
+            suggestion.AddThemeFontSizeOverride("font_size", 14);
+            suggestion.AddThemeConstantOverride("minimum_character_width", 2);
+            row.AddChild(suggestion);
+            void SaveSuggestion() => Run(() => SetSuggestion(sample.Id, suggestion.Text));
+            suggestion.TextSubmitted += _ => SaveSuggestion();
+            suggestion.FocusExited += SaveSuggestion;
+
+            AddSampleEffects(body, sample, outcomeFont);
+        }
+        UpdateAdopt();
+    }
+
+    private Vector2 SampleEffectMaximumSize()
+    {
+        float scrollbar = sampleScroll.GetVScrollBar().GetCombinedMinimumSize().X;
+        float panelPadding = sampleScroll.GetThemeStylebox("panel").GetMinimumSize().X;
+        return new Vector2(Math.Max(1, sampleScroll.Size.X - scrollbar - panelPadding - 2 * SampleRowInset), -1);
+    }
+
+    private void UpdateSampleEffectWidths()
+    {
+        // 用滚动区的宽度重新换行，旧正文宽度不能反过来撑开列表。
+        var maximum = SampleEffectMaximumSize();
+        foreach (var text in sampleRows.FindChildren("SampleEffectText", "RichTextLabel", true, false).OfType<RichTextLabel>())
+            text.CustomMaximumSize = maximum;
+    }
+
+    private void AddSampleEffects(VBoxContainer body, TcaCardSample sample, Font outcomeFont)
+    {
+        var text = new RichTextLabel
+        {
+            Name = "SampleEffectText",
+            FitContent = true,
+            ScrollActive = false,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMaximumSize = SampleEffectMaximumSize(),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        text.AddThemeColorOverride("default_color", GetThemeColor("font_color", "Label"));
+        text.AddThemeFontOverride("bold_font", outcomeFont);
+        text.AddThemeFontSizeOverride("normal_font_size", 14);
+        text.AddThemeFontSizeOverride("bold_font_size", 14);
+        body.AddChild(text);
+
+        var savedParts = sample.Card.Desc.Split("。\n", StringSplitOptions.None);
+        if (savedParts.Length != sample.Effects.Segments.Length)
+        {
+            text.AddText(sample.Card.Desc);
+            return;
+        }
+        for (int index = 0; index < savedParts.Length; index++)
+        {
+            if (index > 0) text.AddText("。\n");
+            string savedPart = savedParts[index];
+            string bodyText = savedPart.TrimEnd('。');
+            string outcome = string.Concat(composer.TextParts(sample.Effects.Segments[index][^1])
+                .Select(part => part.Text)).TrimEnd('，', '。', '；', ' ');
+            // 从样本原文取正文。当前模板能定位该段的结尾时，只调整那部分的字重。
+            if (outcome.Length == 0 || !bodyText.EndsWith(outcome, StringComparison.Ordinal))
+            {
+                text.AddText(savedPart);
+                continue;
+            }
+            text.AddText(bodyText[..^outcome.Length]);
+            text.PushBold();
+            text.AddText(outcome);
+            text.Pop();
+            text.AddText(savedPart[bodyText.Length..]);
+        }
+    }
+
+    private void SetSuggestion(Guid id, string text)
+    {
+        int index = samples.FindIndex(sample => sample.Id == id);
+        if (index < 0) return;
+        double? result = null;
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            if ((!double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double value) &&
+                !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)) || !double.IsFinite(value))
+                throw new InvalidDataException("建议分请填数字，留空表示未评价。");
+            result = value;
+        }
+        if (result == samples[index].SuggestedScore) return;
+        var changed = samples[index] with { SuggestedScore = result };
+        store.Save(changed, replace: true);
+        samples[index] = changed;
+        Notice(result.HasValue ? $"建议分已保存 · {FormatScore(result.Value)}" : "建议分已清空。");
+    }
+
+    private void OpenSample(TcaCardSample sample)
+    {
+        selectedId = sample.Id;
+        effects = TemplateJson.Clone(sample.Effects);
+        card = TemplateJson.Clone(sample.Card);
+        propertiesEdited = true;
+        dirty = false;
+        RenderProperties();
+        RenderEffects();
+        RenderSamples();
+        Notice(composer.IsComplete(effects) ? $"已打开「{card.DisplayName}」。" : "模板或档位有改动，补齐槽位后可另存。");
+    }
+
+    private void ConfirmSample()
+    {
+        if (effects == null || store == null) return;
+        if (string.IsNullOrWhiteSpace(card.DisplayName))
+        {
+            Notice("请先填写卡牌名称。", true);
+            if (propertyFields.FindChild("CardName", recursive: true, owned: false) is LineEdit nameField)
+                nameField.CallDeferred(Control.MethodName.GrabFocus);
+            return;
+        }
+        Guid id = Guid.NewGuid();
+        var snapshot = TemplateJson.Clone(card);
+        snapshot.ID = "tca_" + id.ToString("N");
+        snapshot.DisplayName = snapshot.DisplayName.Trim();
+        snapshot.Desc = composer.Describe(effects);
+        if (HasContest())
+        {
+            if (!snapshot.Keywords.Contains("Active"))
+                throw new InvalidDataException("带拼点的卡需要选择 Active 主关键词。");
+            if (!snapshot.Keywords.Contains("Contest")) snapshot.Keywords.Add("Contest");
+        }
+        string? error = CardLibraryQuery.UnavailableReason(snapshot, catalog);
+        if (error != null) throw new InvalidDataException(error);
+        string lua = composer.BuildLua(effects);
+        var sample = new TcaCardSample(id, DateTimeOffset.UtcNow, snapshot, TemplateJson.Clone(effects),
+            composer.Score(effects), null, lua);
+        store.Save(sample);
+        samples.Insert(0, sample);
+        selectedId = id;
+        dirty = false;
+        RenderSamples();
+        Notice($"已保存「{snapshot.DisplayName}」。");
+    }
+
+    private void AdoptSample()
+    {
+        if (dirty || samples.FirstOrDefault(sample => sample.Id == selectedId) is not { } sample) return;
+        var latest = TemplateCatalog.Load(catalog.DataRoot, catalog.Appearance);
+        if (latest.GetCard(sample.Card.ID) == null)
+        {
+            TemplateCardStore.Save(latest, sample.Card, newCardLua: sample.Lua);
+            Notice($"已将「{sample.Card.DisplayName}」写入 NewCard.json。");
+        }
+        else Notice($"「{sample.Card.DisplayName}」已采用。");
+    }
+
+    private void UpdateAdopt()
+    {
+        adopt.Disabled = !selectedId.HasValue || dirty;
+        adopt.TooltipText = adopt.Disabled ? "先确定当前草稿，或从列表选中一个已存样本。"
+            : "将所选样本写入 Data/Card/NewCard.json 和对应的 Lua。";
+    }
+}

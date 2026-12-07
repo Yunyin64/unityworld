@@ -13,17 +13,13 @@ namespace UnityWorld.Game.Domain.Combat
 
         /// <summary>卡牌状态移除事件的监听器</summary>
         private DelegateEventListener _cardBuffTriggerListener;
-        /// <summary>按移除事件统计的状态引用数</summary>
+        /// <summary>每种移除事件的修正器引用数，卡在候补期间也持续维护。</summary>
         private Dictionary<string, int> _cardBuffTriggerRefCounts = new();
-
-        /// <summary>创建供卡牌状态使用的移除事件监听器</summary>
-        private void InitCardBuffTriggerListener()
-        {
-            _cardBuffTriggerListener = new DelegateEventListener(OnCardBuffTriggerEvent);
-        }
 
         /// <summary>为当前卡构造事件作用域键</summary>
         private ScopeKey GetCardScope() => new ScopeKey(Scope.CombatCard, Id.ToString());
+
+        private bool HasFieldPlacement => Owner?.Backpack?.Placements.ContainsKey(Id) == true;
 
         // ══════════════════════════════════════════════════════════
         //  触发器事件响应
@@ -33,7 +29,7 @@ namespace UnityWorld.Game.Domain.Combat
         private void OnCardBuffTriggerEvent(string eventId, ScopeKey scope, object args)
         {
             if (args is APIContext ctx && !ReferenceEquals(ctx.Scene, Scene)) return;
-            if (CardModifiers.Count == 0) return;
+            if (!HasFieldPlacement || CardModifiers.Count == 0) return;
             using var presentation = Scene?.BeginPresentationEffect(this, "CardBuffTrigger:" + eventId);
 
             var toRemove = new List<CardModifier>();
@@ -73,27 +69,36 @@ namespace UnityWorld.Game.Domain.Combat
         //  触发器注册/注销
         // ══════════════════════════════════════════════════════════
 
-        /// <summary>登记移除事件引用，首次使用时挂载监听器</summary>
-        private void RegisterCardBuffTrigger(CardModifier modifier)
+        /// <summary>入场时按现有引用挂回每种事件的监听。</summary>
+        private void StartCardBuffTriggers()
         {
-            if (string.IsNullOrEmpty(modifier.RemoveTriggerId)) return;
+            if (!HasFieldPlacement) return;
+            foreach (var triggerId in _cardBuffTriggerRefCounts.Keys)
+                AttachCardBuffTrigger(triggerId);
+        }
 
-            var triggerId = modifier.RemoveTriggerId;
-            if (_cardBuffTriggerListener == null) InitCardBuffTriggerListener();
+        /// <summary>离场时摘掉监听，保留卡持有的事件引用。</summary>
+        private void StopCardBuffTriggers()
+        {
+            if (_cardBuffTriggerListener == null) return;
+            foreach (var triggerId in _cardBuffTriggerRefCounts.Keys)
+                EventMgr.Instance?.RemoveEvent(triggerId, GetCardScope(), _cardBuffTriggerListener);
+        }
 
-            if (_cardBuffTriggerRefCounts.TryGetValue(triggerId, out int count))
-            {
-                _cardBuffTriggerRefCounts[triggerId] = count + 1;
-            }
-            else
-            {
-                _cardBuffTriggerRefCounts[triggerId] = 1;
-                EventMgr.Instance?.RegisterEvent(
-                    $"CombatCard:{Id}:CardBuff",
-                    triggerId,
-                    GetCardScope(),
-                    _cardBuffTriggerListener);
-            }
+        private void AttachCardBuffTrigger(string triggerId)
+        {
+            _cardBuffTriggerListener ??= new DelegateEventListener(OnCardBuffTriggerEvent);
+            EventMgr.Instance?.RegisterEvent(
+                $"CombatCard:{Id}:CardBuff", triggerId, GetCardScope(), _cardBuffTriggerListener);
+        }
+
+        /// <summary>登记修正器的事件引用，场上卡的首个引用同时挂载监听。</summary>
+        private void RegisterCardBuffTrigger(string triggerId)
+        {
+            if (string.IsNullOrEmpty(triggerId)) return;
+            int count = _cardBuffTriggerRefCounts.GetValueOrDefault(triggerId);
+            _cardBuffTriggerRefCounts[triggerId] = count + 1;
+            if (count == 0 && HasFieldPlacement) AttachCardBuffTrigger(triggerId);
         }
 
         /// <summary>撤销移除事件引用，计数归零时卸载监听器</summary>
@@ -108,10 +113,8 @@ namespace UnityWorld.Game.Domain.Combat
             if (count <= 0)
             {
                 _cardBuffTriggerRefCounts.Remove(triggerId);
-                EventMgr.Instance?.RemoveEvent(
-                    triggerId,
-                    GetCardScope(),
-                    _cardBuffTriggerListener);
+                if (_cardBuffTriggerListener != null)
+                    EventMgr.Instance?.RemoveEvent(triggerId, GetCardScope(), _cardBuffTriggerListener);
             }
             else
             {
@@ -145,7 +148,7 @@ namespace UnityWorld.Game.Domain.Combat
 
             CardModifiers.Add(modifier);
             if (HasPresentationContribution(modifier)) Scene?.MarkPresentationEffect();
-            RegisterCardBuffTrigger(modifier);
+            RegisterCardBuffTrigger(modifier.RemoveTriggerId);
             Log($"[CardBuff] 添加: {modifier.Id} (Stack={modifier.CurrentStack}, Expire={modifier.ExpirePolicy})");
         }
         /// <summary>判断状态是否有可影响回放的属性贡献</summary>
@@ -265,11 +268,10 @@ namespace UnityWorld.Game.Domain.Combat
             return val;
         }
 
-        /// <summary>释放本卡的事件监听。</summary>
+        /// <summary>最终释放本卡的事件监听并清空引用。</summary>
         public void Cleanup()
         {
-            foreach (var trigger in _cardBuffTriggerRefCounts.Keys)
-                EventMgr.Instance?.RemoveEvent(trigger, GetCardScope(), _cardBuffTriggerListener);
+            StopCardBuffTriggers();
             _cardBuffTriggerRefCounts.Clear();
         }
     }

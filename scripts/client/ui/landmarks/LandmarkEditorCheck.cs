@@ -10,6 +10,7 @@ using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using Xianxia.Client.Exploration;
 using Xianxia.Client.UI.Exploration;
+using Xianxia.Client.UI.Regions;
 
 namespace Xianxia.Client.UI.Landmarks;
 
@@ -34,11 +35,26 @@ internal static class LandmarkEditorCheck
         {
             await Frames(tree);
             if (evidence != null) Directory.CreateDirectory(evidence);
-            await ClickNavigate(tree, "%LandmarkEditor");
-            Check(tree.CurrentScene is LandmarkEditorView, "首页没有进入地标编辑器。");
-            var editor = (LandmarkEditorView)tree.CurrentScene;
+            await ClickNavigate(tree, "%MapEditor");
+            Check(tree.CurrentScene is MapEditorView, "首页没有进入地图编辑器。");
+            var mapEditor = (MapEditorView)tree.CurrentScene;
+            var regionMode = mapEditor.GetNode<Button>("%RegionMode");
+            var landmarkMode = mapEditor.GetNode<Button>("%LandmarkMode");
+            var region = Named<RegionEditorView>(mapEditor, "RegionEditor");
+            var canvas = Named<RegionEditorCanvas>(region, "RegionCanvas");
+            Check(region.Visible && canvas.Layout.Count > 0, "地图编辑器首页未显示区域画布。");
+            await Capture(tree, evidence, "region-editor");
+            var regionName = Named<LineEdit>(region, "DisplayName");
+            string regionDraft = regionName.Text + " 临时草稿";
+            regionName.Text = regionDraft;
+            regionName.EmitSignal(LineEdit.SignalName.TextChanged, regionDraft);
+            canvas.Zoom(1.2f);
+            float zoom = (float)typeof(RegionEditorCanvas).GetField("edge", Private)!.GetValue(canvas)!;
+            landmarkMode.EmitSignal(Button.SignalName.Pressed);
+            var editor = Named<LandmarkEditorView>(mapEditor, "LandmarkEditor");
+            Check(editor.Visible && !region.Visible, "无法切到地标定义模式。");
             var library = Named<ItemList>(editor, "Library");
-            var export = Named<Button>(editor, "Export");
+            var export = Named<Button>(mapEditor, "Export");
             var idField = Named<LineEdit>(editor, "ID");
             int source = Enumerable.Range(0, library.ItemCount).Single(i => library.GetItemMetadata(i).AsString() == "array_altar");
             library.EmitSignal(ItemList.SignalName.ItemSelected, source);
@@ -53,6 +69,10 @@ internal static class LandmarkEditorCheck
             var title = Named<LineEdit>(editor, "DisplayName");
             idField.Text = id;
             title.Text = "验收灵台";
+            regionMode.EmitSignal(Button.SignalName.Pressed);
+            Check(region.Visible && regionName.Text == regionDraft, "切回区域编排后草稿丢失。");
+            landmarkMode.EmitSignal(Button.SignalName.Pressed);
+            Check(idField.Text == id && title.Text == "验收灵台", "切回地标定义后草稿丢失。");
             Named<TextEdit>(editor, "ForcedPositions").Text = "100,98";
             Named<LineEdit>(editor, "PerTileChance").Text = "0";
             Named<LineEdit>(editor, "MinCount").Text = "0";
@@ -84,6 +104,13 @@ internal static class LandmarkEditorCheck
             export.EmitSignal(Button.SignalName.Pressed);
             await WaitForExport(tree, export);
             Check(status.Text.StartsWith("已导出", StringComparison.Ordinal) && File.Exists(json) && File.Exists(png), status.Text);
+            regionMode.EmitSignal(Button.SignalName.Pressed);
+            Check(canvas.LandMarkDefinitions.ContainsKey(id) && Named<RegionLandMarkCard>(region, "LandMark_" + id) != null,
+                "地标保存后未更新区域地标库。");
+            Check(regionName.Text == regionDraft && region.HasChanges &&
+                (float)typeof(RegionEditorCanvas).GetField("edge", Private)!.GetValue(canvas)! == zoom,
+                "刷新地标库丢失了区域草稿或画布缩放。");
+            landmarkMode.EmitSignal(Button.SignalName.Pressed);
             var saved = MapCatalog.Load(GameBootstrap.ResolveDataRoot()).LandMarks[id];
             Check(saved.InitialPlacement is { PerTileChance: 0, MinCount: 0, MaxCount: 1, NeedCount: 1, MinSpacing: 6 } placement &&
                 placement.TerrainConditions.SequenceEqual(new[] { "mountain", "forest_mountain" }) &&
@@ -165,11 +192,16 @@ internal static class LandmarkEditorCheck
             Named<Button>(editor, "NewLandmark").EmitSignal(Button.SignalName.Pressed);
             idField.Text = id;
             title.Text = "重名新地标";
+            title.EmitSignal(LineEdit.SignalName.TextChanged, title.Text);
             export.EmitSignal(Button.SignalName.Pressed);
             await WaitForExport(tree, export);
             Check(status.Text.Contains("ID 已存在") && before.SequenceEqual(File.ReadAllBytes(json)), "重复导出未拒绝或覆盖了定义。");
 
-            GameBootstrap.OpenHome();
+            mapEditor.GetNode<Button>("%ReturnHome").EmitSignal(Button.SignalName.Pressed);
+            var exit = mapEditor.GetNode<ConfirmationDialog>("%ConfirmExit");
+            Check(exit.Visible && exit.DialogText.Contains("区域编排和地标定义"), "离开时没有同时提示两个模式的未保存草稿。");
+            await Capture(tree, evidence, "confirm-exit");
+            exit.EmitSignal(ConfirmationDialog.SignalName.Confirmed);
             await tree.ToSignal(tree, SceneTree.SignalName.SceneChanged);
             await ClickNavigate(tree, "%MapTest");
             Check(tree.CurrentScene is ExplorationView, "没有进入正常 2D 世界探索场景。");

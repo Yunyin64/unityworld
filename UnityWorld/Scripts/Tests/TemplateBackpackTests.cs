@@ -133,9 +133,9 @@ namespace UnityWorld.Tests
                 ExpectInvalid(() => NpcMgr.Instance.Assemble(template), "模板预检拒绝形状引用", card.ID, "bad-reference");
                 card.SizeShape = "L3";
                 template.InitCardPlacements[1].Value = new(5, 1);
-                ExpectInvalid(() => NpcMgr.Instance.Assemble(template), "模板预检拒绝异形越界", card.ID);
+                Check(NpcMgr.Instance.Assemble(template) == null, "模板装配拒绝异形越界");
                 template.InitCardPlacements[1].Value = new(3, 2);
-                ExpectInvalid(() => NpcMgr.Instance.Assemble(template), "形状实际占格覆盖主功法", card.ID);
+                Check(NpcMgr.Instance.Assemble(template) == null, "模板装配拒绝异形覆盖主功法");
                 template.InitCardPlacements[1].Value = new(2, 1);
                 var npc = NpcMgr.Instance.Assemble(template);
                 var opponent = BackpackModelTests.CreateNpc();
@@ -202,7 +202,7 @@ namespace UnityWorld.Tests
             Check(npc.GetBackpackCardPosition(one.Id) == new BackpackPosition(5, 5), "右下角摆放");
             var corrupt = npc.GetBackpackSnapshot();
             corrupt.PlacedCards.Single(entry => entry.CardId == horizontal.Id).Position = new(4, 4);
-            ExpectInvalid(() => BackpackValidation.Validate(corrupt, npc.GetCombatCardSnapshot()), "非法候选位置");
+            Check(!ValidationMgr.Instance!.Backpack.ValidatePlacements(corrupt, npc.GetCombatCardSnapshot()).Success, "非法候选位置");
             Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4), "布局候选位置独立");
             int registered = CardMgr.Instance.Count;
             ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "no-shape", Keywords = ["Passive"] }),
@@ -406,7 +406,7 @@ namespace UnityWorld.Tests
                     !npc.GetAllCardIds().Contains(granted) && CardMgr.Instance.GetById(granted) == null &&
                     npc.GetAllCardIds().Contains(owned.Id) && npc.GetBackpackPlacements().Count == 0 &&
                     !npc.HasTrait("PracticePath_Ling"), "普通上场卡消失时清空配装、撤销道途并保留同名自有卡");
-                ExpectInvalid(() => CombatNpc.CreateCombatNpc(npc), "清空配装后拒绝进战", "主功法");
+                Check(CombatNpc.CreateCombatNpc(npc) == null, "清空配装后拒绝进战");
             }
             finally
             {
@@ -440,8 +440,10 @@ namespace UnityWorld.Tests
                 var equipIds = EquipMgr.Instance.GetAll().Select(c => c.Id).ToHashSet();
                 var npcIds = NpcMgr.Instance.GetAll().Select(c => c.Id).ToHashSet();
                 var registrations = RegistrationCounts();
-                try { NpcMgr.Instance.Assemble(bad); throw new Exception("应拒绝 " + scenario.Name); }
+                Npc result = null;
+                try { result = NpcMgr.Instance.Assemble(bad); }
                 catch (InvalidOperationException ex) { Check(ex.Message.Contains(bad.ID), scenario.Name + "诊断含模板ID"); }
+                Check(result == null, "应拒绝 " + scenario.Name);
                 Check(cardIds.SetEquals(CardMgr.Instance.GetAll().Select(c => c.Id)) && gongIds.SetEquals(GongFaMgr.Instance.GetAll().Select(c => c.Id)) && equipIds.SetEquals(EquipMgr.Instance.GetAll().Select(c => c.Id)) && npcIds.SetEquals(NpcMgr.Instance.GetAll().Select(c => c.Id)), scenario.Name + "撤销全部全局注册");
                 Check(registrations.SequenceEqual(RegistrationCounts()), scenario.Name + "撤销全部NPC和Card子系统注册");
             }
@@ -459,7 +461,7 @@ namespace UnityWorld.Tests
             foreach (var definition in NpcDefineMgr.Instance.GetAll())
             {
                 var npc = NpcMgr.Instance.Assemble(definition);
-                var layout = npc.ValidateBackpackLayout();
+                var layout = npc.GetBackpackSnapshot().ToLevelDefinition();
                 var expectedLayout = CultivationDefineMgr.Instance.Get(definition.MainGongFaId).GetBackpackDefinition(1);
                 Check(layout.Width == expectedLayout.Width && layout.Height == expectedLayout.Height &&
                     layout.GetValidCells().ToHashSet().SetEquals(expectedLayout.GetValidCells()), definition.ID + "装配空间符合主功法配置");
@@ -529,7 +531,7 @@ namespace UnityWorld.Tests
             emptyDraft.Field.Clear();
             emptyDraft.Reserve.Clear();
             emptyDraft.EquippedFaBao.Clear();
-            Check(manager.BackpackSystem.SaveDraft(spirit, emptyDraft, new NpcBackpackData(), []) &&
+            Check(manager.BackpackSystem.SaveDraft(spirit, emptyDraft, new NpcBackpackData(), []).Success &&
                 spirit.GetPath() == PracticePath.None && !spirit.HasTrait("PracticePath_Wu"), "清空主功法后撤销道途 Trait");
         }
 
@@ -547,8 +549,23 @@ namespace UnityWorld.Tests
             ExpectInvalid(() => npc.EquipFaBao(swords[1].Id), "旧手动入口不能绕过装备格", "覆盖装备格");
             int sp = npc.GetFieldSize();
             npc.Stats.AddModifier("SpMax", StatModifier.Override(sp + 2));
-            ExpectInvalid(() => npc.PlaceBackpackCard(swords[0].Id, 3, 1), "首次装备放不下整套招式时拒绝", "SP");
-            Check(!npc.GetAllCards().Any(IsForm), "首次装备失败不创建招式");
+            var manager = NpcMgr.Instance;
+            var previewLayout = npc.GetBackpackSnapshot();
+            var previewCards = manager.CardSystem.GetData(npc.Id).CloneSelection();
+            NpcSystemBackpack.SetPosition(previewLayout, swords[0], new(3, 1));
+            var previewForms = EquipDefineMgr.Instance.Get("long_sword").FormListBase
+                .Select((id, index) => (Id: -index - 1, ParentId: swords[0].Id, DefineId: id)).ToArray();
+            var previewCells = previewLayout.ValidCells.Where(cell =>
+                previewLayout.PlacedCards.All(entry => !entry.OccupiedCells.Contains(cell))).Take(previewForms.Length).ToArray();
+            for (int index = 0; index < previewForms.Length; index++)
+            {
+                int id = previewForms[index].Id;
+                previewCards.Field.Add(id);
+                previewLayout.PlacedCards.Add(new() { CardId = id, Position = BackpackCoordinates.ToPosition(previewCells[index]) });
+            }
+            var rejected = manager.BackpackSystem.SaveDraft(npc, previewCards, previewLayout, previewForms);
+            Check(!rejected.Success && rejected.Issues.Any(issue => issue.Contains("SP")) &&
+                !npc.GetAllCards().Any(IsForm), "首次装备超 SP 时保存失败且不登记招式");
             npc.Stats.AddModifier("SpMax", StatModifier.Override(sp + 3));
             npc.PlaceBackpackCard(swords[0].Id, 3, 1);
             var forms = npc.GetAllCards().Where(card => IsForm(card) && card.ParentCardId == swords[0].Id).ToArray();
@@ -568,6 +585,7 @@ namespace UnityWorld.Tests
                 var owner = battle.GetCombatants()[npc.Id];
                 var equipped = owner.GetField().Single(card => card.Id == swords[0].Id);
                 var unequipped = owner.GetField().Single(card => card.Id == swords[1].Id);
+                Check(!owner.TryRecall(equipped), "召回沿用已装备法宝离场保护");
                 var remove = new APIContext { Caster = owner, Scene = battle, SourceCard = equipped, CardTargets = [equipped, unequipped] };
                 remove.Set("Domain", "Selected");
                 CombatBaseFunc.RemoveCard(remove);
@@ -589,8 +607,17 @@ namespace UnityWorld.Tests
             npc.PlaceBackpackCard(swords[0].Id, 1, 5);
             Check(npc.GetFieldSize() == sp && forms.All(card => npc.GetBackpackCardPosition(card.Id) == null), "移开长剑一起收回招式");
             npc.Stats.AddModifier("SpMax", StatModifier.Override(sp + 2));
-            ExpectInvalid(() => npc.PlaceBackpackCard(swords[0].Id, 3, 1), "放不下整套招式时原子拒绝", "SP");
-            Check(npc.GetBackpackCardPosition(swords[0].Id) == new BackpackPosition(1, 5) &&
+            var returningLayout = previewLayout.Clone();
+            var returningCards = manager.CardSystem.GetData(npc.Id).CloneSelection();
+            foreach (var preview in previewForms)
+            {
+                var form = forms.Single(card => card.DefineId == preview.DefineId);
+                returningCards.Field.Add(form.Id);
+                returningLayout.PlacedCards.Single(entry => entry.CardId == preview.Id).CardId = form.Id;
+            }
+            rejected = manager.BackpackSystem.SaveDraft(npc, returningCards, returningLayout, []);
+            Check(!rejected.Success && rejected.Issues.Any(issue => issue.Contains("SP")) &&
+                npc.GetBackpackCardPosition(swords[0].Id) == new BackpackPosition(1, 5) &&
                 forms.All(card => npc.GetBackpackCardPosition(card.Id) == null), "失败保留原位和持有实例");
 
             npc.Stats.AddModifier("SpMax", StatModifier.Override(sp + 3));
@@ -610,11 +637,13 @@ namespace UnityWorld.Tests
             Check(sword.GetStack() == 0 && npc.GetBackpackCardPosition(sword.Id) == new BackpackPosition(3, 1) &&
                 forms.All(card => npc.GetBackpackCardPosition(card.Id).HasValue),
                 "消耗装备的边界测试只回写次数，法宝和招式保留原位");
-            ExpectInvalid(() => npc.GetCombatCardSnapshot(), "下场仍要检查已装备卡的消耗次数", "剩余 0/1");
+            var validation = npc.ValidateBackpackLayout();
+            Check(!validation.Success && validation.Issues.Any(issue => issue.Contains("剩余 0/1")),
+                "下场仍要检查已装备卡的消耗次数");
 
             var stationary = Copy(NpcDefineMgr.Instance.Get("test_npc_a"));
             stationary.InitCardPlacements[2].Value = new(4, 5);
-            ExpectInvalid(() => NpcMgr.Instance.Assemble(stationary), "模板招式不能依赖格外父装备", "父卡");
+            Check(NpcMgr.Instance.Assemble(stationary) == null, "模板装配拒绝依赖格外父装备的招式");
         }
 
         private static void VitalItemLayouts()
@@ -657,7 +686,7 @@ namespace UnityWorld.Tests
                 ExpectInvalid(() => NpcMgr.Instance.Assemble(invalid), "只有角点接触不拼接", "共边");
                 invalid.InitCardPlacements[1].Value = new(6, 2);
                 invalid.InitCardPlacements[2].Value = new(6, 3);
-                ExpectInvalid(() => NpcMgr.Instance.Assemble(invalid), "黑格撞卡", "重叠");
+                Check(NpcMgr.Instance.Assemble(invalid) == null, "模板装配拒绝本命物本体与其他卡重叠");
 
                 var left = Copy(template);
                 left.VitalItemLayout!.MainBackpackOrigin = new(4, 1);
@@ -696,6 +725,7 @@ namespace UnityWorld.Tests
                     var owner = scene.GetCombatants()[right.Id];
                     var vital = owner.GetField().Single(item => item.Id == vitalId);
                     Check(!owner.SlideCombatCard(vital, CombatCardSlideType.Up), "战斗内不能滑动本命物");
+                    Check(!owner.TryRecall(vital), "召回本命物失败且保留扩展格");
                     var remove = new APIContext { Caster = owner, Scene = scene, SourceCard = vital };
                     remove.Set("Domain", "Self");
                     CombatBaseFunc.RemoveCard(remove);
@@ -755,7 +785,7 @@ namespace UnityWorld.Tests
                 Check(right.GetBackpackPlacements().Count == 0 && right.GetFieldIds().Count == 0 &&
                     right.GetAllCardIds().Contains(dependent) && !right.GetAllCardIds().Contains(loose.Id) &&
                     !right.HasTrait("PracticePath_Hun"), "失去本命物时清空配装并保留其他卡");
-                ExpectInvalid(() => CombatNpc.CreateCombatNpc(right), "失去本命物后拒绝进战", "主功法");
+                Check(CombatNpc.CreateCombatNpc(right) == null, "失去本命物后拒绝进战");
                 right.SelectMainGongFa(layout.PlacedCards[0].CardId);
                 Check(CombatNpc.CreateCombatNpc(right).Backpack.Capacity == 25,
                     "重新选择仍持有的主功法后可以进战");

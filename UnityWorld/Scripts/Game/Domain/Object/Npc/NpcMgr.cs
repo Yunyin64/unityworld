@@ -114,11 +114,12 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>
         /// 从 NpcDefine 模板直接组装 NPC（无因果，不走 Birth/GlyphMgr）。
-        /// 适用于妖兽等模板实体，战斗结束后可直接 Remove。
+        /// 候选配装通过校验后才提交。配装不合法时返回 null。
         /// </summary>
         public Npc Assemble(NpcDefine define, Dictionary<string, string>? appearance = null)
         {
             Npc npc = null;
+            NpcCardData? candidateCards = null;
             try
             {
                 if (string.IsNullOrWhiteSpace(define.MainGongFaId)) throw new InvalidOperationException("缺少 MainGongFaId。");
@@ -131,15 +132,31 @@ namespace UnityWorld.Game.Domain
                 ctx.AssemblySource = NpcAssemblySource.Template;
                 npc = ctx.MainNpc = new Npc(Soul.NewId());
                 InitializeSystems(ctx);
-                AssembleTemplateBackpack(npc, define, templateSpace);
+                candidateCards = new NpcCardData();
+                AssembleTemplateBackpack(npc, define, candidateCards, templateSpace);
                 TraitSystem.OnEntityBorn(ctx);
                 CultivationSystem.SyncPracticePath(npc, templateSpace.Path);
-                npc.ValidateBackpackLayout();
+
+                // 特质已生效，候选卡组补入特质授予的持有卡，SP 也按当前属性校验。
+                foreach (var card in CardSystem.GetData(npc.Id).AllCards)
+                    CardSystem.GainCard(candidateCards, card);
+                var validation = ValidationMgr.Instance!;
+                var result = validation.Validate($"NPC 模板 {define.ID} 装配", () =>
+                    validation.Backpack.ValidateLoadout(npc, templateSpace, candidateCards));
+                if (!result.Success)
+                {
+                    CleanupFailedAssembly(npc, candidateCards);
+                    return null;
+                }
+
+                candidateCards.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, candidateCards);
+                BackpackSystem.Commit(npc, candidateCards, templateSpace);
+                CultivationSystem.SelectMainForPracticeIfEmpty(npc, candidateCards.MainGongFaCardId!.Value);
                 return npc;
             }
             catch (Exception ex)
             {
-                if (npc != null) CleanupFailedAssembly(npc);
+                if (npc != null) CleanupFailedAssembly(npc, candidateCards);
                 throw new InvalidOperationException($"NPC 模板 {define.ID} 装配失败：{ex.Message}", ex);
             }
         }
@@ -213,11 +230,9 @@ namespace UnityWorld.Game.Domain
             return layout;
         }
 
-        /// <summary>按模板创建卡牌和占格，绑定主功法及装备</summary>
-        private void AssembleTemplateBackpack(Npc npc, NpcDefine define, NpcBackpackData templateSpace)
+        /// <summary>按模板生成候选卡组和占格，绑定主功法及装备。</summary>
+        private void AssembleTemplateBackpack(Npc npc, NpcDefine define, NpcCardData data, NpcBackpackData templateSpace)
         {
-            var data = CardSystem.GetData(npc.Id);
-            var backpack = BackpackSystem.GetData(npc.Id);
             for (int i = 0; i < define.InitCardPlacements.Count; i++)
             {
                 var entry = define.InitCardPlacements[i];
@@ -226,7 +241,7 @@ namespace UnityWorld.Game.Domain
                 var card = CardSystem.GainCard(data, entry.Key);
                 if (entry.Rotation is < BackpackRotation.None or > BackpackRotation.Clockwise270)
                     throw new InvalidOperationException($"位置条目 {i + 1}（{entry.Key}）的摆放朝向无效。");
-                NpcSystemBackpack.SetPosition(backpack, card, position, entry.Rotation);
+                NpcSystemBackpack.SetPosition(templateSpace, card, position, entry.Rotation);
                 data.Field.Add(card.Id);
             }
             var mains = data.AllCards.Where(c => c.DefineId == define.MainGongFaId).ToList();
@@ -282,15 +297,19 @@ namespace UnityWorld.Game.Domain
                 data.AllCards[i].ParentCardId = data.AllCards[parentIndex - 1].Id;
             }
             data.MainGongFaCardId = mains[0].Id;
-            templateSpace.PlacedCards = backpack.PlacedCards;
-            data.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, data);
-            BackpackSystem.Commit(npc, data, templateSpace);
-            CultivationSystem.SelectMainForPracticeIfEmpty(npc, mains[0].Id);
         }
 
-        /// <summary>清理模板装配失败留下的角色及系统数据</summary>
-        private void CleanupFailedAssembly(Npc npc)
-            => RemoveCore(npc.Id, npc);
+        /// <summary>清理失败角色及未随候选配装提交的卡牌实例。</summary>
+        private void CleanupFailedAssembly(Npc npc, NpcCardData? candidateCards = null)
+        {
+            if (candidateCards != null)
+            {
+                var registered = CardSystem.Contains(npc.Id) ? CardSystem.GetData(npc.Id).AllCardIds : [];
+                foreach (int id in candidateCards.AllCardIds.Except(registered))
+                    CardMgr.Instance?.UnregisterCard(id);
+            }
+            RemoveCore(npc.Id, npc);
+        }
 
         /// <summary>清理世界角色出生失败留下的组件和索引</summary>
         internal void CleanupFailedWorldBirth(Npc npc) => RemoveCore(npc.Id, npc);

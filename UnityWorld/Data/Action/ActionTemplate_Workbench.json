@@ -1,0 +1,97 @@
+[
+  {
+    "ID": "action_burn_scaled",
+    "APIType": "Action",
+    "DisplayName": "灼烧（可缩放）",
+    "Desc": "给{Domain}施加{Count}层灼烧",
+    "FuncName": "AddElementBuff",
+    "ScaleParam": "Count",
+    "Weight": 2,
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "String", "Value": ["Target"] },
+      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [1] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Huo\", true, {Count})"
+  },
+  {
+    "ID": "action_shield_scaled",
+    "APIType": "Action",
+    "DisplayName": "灵盾（可缩放）",
+    "Desc": "{Domain}获得{Amount}点灵盾",
+    "FuncName": "GainShield",
+    "ScaleParam": "Amount",
+    "Weight": 2,
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "String", "Value": ["Self"] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [1, 2] }
+    ],
+    "LuaTemplate": "GainShield(ctx, \"{Domain}\", {Amount})"
+  },
+  {
+    "ID": "contest_shot_scaled",
+    "APIType": "Contest",
+    "DisplayName": "射击（可缩放）",
+    "Desc": "生成拼点时，打出{AttackValue}点{Element}射击",
+    "FuncName": "Attack",
+    "ScaleParam": "AttackValue",
+    "Weight": 2,
+    "ParamDefs": [
+      { "Name": "Element", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"] },
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
+  },
+  {
+    "ID": "contest_defend_scaled",
+    "APIType": "Contest",
+    "DisplayName": "防御（可缩放）",
+    "Desc": "生成拼点时，以{DefendValue}点进行{DefendType}",
+    "FuncName": "Defend",
+    "ScaleParam": "DefendValue",
+    "Weight": 2,
+    "ParamDefs": [
+      { "Name": "DefendType", "Type": "String", "Value": ["Shield", "Block", "Dodge"] },
+      { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "Defend(ctx, \"{DefendType}\", {DefendValue})"
+  },
+  {
+    "ID": "aura_owner_physique",
+    "APIType": "Aura",
+    "DisplayName": "体魄光环",
+    "Desc": "自身体魄 +{Amount}",
+    "Hook": "OnModifierStat",
+    "Weight": 2,
+    "ParamDefs": [
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [1, 2] }
+    ],
+    "LuaTemplate": "((caller == self.m_Owner and statId == \"TiPo\") and {Amount} or 0)"
+  },
+  {
+    "ID": "aura_owner_physique_scaled",
+    "APIType": "Aura",
+    "DisplayName": "体魄光环（可缩放）",
+    "Desc": "自身体魄 +{Amount}",
+    "Hook": "OnModifierStat",
+    "ScaleParam": "Amount",
+    "Weight": 2,
+    "ParamDefs": [
+      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [1] }
+    ],
+    "LuaTemplate": "((caller == self.m_Owner and statId == \"TiPo\") and {Amount} or 0)"
+  },
+  {
+    "ID": "aura_weapon_attack",
+    "APIType": "Aura",
+    "DisplayName": "武器攻击光环",
+    "Desc": "{Domain}的武器攻击 +{Amount}",
+    "Hook": "OnModifierStat",
+    "FuncName": "MatchWeaponAuraTarget",
+    "Weight": 2,
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "String", "Value": ["All", "Selected"] },
+      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [1] }
+    ],
+    "LuaTemplate": "((statId == \"EquipmentAttack\" and MatchWeaponAuraTarget(ctx, \"{Domain}\", caller, equipmentId)) and {Amount} or 0)"
+  }
+]

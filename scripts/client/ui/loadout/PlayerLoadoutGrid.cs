@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI;
 
@@ -10,7 +11,6 @@ namespace Xianxia.Client.UI;
 public partial class PlayerLoadoutGrid : Control
 {
     private static readonly Color Paper = new("#eee8d9");
-    private static readonly Color Outline = new("#b7af98");
     private static readonly Color ShelfLines = new("#cbc3ae");
     private static readonly Color Jade = new("#3f7062");
     private static readonly Color Gold = new("#916641");
@@ -207,9 +207,15 @@ public partial class PlayerLoadoutGrid : Control
         return true;
     }
 
-    public override bool _CanDropData(Vector2 atPosition, Variant data)
+    public override bool _CanDropData(Vector2 atPosition, Variant data) =>
+        PreviewDrop(atPosition, data, out _, out _, out _);
+
+    private bool PreviewDrop(Vector2 atPosition, Variant data, out int id, out Vector2I anchor,
+        out (bool Success, List<string> Issues)? preparation)
     {
-        bool accepts = ReadDrop(atPosition, data, out int id, out var anchor);
+        bool accepts = ReadDrop(atPosition, data, out id, out var dropAnchor);
+        anchor = dropAnchor;
+        preparation = null;
         if (accepts) BackpackDragPreview.TrackTarget(data, this);
         previewValid = false;
         preview = [];
@@ -217,24 +223,34 @@ public partial class PlayerLoadoutGrid : Control
         expansionAttached = false;
         if (accepts && owner.FindCard(id) is { } card)
         {
-            var rotation = IsBoard && anchor == Dantian && card.IsGongFa
+            bool atDantian = IsBoard && dropAnchor == Dantian && card.IsGongFa;
+            var rotation = atDantian
                 ? BackpackRotation.None
                 : BackpackDragPreview.RotationOf(data, card.Rotation);
             card = card with { Rotation = rotation };
-            preview = Cells(card, anchor).ToArray();
-            var attachment = layout?.GetVitalPreview(card, new(anchor.X + 1, anchor.Y + 1));
+            preview = Cells(card, dropAnchor).ToArray();
+            var attachment = layout?.GetVitalPreview(card, new(dropAnchor.X + 1, dropAnchor.Y + 1));
             expansionAttached = attachment.HasValue;
             if (attachment is { } joined)
                 expansionPreview = joined.Expansion.Select(cell => new Vector2I(cell.X, cell.Y)).ToArray();
             else if (layout?.CanPreviewVital(card) == true)
-                expansionPreview = card.ExpansionCells.Select(cell => anchor + new Vector2I(cell.X, cell.Y)).ToArray();
-            bool inField = preview.All(field.Contains);
-            previewValid = IsBoard && anchor == Dantian && card.IsGongFa ||
-                preview.All(cell => cell.X >= 0 && cell.Y >= 0 && cell.X < columns && cell.Y < Rows &&
-                    (!occupied.TryGetValue(cell, out var item) || item.Id == id)) &&
-                (!IsBoard || attachment.HasValue || inField || !card.IsEquipmentForm && !preview.Any(field.Contains)) &&
-                (!expansionAttached || expansionPreview.All(cell => !occupied.TryGetValue(cell, out var item) || item.Id == id || item.IsField)) &&
-                (layout?.CanChangeVitalSpace(card, attachment) ?? true);
+                expansionPreview = card.ExpansionCells.Select(cell => dropAnchor + new Vector2I(cell.X, cell.Y)).ToArray();
+            // 拿掉旧本命再加上本次接合，普通上场和贴边备战都按候选格判断。
+            bool fitsBoard = !IsBoard;
+            if (IsBoard && !atDantian && layout != null && layout.CanChangeVitalSpace(card, attachment, out var candidateField))
+            {
+                var cells = preview.Select(cell => new BackpackCell(cell.X, cell.Y)).ToArray();
+                fitsBoard = cells.All(candidateField.Contains);
+                if (!fitsBoard && !card.IsEquipmentForm && !cells.Any(candidateField.Contains))
+                {
+                    preparation = ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(candidateField, cells);
+                    fitsBoard = preparation.Value.Success;
+                }
+            }
+            previewValid = atDantian ||
+                fitsBoard && preview.All(cell => cell.X >= 0 && cell.Y >= 0 && cell.X < columns && cell.Y < Rows &&
+                    (!occupied.TryGetValue(cell, out var item) || item.Id == card.Id)) &&
+                (!expansionAttached || expansionPreview.All(cell => !occupied.TryGetValue(cell, out var item) || item.Id == card.Id || item.IsField));
         }
         QueueRedraw();
         return accepts;
@@ -242,13 +258,16 @@ public partial class PlayerLoadoutGrid : Control
 
     public override void _DropData(Vector2 atPosition, Variant data)
     {
-        if (ReadDrop(atPosition, data, out int id, out var anchor))
+        if (PreviewDrop(atPosition, data, out int id, out var anchor, out var preparation))
         {
-            _CanDropData(atPosition, data);
             if (previewValid)
                 owner.Place(id, new BackpackPosition(anchor.X + 1, anchor.Y + 1), zone, BackpackDragPreview.RotationOf(data));
-            else
-                owner.ShowPlacementConflict();
+            else if (preparation.HasValue && !preparation.Value.Success)
+            {
+                ValidationMgr.Instance!.Validate("摆放备战卡", () => preparation.Value);
+                owner.ShowPlacementConflict(needsEdge: true);
+            }
+            else owner.ShowPlacementConflict(false);
         }
         preview = [];
         QueueRedraw();
@@ -290,26 +309,17 @@ public partial class PlayerLoadoutGrid : Control
             var cell = new Vector2I(x, y);
             var box = Box(cell);
             bool active = field.Contains(cell);
-            if (IsBoard && !active)
+            if (IsBoard && !active) continue;
+            var tile = layout?.SpecialCells.GetValueOrDefault(new BackpackCell(x, y)) ?? default;
+            if (active) DrawRect(box, tile.IsExpansionCell ? new Color("#dbeae0") :
+                tile.IsEquipCell ? new Color("#ecddba") : new Color(Paper, .77f));
+            DrawRect(active ? box : box.Grow(-.5f), active ? Jade : ShelfLines, false, active ? 1.4f : 1);
+            if (tile.IsEquipCell || tile.IsExpansionCell)
             {
-                DrawDashedLine(box.Position, box.Position + new Vector2(Unit, 0), Outline, 1, 3);
-                DrawDashedLine(box.Position, box.Position + new Vector2(0, Unit), Outline, 1, 3);
-                if (x == columns - 1) DrawDashedLine(box.Position + new Vector2(Unit, 0), box.End, Outline, 1, 3);
-                if (y == Rows - 1) DrawDashedLine(box.Position + new Vector2(0, Unit), box.End, Outline, 1, 3);
-            }
-            else
-            {
-                var tile = layout?.SpecialCells.GetValueOrDefault(new BackpackCell(x, y)) ?? default;
-                if (active) DrawRect(box, tile.IsExpansionCell ? new Color("#dbeae0") :
-                    tile.IsEquipCell ? new Color("#ecddba") : new Color(Paper, .77f));
-                DrawRect(active ? box : box.Grow(-.5f), active ? Jade : ShelfLines, false, active ? 1.4f : 1);
-                if (tile.IsEquipCell || tile.IsExpansionCell)
-                {
-                    var mark = box.Position + new Vector2(4, 4);
-                    var color = tile.IsEquipCell ? Brass : Soul;
-                    DrawPolyline([mark + new Vector2(0, 7), mark, mark + new Vector2(7, 0)], color, 1.5f, true);
-                    if (tile.IsEquipCell) DrawRect(box.Grow(-3), color, false, 1);
-                }
+                var mark = box.Position + new Vector2(4, 4);
+                var color = tile.IsEquipCell ? Brass : Soul;
+                DrawPolyline([mark + new Vector2(0, 7), mark, mark + new Vector2(7, 0)], color, 1.5f, true);
+                if (tile.IsEquipCell) DrawRect(box.Grow(-3), color, false, 1);
             }
         }
         foreach (var (card, anchor) in placements) DrawCard(card, anchor);

@@ -53,15 +53,30 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
-        /// <summary>指定卡牌在持有者的若干扫描轮内无法滑移。</summary>
-        [APIFunc("RootCard", APIType.Action, "指定卡牌在若干轮内无法位移", Scope.CombatCard,
-            "Domain:String", "Rounds:Int")]
+        /// <summary>使指定卡牌定身，持续到解除或召回。</summary>
+        [APIFunc("RootCard", APIType.Action, "使指定卡牌无法滑移，持续到解除或召回", Scope.CombatCard, "Domain:String")]
         public static APIContext RootCard(APIContext ctx)
         {
-            int rounds = ctx.GetValue("Rounds", 0);
-            if (rounds <= 0) return ctx;
             foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
-                card.Root(rounds);
+                card.Root();
+            return ctx;
+        }
+
+        /// <summary>立即解除指定卡牌的定身。</summary>
+        [APIFunc("UnrootCard", APIType.Action, "解除指定卡牌已有的定身", Scope.CombatCard, "Domain:String")]
+        public static APIContext UnrootCard(APIContext ctx)
+        {
+            foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
+                card.ClearRoot();
+            return ctx;
+        }
+
+        /// <summary>使指定卡牌在本场战斗中免疫新施加的定身。</summary>
+        [APIFunc("GrantRootImmunity", APIType.Action, "使指定卡牌本场免疫新施加的定身", Scope.CombatCard, "Domain:String")]
+        public static APIContext GrantRootImmunity(APIContext ctx)
+        {
+            foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
+                card.GrantRootImmunity();
             return ctx;
         }
 

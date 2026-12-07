@@ -14,7 +14,7 @@
 
 ### 1. 将发动方式和物品身份分别登记
 
-以 `Active` 承担单次蓄灵主词的阶段、扫描、待发及支付行为。法术配 `Active + FaShu`，招式配 `Active + ZhaoShi`。内置主词是 `Active`、`Passive`、`FaBao` 且每张卡恰有一个。招式用关键词的扫描付费回调检查父装备并记录本轮使用次数，实际对拼时通过附加词回调应用场上招式强化。成功发动继续使用 `OnUse`，`CombatCardPhase.Active` 表示战斗阶段。
+以 `Active` 承担单次蓄灵主词的阶段、扫描、待发及支付行为。法术配 `Active + FaShu`，招式配 `Active + ZhaoShi`。内置主词是 `Active`、`Passive`、`FaBao` 且每张卡恰有一个。招式用关键词的扫描资格回调检查装备绑定，实际对拼时通过附加词回调应用场上招式强化。成功发动继续使用 `OnUse`，`CombatCardPhase.Active` 表示战斗阶段。
 
 四个新分类拟用 `Pill`（丹药）、`Accessory`（饰品）、`Material`（材料）、`SpiritStone`（灵石）。四词是可组合的普通词。编辑器和运行时共同读取关键词目录，补齐需要列候选词的条件模板。配装的材料/灵石原本在 `PlayerLoadoutView.CategoryOf` 按 Tag 选唯一类别，改成对所选分类作成员判断，使双分类卡可进入任一对应页。既有玩法 Tag 继续用于原用途。
 

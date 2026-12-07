@@ -74,17 +74,14 @@ public static class CombatManaRuleTests
         layout = manager.BackpackSystem.GetData(npc.Id);
         Check(layout.PendingWounds[woundCard.Id] == first && npc.GetBackpackCardPosition(woundCard.Id) == null,
             "战后保留待装配重伤，原位被占、只有散格时不顶掉已有卡");
-        try
-        {
-            CombatMgr.Instance.RunCombat(npc, opponent);
-            throw new InvalidOperationException("漏装重伤应禁止直接进战");
-        }
-        catch (InvalidOperationException error) when (error.Message.Contains("常驻卡尚未装配")) { }
+        var validation = npc.ValidateBackpackLayout();
+        Check(!validation.Success && validation.Issues.Any(issue => issue.Contains("常驻卡尚未装配")) &&
+            CombatMgr.Instance.RunCombat(npc, opponent) == null, "漏装重伤应禁止直接进战并记录原因");
 
         var draftCards = manager.CardSystem.GetData(npc.Id).CloneSelection();
         var draftLayout = layout.Clone();
         NpcSystemBackpack.SetPosition(draftLayout, blocker, BackpackCoordinates.ToPosition(blockerOrigin));
-        Check(manager.BackpackSystem.SaveDraft(npc, draftCards, draftLayout, [], replenishWounds: true) &&
+        Check(manager.BackpackSystem.SaveDraft(npc, draftCards, draftLayout, [], replenishWounds: true).Success &&
             npc.GetBackpackCardPosition(woundCard.Id) == BackpackCoordinates.ToPosition(first) &&
             npc.GetFieldSize() == 20, "候选腾位后自动补进原位并提交至 20/20");
         var next = Start(npc, opponent);
@@ -129,12 +126,9 @@ public static class CombatManaRuleTests
         finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, oversp); }
         Check(npc.GetFieldSize() == 21 && manager.BackpackSystem.GetData(npc.Id).PendingWounds.Count == 0,
             "装齐的重伤以 21/20 提交，不因超限丢失卡位");
-        try
-        {
-            CombatMgr.Instance.RunCombat(npc, opponent);
-            throw new InvalidOperationException("超限角色应禁止直接进战");
-        }
-        catch (InvalidOperationException error) when (error.Message.Contains("SP 容量错误")) { }
+        validation = npc.ValidateBackpackLayout();
+        Check(!validation.Success && validation.Issues.Any(issue => issue.Contains("SP 容量错误")) &&
+            CombatMgr.Instance.RunCombat(npc, opponent) == null, "超限角色应禁止直接进战并记录原因");
     }
 
     private static void ResidentWoundFallback()
@@ -151,7 +145,7 @@ public static class CombatManaRuleTests
         layout.PendingWounds.Add(light.Id, new(0, -1));
         layout.PendingWounds.Add(heavy.Id, new(1, -1));
         layout.PendingWounds.Add(twin.Id, new(3, -1));
-        Check(manager.BackpackSystem.SaveDraft(npc, manager.CardSystem.GetData(npc.Id), layout, [], replenishWounds: true),
+        Check(manager.BackpackSystem.SaveDraft(npc, manager.CardSystem.GetData(npc.Id), layout, [], replenishWounds: true).Success,
             "原位冲突时可以自动补放");
         Check(npc.GetBackpackCardPosition(heavy.Id) == new BackpackPosition(3, 1) &&
             npc.GetBackpackCardPosition(twin.Id) == new BackpackPosition(5, 1) &&
@@ -166,7 +160,7 @@ public static class CombatManaRuleTests
             layout.Cells.Remove(cell);
         layout.PendingWounds.Add(first.Id, null);
         layout.PendingWounds.Add(second.Id, null);
-        Check(manager.BackpackSystem.SaveDraft(crowded, manager.CardSystem.GetData(crowded.Id), layout, [], replenishWounds: true) &&
+        Check(manager.BackpackSystem.SaveDraft(crowded, manager.CardSystem.GetData(crowded.Id), layout, [], replenishWounds: true).Success &&
             crowded.GetBackpackCardPosition(first.Id) == new BackpackPosition(2, 1) &&
             manager.BackpackSystem.GetData(crowded.Id).PendingWounds.ContainsKey(second.Id),
             "唯一合法位置只补放一张，另一张继续待装配");

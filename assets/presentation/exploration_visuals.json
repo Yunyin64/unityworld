@@ -1,123 +1,232 @@
 {
   "schemaVersion": 1,
-  "background": { "texture": "res://assets/art/exploration/backgrounds/gray_fog.png" },
+  "background": {
+    "texture": "res://assets/art/exploration/backgrounds/gray_fog.png"
+  },
   "actor": {
     "key": "jade_swordsman",
     "texture": "res://assets/art/characters/jade_swordsman.png",
-    "region": [58, 157, 1183, 991],
-    "portraitRegion": [450, 260, 480, 445]
+    "region": [
+      58,
+      157,
+      1183,
+      991
+    ],
+    "portraitRegion": [
+      450,
+      260,
+      480,
+      445
+    ]
   },
   "panel": {
     "texture": "res://assets/art/ui/template_editor/panel_frame.png",
-    "sourceMargins": [150, 150, 150, 150],
-    "displayMargins": [14, 14, 14, 14]
+    "sourceMargins": [
+      150,
+      150,
+      150,
+      150
+    ],
+    "displayMargins": [
+      14,
+      14,
+      14,
+      14
+    ]
   },
-  "variantKey": ["worldSeed", "planeId", "q", "r"],
-  "fallback": { "terrain": "core-color-and-symbol", "actor": "bound-npc-name", "reportMissing": true },
+  "variantKey": [
+    "worldSeed",
+    "planeId",
+    "q",
+    "r"
+  ],
+  "fallback": {
+    "terrain": "core-color-and-symbol",
+    "actor": "bound-npc-name",
+    "reportMissing": true
+  },
   "terrain": {
     "plain": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [4, 4, 504, 332], "variants": [[11, 22, 255, 173], [188, 136, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/plain.png",
+      "variants": [
+        "terrain/tiles/plain_1.png",
+        "terrain/tiles/plain_2.png"
+      ]
     },
     "grassland": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [516, 4, 504, 332], "variants": [[523, 22, 255, 173], [700, 136, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/grassland.png",
+      "variants": [
+        "terrain/tiles/grassland_1.png",
+        "terrain/tiles/grassland_2.png"
+      ]
     },
     "basin": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [1028, 4, 504, 332], "variants": [[1031, 8, 424, 282], [1104, 49, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/basin.png",
+      "variants": [
+        "terrain/tiles/basin_1.png",
+        "terrain/tiles/basin_2.png"
+      ]
     },
     "alpine_meadow": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [4, 345, 504, 332], "variants": [[11, 363, 255, 173], [188, 477, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/alpine_meadow.png",
+      "variants": [
+        "terrain/tiles/alpine_meadow_1.png",
+        "terrain/tiles/alpine_meadow_2.png"
+      ]
     },
     "plateau": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [516, 345, 504, 332], "variants": [[519, 349, 424, 282], [592, 390, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/plateau.png",
+      "variants": [
+        "terrain/tiles/plateau_1.png",
+        "terrain/tiles/plateau_2.png"
+      ]
     },
     "forest": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [1028, 345, 504, 332], "variants": [[1035, 363, 255, 173], [1212, 477, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/forest.png",
+      "variants": [
+        "terrain/tiles/forest_1.png",
+        "terrain/tiles/forest_2.png"
+      ]
     },
     "bamboo_forest": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [4, 687, 504, 332], "variants": [[11, 705, 255, 173], [188, 819, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/bamboo_forest.png",
+      "variants": [
+        "terrain/tiles/bamboo_forest_1.png",
+        "terrain/tiles/bamboo_forest_2.png"
+      ]
     },
     "rainforest": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [516, 687, 504, 332], "variants": [[523, 705, 255, 173], [700, 819, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/rainforest.png",
+      "variants": [
+        "terrain/tiles/rainforest_1.png",
+        "terrain/tiles/rainforest_2.png"
+      ]
     },
     "forest_mountain": {
-      "texture": "terrain/earth_and_wood.png",
-      "region": [1028, 687, 504, 332], "variants": [[1035, 705, 255, 173], [1212, 819, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/forest_mountain.png",
+      "variants": [
+        "terrain/tiles/forest_mountain_1.png",
+        "terrain/tiles/forest_mountain_2.png"
+      ]
     },
     "hill": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [4, 4, 504, 332], "variants": [[11, 22, 255, 173], [188, 136, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/hill.png",
+      "variants": [
+        "terrain/tiles/hill_1.png",
+        "terrain/tiles/hill_2.png"
+      ]
     },
     "loess_hill": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [516, 4, 504, 332], "variants": [[519, 8, 424, 282], [592, 49, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/loess_hill.png",
+      "variants": [
+        "terrain/tiles/loess_hill_1.png",
+        "terrain/tiles/loess_hill_2.png"
+      ]
     },
     "mountain": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [1028, 4, 504, 332], "variants": [[1035, 22, 255, 173], [1212, 136, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/mountain.png",
+      "variants": [
+        "terrain/tiles/mountain_1.png",
+        "terrain/tiles/mountain_2.png"
+      ]
     },
     "barren_mountain": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [4, 345, 504, 332], "variants": [[11, 363, 255, 173], [188, 477, 312, 191]], "displayScale": 1.0
+      "texture": "terrain/tiles/barren_mountain.png",
+      "variants": [
+        "terrain/tiles/barren_mountain_1.png",
+        "terrain/tiles/barren_mountain_2.png"
+      ]
     },
     "karst": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [516, 345, 504, 332], "variants": [[519, 349, 424, 282], [592, 390, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/karst.png",
+      "variants": [
+        "terrain/tiles/karst_1.png",
+        "terrain/tiles/karst_2.png"
+      ]
     },
     "red_cliff": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [1028, 345, 504, 332], "variants": [[1031, 349, 424, 282], [1104, 390, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/red_cliff.png",
+      "variants": [
+        "terrain/tiles/red_cliff_1.png",
+        "terrain/tiles/red_cliff_2.png"
+      ]
     },
     "snow_mountain": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [4, 687, 504, 332], "variants": [[7, 691, 424, 282], [80, 732, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/snow_mountain.png",
+      "variants": [
+        "terrain/tiles/snow_mountain_1.png",
+        "terrain/tiles/snow_mountain_2.png"
+      ]
     },
     "volcano": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [516, 687, 504, 332], "variants": [[519, 691, 424, 282], [592, 732, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/volcano.png",
+      "variants": [
+        "terrain/tiles/volcano_1.png",
+        "terrain/tiles/volcano_2.png"
+      ]
     },
     "great_wall": {
-      "texture": "terrain/mountain_and_wall.png",
-      "region": [1028, 687, 504, 332], "variants": [[1031, 691, 424, 282], [1104, 732, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/great_wall.png",
+      "variants": [
+        "terrain/tiles/great_wall_1.png",
+        "terrain/tiles/great_wall_2.png"
+      ]
     },
     "desert": {
-      "texture": "terrain/sand_and_water.png",
-      "region": [4, 4, 504, 332], "variants": [[7, 8, 424, 282], [80, 49, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/desert.png",
+      "variants": [
+        "terrain/tiles/desert_1.png",
+        "terrain/tiles/desert_2.png"
+      ]
     },
     "gobi": {
-      "texture": "terrain/sand_and_water.png",
-      "region": [516, 4, 504, 332], "variants": [[519, 8, 424, 282], [592, 49, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/gobi.png",
+      "variants": [
+        "terrain/tiles/gobi_1.png",
+        "terrain/tiles/gobi_2.png"
+      ]
     },
     "dry_valley": {
-      "texture": "terrain/sand_and_water.png",
-      "region": [1028, 4, 504, 332], "variants": [[1031, 8, 424, 282], [1104, 49, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/dry_valley.png",
+      "variants": [
+        "terrain/tiles/dry_valley_1.png",
+        "terrain/tiles/dry_valley_2.png"
+      ]
     },
     "river": {
-      "texture": "terrain/sand_and_water.png",
-      "region": [4, 345, 504, 332], "variants": [[7, 349, 424, 282], [80, 390, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/river.png",
+      "variants": [
+        "terrain/tiles/river_1.png",
+        "terrain/tiles/river_2.png"
+      ]
     },
     "lake": {
-      "texture": "terrain/sand_and_water.png",
-      "region": [516, 345, 504, 332], "variants": [[519, 349, 424, 282], [592, 390, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/lake.png",
+      "variants": [
+        "terrain/tiles/lake_1.png",
+        "terrain/tiles/lake_2.png"
+      ]
     },
     "ocean": {
-      "texture": "terrain/sand_and_water.png",
-      "region": [1028, 345, 504, 332], "variants": [[1031, 349, 424, 282], [1104, 390, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/ocean.png",
+      "variants": [
+        "terrain/tiles/ocean_1.png",
+        "terrain/tiles/ocean_2.png"
+      ]
     },
     "coast": {
-      "texture": "terrain/sand_and_water.png",
-      "region": [4, 687, 504, 332], "variants": [[7, 691, 424, 282], [80, 732, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/coast.png",
+      "variants": [
+        "terrain/tiles/coast_1.png",
+        "terrain/tiles/coast_2.png"
+      ]
     },
     "wetland": {
-      "texture": "terrain/sand_and_water.png",
-      "region": [516, 687, 504, 332], "variants": [[519, 691, 424, 282], [592, 732, 424, 282]], "displayScale": 1.0
+      "texture": "terrain/tiles/wetland.png",
+      "variants": [
+        "terrain/tiles/wetland_1.png",
+        "terrain/tiles/wetland_2.png"
+      ]
     }
   }
 }

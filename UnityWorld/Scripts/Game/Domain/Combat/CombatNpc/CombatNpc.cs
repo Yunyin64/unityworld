@@ -39,21 +39,25 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>按名称累计的计时值</summary>
         public Dictionary<string, float> Ticks { get ; set ; } = new();
 
-        /// <summary>快照世界角色的属性、背包和装备，创建战斗角色</summary>
+        /// <summary>校验配装后快照角色属性、背包和装备。校验失败时返回 null。</summary>
         public static CombatNpc CreateCombatNpc(Npc npc)
+        {
+            var result = ValidationMgr.Instance!.Validate("准备进战", npc.ValidateBackpackLayout);
+            return result.Success ? CreateCombatNpc(npc, npc.GetCombatCardSnapshot()) : null;
+        }
+
+        internal static CombatNpc CreateCombatNpc(Npc npc, NpcCardData snapshot)
         {
             CombatNpc combatNpc = new CombatNpc(npc.Id);
             combatNpc.Stats = npc.Stats.Snapshot();
             combatNpc.Owner = npc;
-            combatNpc.Backpack = new CombatBackpack(npc.GetBackpackSnapshot(), npc.GetCombatCardSnapshot());
+            combatNpc.Backpack = new CombatBackpack(npc.GetBackpackSnapshot(), snapshot);
             combatNpc.Backpack.Owner = combatNpc;
             combatNpc._initialCards.UnionWith(combatNpc.CardData.AllCardIds);
             // 先从世界卡快照取装备底值，随后所有招式读本场装备。
             combatNpc.SnapshotEquipment(npc);
             combatNpc.CardData.AllCards = combatNpc.CardData.AllCards
                 .Select(c => (Card)CombatCard.CreateFromData(c)).ToList();
-            if (combatNpc.GetSpMax() > combatNpc.Backpack.Capacity)
-                throw new InvalidOperationException("SP 上限不能超过主功法背包有效格数。");
             combatNpc.Ticks.Add("Main",0);
 
             return combatNpc;

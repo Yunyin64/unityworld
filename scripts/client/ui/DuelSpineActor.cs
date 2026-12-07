@@ -14,19 +14,11 @@ namespace Xianxia.Client.UI;
 /// <summary>Spine 计算动作，Godot 根据动作层级和素材深度绘制人物。</summary>
 internal sealed class DuelSpineActor
 {
-    private sealed class TextureLoader : Spine.TextureLoader
-    {
-        public void Load(AtlasPage page, string path) => page.rendererObject = GameBootstrap.Assets.Texture("spine/" + Path.GetFileName(path))
-            ?? throw new FileNotFoundException("找不到人物图集。", path);
-        public void Unload(object texture) { }
-    }
-
     private sealed record RigData(SkeletonData Skeleton, int[] SlotDepths, Dictionary<RegionAttachment, int> AttachmentDepths);
     private sealed record RigAssets(RigData Male, RigData Female);
     private sealed class ExternalRegion : AtlasRegion { internal int? Depth { get; init; } }
     private readonly record struct DrawLayer(Slot Slot, long Depth, int SpineOrder);
     private static RigAssets? cachedRigs;
-    private static Image? atlasPixels;
     private static int cachedGeneration = -1;
     private static readonly Dictionary<string, string> SlotGroups = new(StringComparer.Ordinal)
     {
@@ -68,8 +60,6 @@ internal sealed class DuelSpineActor
             GameBootstrap.AssetInstances.Drop<DuelSpineActor>(RigPath("male"));
             GameBootstrap.AssetInstances.Drop<DuelSpineActor>(RigPath("female"));
             cachedRigs = LoadAssets();
-            atlasPixels?.Dispose();
-            atlasPixels = null;
             cachedGeneration = generation;
         }
         rig = ResolveRig(rig);
@@ -89,8 +79,21 @@ internal sealed class DuelSpineActor
     {
         try
         {
-            var atlas = new Atlas(new StringReader(PackedText("spine/duel_parts.atlas")), "", new TextureLoader());
-            var reader = new SkeletonJson(atlas);
+            // Spine 仍用 Region 表达 UV，每个区域现在覆盖独立图片的全部像素。
+            var regions = new List<AtlasRegion>();
+            foreach (var asset in GameBootstrap.Assets.Catalog.Assets.Where(asset =>
+                asset.Path.StartsWith("spine/parts/", StringComparison.Ordinal) && asset.Path.EndsWith(".png", StringComparison.Ordinal)))
+            {
+                if (GameBootstrap.Assets.Texture(asset.Path) is not { } texture) continue;
+                int width = texture.GetWidth(), height = texture.GetHeight();
+                regions.Add(new AtlasRegion
+                {
+                    page = new AtlasPage { rendererObject = texture, width = width, height = height },
+                    name = Path.GetFileNameWithoutExtension(asset.Path), u2 = 1, v2 = 1,
+                    width = width, height = height, originalWidth = width, originalHeight = height
+                });
+            }
+            var reader = new SkeletonJson(new Atlas([], regions));
             RigData Read(string rig)
             {
                 string text = PackedText(RigPath(rig));
@@ -260,9 +263,9 @@ internal sealed class DuelSpineActor
         string key = slot + "/" + region.name;
         if (_dyed.TryGetValue(key, out var dyed)) return dyed;
         var color = Color.FromHtml(hex);
-        atlasPixels ??= GameBootstrap.Assets.Texture("spine/duel_parts.png")?.GetImage();
-        if (atlasPixels == null || atlasPixels.IsEmpty()) return null;
-        using var regionImage = atlasPixels.GetRegion(new Rect2I(region.x, region.y, region.width, region.height));
+        using var regionImage = (region.page.rendererObject as Texture2D)?.GetImage();
+        if (regionImage == null || regionImage.IsEmpty()) return null;
+        regionImage.ClearMipmaps();
         regionImage.Convert(Image.Format.Rgba8);
         var pixels = regionImage.GetData();
         for (int i = 0; i < pixels.Length; i += 4)

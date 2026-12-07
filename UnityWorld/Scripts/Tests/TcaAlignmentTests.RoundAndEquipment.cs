@@ -134,6 +134,7 @@ public static partial class TcaAlignmentTests
             a = NpcMgr.Instance.Assemble(template);
         }
         finally { slots.CellOverrides = defaultEquipmentCells; }
+        var auraSource = BackpackModelTests.Place(a, "bp_focus", 2, 3);
         var b = BackpackModelTests.CreateNpc();
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(1, "tca-test"));
         b.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
@@ -208,8 +209,14 @@ public static partial class TcaAlignmentTests
             VerifyBoundDefenseContest(a, b, swords);
             VerifyBoundElements(a, b, swords[1]);
 
+            BindScopedWeaponAura(lua, owner.GetField().Single(card => card.Id == auraSource.Id));
+            Check(swordCard.GetEquip().Attack == weapon.AttackBase + 1 &&
+                otherThrust.GetEquipData().GetValue("Attack", 0) == weapon.AttackBase + 1 &&
+                swordCard.GetEquip().Attack == weapon.AttackBase + 1, "共边的两件武器各读到一份实时攻击光环");
             Check(owner.SlideCombatCard(swordCard, CombatCardSlideType.Up) &&
                 owner.HasCombatFormSource(thrust), "战中滑离装备格仍保留开场绑定");
+            Check(swordCard.GetEquip().Attack == weapon.AttackBase &&
+                otherThrust.GetEquipData().GetValue("Attack", 0) == weapon.AttackBase + 1, "移出共边后只有这件武器失去光环");
             a.UnassignCard(swords[0].Id);
             var parentOffField = CombatNpc.CreateCombatNpc(a);
             parentOffField.InitDeck();

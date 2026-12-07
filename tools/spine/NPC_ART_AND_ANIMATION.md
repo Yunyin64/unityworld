@@ -5,14 +5,14 @@
 | 项目 | 项目约定 |
 | --- | --- |
 | 导入格式 | Spine 4.2 骨架 JSON、同目录 `parts/` 的拆件 PNG。已换装的 `NPC_XX_*.json` 打开后可从默认皮肤查看完整角色。 |
-| 游戏资源 | `duel_male.json`、`duel_female.json`、`duel_parts.atlas`、`duel_parts.png`。游戏由 Godot 共用纹理和 Spine C# 运行时装配。 |
+| 游戏资源 | `duel_male.json`、`duel_female.json`、`parts/*.png`。游戏由 Godot 共用纹理和 Spine C# 运行时装配。 |
 | 视角与标尺 | 面朝画面右侧的三分之四视角。`_L` 是镜头近侧，`_R` 是远侧。站立标尺为 234 骨架单位，地面为 `Y=0`，Spine 的 `Y` 向上。右侧战斗演员由客户端镜像。 |
 | 素材粒度 | 每个可换插槽一张独立 RGBA PNG。给肩、肘、腕、膝、踝和颈口保留完整被遮区域。换装前后共用关节标记。 |
 | 美术验收图 | 一张完整组装图、透明拆件、关节或接点位置、动作关键帧和随机换装复测图。 |
 
 ## 出图和装配
 
-1. 用 `duel_male` 或 `duel_female` 的一套已装配外观做底图，锁定地面、人物朝向和像素密度。先画完整轮廓，再按现有插槽交付拆件。透明边缘预留约 2 像素干净边，保留所有接缝内侧。整理图集时逐片裁透明区，并同步换算裁切后的锚点。
+1. 用 `duel_male` 或 `duel_female` 的一套已装配外观做底图，锁定地面、人物朝向和像素密度。先画完整轮廓，再按现有插槽交付拆件。透明边缘预留约 2 像素干净边，保留所有接缝内侧。需要收紧单图透明区时，同步换算裁切后的锚点。
 2. 拆件图在原始像素坐标里提供关节标记，或用从左上到右下的归一化 `(u,v)`。装配尺寸用骨架单位。记录一个控制尺寸的值，按源图纵横比换算另一维。两个关节端点都要对齐的袖管、裤腿用两个点定位并确定旋转。艺术压扁或拉长时写明目的并在最大角度复看。
 3. `robe` 一张包含领口与露出的脖颈。披风、衣摆、近远侧的大小臂袖、手、腿及鞋分别画。`hairFront` 画头顶和刘海，`hairRear` 单独覆盖后脑或发束，并在发束根部与前发叠住。发饰跟头，后发的甩动绕发根。脸图留完整肤色底，眼、眉、嘴和前发由各自插槽提供。饰品上属于其他槽的手指、旧武器或轮廓要在交付前清掉。
 4. 持物 PNG 标两个点，握点和物体朝向点。剑尖、刀尖、枪头标在有效轮廓内。符佩以绳结或吊环为握点，朝向点放在穗端。握点贴合 `Hand_R` 子骨 `weapon` 的原点。以女骨架的替换玉剑为例，图内握点约 `(0.16, 0.51)`，剑尖约 `(0.97, 0.51)`，骨架宽度为 76 单位。转动时手覆盖握点，剑尖跟随动作。
@@ -62,12 +62,12 @@
 dotnet build Xianxia.Client.csproj
 $review = Join-Path $PWD '.local-verification/spine/npc-outfits'
 & $godot --path . --rendering-method gl_compatibility --audio-driver Dummy -- "--check-npc-appearance-visual=$review" --appearance-seed=1144477094
-python tools/spine/build_duel_rigs.py --from-atlas assets/art/battle/spine `
+python tools/spine/build_duel_rigs.py --source assets/art/battle/spine `
   --output .local-verification/spine/npc-runtime `
   --import-copy .local-verification/spine/npc-spine-import `
   --appearance-report "$review/report.json"
 ```
 
 1. 连续抽取 10 人，男女骨架各 5 人，失败样例保留在原位。检查每格实际 PNG、区域高度、脚线、层级、发根、肩肘腕膝踝、武器握点和镜像。报告保存每人的种子、外观配置、每帧的像素范围、贴图、深度和顶点。通过阈值以后逐帧看重点动作，其中 `0.074 s` 到 `0.075 s` 能比较持物臂换层的前后画面。
-2. 将导入目录和 `parts/` 一并复制，在 Spine 4.2 用 **Import Data** 打开 `NPC_01_*.json`。确认 **Images** 路径为 `./parts/`。进 Animate 播放 `Ready`、`Strike`、`Slash`、`Smash` 和 `Land`。在授权版中另存 `.spine`，再导出同版本 JSON 和图集复测。 [Spine 导入指南](https://esotericsoftware.com/spine-import) · [版本兼容说明](https://esotericsoftware.com/spine-versioning)
+2. 将导入目录和 `parts/` 一并复制，在 Spine 4.2 用 **Import Data** 打开 `NPC_01_*.json`。确认 **Images** 路径为 `./parts/`。进 Animate 播放 `Ready`、`Strike`、`Slash`、`Smash` 和 `Land`。在授权版中另存 `.spine`，再以同版本 JSON 和独立图片复测。 [Spine 导入指南](https://esotericsoftware.com/spine-import) · [版本兼容说明](https://esotericsoftware.com/spine-versioning)
 3. 2026-11-28 的验收种子 `1144477094` 连续 10 人、420 帧通过。导入包用官方 4.2 运行时逐帧回读，附件和绘制顺序相同，顶点差小于 `0.001` 骨架单位。当前机器的 Spine Trial 未完成原生编辑器保存回环，交付的是 4.2 JSON 与独立素材。

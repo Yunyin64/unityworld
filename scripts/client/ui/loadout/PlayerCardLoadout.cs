@@ -18,7 +18,7 @@ public partial class PlayerCardLoadout : Control
     private static readonly PlayerLoadoutCategory[] BagFilters =
         [PlayerLoadoutCategory.All, PlayerLoadoutCategory.Material, PlayerLoadoutCategory.SpiritStone,
             PlayerLoadoutCategory.Artifact, PlayerLoadoutCategory.Item, PlayerLoadoutCategory.Pill, PlayerLoadoutCategory.Accessory];
-    // 栏位排序是界面偏好。外围备战位置随领域配装保存。
+    // 栏位排序是界面偏好，盘面摆放统一随领域配装保存。
     private static readonly ConditionalWeakTable<Npc, PlayerLoadoutPositions> PositionsByActor = new();
 
     private Npc? actor;
@@ -68,8 +68,6 @@ public partial class PlayerCardLoadout : Control
         splitSources.Clear();
         positions = new PlayerLoadoutPositions();
         positions.CopyFrom(PositionsByActor.GetValue(character, _ => new PlayerLoadoutPositions()));
-        positions.Preparation.Clear();
-        foreach (var (id, position) in sourceLayout.Preparation) positions.Preparation.Add(id, position);
         dirty = false;
     }
 
@@ -247,14 +245,21 @@ public partial class PlayerCardLoadout : Control
         return zone == "board" || card.ShelfPosition.HasValue && (zone == "bag") == card.IsPhysical;
     }
 
-    internal void ShowPlacementConflict() => notice.Text = "卡牌占格重叠或超出有效范围。";
+    internal void ShowPlacementConflict(bool needsEdge = false) => notice.Text = needsEdge
+        ? "备战卡须整张在背包外，且至少一格与背包共边。"
+        : "卡牌占格重叠或超出有效范围。";
 
     internal void Place(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation = null)
     {
         if (actor == null) return;
         try
         {
-            var returning = ApplyPlacement(cardId, position, zone, rotation);
+            var returning = ApplyPlacement(cardId, position, zone, rotation, out var issues);
+            if (issues.Count > 0)
+            {
+                notice.Text = string.Join(System.Environment.NewLine, issues);
+                return;
+            }
             dirty = true;
             Refresh(returning);
             notice.Text = draftLayout.PendingWounds.Count > 0 ? PendingWoundNotice() : "未保存";

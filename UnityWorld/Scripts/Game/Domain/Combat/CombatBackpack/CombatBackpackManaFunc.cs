@@ -93,7 +93,17 @@ namespace UnityWorld.Game.Domain.Combat
             scene?.MarkPresentationEffect();
         }
 
-        private void DispatchDustCleared(BackpackCell cell)
+        /// <summary>清除实际占格上的普通灵元和软尘，保留原值供调用方在提交后通知监听者。</summary>
+        private IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> RemoveManaFromCells(IReadOnlyList<BackpackCell> cells)
+        {
+            var removed = cells.Where(_mana.ContainsKey)
+                .Select(cell => KeyValuePair.Create(cell, _mana[cell])).ToArray();
+            foreach (var pair in removed) RemoveManaAt(pair.Key);
+            return Array.AsReadOnly(removed);
+        }
+
+        /// <summary>软尘移除和相关状态提交后，按格通知监听者。</summary>
+        internal void DispatchDustCleared(BackpackCell cell)
         {
             var scene = Owner?.Scene;
             if (scene == null) return;

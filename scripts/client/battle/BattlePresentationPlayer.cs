@@ -448,7 +448,7 @@ public sealed class BattlePresentationPlayer
         damage.DamageType is "Zhan" or "Da" or "Ci" or "SheJi";
 
     private static bool IsShortTransition(CombatPresentationEvent e) => e.ManaAssigned != null || e.CardUsed != null ||
-        e.CardAdded != null || e.Pending != null || IsExchange(e);
+        e.CardAdded != null || e.Kind == CombatPresentationKind.CardRecalledFromBackpack || e.Pending != null || IsExchange(e);
     private static double Duration(CombatPresentationEvent fact) => fact.Kind switch
     {
         CombatPresentationKind.ManaAssigned => .18,
@@ -463,6 +463,7 @@ public sealed class BattlePresentationPlayer
             _ => 2.24
         },
         CombatPresentationKind.CardAddedToBackpack => .40,
+        CombatPresentationKind.CardRecalledFromBackpack => .25,
         CombatPresentationKind.CardApplied => .70,
         CombatPresentationKind.DamageResolved when IsDirectStrike(fact) => fact.Damage switch
         {
@@ -497,6 +498,8 @@ public sealed class BattlePresentationPlayer
     private static IEnumerable<string> WaitKeys(CombatPresentationEvent e)
     {
         if (e.Card != null) yield return "card:" + e.Card.Id;
+        if (e.CardAdded != null || e.Kind == CombatPresentationKind.CardRecalledFromBackpack)
+            yield return "backpack-change:" + e.NpcId;
         if (e.ActionId.HasValue) yield return "action:" + e.ActionId;
         if (e.ParentActionId.HasValue) yield return "action:" + e.ParentActionId;
         if (e.ContestId is { } contestId)
@@ -524,8 +527,11 @@ public sealed class BattlePresentationPlayer
 
     private static IEnumerable<string> HoldKeys(CombatPresentationEvent e)
     {
-        if ((e.ManaAssigned != null || e.CardUsed != null || e.CardAdded != null) && e.Card != null)
+        if ((e.ManaAssigned != null || e.CardUsed != null || e.CardAdded != null ||
+            e.Kind == CombatPresentationKind.CardRecalledFromBackpack) && e.Card != null)
             yield return "card:" + e.Card.Id;
+        if (e.CardAdded != null || e.Kind == CombatPresentationKind.CardRecalledFromBackpack)
+            yield return "backpack-change:" + e.NpcId;
         if ((e.ManaAssigned != null || e.CardUsed != null || e.Pending is { Entered: true }) && e.ActionId.HasValue)
             yield return "action:" + e.ActionId;
         if (e.Pending != null) yield return "pending:" + e.NpcId;

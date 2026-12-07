@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using Xianxia.Client.Exploration;
@@ -16,7 +17,14 @@ namespace Xianxia.Client;
 internal sealed class ClientAssets
 {
     private const string PackedSpine = "res://assets/art/battle/spine/";
-    private const string PackedTerrain = "res://assets/art/exploration/terrain/";
+    private Dictionary<string, string> packedArt = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, byte[]> importedArt = new(StringComparer.Ordinal);
+    internal IReadOnlyList<NpcAppearanceCatalog.DataSource> EnabledMods => enabledMods;
+    internal const string AuthorSource = "author-library";
+    internal static string AuthorRoot => OS.GetCmdlineUserArgs().FirstOrDefault(arg =>
+        arg.StartsWith("--art-author-package=", StringComparison.Ordinal)) is { } option
+        ? Path.GetFullPath(option["--art-author-package=".Length..])
+        : ProjectSettings.GlobalizePath("user://ArtLibrary");
     private const string ModArgument = "--asset-mod=";
     private readonly Dictionary<AssetMgr.Asset, Texture2D?> textures = new();
     private readonly Dictionary<(Texture2D Texture, Rect2 Region), AtlasTexture> crops = new();
@@ -33,12 +41,24 @@ internal sealed class ClientAssets
     internal void Preload(string installRoot, IEnumerable<string> arguments)
     {
         installationRoot = installRoot;
+        packedArt = JsonSerializer.Deserialize<Dictionary<string, string>>(FileAccess.GetFileAsString("res://assets/presentation/art_library.json")) ?? new();
         var sources = new List<AssetMgr.Source>
         {
-            new("game", () => PackedFiles(PackedSpine, "spine/").Concat(PackedFiles(PackedTerrain, "terrain/")), ReadPacked),
+            new("game", () => packedArt.Keys.Concat(PackedFiles(PackedSpine, "spine/").Where(path => path.EndsWith(".json", StringComparison.Ordinal))), ReadPacked),
             AssetMgr.FromDirectory("local", Path.Combine(installRoot, "src"))
         };
         enabledMods.Clear();
+        if (Directory.Exists(AuthorRoot))
+        {
+            try
+            {
+                // 完成上次中断的提交后才让资源目录读取作者包。
+                _ = new ArtLibrary.ArtPackageStore(AuthorRoot);
+                sources.Add(AssetMgr.FromDirectory(AuthorSource, Path.Combine(AuthorRoot, "src")));
+            }
+            catch (IOException error) { GD.PushWarning(error.Message); }
+            catch (UnauthorizedAccessException error) { GD.PushWarning(error.Message); }
+        }
 
         foreach (string argument in arguments.Where(arg => arg.StartsWith(ModArgument, StringComparison.Ordinal)))
         {
@@ -50,7 +70,7 @@ internal sealed class ClientAssets
                 continue;
             }
             string id = value[..split];
-            if (sources.Any(source => source.Id == id))
+            if (id == AuthorSource || sources.Any(source => source.Id == id))
             {
                 GD.PushWarning($"资源包 ID 重复：{id}");
                 continue;
@@ -60,7 +80,7 @@ internal sealed class ClientAssets
             enabledMods.Add(new(id, root));
         }
 
-        Catalog.Preload(sources, [".png", ".json", ".atlas"]);
+        Catalog.Preload(sources, [".png", ".webp", ".json"]);
         Generation++;
         textures.Clear();
         crops.Clear();
@@ -68,8 +88,7 @@ internal sealed class ClientAssets
         terrain = null;
         foreach (string message in Catalog.Diagnostics)
             GD.Print($"[AssetMgr] {message}");
-        foreach (var asset in Catalog.Assets.Where(asset => asset.Path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)))
-            Texture(asset.Path);
+        // 正式美术全库可检索，选中或实际绘制时再创建完整纹理。
     }
 
     // 校验的是外观候选实际依赖的图片与本次启用包。卡图仍可单独替换。
@@ -78,7 +97,7 @@ internal sealed class ClientAssets
         var wardrobe = Appearance(dataRoot);
         var images = wardrobe.Parts("male").Concat(wardrobe.Parts("female"))
             .SelectMany(part => part.Attachments).Select(part => AssetMgr.NormalizeAddress(part.Image))
-            .Append("spine/duel_parts.png").ToHashSet(StringComparer.Ordinal);
+            .Concat(Catalog.Assets.Where(asset => asset.Path.StartsWith("spine/parts/", StringComparison.Ordinal)).Select(asset => asset.Path)).ToHashSet(StringComparer.Ordinal);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         void Add(string value) => hash.AppendData(Encoding.UTF8.GetBytes(value + "\n"));
         void Read(string root, string folder, string extension, Func<string, bool>? include = null)
@@ -123,14 +142,14 @@ internal sealed class ClientAssets
             if (!textures.TryGetValue(asset, out var texture))
             {
                 using var image = new Image();
-                if (image.LoadPngFromBuffer(asset.Bytes.ToArray()) == Error.Ok)
+                if (Decode(asset.Bytes.ToArray(), image) == Error.Ok)
                 {
                     // Battle actors use a small on-screen scale, so downsample the painted linework cleanly.
-                    if (asset.Path == "spine/duel_parts.png") image.GenerateMipmaps();
+                    if (asset.Path.StartsWith("spine/parts/", StringComparison.Ordinal)) image.GenerateMipmaps();
                     texture = ImageTexture.CreateFromImage(image);
                 }
                 else
-                    GD.PushWarning($"[AssetMgr] [{asset.SourceId}] {asset.Path} 无法解码为 PNG。");
+                    GD.PushWarning($"[AssetMgr] [{asset.SourceId}] {asset.Path} 无法解码图片。");
                 textures.Add(asset, texture);
             }
             if (texture == null) continue;
@@ -148,6 +167,17 @@ internal sealed class ClientAssets
         return null;
     }
 
+    // 随包导入纹理有时由宿主还原成 PNG，按实际字节识别编码。
+    internal static Error Decode(byte[] bytes, Image image)
+    {
+        if (bytes.Length >= 12 && bytes.AsSpan(0, 4).SequenceEqual("RIFF"u8) &&
+            bytes.AsSpan(8, 4).SequenceEqual("WEBP"u8))
+            return image.LoadWebpFromBuffer(bytes);
+        if (bytes.Length < 8 || bytes[0] != 137 || !bytes.AsSpan(1, 3).SequenceEqual("PNG"u8))
+            return Error.FileUnrecognized;
+        return image.LoadPngFromBuffer(bytes);
+    }
+
     internal void End()
     {
         textures.Clear();
@@ -155,6 +185,7 @@ internal sealed class ClientAssets
         wardrobes.Clear();
         terrain = null;
         enabledMods.Clear();
+        importedArt.Clear();
         Catalog.End();
     }
 
@@ -163,17 +194,18 @@ internal sealed class ClientAssets
         .Where(file => !file.EndsWith("/", StringComparison.Ordinal))
         .Distinct(StringComparer.Ordinal).Select(file => prefix + file);
 
-    private static byte[] ReadPacked(string path)
+    private byte[] ReadPacked(string path)
     {
         int separator = path.IndexOf('/');
-        string folder = path.StartsWith("terrain/", StringComparison.Ordinal) ? PackedTerrain : PackedSpine;
-        string resource = folder + path[(separator + 1)..];
+        string resource = packedArt.GetValueOrDefault(path) ?? PackedSpine + path[(separator + 1)..];
         if (FileAccess.FileExists(resource)) return FileAccess.GetFileAsBytes(resource);
-        if (resource.EndsWith(".png", StringComparison.OrdinalIgnoreCase) &&
+        // 发布包中的导入纹理是只读的。刷新作者包时复用已还原的字节。
+        if (importedArt.TryGetValue(resource, out var bytes)) return bytes;
+        if ((resource.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || resource.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)) &&
             ResourceLoader.Exists(resource) && GD.Load<Texture2D>(resource) is { } texture)
         {
             using var image = texture.GetImage();
-            if (image != null && !image.IsEmpty()) return image.SavePngToBuffer();
+            if (image != null && !image.IsEmpty()) return importedArt[resource] = image.SavePngToBuffer();
         }
         throw new FileNotFoundException("随包资源不可读。", resource);
     }

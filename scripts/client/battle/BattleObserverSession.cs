@@ -83,7 +83,12 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
             _ownsWorld = true;
             WorldMgr.Initialize(Case.WorldSeed, dataRoot, preparedAssets: assets, preparedAppearance: appearance);
             WorldMgr.Start();
-            _scene = BattleCaseFactory.Assemble(Case, out var assembled, out mainPlayerId, out participantOrder);
+            _scene = BattleCaseFactory.Assemble(Case, out var assembled, out mainPlayerId, out participantOrder, out var issues);
+            if (_scene == null)
+            {
+                Fail(string.Join(Environment.NewLine, issues));
+                return;
+            }
             Case = assembled;
             _scene.EnablePresentationRecording(_observePresentation);
             _collector = new BattleRecordCollector(_scene);
@@ -211,10 +216,12 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
         }
     }
 
-    private void Fail(Exception exception)
+    private void Fail(Exception exception) => Fail(exception.ToString());
+
+    private void Fail(string message)
     {
         Pause();
-        Diagnostic ??= exception.ToString();
+        Diagnostic ??= message;
         try { _collector?.FlushTrace(); } catch { /* 保留最初错误。 */ }
         _collector?.AddDiagnostic(Diagnostic);
         UncommittedEvents = _scene?.DrainPresentationEvents() ?? Array.Empty<CombatPresentationEvent>();

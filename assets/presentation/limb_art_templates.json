@@ -1,0 +1,6 @@
+[
+    {"id":"game.upperarm.v1","part":"upperArm","size":[256,176],"start":[64,80],"end":[192,80]},
+    {"id":"game.forearm.v1","part":"forearm","size":[320,224],"start":[104,128],"end":[232,128]},
+    {"id":"game.thigh.v1","part":"thigh","size":[320,192],"start":[80,96],"end":[240,96]},
+    {"id":"game.shin.v1","part":"shin","size":[320,176],"start":[96,64],"end":[256,64]}
+]

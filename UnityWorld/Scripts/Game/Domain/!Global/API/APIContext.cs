@@ -71,13 +71,14 @@ public class APIContext : ContextBase
     /// <summary>本次效果选中的卡牌</summary>
     public List<CombatCard> CardTargets { get; set; } = new();
 
-    /// <summary>用来源卡及其持有者建立上下文</summary>
+    /// <summary>用来源卡及其持有者建立上下文，保留直接触发事件。</summary>
     public APIContext CreateContextFromCard(CombatCard SourceCard,CombatScene scene) { 
         return new APIContext
         {
             SourceCard = SourceCard,
             Caster = SourceCard.Owner,
             Scene = scene,
+            TriggerEvent = EventId != 0 ? this : TriggerEvent,
         };
     }
     /// <summary>输出上下文的参数与目标信息</summary>

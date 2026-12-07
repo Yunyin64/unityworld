@@ -1,0 +1,289 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/animation_editor/AnimationEditorView.cs" id="View"]
+[ext_resource type="Script" path="res://scripts/client/ui/animation_editor/MotionTimeline.cs" id="Timeline"]
+[ext_resource type="Script" path="res://scripts/client/ui/animation_editor/AnimationPreview.cs" id="Preview"]
+[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="Background"]
+
+[sub_resource type="StyleBoxFlat" id="PreviewSurface"]
+bg_color = Color(0.105, 0.16, 0.164, 1)
+border_color = Color(0.53, 0.45, 0.3, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+
+[sub_resource type="StyleBoxFlat" id="WorkbenchPaper"]
+bg_color = Color(0.85, 0.81, 0.67, 0.96)
+border_color = Color(0.53, 0.45, 0.3, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+
+[sub_resource type="StyleBoxFlat" id="WorkbenchTitle"]
+content_margin_left = 10.0
+content_margin_right = 10.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.12, 0.19, 0.18, 0.94)
+
+[node name="AnimationEditor" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("Theme")
+script = ExtResource("View")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("Background")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.05, 0.1, 0.12, 0.3)
+
+[node name="Page" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 14.0
+offset_right = -20.0
+offset_bottom = -14.0
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Page"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackHome" type="Button" parent="Page/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 42)
+layout_mode = 2
+text = "返回首页"
+
+[node name="Heading" type="Label" parent="Page/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.94, 0.9, 0.77, 1)
+theme_override_styles/normal = SubResource("WorkbenchTitle")
+text = "动画编辑器"
+horizontal_alignment = 1
+
+[node name="Generate" type="Button" parent="Page/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 42)
+layout_mode = 2
+disabled = true
+text = "生成"
+
+[node name="Columns" type="HBoxContainer" parent="Page"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Status" type="Label" parent="Page"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "从右栏选择 FBX"
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.94, 0.9, 0.77, 1)
+theme_override_styles/normal = SubResource("WorkbenchTitle")
+
+[node name="Saved" type="PanelContainer" parent="Page/Columns"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("WorkbenchPaper")
+
+[node name="Margin" type="MarginContainer" parent="Page/Columns/Saved"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Content" type="VBoxContainer" parent="Page/Columns/Saved/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Center" type="PanelContainer" parent="Page/Columns"]
+size_flags_horizontal = 3
+layout_mode = 2
+theme_override_styles/panel = SubResource("WorkbenchPaper")
+
+[node name="Margin" type="MarginContainer" parent="Page/Columns/Center"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Content" type="VBoxContainer" parent="Page/Columns/Center/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Sources" type="PanelContainer" parent="Page/Columns"]
+custom_minimum_size = Vector2(262, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("WorkbenchPaper")
+
+[node name="Margin" type="MarginContainer" parent="Page/Columns/Sources"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Content" type="VBoxContainer" parent="Page/Columns/Sources/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Page/Columns/Saved/Margin/Content"]
+layout_mode = 2
+text = "已生成的 Spine 动作"
+
+[node name="EmptyClips" type="Label" parent="Page/Columns/Saved/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "暂无成品"
+
+[node name="Clips" type="ItemList" parent="Page/Columns/Saved/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+allow_reselect = true
+
+[node name="Preview" type="Panel" parent="Page/Columns/Center/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+theme_override_styles/panel = SubResource("PreviewSurface")
+script = ExtResource("Preview")
+
+[node name="CameraInfo" type="Label" parent="Page/Columns/Center/Margin/Content/Preview"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 13.0
+offset_top = 9.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.91, 0.87, 0.73, 1)
+theme_override_styles/normal = SubResource("WorkbenchTitle")
+
+[node name="PreviewHint" type="Label" parent="Page/Columns/Center/Margin/Content/Preview"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.82, 0.75, 1)
+text = "选择 FBX 后查看 2D 效果"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Transport" type="HBoxContainer" parent="Page/Columns/Center/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Play" type="Button" parent="Page/Columns/Center/Margin/Content/Transport"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(74, 34)
+layout_mode = 2
+disabled = true
+text = "播放"
+
+[node name="FrameInfo" type="Label" parent="Page/Columns/Center/Margin/Content/Transport"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+
+[node name="RangeInfo" type="Label" parent="Page/Columns/Center/Margin/Content/Transport"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Timeline" type="Control" parent="Page/Columns/Center/Margin/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 2
+script = ExtResource("Timeline")
+
+[node name="SourceHeading" type="HBoxContainer" parent="Page/Columns/Sources/Margin/Content"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Page/Columns/Sources/Margin/Content/SourceHeading"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "可用 FBX"
+
+[node name="OpenSources" type="Button" parent="Page/Columns/Sources/Margin/Content/SourceHeading"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "打开目录"
+
+[node name="Reload" type="Button" parent="Page/Columns/Sources/Margin/Content/SourceHeading"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "刷新"
+
+[node name="EmptySources" type="Label" parent="Page/Columns/Sources/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "把 FBX 放入来源目录"
+
+[node name="Files" type="ItemList" parent="Page/Columns/Sources/Margin/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+size_flags_vertical = 3
+allow_reselect = true
+
+[node name="Takes" type="OptionButton" parent="Page/Columns/Sources/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+fit_to_longest_item = false
+
+[node name="ViewTitle" type="Label" parent="Page/Columns/Sources/Margin/Content"]
+layout_mode = 2
+text = "3D 取景器"
+
+[node name="Actions" type="HBoxContainer" parent="Page/Columns/Sources/Margin/Content"]
+layout_mode = 2
+
+[node name="Sample" type="Button" parent="Page/Columns/Sources/Margin/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "载入示例"
+
+[node name="Standard" type="Button" parent="Page/Columns/Sources/Margin/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "更换标准件"
+
+[node name="Finder" type="TextureRect" parent="Page/Columns/Sources/Margin/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 164)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+tooltip_text = "拖动转镜头，滚轮缩放"
+
+[node name="FinderHint" type="Label" parent="Page/Columns/Sources/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "选中来源后取景"

@@ -13,6 +13,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 独立战斗背包的创建入口由控制台测试提供。 -->
+    <InternalsVisibleTo Include="UnityWorld.Console" />
     <Compile Remove="Program.cs;Console\**;Scripts\Tests\**" />
     <!-- Docs 保存参考代码和本机验证样例，统一归档后也不参与核心库编译。 -->
     <Compile Remove="Docs\**" />

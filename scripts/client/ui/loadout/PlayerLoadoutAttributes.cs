@@ -70,7 +70,9 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         GetNode<Label>("%BaseManaDraw").Text = $"基础补灵 {actor.GetBaseManaDraw()}";
         usedSp = layout.UsedSp;
         maxSp = layout.SpMax;
-        GetNode<Label>("%Sp").Text = $"{usedSp} / {maxSp}";
+        var sp = GetNode<Label>("%Sp");
+        sp.Text = $"{usedSp} / {maxSp}";
+        sp.AddThemeColorOverride("font_color", usedSp > maxSp ? new Color("#a53d34") : new Color(0.14f, 0.24f, 0.21f));
         spMeter.QueueRedraw();
         int[] values = [actor.GetQiXue(), actor.GetTiPo(), actor.GetQiGan(), actor.GetLingJi(),
             actor.GetShenShi(), actor.GetWuXing(), actor.GetJiYuan(), actor.GetMeiLi()];

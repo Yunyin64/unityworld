@@ -98,12 +98,13 @@ public partial class CombatScene
     internal void RecordPresentation(CombatPresentationKind kind, CombatNpc npc, CombatCard? card = null,
         PresentationOrigin? origin = null, ManaAssignedPresentation? mana = null, CardUsedPresentation? used = null,
         PendingPresentation? pending = null, ContestPresentation? contest = null, DamagePresentation? damage = null,
-        CardAddedPresentation? added = null, CardAppliedPresentation? applied = null, PresentationManaCell? removed = null)
+        CardAddedPresentation? added = null, CardAppliedPresentation? applied = null, PresentationManaCell? removed = null,
+        CombatPresentationCard? cardSnapshot = null)
     {
         if (!PresentationRecordingEnabled) return;
         origin ??= CapturePresentationOrigin();
         _presentationEvents.Add(new CombatPresentationEvent(CurrentTick, ++_presentationSequence, CurrentTick == 0,
-            kind, npc.Id, card == null ? null : PresentationCard(card), origin?.ActionId, origin?.ParentActionId,
+            kind, npc.Id, cardSnapshot ?? (card == null ? null : PresentationCard(card)), origin?.ActionId, origin?.ParentActionId,
             origin?.ContestId, origin?.EffectId, mana, used, pending, contest, damage, added, applied, removed));
     }
 

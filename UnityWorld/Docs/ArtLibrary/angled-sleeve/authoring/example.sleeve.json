@@ -1,0 +1,30 @@
+{
+  "id": "example.sleeve",
+  "name": "\u659C\u8896",
+  "image": "src/art/example.sleeve.png",
+  "sourceImage": "sources/example.sleeve.png",
+  "sourceSize": [
+    80,
+    96
+  ],
+  "canvas": [
+    0,
+    0,
+    80,
+    96
+  ],
+  "category": "\u89D2\u8272",
+  "part": "forearm",
+  "side": "right",
+  "templateId": "example.forearm.v1",
+  "anchors": {
+    "wrist": [
+      40,
+      60
+    ],
+    "elbow": [
+      10,
+      20
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "ID": "CardStatAura",
+    "DisplayName": "场上卡牌光环",
+    "Duration": -1,
+    "MaxStack": 1,
+    "RefreshOnStack": false,
+    "ExpirePolicy": "StackBased"
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "id": "duel.armBack",
+  "part": "upperarm",
+  "side": "right",
+  "templateId": "duel.upperarm.v1",
+  "image": "armBack.png",
+  "size": [
+    76,
+    51
+  ],
+  "anchors": {
+    "shoulder": [
+      20,
+      25
+    ],
+    "elbow": [
+      61.657519,
+      25
+    ]
+  }
+}

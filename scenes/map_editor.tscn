@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/MapEditorView.cs" id="Editor"]
+[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="Background"]
+
+[node name="MapEditor" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("Theme")
+script = ExtResource("Editor")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("Background")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.05, 0.1, 0.12, 0.16)
+
+[node name="PageScroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+follow_focus = true
+
+[node name="Margin" type="MarginContainer" parent="PageScroll"]
+custom_minimum_size = Vector2(995, 570)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_bottom = 14
+
+[node name="Workspace" type="VBoxContainer" parent="PageScroll/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="Control" parent="PageScroll/Margin/Workspace"]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+
+[node name="ReturnHome" type="Button" parent="PageScroll/Margin/Workspace/Header"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 10.0
+offset_right = 112.0
+offset_bottom = 50.0
+text = "返回首页"
+
+[node name="TitlePanel" type="Panel" parent="PageScroll/Margin/Workspace/Header"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -126.0
+offset_right = 126.0
+offset_bottom = 70.0
+
+[node name="Heading" type="Label" parent="PageScroll/Margin/Workspace/Header/TitlePanel"]
+layout_mode = 1
+anchor_right = 1.0
+offset_top = 3.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 25
+text = "地图编辑器"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Modes" type="HBoxContainer" parent="PageScroll/Margin/Workspace/Header/TitlePanel"]
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 35.0
+offset_right = -16.0
+offset_bottom = 64.0
+theme_override_constants/separation = 10
+
+[node name="RegionMode" type="Button" parent="PageScroll/Margin/Workspace/Header/TitlePanel/Modes"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "区域编排"
+
+[node name="LandmarkMode" type="Button" parent="PageScroll/Margin/Workspace/Header/TitlePanel/Modes"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "地标定义"
+
+[node name="Actions" type="HBoxContainer" parent="PageScroll/Margin/Workspace/Header"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_top = 10.0
+offset_bottom = 50.0
+grow_horizontal = 0
+theme_override_constants/separation = 7
+
+[node name="ConfirmExit" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "离开地图编辑器？"
+ok_button_text = "放弃修改"
+cancel_button_text = "继续编辑"

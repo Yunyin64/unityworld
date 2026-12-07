@@ -1,0 +1,272 @@
+[
+  {
+    "name": "cape",
+    "joint": "Chest",
+    "aim": "Neck",
+    "depth": -100,
+    "image": "cape.png",
+    "origin": [
+      154,
+      115
+    ],
+    "aimRest": -0.9629914836004747
+  },
+  {
+    "name": "hairRear",
+    "joint": "Head",
+    "aim": "Neck",
+    "depth": -90,
+    "image": "hairRear.png",
+    "origin": [
+      48,
+      57
+    ],
+    "aimRest": 1.57
+  },
+  {
+    "name": "shinBack",
+    "joint": "Shin_R",
+    "aim": "Foot_R",
+    "depth": -80,
+    "image": "shinBack.png",
+    "origin": [
+      22,
+      34
+    ],
+    "standard": "shinBack.json"
+  },
+  {
+    "name": "bootBack",
+    "joint": "Foot_R",
+    "aim": null,
+    "depth": -78,
+    "image": "bootBack.png",
+    "origin": [
+      32,
+      11
+    ]
+  },
+  {
+    "name": "pantsBack",
+    "joint": "Thigh_R",
+    "aim": "Shin_R",
+    "depth": -76,
+    "image": "pantsBack.png",
+    "origin": [
+      30,
+      50
+    ],
+    "standard": "pantsBack.json"
+  },
+  {
+    "name": "shinFront",
+    "joint": "Shin_L",
+    "aim": "Foot_L",
+    "depth": -66,
+    "image": "shinFront.png",
+    "origin": [
+      21,
+      30
+    ],
+    "standard": "shinFront.json"
+  },
+  {
+    "name": "bootFront",
+    "joint": "Foot_L",
+    "aim": null,
+    "depth": -64,
+    "image": "bootFront.png",
+    "origin": [
+      14,
+      12
+    ]
+  },
+  {
+    "name": "pantsFront",
+    "joint": "Thigh_L",
+    "aim": "Shin_L",
+    "depth": -62,
+    "image": "pantsFront.png",
+    "origin": [
+      30,
+      49
+    ],
+    "standard": "pantsFront.json"
+  },
+  {
+    "name": "elbowFront",
+    "joint": "Forearm_L",
+    "aim": "Hand_L",
+    "depth": -40,
+    "image": "elbowFront.png",
+    "origin": [
+      11,
+      13
+    ],
+    "standard": "elbowFront.json"
+  },
+  {
+    "name": "armFront",
+    "joint": "UpperArm_L",
+    "aim": "Forearm_L",
+    "depth": -36,
+    "image": "armFront.png",
+    "origin": [
+      14,
+      26
+    ],
+    "standard": "armFront.json"
+  },
+  {
+    "name": "handFront",
+    "joint": "Hand_L",
+    "aim": null,
+    "depth": -32,
+    "image": "handFront.png",
+    "origin": [
+      13,
+      17
+    ]
+  },
+  {
+    "name": "robeTails",
+    "joint": "Hips",
+    "aim": null,
+    "depth": -12,
+    "image": "robeTails.png",
+    "origin": [
+      61,
+      21
+    ]
+  },
+  {
+    "name": "robe",
+    "joint": "Chest",
+    "aim": "Neck",
+    "depth": 0,
+    "image": "robe.png",
+    "origin": [
+      55,
+      40
+    ],
+    "aimRest": -0.9629914836004747
+  },
+  {
+    "name": "face",
+    "joint": "Head",
+    "aim": "Neck",
+    "depth": 30,
+    "image": "face.png",
+    "origin": [
+      20,
+      27
+    ],
+    "aimRest": 1.57
+  },
+  {
+    "name": "eyes",
+    "joint": "Head",
+    "aim": "Neck",
+    "depth": 32,
+    "image": "eyes.png",
+    "origin": [
+      2,
+      14
+    ],
+    "aimRest": 1.57
+  },
+  {
+    "name": "brows",
+    "joint": "Head",
+    "aim": "Neck",
+    "depth": 34,
+    "image": "brows.png",
+    "origin": [
+      2,
+      18
+    ],
+    "aimRest": 1.57
+  },
+  {
+    "name": "mouth",
+    "joint": "Head",
+    "aim": "Neck",
+    "depth": 36,
+    "image": "mouth.png",
+    "origin": [
+      2,
+      -2
+    ],
+    "aimRest": 1.57
+  },
+  {
+    "name": "hairFront",
+    "joint": "Head",
+    "aim": "Neck",
+    "depth": 40,
+    "image": "hairFront.png",
+    "origin": [
+      43,
+      48
+    ],
+    "aimRest": 1.57
+  },
+  {
+    "name": "accessory",
+    "joint": "Head",
+    "aim": "Neck",
+    "depth": 44,
+    "image": "accessory.png",
+    "origin": [
+      25,
+      44
+    ],
+    "aimRest": 1.57
+  },
+  {
+    "name": "elbowBack",
+    "joint": "Forearm_R",
+    "aim": "Hand_R",
+    "depth": 54,
+    "image": "elbowBack.png",
+    "origin": [
+      12,
+      13
+    ],
+    "standard": "elbowBack.json"
+  },
+  {
+    "name": "armBack",
+    "joint": "UpperArm_R",
+    "aim": "Forearm_R",
+    "depth": 58,
+    "image": "armBack.png",
+    "origin": [
+      20,
+      25
+    ],
+    "standard": "armBack.json"
+  },
+  {
+    "name": "weapon",
+    "joint": "Hand_R",
+    "aim": null,
+    "depth": 62,
+    "image": "weapon.png",
+    "origin": [
+      78,
+      14
+    ]
+  },
+  {
+    "name": "handBack",
+    "joint": "Hand_R",
+    "aim": null,
+    "depth": 66,
+    "image": "handBack.png",
+    "origin": [
+      19,
+      16
+    ]
+  }
+]

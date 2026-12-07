@@ -182,6 +182,7 @@
   },
   {
     "ID": "action_freeze_immunity_aura",
+    "Hook": "PreStart",
     "FuncName": "GrantFreezeImmunityAura",
     "DisplayName": "冻结免疫光环",
     "Desc": "激活时使{Direction}范围内的{Keyword}卡免疫冻结。进阶内容，有调整可能",
@@ -238,7 +239,7 @@
     "ID": "action_root_card",
     "FuncName": "RootCard",
     "DisplayName": "定身",
-    "Desc": "使{Domain}在{Rounds}轮内无法位移。进阶内容，有调整可能",
+    "Desc": "使{Domain}定身，无法滑移，直到解除定身、被召回或战斗结束。",
     "Tags": [
       "进阶"
     ],
@@ -267,23 +268,83 @@
           0,
           0
         ]
-      },
+      }
+    ],
+    "LuaTemplate": "RootCard(ctx, \"{Domain}\")"
+  },
+  {
+    "ID": "action_unroot_card",
+    "FuncName": "UnrootCard",
+    "DisplayName": "解除定身",
+    "Desc": "立即解除{Domain}已有的定身。",
+    "Tags": [
+      "进阶"
+    ],
+    "EffectTypes": [],
+    "APIType": "Action",
+    "Weight": 0,
+    "ParamDefs": [
       {
-        "Name": "Rounds",
-        "Type": "Int",
+        "Name": "Domain",
+        "Type": "String",
         "Value": [
-          1,
-          2,
-          3
+          "Self",
+          "All",
+          "Selected",
+          "GridNeighbor",
+          "Random",
+          "TargetRandom",
+          "TargetAll"
         ],
         "Score": [
+          0,
+          0,
+          0,
+          0,
           0,
           0,
           0
         ]
       }
     ],
-    "LuaTemplate": "RootCard(ctx, \"{Domain}\", {Rounds})"
+    "LuaTemplate": "UnrootCard(ctx, \"{Domain}\")"
+  },
+  {
+    "ID": "action_grant_root_immunity",
+    "FuncName": "GrantRootImmunity",
+    "DisplayName": "免疫定身",
+    "Desc": "使{Domain}在本场战斗中免疫新施加的定身。已有定身需要解除。",
+    "Tags": [
+      "进阶"
+    ],
+    "EffectTypes": [],
+    "APIType": "Action",
+    "Weight": 0,
+    "ParamDefs": [
+      {
+        "Name": "Domain",
+        "Type": "String",
+        "Value": [
+          "Self",
+          "All",
+          "Selected",
+          "GridNeighbor",
+          "Random",
+          "TargetRandom",
+          "TargetAll"
+        ],
+        "Score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "LuaTemplate": "GrantRootImmunity(ctx, \"{Domain}\")"
   },
   {
     "ID": "action_add_shield_charge",

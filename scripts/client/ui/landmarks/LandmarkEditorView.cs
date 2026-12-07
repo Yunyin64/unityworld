@@ -11,7 +11,7 @@ using UnityWorld.Game.Domain;
 namespace Xianxia.Client.UI.Landmarks;
 
 /// <summary>编辑地标配置和图片，保存已有定义或将新定义导出到当前项目。</summary>
-public partial class LandmarkEditorView : Control
+public partial class LandmarkEditorView : VBoxContainer
 {
     private readonly Dictionary<string, LineEdit> fields = new(StringComparer.Ordinal);
     private readonly List<Button> actions = new();
@@ -19,7 +19,7 @@ public partial class LandmarkEditorView : Control
     private LandmarkExport.Source? editSource;
     private Button commitButton = null!;
     private ItemList library = null!;
-    private Label title = null!, status = null!, imageAddress = null!;
+    private Label status = null!, imageAddress = null!;
     private TextureRect preview = null!;
     private CheckButton natural = null!, singleton = null!, hidden = null!;
     private TextEdit positions = null!, extraCondition = null!;
@@ -30,38 +30,24 @@ public partial class LandmarkEditorView : Control
     private string sourceImage = "", selectedId = "";
     private bool filling, dirty, exporting;
 
-    /// <summary>构建编辑工作区并加载现有定义。</summary>
-    public override void _Ready()
+    internal bool HasChanges => dirty;
+    internal bool IsSaving => exporting;
+    internal event Action? StateChanged;
+    internal event Action<MapCatalog>? CatalogSaved;
+
+    internal void Initialize(HBoxContainer toolbar, Theme theme)
     {
-        var backdrop = new ColorRect { Color = new Color("132320"), MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(backdrop);
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var margin = new MarginContainer();
-        AddChild(margin);
-        margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        foreach (string edge in new[] { "left", "right", "top", "bottom" })
-            margin.AddThemeConstantOverride("margin_" + edge, 18);
-        var layout = new VBoxContainer();
-        layout.AddThemeConstantOverride("separation", 12);
-        margin.AddChild(layout);
-        var toolbar = new HBoxContainer();
-        layout.AddChild(toolbar);
-        ActionButton(toolbar, "ReturnHome", "返回首页", () => RequestReplace(GameBootstrap.OpenHome));
-        title = new Label { Text = "地标编辑器", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        title.AddThemeFontSizeOverride("font_size", 26);
-        title.AddThemeColorOverride("font_color", new Color("F1DDB0"));
-        toolbar.AddChild(title);
         commitButton = ActionButton(toolbar, "Export", "导出新地标", Commit);
-        layout.AddChild(new HSeparator());
+        commitButton.ThemeTypeVariation = "SelectedButton";
 
         var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 12);
-        layout.AddChild(columns);
+        AddChild(columns);
         var left = Column(columns, 168, 0.9f);
         Heading(left, "地标库");
         ActionButton(left, "NewLandmark", "新建地标", () => RequestReplace(() => LoadDraft(new())));
         ActionButton(left, "CopyLandmark", "复制所选定义", CopySelected);
-        library = new ItemList { Name = "Library", SizeFlagsVertical = SizeFlags.ExpandFill };
+        library = new ItemList { Name = "Library", ThemeTypeVariation = "EditorList", SizeFlagsVertical = SizeFlags.ExpandFill };
         left.AddChild(library);
         library.ItemSelected += index =>
         {
@@ -122,7 +108,7 @@ public partial class LandmarkEditorView : Control
 
         var right = Column(columns, 192, 1.2f);
         Heading(right, "地图图片");
-        var plate = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        var plate = new PanelContainer { ThemeTypeVariation = "EditorInset", SizeFlagsVertical = SizeFlags.ExpandFill };
         right.AddChild(plate);
         preview = new TextureRect
         {
@@ -143,14 +129,18 @@ public partial class LandmarkEditorView : Control
             Text = "选择透明背景 PNG，图案会同时出现在 2D 地图和地点缩略图。",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
-        layout.AddChild(new HSeparator());
-        status = new Label { Name = "Status", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        layout.AddChild(status);
+        var statusBar = new PanelContainer { ThemeTypeVariation = "EditorStatusBar" };
+        AddChild(statusBar);
+        status = new Label { Name = "Status", ThemeTypeVariation = "EditorStatusText", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        statusBar.AddChild(status);
 
         picker = new FileDialog { Name = "ImagePicker", Title = "选择地标图片", FileMode = FileDialog.FileModeEnum.OpenFile,
             Access = FileDialog.AccessEnum.Filesystem, Filters = new[] { "*.png ; PNG 图片" } };
         picker.FileSelected += ImportImage;
         AddChild(picker);
+        var pickerTheme = (Theme)theme.Duplicate();
+        pickerTheme.SetColor("font_color", "Label", status.GetThemeColor("font_color"));
+        picker.Theme = pickerTheme;
         discard = new ConfirmationDialog { Name = "DiscardChanges", Title = "放弃地标草稿？", DialogText = "当前修改尚未保存。", OkButtonText = "放弃修改" };
         discard.Confirmed += () =>
         {
@@ -160,6 +150,7 @@ public partial class LandmarkEditorView : Control
         };
         discard.Canceled += () => afterDiscard = null;
         AddChild(discard);
+        discard.GetLabel().ThemeTypeVariation = "EditorStatusText";
 
         try
         {
@@ -171,7 +162,7 @@ public partial class LandmarkEditorView : Control
 
     private static VBoxContainer Column(Container parent, int width, float ratio)
     {
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(width, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+        var panel = new PanelContainer { ThemeTypeVariation = "EditorPaper", CustomMinimumSize = new Vector2(width, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsStretchRatio = ratio };
         parent.AddChild(panel);
         var content = new VBoxContainer();
@@ -183,7 +174,7 @@ public partial class LandmarkEditorView : Control
     private static void Heading(Container parent, string text)
     {
         var label = new Label { Text = text };
-        label.AddThemeColorOverride("font_color", new Color("F1DDB0"));
+        label.AddThemeFontSizeOverride("font_size", 19);
         parent.AddChild(label);
     }
 
@@ -207,7 +198,7 @@ public partial class LandmarkEditorView : Control
 
     private CheckButton Toggle(Container parent, string label, string tip)
     {
-        var toggle = new CheckButton { Text = label, TooltipText = tip };
+        var toggle = new CheckButton { Text = label, TooltipText = tip, ThemeTypeVariation = "EditorToggle" };
         toggle.Toggled += _ => MarkDirty();
         parent.AddChild(toggle);
         return toggle;
@@ -304,14 +295,14 @@ public partial class LandmarkEditorView : Control
         status.Text = copy ? "已复制为新草稿。固定坐标已留空。" : source == null ? "新建草稿" : $"正在编辑 {Path.GetFileName(source.Path)}";
         filling = false;
         dirty = copy;
-        title.Text = dirty ? "地标编辑器 *" : "地标编辑器";
+        StateChanged?.Invoke();
     }
 
     private void MarkDirty()
     {
-        if (filling) return;
+        if (filling || dirty) return;
         dirty = true;
-        title.Text = "地标编辑器 *";
+        StateChanged?.Invoke();
     }
 
     private void ClearImage()
@@ -413,6 +404,7 @@ public partial class LandmarkEditorView : Control
             writtenPath = await Task.Run(() => LandmarkExport.Write(dataRoot, installRoot, draft, bytes, source));
             GameBootstrap.ReloadAssets();
             LoadLibrary();
+            CatalogSaved?.Invoke(catalog!);
             var (savedSource, savedDraft) = LandmarkExport.Open(catalog!, draft.ID);
             LoadDraft(savedDraft, savedSource);
             status.Text = $"已{action} {draft.DisplayName} · {Path.GetFileName(writtenPath)}。下次创建世界时应用生成规则。";
@@ -433,5 +425,6 @@ public partial class LandmarkEditorView : Control
         natural.Disabled = singleton.Disabled = hidden.Disabled = value;
         extraCondition.Editable = !value;
         positions.Editable = !value;
+        StateChanged?.Invoke();
     }
 }

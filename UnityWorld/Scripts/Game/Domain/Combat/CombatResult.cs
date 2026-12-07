@@ -87,7 +87,6 @@ namespace UnityWorld.Game.Domain.Combat
                                 exhausted.Add(card.Id);
                                 cards.AllCardIds.Remove(card.Id);
                                 cards.AllCards.Remove(card);
-                                layout.Preparation.Remove(card.Id);
                                 continue;
                             }
                             changes.Add((card, entry.FinalCount));

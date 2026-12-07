@@ -102,7 +102,7 @@ namespace UnityWorld.Game.Domain
                 var participants = teamA.Concat(teamB).ToArray();
                 var combatScene = new CombatScene();
                 var sceneId = participants[0].npc.Id;
-                combatScene.Init(12345, participants, 2000);
+                if (!combatScene.Init(12345, participants, 2000).Success) return null;
                 combatScenes[sceneId] = combatScene;
                 var result = combatScene.Run();
                 result.CommitToWorld(participants, combatScene.RandomIndex);

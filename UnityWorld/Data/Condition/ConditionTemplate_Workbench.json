@@ -1,0 +1,39 @@
+[
+  {
+    "ID": "cond_backpack_mana_at_least",
+    "APIType": "Condition",
+    "DisplayName": "背包灵元数量",
+    "Desc": "若背包格上至少有{Minimum}个{ManaElement}灵元",
+    "FuncName": "HasBackpackMana",
+    "Weight": 3,
+    "ParamDefs": [
+      { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"] },
+      { "Name": "Minimum", "Type": "Int", "Value": [1, 2, 3, 4] }
+    ],
+    "LuaTemplate": "HasBackpackMana(ctx, \"{ManaElement}\", {Minimum})"
+  },
+  {
+    "ID": "scale_backpack_mana",
+    "APIType": "Scale",
+    "DisplayName": "每个格上灵元",
+    "Desc": "背包格上每有1个{ManaElement}灵元",
+    "FuncName": "CountBackpackMana",
+    "Weight": 3,
+    "ParamDefs": [
+      { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"] }
+    ],
+    "LuaTemplate": "CountBackpackMana(ctx, \"{ManaElement}\")"
+  },
+  {
+    "ID": "scope_select_npcs",
+    "APIType": "Scope",
+    "DisplayName": "选角色",
+    "Desc": "选中{Domain}",
+    "FuncName": "SelectNpcs",
+    "Weight": 1,
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"] }
+    ],
+    "LuaTemplate": "SelectNpcs(ctx, \"{Domain}\")"
+  }
+]

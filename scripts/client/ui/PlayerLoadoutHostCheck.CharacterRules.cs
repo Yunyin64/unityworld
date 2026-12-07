@@ -161,8 +161,9 @@ internal static partial class PlayerLoadoutHostCheck
             var secondary = fighter.GetField().Single(card => card.DefineId == "mu_fa");
             Check(fighter.Backpack.GetCardCells(main.Id).SequenceEqual([new BackpackCell(2, 2)]) &&
                   fighter.Backpack.GetCardCells(secondary.Id).SequenceEqual([new BackpackCell(1, 1)]) &&
-                  fighter.GetField().All(card => card.Id != swordId), "战斗快照坐标或上场集合有误。");
-            GD.Print("PLAYER_LOADOUT_COMBAT_OK main=(3,3) secondary=(2,2) reserve_sword_not_field");
+                  fighter.Backpack.GetCardCells(swordId).Count == 0,
+                "保存的场上坐标应带入战斗，备战剑不占场上格。");
+            GD.Print("PLAYER_LOADOUT_COMBAT_OK main=(3,3) secondary=(2,2) prepared_sword_not_field");
         }
         finally { combat.Cleanup(); }
     }
@@ -185,6 +186,129 @@ internal static partial class PlayerLoadoutHostCheck
                 "战斗快照丢失已确认的装备或本命状态。");
         }
         finally { combat.Cleanup(); }
+    }
+
+    private static async Task CheckSoulReserveBattle(PlayerCardLoadout overlay, Npc actor, Card reserve)
+    {
+        var exchange = actor.GainCard("bp_soul_exchange");
+        var sword = actor.GainCard("card_fabao_jian");
+        var supply = actor.GainCard("bp_focus");
+        supply.BaseData.Keywords.Add("Consume");
+        supply.BaseData.Stack = supply.BaseData.StackMax = 3;
+        var manager = NpcMgr.Instance;
+        var savedLayout = actor.GetBackpackSnapshot();
+        var savedCards = manager.CardSystem.GetData(actor.Id).CloneSelection();
+        var reservePlacement = savedLayout.PlacedCards.Single(entry => entry.CardId == reserve.Id);
+        Check(savedCards.Reserve.Contains(reserve.Id) && reservePlacement.OccupiedCells.Any(cell =>
+            savedLayout.ExpansionCells.Any(expansion => Math.Abs(expansion.X - cell.X) + Math.Abs(expansion.Y - cell.Y) == 1)),
+            "玩家保存的备战实例须与本命扩展格共边。");
+
+        var layout = savedLayout.Clone();
+        var cards = savedCards.CloneSelection();
+        var occupied = actor.GetBackpackPlacements().Values.SelectMany(cells => cells).Select(cell => (cell.X, cell.Y)).ToHashSet();
+        var open = layout.Cells.Keys.Where(cell => !occupied.Contains(cell)).OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ToArray();
+        var left = open.First(cell => open.Contains((cell.X + 1, cell.Y)) && open.Contains((cell.X + 2, cell.Y)));
+        var supplyAt = open.First(cell => cell.Y != left.Y);
+        NpcSystemBackpack.SetPosition(layout, sword, new(left.X + 1, left.Y + 1));
+        NpcSystemBackpack.SetPosition(layout, exchange, new(left.X + 3, left.Y + 1));
+        NpcSystemBackpack.SetPosition(layout, supply, new(supplyAt.X + 1, supplyAt.Y + 1));
+        cards.Field.AddRange([exchange.Id, sword.Id, supply.Id]);
+
+        // 给实际保存的备战实例临时附上弹药，测试后还原卡数据及配装草稿。
+        var originalAmount = reserve.BaseData.AmountMax;
+        reserve.BaseData.AmountMax = 3;
+        reserve.BaseData.Keywords.Add("Amount");
+        const string modifierSource = "soul-reserve-host-check";
+        actor.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, modifierSource));
+        actor.Stats.AddModifier("SpMax", StatModifier.Override(actor.GetFieldSize() + exchange.GetSize() + sword.GetSize() + supply.GetSize(), modifierSource));
+        var combat = new CombatScene();
+        Control? observer = null;
+        try
+        {
+            Check(manager.BackpackSystem.SaveDraft(actor, cards, layout, []).Success, "保存魂修牌效所需的场上摆放。");
+            var opponent = manager.Assemble(NpcDefineMgr.Instance.Get("monster_wolf_0"));
+            Check(combat.Init(7483, [(actor, CombatTeam.TeamA), (opponent, CombatTeam.TeamB)], 100).Success,
+                "从玩家已保存的配装正常进战。");
+            combat.EnablePresentationRecording(true);
+            combat.PreStart();
+            combat.Start();
+            var owner = combat.GetCombatants()[actor.Id];
+            var incoming = owner.GetReserve().Single(card => card.Id == reserve.Id);
+            var consumable = owner.GetField().Single(card => card.Id == supply.Id);
+            var projector = new BattleSnapshotProjector();
+            projector.CaptureInitial(combat);
+            var playback = new BattlePresentationPlayer();
+            observer = GD.Load<PackedScene>(Xianxia.Client.BattleWindows.BattleLauncher.ObserverScene).Instantiate<Control>();
+            overlay.GetParent().AddChild(observer);
+            observer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            var view = new ObserverBattleLayout(observer, () => { }, () => { }, () => { }, () => { }, _ => { });
+            int eventOffset = 0;
+            long lastSequence = 0;
+
+            NpcSnapshot SubmitFrame()
+            {
+                int tick = combat.CurrentTick;
+                var facts = combat.ReadPresentationEvents(eventOffset);
+                eventOffset += facts.Count;
+                if (facts.Count > 0) lastSequence = facts[^1].Sequence;
+                var snapshot = new BattleSnapshot(tick, 0, combat.TicksPerRow, false,
+                    combat.GetCombatants().Values.Select(projector.CopyNpc).ToArray(), null, null) { MainPlayerId = actor.Id };
+                playback.Submit(new(BattlePresentationFrame.CurrentSchemaVersion, "soul-reserve-host", tick, tick == 0,
+                    snapshot, facts, facts.Count == 0 ? lastSequence : facts[0].Sequence, lastSequence));
+                playback.Update(2);
+                Check(playback.Diagnostic == null, "观察器能够连续消费这场战斗的回放记录。");
+                var displayed = playback.DisplaySnapshot.Participants.Single(npc => npc.Id == actor.Id);
+                view.Packs[0].Submit(displayed, combat.TicksPerRow, false);
+                view.Actors[0].Submit(displayed);
+                return displayed;
+            }
+
+            var initial = SubmitFrame();
+            Check(initial.Cards.All(card => card.Id != reserve.Id) && initial.Cards.Any(card => card.Id == sword.Id),
+                "贴扩展格保存的候补在开战时不占格，原法宝在场。");
+            Check(owner.GetField().Single(card => card.Id == exchange.Id).TryChargeMana(ElementType.Jin), "给引魂换阵蓄满。");
+            var swapped = initial;
+            for (int step = 0; step < (left.Y + 1) * combat.TicksPerRow; step++)
+            {
+                combat.Tick();
+                swapped = SubmitFrame();
+            }
+            Check(swapped.Cards.All(card => card.Id != sword.Id) && swapped.Sp == initial.Sp - 1 &&
+                swapped.Cards.Single(card => card.Id == reserve.Id).Cells.SequenceEqual([new CellSnapshot(left.X + 1, left.Y)]),
+                "真实牌效召回左邻长剑，向左部署同一候补实例，2 SP 换成 1 SP。");
+
+            combat.Tick();
+            incoming.ConsumeAmount(2);
+            Check(incoming.TryChargeMana(ElementType.Jin) && consumable.TryConsume(1) == 1, "布置 1 发、1 格蓄灵及 2 份消耗。");
+            Check(owner.TryRecall(incoming) && owner.TryRecall(consumable), "把有余量的两张卡召回。");
+            var recalled = SubmitFrame();
+            Check(recalled.Sp == swapped.Sp - 2 && recalled.Cards.All(card => card.Id != reserve.Id && card.Id != supply.Id),
+                "观察器在召回后清掉两张卡的占格和 SP。");
+            await Capture(overlay.GetTree(), "soul-reserve-recalled.png");
+
+            combat.Tick();
+            Check(owner.TryDeploy(incoming, new BackpackPosition(left.X + 2, left.Y + 1)) &&
+                owner.TryDeploy(consumable, new BackpackPosition(supplyAt.X + 1, supplyAt.Y + 1)), "部署原法术和消耗卡实例。");
+            var deployed = SubmitFrame();
+            var projected = deployed.Cards.Single(card => card.Id == reserve.Id);
+            Check(deployed.Sp == swapped.Sp && projected.Cells.SequenceEqual([new CellSnapshot(left.X + 1, left.Y)]) &&
+                projected.AmmoRemaining == 1 && projected.AmmoCapacity == 3 && projected.AssignedElements.Count == 0 &&
+                consumable.GetStack() == 2, "观察器显示原卡、占格、SP、1/3 发和空蓄灵，核心消耗数量仍为 2。");
+            Check(actor.GetReserveIds().Contains(reserve.Id) && actor.GetBackpackSnapshot().GetPosition(reserve.Id) == reservePlacement.Position,
+                "本场往返不改写玩家保存的备战位置。");
+            await Capture(overlay.GetTree(), "soul-reserve-redeployed.png");
+            GD.Print("PLAYER_LOADOUT_SOUL_RESERVE_OK swap=true ammo=1/3 consume=2 lit=0 replay=true");
+        }
+        finally
+        {
+            observer?.QueueFree();
+            combat.Cleanup();
+            actor.Stats.RemoveModifiersBySource(modifierSource);
+            reserve.BaseData.Keywords.Remove("Amount");
+            reserve.BaseData.AmountMax = originalAmount;
+            Check(manager.BackpackSystem.SaveDraft(actor, savedCards, savedLayout, []).Success, "恢复原样例配装。");
+        }
+        await Frames(overlay.GetTree(), 2);
     }
 
     private static void CheckResidentWounds(PlayerCardLoadout overlay, Npc actor)
@@ -270,7 +394,7 @@ internal static partial class PlayerLoadoutHostCheck
         Check(manager.BehaviorSystem.TryStartWork(actor.Id) && WorldMgr.AdvanceWeek().Complete, "通过世界入口结算工作周。");
         Check(actor.GetNowGongFaData()?.CurrentPoint == 50 && actor.PracticeData.RealmProgress == before + 10 &&
             ReadView(overlay).Cards.Any(card => card.DefineId == "card_jin_needle") &&
-            panel.GetNode<Label>("%Description").Text.Contains("50/100"),
+            panel.GetNode<Label>("%Cultivation").Text.Contains("50/100"),
             "世界周刷新已固定的功法进度，并将节点奖励显示在持有卡中。");
         Click(tree.Root, practice.GetGlobalTransformWithCanvas() * (practice.Size / 2));
         Check(!practice.ButtonPressed && actor.GetNowGongFaData() == null && manager.BehaviorSystem.TryStartWork(actor.Id) &&

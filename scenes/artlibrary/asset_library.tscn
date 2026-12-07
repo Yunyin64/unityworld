@@ -1,0 +1,164 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/artlibrary/ArtLibraryView.cs" id="1"]
+[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/client/ui/artlibrary/ArtImageCanvas.cs" id="3"]
+
+[node name="ArtLibrary" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.071, 0.104, 0.091, 1)
+mouse_filter = 2
+
+[node name="Paper" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -5.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 22
+offset_top = 18
+offset_right = -22
+offset_bottom = -18
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Home" type="Button" parent="Margin/Page/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "返回首页"
+
+[node name="Back" type="Button" parent="Margin/Page/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "返回素材库"
+
+[node name="Heading" type="Label" parent="Margin/Page/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "素材库"
+theme_override_font_sizes/font_size = 24
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+
+[node name="Search" type="LineEdit" parent="Margin/Page/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "搜索素材名称"
+custom_minimum_size = Vector2(182, 34)
+
+[node name="Import" type="Button" parent="Margin/Page/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "导入 PNG"
+
+[node name="Save" type="Button" parent="Margin/Page/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "保存"
+
+[node name="Copy" type="Button" parent="Margin/Page/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "另存为"
+
+[node name="Rule" type="HSeparator" parent="Margin/Page"]
+layout_mode = 2
+
+[node name="Work" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Left" type="VBoxContainer" parent="Margin/Page/Work"]
+layout_mode = 2
+custom_minimum_size = Vector2(148, 0)
+
+[node name="Source" type="OptionButton" parent="Margin/Page/Work/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+fit_to_longest_item = false
+
+[node name="PartFilter" type="OptionButton" parent="Margin/Page/Work/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+fit_to_longest_item = false
+
+[node name="LeftScroll" type="ScrollContainer" parent="Margin/Page/Work/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Navigation" type="VBoxContainer" parent="Margin/Page/Work/Left/LeftScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Middle" type="VBoxContainer" parent="Margin/Page/Work"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Mode" type="HFlowContainer" parent="Margin/Page/Work/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Gallery" type="ScrollContainer" parent="Margin/Page/Work/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Tiles" type="HFlowContainer" parent="Margin/Page/Work/Middle/Gallery"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Canvas" type="Control" parent="Margin/Page/Work/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 2
+clip_contents = true
+script = ExtResource("3")
+
+[node name="PropertyScroll" type="ScrollContainer" parent="Margin/Page/Work"]
+layout_mode = 2
+custom_minimum_size = Vector2(234,0)
+horizontal_scroll_mode = 0
+
+[node name="Properties" type="VBoxContainer" parent="Margin/Page/Work/PropertyScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="StatusFrame" type="PanelContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_type_variation = &"TrialToolbar"
+
+[node name="Status" type="Label" parent="Margin/Page/StatusFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.89, 0.8, 1)
+text = "选择素材以查看预览"
+autowrap_mode = 3

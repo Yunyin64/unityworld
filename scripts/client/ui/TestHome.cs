@@ -31,8 +31,10 @@ public partial class TestHome : Control
         GetNode<Button>("%MapTest").Pressed += () => OpenTool(ClientHostMode.Exploration);
         GetNode<Button>("%Map3D").Pressed += () => OpenTool(ClientHostMode.Exploration3D);
         GetNode<Button>("%TemplateEditor").Pressed += () => OpenTool(ClientHostMode.TemplateEditor);
-        GetNode<Button>("%LandmarkEditor").Pressed += () => OpenTool(ClientHostMode.LandmarkEditor);
-        GetNode<Button>("%RegionEditor").Pressed += () => OpenTool(ClientHostMode.RegionEditor);
+        GetNode<Button>("%TcaEditor").Pressed += () => OpenTool(ClientHostMode.TcaEditor);
+        GetNode<Button>("%AnimationEditor").Pressed += () => OpenTool(ClientHostMode.AnimationEditor);
+        GetNode<Button>("%ArtLibrary").Pressed += () => OpenTool(ClientHostMode.ArtLibrary);
+        GetNode<Button>("%MapEditor").Pressed += () => OpenTool(ClientHostMode.MapEditor);
         GetNode<Button>("%CardLoadout").Pressed += OpenLoadout;
         GetNode<Button>("%LeaveLoadoutSession").Pressed += () =>
         {

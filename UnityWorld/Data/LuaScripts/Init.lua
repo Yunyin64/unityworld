@@ -56,7 +56,8 @@ local function visitScanCosts(card, operation)
     for i = 0, names.Count - 1 do
         local keyword = KeywordMgr:GetKeyword(names[i])
         local cost = keyword and keyword.ScanCost
-        if cost and cost[operation](card) == false then return false end
+        local handler = cost and cost[operation]
+        if handler and handler(card) == false then return false end
     end
     return true
 end

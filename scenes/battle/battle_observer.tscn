@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_face.png" id="Texture_swordsman_face"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_face.png" id="Texture_pyromancer_face"]
+
 [ext_resource type="Theme" path="res://scenes/battle/observer_theme.tres" id="theme"]
 
 [ext_resource type="Script" path="res://scripts/client/ui/BattleObserverView.cs" id="view"]
@@ -24,10 +27,6 @@
 
 [ext_resource type="PackedScene" path="res://scenes/battle/observer_arena.tscn" id="background"]
 
-[ext_resource type="Texture2D" path="res://assets/art/battle/jade_swordsman_poses.png" id="swordsman"]
-
-[ext_resource type="Texture2D" path="res://assets/art/battle/vermilion_cultivator_poses.png" id="pyromancer"]
-
 [ext_resource type="AudioStream" path="res://assets/audio/battle/sweep.wav" id="sfx_sweep"]
 
 [ext_resource type="AudioStream" path="res://assets/audio/battle/release.wav" id="sfx_release"]
@@ -47,16 +46,6 @@
 [ext_resource type="AudioStream" path="res://assets/audio/battle/return.wav" id="sfx_return"]
 
 [ext_resource type="AudioStream" path="res://assets/audio/battle/defeat.wav" id="sfx_defeat"]
-
-[sub_resource type="AtlasTexture" id="Texture_swordsman_face"]
-atlas = ExtResource("swordsman")
-region = Rect2(231, 25, 151, 151)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="Texture_pyromancer_face"]
-atlas = ExtResource("pyromancer")
-region = Rect2(171, 144, 204, 204)
-filter_clip = true
 
 [node name="BattleObserver" type="Control"]
 mouse_filter = 2
@@ -415,12 +404,12 @@ visible = false
 [node name="Portrait" parent="PageScroll/Canvas/LeftStats" index="1"]
 offset_left = 29.0
 offset_right = 99.0
-texture = SubResource("Texture_swordsman_face")
+texture = ExtResource("Texture_swordsman_face")
 
 [node name="Portrait" parent="PageScroll/Canvas/RightStats" index="1"]
 offset_left = 22.0
 offset_right = 92.0
-texture = SubResource("Texture_pyromancer_face")
+texture = ExtResource("Texture_pyromancer_face")
 
 [node name="Title" parent="PageScroll/Canvas/FieldScroll/Field/Packs/RightPack" index="1"]
 text = "敌方 · 储物阵"

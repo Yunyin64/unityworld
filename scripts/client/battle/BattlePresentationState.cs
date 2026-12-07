@@ -11,8 +11,12 @@ internal static class BattlePresentationState
     public static BattleSnapshot Reconcile(BattleSnapshot latest, BattleSnapshot display, PresentationCue[] pendingCues)
     {
         var facts = pendingCues.Select(c => c.Event).ToArray();
-        var cards = facts.Where(e => e.Card != null && (e.ManaAssigned != null || e.CardUsed != null || e.CardAdded != null))
+        var placements = facts.Where(e => e.Card != null &&
+            (e.CardAdded != null || e.Kind == CombatPresentationKind.CardRecalledFromBackpack))
             .Select(e => e.Card!.Id).ToHashSet();
+        var cards = facts.Where(e => e.Card != null && (e.ManaAssigned != null || e.CardUsed != null))
+            .Select(e => e.Card!.Id).ToHashSet();
+        cards.UnionWith(placements);
         var pendingUses = facts.Where(e => e.Card != null && e.CardUsed != null)
             .Select(e => (e.NpcId, e.Card!.Id)).ToHashSet();
         var pending = facts.Where(e => e.Pending != null).Select(e => e.NpcId)
@@ -36,7 +40,7 @@ internal static class BattlePresentationState
                 var transitioning = old.Cards.Where(c => cards.Contains(c.Id)).Select(c =>
                 {
                     var current = next.Cards.FirstOrDefault(n => n.Id == c.Id);
-                    if (current == null) return c;
+                    if (current == null || placements.Contains(c.Id)) return c;
                     var bound = current with { AssignedElements = c.AssignedElements, UseCount = c.UseCount };
                     return pendingUses.Contains((next.Id, c.Id)) ? bound with
                     {
@@ -47,6 +51,8 @@ internal static class BattlePresentationState
                 {
                     Pending = pending.Contains(next.Id) ? old.Pending : next.Pending,
                     Cards = Array.AsReadOnly(stable.Concat(transitioning).ToArray()),
+                    Sp = next.Sp + old.Cards.Where(c => placements.Contains(c.Id)).Sum(c => c.Size) -
+                        next.Cards.Where(c => placements.Contains(c.Id)).Sum(c => c.Size),
                     Backpack = next.Backpack with
                     {
                         Mana = Array.AsReadOnly(next.Backpack.Mana.Where(m => !manaCells.Contains((m.X, m.Y)))
@@ -97,10 +103,17 @@ internal static class BattlePresentationState
                 return npc with
                 {
                     Cards = Array.AsReadOnly(npc.Cards.Where(c => c.Id != card.Id).Append(card).ToArray()),
+                    Sp = npc.Sp + (npc.Cards.Any(c => c.Id == card.Id) ? 0 : card.Size),
                     Backpack = npc.Backpack with { Mana = Array.AsReadOnly(npc.Backpack.Mana.Where(m =>
-                        !card.Cells.Any(c => c.X == m.X && c.Y == m.Y)).ToArray()) }
+                        !fact.CardAdded.ReplacedMana.Any(c => c.Cell.X == m.X && c.Cell.Y == m.Y)).ToArray()) }
                 };
             }
+            if (fact.Kind == CombatPresentationKind.CardRecalledFromBackpack && fact.Card != null && !finish)
+                return npc with
+                {
+                    Cards = Array.AsReadOnly(npc.Cards.Where(c => c.Id != fact.Card.Id).ToArray()),
+                    Sp = npc.Sp - (npc.Cards.FirstOrDefault(c => c.Id == fact.Card.Id)?.Size ?? 0)
+                };
             return npc;
         });
     }
