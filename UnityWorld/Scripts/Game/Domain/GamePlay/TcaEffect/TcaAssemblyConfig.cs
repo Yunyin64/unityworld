@@ -4,6 +4,17 @@ using UnityWorld.Game.Domain;
 
 namespace UnityWorld.Game.Data
 {
+    /// <summary>素材对所在效果的显式触发槽的要求。</summary>
+    public enum TcaEventRequirement
+    {
+        /// <summary>可在卡牌自身结算或触发事件中使用。</summary>
+        None,
+        /// <summary>必须有显式触发槽，接受任意事件。</summary>
+        Any,
+        /// <summary>显式事件必须可能提供来源卡。</summary>
+        SourceCard
+    }
+
     /// <summary>动作或条件素材在拼装时使用的槽位、抽取、评分与连接规则。</summary>
     public sealed class TcaAssemblyConfig
     {
@@ -31,6 +42,10 @@ namespace UnityWorld.Game.Data
         /// <summary>本模板允许的触发事件 ID，空表表示不限。</summary>
         [JsonPropertyName("AllowedTriggers")]
         public List<string> AllowedTriggers { get; set; } = [];
+
+        /// <summary>本素材需要同一段的触发事件提供什么。</summary>
+        [JsonConverter(typeof(JsonStringEnumConverter<TcaEventRequirement>))]
+        public TcaEventRequirement RequiresEvent { get; set; }
 
         /// <summary>本模板排除的触发事件 ID。</summary>
         [JsonPropertyName("BlockedTriggers")]

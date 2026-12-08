@@ -477,7 +477,7 @@ void VerifyShapes()
             new() { Kind = APIType.Condition, TemplateId = "cond_backpack_mana_at_least", Parameters =
                 new() { ["Minimum"] = JsonSerializer.SerializeToElement(2), ["ManaElement"] = JsonSerializer.SerializeToElement("Huo") } },
             new() { Kind = APIType.Action, TemplateId = "action_gain_shield", Parameters =
-                new() { ["Domain"] = JsonSerializer.SerializeToElement("Self"), ["Amount"] = JsonSerializer.SerializeToElement(2) } }
+                new() { ["Domain"] = JsonSerializer.SerializeToElement("Target"), ["Amount"] = JsonSerializer.SerializeToElement(2) } }
         ] }]
     };
     var beforeEffects = effectMgr.Evaluate(effects);
@@ -486,9 +486,9 @@ void VerifyShapes()
     effects.Effects[0].Slots[2].Parameters["Amount"] = JsonSerializer.SerializeToElement(3);
     var editedEffects = effectMgr.Evaluate(effects);
     var (description, outcomes) = TcaEffectText.Describe(editedEffects);
-    Check(beforeEffects.Complete && editedEffects.Complete && editedEffects.Score == beforeEffects.Score + 1 &&
-        beforeDescription.Contains("获得2点灵盾") && description.Contains("至少有2个火灵元") &&
-        description.Contains("使自身获得3点灵盾") && description.Contains("自己的轮次开始时") &&
+    Check(beforeEffects.Complete && editedEffects.Complete && editedEffects.Score == beforeEffects.Score - 1 &&
+        beforeDescription.Contains("对手获得🛡️2") && description.Contains("至少有2火灵元") &&
+        description.Contains("对手获得🛡️3") && description.Contains("自己轮次开始时") &&
         editedEffects.Template.Effects[0].Slots[1].Parameters["ManaElement"].GetString() == "Huo" &&
         description.TrimEnd('。').EndsWith(outcomes.Single(), StringComparison.Ordinal),
         "工作台按模板标签和实参组成牌面，改档后全文、结尾和分数使用同一份草稿");
@@ -496,6 +496,11 @@ void VerifyShapes()
     {
         ID = "tca_sample_check", DisplayName = "试制一式", SizeShape = "1", Keywords = ["Passive"], Desc = description
     };
+    const string shieldRule = "减伤后的伤害先扣盾";
+    Check(editedEffects.SlotResults[0][2].Explain?.Contains(shieldRule, StringComparison.Ordinal) == true &&
+        !sampleCard.Desc.Contains(shieldRule, StringComparison.Ordinal) &&
+        !JsonSerializer.SerializeToElement(sampleCard, TemplateJson.Options).TryGetProperty("Explain", out _),
+        "素材解释可在工作台读取，卡面使用短描述，未填写的解释无需写入卡牌 JSON");
     var firstSample = new TcaCardSample(Guid.NewGuid(), DateTimeOffset.UtcNow, sampleCard, effects, editedEffects.Score!.Value, null)
     {
         OutcomeTexts = outcomes
@@ -540,6 +545,48 @@ void VerifyShapes()
     File.WriteAllText(script, independentScript);
     Check(!TcaSampleStore.Adopt(afterEdit, firstSample) && File.ReadAllText(script) == independentScript,
         "重复采用不改动独立流程的同名脚本");
+
+    var gongFaCard = TemplateJson.Clone(sampleCard);
+    gongFaCard.ID = "tca_cultivation_check";
+    gongFaCard.DisplayName = "试制功法";
+    gongFaCard.Keywords.Add("GongFa");
+    var gongFaSample = firstSample with
+    {
+        Id = Guid.NewGuid(),
+        Card = gongFaCard,
+        Cultivation = TemplateCardStore.PrepareNewCultivation(gongFaCard, new CultivationDefine
+        {
+            PathType = PracticePath.Wu, RealmLevel = 2, MaxPoint = 120, Completeness = 0.8f,
+            BackpackWidth = 6, BackpackHeight = 4,
+            Points = [new CultivationPointDefine { Type = CultivationPointType.Card, RefId = sampleCard.ID, Threshold = 40 }]
+        }, TemplateCatalog.Load(dataRoot))
+    };
+    sampleStore.Save(gongFaSample);
+    var loadedGongFa = sampleStore.Load(out _).Single(sample => sample.Id == gongFaSample.Id);
+    Check(loadedGongFa.Cultivation is { PathType: PracticePath.Wu, RealmLevel: 2, MaxPoint: 120 },
+        "功法样本重开保留已填写的属性");
+    Check(TcaSampleStore.Adopt(afterEdit, loadedGongFa) && !TcaSampleStore.Adopt(afterEdit, loadedGongFa),
+        "同一个功法样本可以采用并识别重复采用");
+    var savedGongFaCatalog = TemplateCatalog.Load(dataRoot);
+    var adoptedCultivation = savedGongFaCatalog.GetCultivation(gongFaCard.ID);
+    Check(savedGongFaCatalog.GetCard(gongFaCard.ID)?.Keywords.Contains("GongFa") == true &&
+        savedGongFaCatalog.GetSource("Practice/GongFa", gongFaCard.ID)?.File == "Data/Practice/GongFa/NewGongFa.json" &&
+        adoptedCultivation is { DisplayName: "试制功法", BackpackWidth: 6, BackpackHeight: 4, Completeness: 0.8f } &&
+        adoptedCultivation.Points.Single() is { Threshold: 40, RefId: "tca_sample_check" },
+        "采用样本同时写入卡牌和同 ID 的正式功法，保留布局与奖励");
+    var changedGongFa = TemplateJson.Clone(loadedGongFa.Cultivation!);
+    changedGongFa.MaxPoint++;
+    MustFail(() => TcaSampleStore.Adopt(afterEdit, loadedGongFa with { Cultivation = changedGongFa }),
+        "同 ID 但功法属性不同的采用请求报告冲突");
+
+    string unrelated = Path.Combine(sampleDir, "keep.txt");
+    File.WriteAllText(unrelated, "不属于样本");
+    Check(sampleStore.Clear(out var clearErrors) == 4 && clearErrors.Count == 0 &&
+        sampleStore.Load(out var clearedLoadErrors).Count == 0 && clearedLoadErrors.Count == 0 && File.Exists(unrelated) &&
+        !TcaSampleStore.Adopt(afterEdit, loadedGongFa),
+        "清空会移除全部样本及损坏记录，只清理样本 JSON，已采用的卡牌与功法仍可读取");
+    MustFail(() => sampleStore.Save(firstSample with { SuggestedScore = 10 }, replace: true),
+        "清空后更新旧样本的建议分不会重新创建样本");
 
     File.WriteAllText(newCards, "{");
     MustFail(() => TemplateCardStore.Save(afterEdit, new CardDefine

@@ -11,7 +11,7 @@ namespace Xianxia.Client.Templates;
 /// <summary>为工作台和抽样报告组装卡面文案。</summary>
 internal static class TcaEffectText
 {
-    private static readonly Regex Placeholder = new(@"\{([\p{L}_][\w]*)\}", RegexOptions.CultureInvariant);
+    private static readonly Regex Placeholder = new(@"\{([\p{L}_][\w]*)(\?)?\}", RegexOptions.CultureInvariant);
 
     internal static string ParameterText(JsonElement value, string? label) =>
         !string.IsNullOrEmpty(label) ? label :
@@ -33,7 +33,8 @@ internal static class TcaEffectText
             {
                 var option = result.ParameterChoices.FirstOrDefault(choice => choice.ParameterName == parameter &&
                     JsonNode.DeepEquals(JsonValue.Create(choice.Value), JsonValue.Create(value)));
-                text = ParameterText(value, option.Label);
+                // 带问号的占位符允许显式空标签。
+                text = match.Groups[2].Success && option.Label != null ? option.Label : ParameterText(value, option.Label);
             }
             yield return (text, parameter);
             start = match.Index + match.Length;
@@ -51,18 +52,6 @@ internal static class TcaEffectText
             if (row.IsEmpty) continue;
             var slots = result.Template.Effects[index].Slots;
             var phrases = new List<string>();
-            if (row[0].Kind != APIType.Trigger)
-            {
-                string timing = row[^1].Kind switch
-                {
-                    APIType.Action => "本卡结算时",
-                    APIType.Contest => "生成拼点时",
-                    APIType.Aura => "光环生效时",
-                    _ => ""
-                };
-                if (timing.Length > 0) phrases.Add(timing);
-            }
-
             for (int column = 0; column < row.Length; column++)
             {
                 string phrase = string.Concat(TextParts(slots[column], row[column]).Select(part => part.Text))

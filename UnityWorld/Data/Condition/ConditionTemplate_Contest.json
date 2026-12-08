@@ -1,13 +1,14 @@
 [
   {
     "ID": "cond_check_contest_outcome",
-    "Tca": { "APIType": "Condition", "Weight": 2, "AllowedTriggers": ["OnContestOverflow"] },
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnContestOverflow"] },
     "DisplayName": "本方对拼结果",
-    "Desc": "本方在实际对拼中的结果为{Outcome}",
+    "Desc": "若{Outcome}",
+    "Explain": "根据本卡主人在实际对拼中的胜、负或平局判定",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Outcome", "Type": "String", "Value": ["Win", "Lose", "Draw"], "Labels": ["获胜", "落败", "平局"], "Score": [0, 0, 0] }
+      { "Name": "Outcome", "Type": "String", "Value": ["Win", "Lose", "Draw"], "Labels": ["己方赢得对拼", "己方输掉对拼", "对拼打平"], "Score": [0, 0, 0] }
     ],
     "LuaTemplate": "CheckContestOutcome(ctx, self.m_Owner, \"{Outcome}\")"
   }

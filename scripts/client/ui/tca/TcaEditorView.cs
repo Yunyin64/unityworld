@@ -25,7 +25,9 @@ public partial class TcaEditorView : Control
     private TemplateCatalog catalog = null!;
     private TcaEffectResult? effects;
     private CardDefine card = new();
+    private CultivationDefine? cultivation;
     private Guid? selectedId;
+    private bool hasUnreadableSamples;
     private bool propertiesEdited;
     private bool dirty;
     private ScrollContainer sampleScroll = null!;
@@ -38,6 +40,7 @@ public partial class TcaEditorView : Control
     private Label status = null!;
     private Button confirm = null!;
     private Button adopt = null!;
+    private Button clearSamples = null!;
     private StyleBox slotStyle = null!;
 
     /// <summary>读取项目中的定义与当前用户的制卡样本。</summary>
@@ -56,6 +59,7 @@ public partial class TcaEditorView : Control
             }
             ReloadCatalog();
             samples.AddRange(store.Load(out var sampleErrors));
+            hasUnreadableSamples = sampleErrors.Count > 0;
             DrawEffects();
             if (sampleErrors.Count > 0) Notice(string.Join("\n", sampleErrors), true);
         });
@@ -80,6 +84,7 @@ public partial class TcaEditorView : Control
         status = GetNode<Label>("%WorkbenchStatus");
         confirm = GetNode<Button>("%ConfirmSample");
         adopt = GetNode<Button>("%AdoptCard");
+        clearSamples = GetNode<Button>("%ClearSamples");
         slotStyle = GetNode<PanelContainer>("%Description").GetThemeStylebox("panel");
 
         adopt.AddThemeStyleboxOverride("normal", TemplateEditorSkin.Flat(Red, new Color("b7845e"), radius: 5));
@@ -87,6 +92,7 @@ public partial class TcaEditorView : Control
         adopt.AddThemeStyleboxOverride("pressed", TemplateEditorSkin.Flat(Red.Darkened(0.12f), new Color("b7845e"), radius: 5));
         adopt.AddThemeStyleboxOverride("disabled", TemplateEditorSkin.Flat(new Color("9a7566"), new Color("b78a72"), radius: 5));
         adopt.Pressed += () => Run(AdoptSample);
+        clearSamples.Pressed += () => Run(ClearSamples);
         confirm.Pressed += () => Run(ConfirmSample);
         GetNode<Button>("%BackHome").Pressed += GameBootstrap.OpenHome;
         GetNode<Button>("%DrawEffects").Pressed += () => Run(DrawEffects);
@@ -121,6 +127,7 @@ public partial class TcaEditorView : Control
             bool active = HasContest() || effects.Template.Effects.Any(effect => effect.Slots.Count > 0 &&
                 effect.Slots[^1].Kind == APIType.Action && effect.Slots[0].Kind != APIType.Trigger);
             card = new CardDefine { SizeShape = "1", Keywords = [active ? "Active" : "Passive"] };
+            cultivation = null;
             if (active) card.ManaCost.Add("None", 1);
             AddFieldAuraKeyword(card);
             RenderProperties();
@@ -139,13 +146,26 @@ public partial class TcaEditorView : Control
         var shapePicker = new OptionButton { Name = "CardShape", FitToLongestItem = false };
         foreach (var shape in shapes) shapePicker.AddItem($"{DefinitionName(shape)} · {shape.Cells.Count} 格");
         shapePicker.Select(Array.FindIndex(shapes, shape => shape.ID == card.SizeShape));
+        var cultivationFields = new VBoxContainer { Name = "CultivationFields" };
+        void RenderCultivation()
+        {
+            Clear(cultivationFields);
+            cultivationFields.Visible = card.Keywords.Contains("GongFa");
+            if (!cultivationFields.Visible) return;
+            cultivation ??= CultivationAuthoringFields.CreateDraft();
+            cultivationFields.AddChild(new HSeparator());
+            CultivationAuthoringFields.Add(cultivationFields, catalog, card, cultivation, null, MarkPropertiesEdited);
+        }
         shapePicker.ItemSelected += index =>
         {
             card.SizeShape = shapes[index].ID;
             MarkPropertiesEdited();
+            RenderCultivation();
         };
         CardAuthoringFields.Row(propertyFields, "形状", shapePicker);
-        CardAuthoringFields.AddProperties(propertyFields, catalog, card, MarkPropertiesEdited);
+        CardAuthoringFields.AddProperties(propertyFields, catalog, card, MarkPropertiesEdited, RenderCultivation);
+        propertyFields.AddChild(cultivationFields);
+        RenderCultivation();
     }
 
     private void MarkPropertiesEdited()
@@ -217,10 +237,13 @@ public partial class TcaEditorView : Control
         heading.VerticalAlignment = VerticalAlignment.Center;
 
         bool hasCandidates = !result.TemplateChoices.IsEmpty;
+        string pickTip = $"搜索相容的 {typeName} 模板";
+        if (!string.IsNullOrWhiteSpace(result.Explain))
+            pickTip += $"\n\n{result.Explain}";
         var pick = new Button
         {
             Name = $"Template{typeName}", Text = "换", Disabled = !hasCandidates,
-            TooltipText = $"搜索相容的 {typeName} 模板",
+            TooltipText = pickTip,
             CustomMinimumSize = new Vector2(29, 25), ThemeTypeVariation = "KeywordButton"
         };
         pick.AddThemeFontSizeOverride("font_size", 13);

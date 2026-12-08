@@ -3,7 +3,8 @@
     "ID": "action_burn_scaled",
     "Tca": { "APIType": "Action", "Weight": 2, "ScaleParam": "Count" },
     "DisplayName": "灼烧（可缩放）",
-    "Desc": "给{Domain}施加{Count}层灼烧",
+    "Desc": "{Domain}获得{Count}层灼烧",
+    "Explain": "给{Domain}施加{Count}层灼烧",
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Target"], "Labels": ["对手"] },
       { "Name": "Count", "Type": "Int", "Value": [1], "Score": [1] }
@@ -14,9 +15,10 @@
     "ID": "action_shield_scaled",
     "Tca": { "APIType": "Action", "Weight": 2, "ScaleParam": "Amount" },
     "DisplayName": "灵盾（可缩放）",
-    "Desc": "{Domain}获得{Amount}点灵盾",
+    "Desc": "{Domain}获得{Amount}🛡️",
+    "Explain": "{Domain}获得{Amount}点灵盾",
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self"], "Labels": ["自身"] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self"], "Labels": ["自身"] },
       { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [1, 2] }
     ],
     "LuaTemplate": "GainShield(ctx, \"{Domain}\", {Amount})"
@@ -25,9 +27,10 @@
     "ID": "contest_shot_scaled",
     "Tca": { "APIType": "Contest", "Weight": 2, "ScaleParam": "AttackValue" },
     "DisplayName": "射击（可缩放）",
-    "Desc": "打出一道{AttackValue}点的{Element}系射击",
+    "Desc": "计{AttackValue}点{Element}射击拼点",
+    "Explain": "发动一次射击。每份缩放贡献增加{AttackValue}点{Element}系射击拼点。",
     "ParamDefs": [
-      { "Name": "Element", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"] },
+      { "Name": "Element", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["🔥", "金", "木", "水", "土"] },
       { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
@@ -36,7 +39,8 @@
     "ID": "contest_defend_scaled",
     "Tca": { "APIType": "Contest", "Weight": 2, "ScaleParam": "DefendValue" },
     "DisplayName": "防御（可缩放）",
-    "Desc": "进行一次{DefendValue}点的{DefendType}防御",
+    "Desc": "计{DefendValue}点{DefendType}防御",
+    "Explain": "进行一次{DefendType}防御。每份缩放贡献增加{DefendValue}点。",
     "ParamDefs": [
       { "Name": "DefendType", "Type": "String", "Value": ["Shield", "Block", "Dodge"], "Labels": ["盾", "格挡", "闪避"] },
       { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
@@ -67,7 +71,7 @@
     "ID": "aura_weapon_attack",
     "Tca": { "APIType": "Aura", "Weight": 2, "Hook": "OnModifierStatEquipmentAttack" },
     "DisplayName": "武器攻击光环",
-    "Desc": "{Domain}的武器攻击 +{Amount}",
+    "Desc": "{Domain}武器攻击 +{Amount}",
     "ParamDefs": [
       { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "Selected"], "Labels": ["己方全场", "所选目标"] },
       { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [1] }

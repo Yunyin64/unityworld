@@ -3,11 +3,12 @@
     "ID": "cond_check_consume_count",
     "Tca": { "APIType": "Condition", "Weight": 2 },
     "DisplayName": "消耗次数条件",
-    "Desc": "本卡剩余消耗次数满足{Comparison}{Amount}",
+    "Desc": "若消耗{Comparison}{Amount}",
+    "Explain": "本卡剩余消耗次数满足{Comparison}{Amount}",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Comparison", "Type": "String", "Value": ["Equal", "AtLeast", "AtMost"], "Labels": ["等于", "至少", "至多"], "Score": [0, 0, 0] },
+      { "Name": "Comparison", "Type": "String", "Value": ["Equal", "AtLeast", "AtMost"], "Labels": ["为", "至少为", "至多为"], "Score": [0, 0, 0] },
       { "Name": "Amount", "Type": "Int", "Value": [0, 1, 2, 3, 4, 5], "Score": [0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "CheckConsumeCount(ctx, self.m_Self, \"{Comparison}\", {Amount})"
@@ -16,7 +17,8 @@
     "ID": "cond_ammo_exhausted",
     "Tca": { "APIType": "Condition", "Weight": 1 },
     "DisplayName": "弹药已耗尽",
-    "Desc": "本卡有弹药且当前余弹为零",
+    "Desc": "若弹药耗尽",
+    "Explain": "本卡有弹药且当前余弹为零",
     "Tags": ["弹药"],
     "ConflictTags": [],
     "ParamDefs": [],
@@ -26,7 +28,8 @@
     "ID": "cond_has_consume_stock",
     "Tca": { "APIType": "Condition", "Weight": 1 },
     "DisplayName": "还有消耗存量",
-    "Desc": "若本卡是消耗品且至少还能使用一次",
+    "Desc": "若消耗至少为1",
+    "Explain": "若本卡是消耗品且至少还能使用一次",
     "Tags": ["消耗"],
     "ConflictTags": [],
     "ParamDefs": [],
@@ -36,7 +39,8 @@
     "ID": "cond_self_has_keyword",
     "Tca": { "APIType": "Condition", "Weight": 1 },
     "DisplayName": "本卡有关键词",
-    "Desc": "本卡有{Keyword}关键词",
+    "Desc": "若本卡有{Keyword}关键词",
+    "Explain": "本卡有{Keyword}关键词",
     "Tags": ["关键词"],
     "ConflictTags": [],
     "ParamDefs": [
@@ -51,9 +55,10 @@
   },
   {
     "ID": "cond_source_has_keyword",
-    "Tca": { "APIType": "Condition", "Weight": 1 },
+    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "SourceCard" },
     "DisplayName": "事件来源卡有关键词",
-    "Desc": "事件来源卡有{Keyword}关键词",
+    "Desc": "若事件来源卡有{Keyword}关键词",
+    "Explain": "事件来源卡有{Keyword}关键词",
     "Tags": ["关键词"],
     "ConflictTags": [],
     "ParamDefs": [
@@ -64,6 +69,6 @@
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
-    "LuaTemplate": "HasKeyword(ctx, ctx.SourceCard, \"{Keyword}\")"
+    "LuaTemplate": "ctx.EventSourceCard ~= nil and HasKeyword(ctx, ctx.EventSourceCard, \"{Keyword}\")"
   }
 ]

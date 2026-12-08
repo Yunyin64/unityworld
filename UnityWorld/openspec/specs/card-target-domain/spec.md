@@ -2,12 +2,12 @@
 
 ## Purpose
 
-规定战斗效果通过 Domain 字符串选择卡牌或角色的统一入口，明确空目标、随机候选与空间选择的行为，并区分背包扫描机制与保留的旧线性兼容接口，避免调用者继续依赖废弃的单卡冷却逻辑。
+规定战斗效果通过 Domain 字符串选择卡牌或角色的统一入口，明确空目标、随机候选与空间选择的行为，并明确背包扫描机制和二维占格规则。
 
 ## Requirements
 
 ### Requirement: APIDomainFunc 提供完整的 Card Domain 选卡能力
-APIDomainFunc SHALL 支持以下 Domain key，按施放者、对手或来源卡选择目标并返回 `List<CombatCard>`。AboveAll 使用背包二维占格；AboveOne、BelowOne、BelowAll 和 Adjacent 保留旧 Field 线性兼容语义，不代表已实现二维邻接设计。
+APIDomainFunc SHALL 支持以下 Domain key，按施放者、对手或来源卡选择目标并返回 `List<CombatCard>`。五个方位范围均按背包二维占格判定。
 
 #### Scenario: Domain "All" 返回 caster 所有场上卡
 - **WHEN** 调用 `GetTargetCard("All", ctx)` 且 ctx.Caster 不为 null
@@ -21,36 +21,16 @@ APIDomainFunc SHALL 支持以下 Domain key，按施放者、对手或来源卡�
 - **WHEN** 调用 `GetTargetCard("Random", ctx)` 且 caster 无场上卡
 - **THEN** 返回空列表
 
-#### Scenario: Domain "AboveOne" 返回上方一张卡
-- **WHEN** 调用 `GetTargetCard("AboveOne", ctx)` 且 SourceCard 不在首位
-- **THEN** 返回 SourceCard 在 Field 中的前一张卡（index - 1）
-
-#### Scenario: Domain "AboveOne" 在首位时返回空
-- **WHEN** 调用 `GetTargetCard("AboveOne", ctx)` 且 SourceCard 在 Field 首位（index == 0）
-- **THEN** 返回空列表
-
-#### Scenario: Domain "AboveAll" 返回上方所有卡
-- **WHEN** 调用 `GetTargetCard("AboveAll", ctx)` 且 SourceCard 有有效背包占格
-- **THEN** 返回整个本方背包中完全位于来源卡上方的实例：目标最下方 Y 严格小于来源最上方 Y，不限列且按实例去重；无有效来源占格时返回空列表
-
-#### Scenario: Domain "BelowOne" 返回下方一张卡
-- **WHEN** 调用 `GetTargetCard("BelowOne", ctx)` 且 SourceCard 不在末位
-- **THEN** 返回 SourceCard 在 Field 中的后一张卡（index + 1）
-
-#### Scenario: Domain "BelowAll" 返回下方所有卡
-- **WHEN** 调用 `GetTargetCard("BelowAll", ctx)` 且 SourceCard 不在末位
-- **THEN** 返回 Field 中 SourceCard 之后的所有卡（index+1 到末尾）
-
-#### Scenario: Domain "Adjacent" 返回相邻卡
-- **WHEN** 调用 `GetTargetCard("Adjacent", ctx)` 且 SourceCard 有邻居
-- **THEN** 返回 SourceCard 上方和下方各一张卡（最多2张）
+#### Scenario: 方位范围按实际占格选取
+- **WHEN** 使用 `Up`、`Down`、`Left`、`Right` 或 `Adjacent` 选卡，且来源卡有有效背包占格
+- **THEN** 四个方向分别返回与来源卡对应侧共边的己方场上卡，`Adjacent` 返回四向共边卡的并集，每个实例只返回一次
 
 #### Scenario: Domain "Self" 返回自身卡牌
 - **WHEN** 调用 `GetTargetCard("Self", ctx)` 且 ctx.SourceCard 不为 null
 - **THEN** 返回仅包含 ctx.SourceCard 的列表
 
 #### Scenario: SourceCard 为 null 时 fallback
-- **WHEN** 任何相对位置 Domain（AboveOne/AboveAll/BelowOne/BelowAll/Adjacent/Self）被调用且 ctx.SourceCard 为 null
+- **WHEN** 任何相对位置 Domain（Up/Down/Left/Right/Adjacent/Self）被调用且 ctx.SourceCard 为 null
 - **THEN** 返回空列表
 
 ### Requirement: Lua Action 包装函数接收 Domain 字符串参数
@@ -70,17 +50,17 @@ Lua Action 包装函数 SHALL 接收 Domain 字符串，通过 `ctx:Set("Domain"
 
 ### Requirement: Lua 选择模板返回统一的卡牌列表
 
-`SelectCards(ctx, Domain)` SHALL 使用 `APIDomainFunc`，返回独立的 `List<CombatCard>`。找不到符合条件的卡时返回空列表。目录 SHALL 使用 `All`、`TargetAll`、`Random`、`TargetRandom` 和 `Adjacent` 提供选卡模板。随机选择至多一张，采用本场随机数生成器。
+`SelectCards(ctx, Domain)` SHALL 使用 `APIDomainFunc`，返回独立的 `List<CombatCard>`。找不到符合条件的卡时返回空列表。目录 SHALL 使用 `All`、`TargetAll`、`Random` 和 `TargetRandom` 提供全场和随机选卡模板，按方向选卡由方位模板提供。随机选择至多一张，采用本场随机数生成器。
 
 #### Scenario: 选取对手场上卡牌
 
 - **WHEN** Lua 调用 `SelectCards(ctx, "TargetAll")`
 - **THEN** 返回实际对手的场上卡牌列表，本方卡和候补卡不进入结果，无对手时返回空列表
 
-#### Scenario: 沿场上顺序选相邻卡
+#### Scenario: 选取来源卡的共边卡
 
-- **WHEN** Lua 调用 `SelectCards(ctx, "Adjacent")` 且来源卡位于场上顺序中间
-- **THEN** 返回场上顺序中紧邻来源卡的前后各一张，边界仅返回存在的一侧，无有效来源时返回空列表
+- **WHEN** Lua 调用 `SelectCards(ctx, "Adjacent")` 且来源卡有有效背包占格
+- **THEN** 返回任何一侧与来源卡共边的己方场上卡，只接触角的卡不计入
 
 ### Requirement: 二维方位选择、匹配与计数使用实际共边
 

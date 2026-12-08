@@ -22,6 +22,8 @@ public class APIContext : ContextBase
     public string EventName { get; internal set; } = "";
     /// <summary>主动效果的直接触发事件；Caster/SourceCard 仍属于本次发动卡。</summary>
     public APIContext TriggerEvent { get; internal set; }
+    /// <summary>直接触发事件的来源卡；普通结算及无卡来源的事件返回空。</summary>
+    public CombatCard? EventSourceCard => EventId != 0 ? SourceCard : TriggerEvent?.SourceCard;
     /// <summary>已在本事件成功响应的卡牌编号</summary>
     internal HashSet<int> SuccessfulEventCards { get; } = new();
     /// <summary>本条发动路径经过的卡牌编号</summary>

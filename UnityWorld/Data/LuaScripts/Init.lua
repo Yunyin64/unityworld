@@ -36,7 +36,7 @@ end
 -- 使用独立查询上下文，保留原事件的来源和已选目标。
 function CardBase:IsAdjacentTo(ctx, target)
     local query = ctx:CreateContextFromCard(self.m_Self, ctx.Scene)
-    local neighbors = SelectDirectionalCards(query, "Neighbor", "Any")
+    local neighbors = SelectDirectionalCards(query, "Adjacent", "Any")
     for i = 0, neighbors.Count - 1 do
         if neighbors[i] == target then return true end
     end

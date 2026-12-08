@@ -3,7 +3,7 @@
 
 --- 增减战斗中的五行亲和
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Element string
 --- @param Delta number
 --- @param Rounds number
@@ -17,7 +17,7 @@ end
 
 --- 获得按轮自动为法宝补充匹配灵元的供能
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Element string
 --- @param Amount number
 --- @param Rounds number
@@ -31,7 +31,7 @@ end
 
 --- 获得灵盾
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Amount number
 GainShield = function(ctx, Domain, Amount)
     ctx:Set("Domain", Domain)
@@ -41,7 +41,7 @@ end
 
 --- 获得护甲，减免下一次敌方伤害
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Amount number
 AddArmor = function(ctx, Domain, Amount)
     ctx:Set("Domain", Domain)
@@ -51,7 +51,7 @@ end
 
 --- 获得坚甲，减免本轮受到的每次伤害
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Amount number
 AddFortification = function(ctx, Domain, Amount)
     ctx:Set("Domain", Domain)
@@ -61,7 +61,7 @@ end
 
 --- 获得卸力，减少下次配对时的敌方攻击点数
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Amount number
 AddDeflection = function(ctx, Domain, Amount)
     ctx:Set("Domain", Domain)
@@ -72,7 +72,7 @@ end
 
 --- 恢复战斗中HP
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param HealValue number
 Heal = function(ctx, Domain, HealValue)
     ctx:Set("Domain", Domain)
@@ -82,7 +82,7 @@ end
 
 --- 自伤
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param DamageValue number
 SelfDamage = function(ctx, Domain, DamageValue)
     ctx:Set("Domain", Domain)
@@ -92,7 +92,7 @@ end
 
 --- 消除目标护盾值
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param BreakValue number
 ArmorBreak = function(ctx, Domain, BreakValue)
     ctx:Set("Domain", Domain)
@@ -102,7 +102,7 @@ end
 
 --- 给目标NPC添加Buff
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param BuffId string
 --- @param Stacks number
 --- @param Duration number
@@ -118,7 +118,7 @@ end
 
 --- 给目标添加永久属性修正
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param StatId string
 --- @param Value number
 --- @param ModifierType string
@@ -134,7 +134,7 @@ end
 
 --- 移除目标随机一张伤势卡
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Size number
 --- @param Exact boolean
 RemoveRandomWound = function(ctx, Domain, Size, Exact)
@@ -146,7 +146,7 @@ end
 
 --- 回收格上灵元为MP（1:1，受MP空缺限制，不换元素）
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Element string
 --- @param MaxAmount number
 Convert = function(ctx, Domain, Element, MaxAmount)
@@ -158,7 +158,7 @@ end
 
 --- 循环添加五行元素Buff
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Element string
 --- @param IsDebuff boolean
 --- @param Count number
@@ -172,7 +172,7 @@ end
 
 --- 循环清除五行元素Buff
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Element string
 --- @param IsDebuff boolean
 --- @param Count number
@@ -186,7 +186,7 @@ end
 
 --- MP转化为灵元
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Amount number
 Draw = function(ctx, Domain, Amount)
     ctx:Set("Domain", Domain)
@@ -196,7 +196,7 @@ end
 
 --- 移除格上指定元素灵元（不足部分成功，不触碰卡上点亮）
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Element string
 --- @param Amount number
 ReduceMana = function(ctx, Domain, Element, Amount)
@@ -208,7 +208,7 @@ end
 
 --- 目标直接获得MP。
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Amount number
 RecoverMP = function(ctx, Domain, Amount)
     ctx:Set("Domain", Domain)
@@ -218,7 +218,7 @@ end
 
 --- 目标直接减少MP。
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Amount number
 ReduceMP = function(ctx, Domain, Amount)
     ctx:Set("Domain", Domain)
@@ -228,7 +228,7 @@ end
 
 --- 以盾蓄力，按指定五行累计吸收
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param Element string
 --- @param Amount number
 AddShieldCharge = function(ctx, Domain, Element, Amount)
@@ -240,7 +240,7 @@ end
 
 --- 获得指定五行状态免疫
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param BuffId string
 --- @param Amount number
 AddElementImmunity = function(ctx, Domain, BuffId, Amount)

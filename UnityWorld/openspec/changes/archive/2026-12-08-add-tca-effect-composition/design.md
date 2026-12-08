@@ -2,7 +2,7 @@
 
 ## Context
 
-本稿是后续讨论的起点。现有 Python 抽样器已经会枚举兼容的模板和参数，C# 有配置加载、API 签名、战斗回调和 Lua 执行入口。模式选择的约定见[本次增量规格](specs/combat-tca-effect-composition/spec.md)，玩法例子、代码出处和试值见[阶段记录](../../../Docs/战斗/TCA工作区/单条效果模式与抽取权重.md)。
+本稿是后续讨论的起点。现有 Python 抽样器已经会枚举兼容的模板和参数，C# 有配置加载、API 签名、战斗回调和 Lua 执行入口。模式选择的约定见[本次增量规格](specs/combat-tca-effect-composition/spec.md)，玩法例子、代码出处和试值见[阶段记录](../../../../Docs/战斗/TCA工作区/单条效果模式与抽取权重.md)。
 
 ## Goals / Non-Goals
 

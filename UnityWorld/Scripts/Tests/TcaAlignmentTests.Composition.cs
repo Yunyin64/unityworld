@@ -57,6 +57,7 @@ public static partial class TcaAlignmentTests
         VerifyCompositionWeights();
         VerifyTriggerSubjects(manager);
         VerifyActionEventRestriction();
+        VerifyEventSourceRequirement(manager);
         VerifyScopedWeaponPreview(manager);
         var slide = Material(APIType.Action, "action_slide_card", ("Domain", "Selected"), ("Direction", "Left"));
         var selectCards = Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Right"), ("Keyword", "Any"));
@@ -91,15 +92,37 @@ public static partial class TcaAlignmentTests
 
     private static void VerifyTriggerSubjects(TcaEffectMgr manager)
     {
+        var triggers = TriggerDefineMgr.Instance.GetAll();
+        var withoutSubject = triggers.Where(trigger => trigger.ParamDefs.Count == 0)
+            .Select(trigger => trigger.ID).ToHashSet(StringComparer.Ordinal);
+        Check(withoutSubject.SetEquals(["OnBattleStart", "OnTick", "OnPreContest", "OnContest", "OnContestOverflow", "OnDeath"]),
+            "只有全场、双边拼点和未接入的死亡事件没有角色填空");
+        foreach (var definition in triggers.Where(trigger => !withoutSubject.Contains(trigger.ID)))
+        {
+            var subject = definition.ParamDefs.Single();
+            Check(subject.Name == "Subject" && subject.Value.Select(value => value.GetString()).SequenceEqual(["Self", "Target"]) &&
+                subject.Labels.Count == 2 && !string.IsNullOrWhiteSpace(subject.Labels[0]) &&
+                subject.Labels[1] == "对手" && subject.Weight.SequenceEqual([9f, 1f]) &&
+                definition.Desc.Contains("{Subject}", StringComparison.Ordinal),
+                $"{definition.ID} 使用统一的主语两档、显示标签和抽取权重");
+        }
+
         var setup = new TcaTemplate { Effects = [Chain(TcaMode.TriggerAction, Material(APIType.Trigger, ""),
             Material(APIType.Action, "action_gain_shield", ("Domain", "Self"), ("Amount", 2)))] };
         var rolled = manager.DrawSlot(setup, 0, 0, new Rng(715), "OnRoundStart");
         var choices = rolled.SlotResults[0][0].ParameterChoices;
         Check(rolled.Complete && choices.Select(choice => choice.Value.GetString())
-            .SequenceEqual(["Self", "Ally", "Enemy", "Target", "All"]), "轮首触发通过原取样接口填写同一个范围参数");
+            .SequenceEqual(["Self", "Target"]), "轮首触发通过原取样接口填写主语");
         var defeat = manager.DrawSlot(setup, 0, 0, new Rng(715), "OnDefeated");
-        Check(defeat.Complete && defeat.SlotResults[0][0].ParameterChoices.Length == 1 &&
-            defeat.Template.Effects[0].Slots[0].Parameters["Subject"].GetString() == "Enemy", "唯一败退范围自动填入敌人");
+        Check(defeat.Complete && defeat.SlotResults[0][0].ParameterChoices.Select(choice => choice.Value.GetString())
+            .SequenceEqual(["Self", "Target"]), "败退事件使用实际败退者的两档主语");
+        for (int seed = 0; seed < 32; seed++)
+        {
+            string expected = new Rng(seed).Range(0f, 1f) < 0.9f ? "Self" : "Target";
+            var selected = manager.DrawSlot(setup, 0, 0, new Rng(seed), "OnAttack");
+            Check(selected.Complete && selected.Template.Effects[0].Slots[0].Parameters["Subject"].GetString() == expected,
+                "攻击侧触发按 9 比 1 抽主语");
+        }
         foreach (string eventId in new[] { "OnTick", "OnBattleStart" })
         {
             var global = manager.DrawSlot(setup, 0, 0, new Rng(715), eventId);
@@ -123,6 +146,7 @@ public static partial class TcaAlignmentTests
     {
         string root = Directory.CreateTempSubdirectory("tca-weights-").FullName;
         string data = Path.Combine(root, "Data");
+        string triggerDirectory = Directory.CreateDirectory(Path.Combine(data, "Trigger")).FullName;
         string actionFile = Path.Combine(Directory.CreateDirectory(Path.Combine(data, "Action")).FullName, "test.json");
         string conditionFile = Path.Combine(Directory.CreateDirectory(Path.Combine(data, "Condition")).FullName, "test.json");
         var manager = new TcaEffectMgr(root);
@@ -149,9 +173,8 @@ public static partial class TcaAlignmentTests
             """;
         try
         {
-            File.WriteAllText(Path.Combine(data, "TriggerDefines.json"), """
-                [{"ID":"First","Tca":{"Weight":8,"Score":1,"Multiplier":3}},{"ID":"Second","Tca":{"Weight":1}}]
-                """);
+            File.WriteAllText(Path.Combine(triggerDirectory, "First.json"), """[{"ID":"First","Tca":{"Weight":8,"Score":1,"Multiplier":3}}]""");
+            File.WriteAllText(Path.Combine(triggerDirectory, "Second.json"), """[{"ID":"Second","Tca":{"Weight":1}}]""");
             File.WriteAllText(conditionFile, """[{"ID":"Gate","Tca":{"APIType":"Condition","Score":-1,"Multiplier":2},"Desc":"满足条件"}]""");
             Configure(TcaMode.Action);
             File.WriteAllText(actionFile, $"[{burn}]");
@@ -224,12 +247,15 @@ public static partial class TcaAlignmentTests
         {
             string data = Path.Combine(root, "Data");
             Directory.CreateDirectory(Path.Combine(data, "Action"));
+            string triggerDirectory = Directory.CreateDirectory(Path.Combine(data, "Trigger")).FullName;
             string official = Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!;
-            foreach (string file in new[] { "GlobalSetting.json", "TriggerDefines.json" })
-                File.Copy(Path.Combine(official, file), Path.Combine(data, file));
+            File.Copy(Path.Combine(official, "GlobalSetting.json"), Path.Combine(data, "GlobalSetting.json"));
+            foreach (string file in Directory.EnumerateFiles(Path.Combine(official, "Trigger"), "*.json"))
+                File.Copy(file, Path.Combine(triggerDirectory, Path.GetFileName(file)));
             File.WriteAllText(Path.Combine(data, "Action", "winner.json"), """
                 [{"ID":"winner_burn","DisplayName":"灼烧胜方","Desc":"使对拼胜方获得一层灼烧",
-                  "Tca":{"APIType":"Action","AllowedTriggers":["OnContestOverflow"]}}]
+                  "Tca":{"APIType":"Action","AllowedTriggers":["OnContestOverflow"]}},
+                 {"ID":"event_action","Tca":{"APIType":"Action","RequiresEvent":"Any"}}]
                 """);
             var manager = new TcaEffectMgr(root);
             var trigger = Material(APIType.Trigger, "OnRoundStart", ("Subject", "Self"));
@@ -237,8 +263,30 @@ public static partial class TcaAlignmentTests
             Check(!manager.Evaluate(draft).Complete, "胜方动作由自己的事件名单限制触发");
             draft.Effects[0].Slots[0] = Material(APIType.Trigger, "OnContestOverflow");
             Check(manager.Evaluate(draft).Complete, "动作和它允许的实际对拼事件能完成拼装");
+            var any = Material(APIType.Action, "event_action");
+            Check(manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.TriggerAction,
+                Material(APIType.Trigger, "OnBattleStart"), any)] }).Complete &&
+                !manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.Action, any)] }).Complete,
+                "任意事件也必须有本段的显式触发槽");
         }
         finally { Directory.Delete(root, recursive: true); }
+    }
+
+    private static void VerifyEventSourceRequirement(TcaEffectMgr manager)
+    {
+        var condition = Material(APIType.Condition, "cond_source_has_keyword", ("Keyword", "Wound"));
+        var action = Material(APIType.Action, "action_gain_shield", ("Domain", "Self"), ("Amount", 2));
+        var effect = Chain(TcaMode.TriggerConditionAction, Material(APIType.Trigger, ""), condition, action);
+        var template = new TcaTemplate { Effects = [effect] };
+        var triggers = manager.Evaluate(template).SlotResults[0][0].TemplateChoices.Select(item => item.Id).ToHashSet();
+        Check(triggers.Contains("OnCardLeave") && triggers.Contains("OnDamage") && !triggers.Contains("OnBattleStart"),
+            "先抽来源卡条件时只保留可能带卡的触发");
+        effect.Slots[0] = Material(APIType.Trigger, "OnBattleStart");
+        Check(!manager.Evaluate(template).SlotResults[0][1].TemplateChoices.Any(item => item.Id == condition.TemplateId),
+            "先定无卡来源的事件时条件也被排除");
+        var other = Chain(TcaMode.TriggerAction, Material(APIType.Trigger, "OnCardLeave", ("Subject", "Self")), action);
+        Check(!manager.Evaluate(new TcaTemplate { Effects = [other, Chain(TcaMode.ConditionAction, condition, action)] }).Complete,
+            "另一段的触发不能给本段提供事件来源卡");
     }
 
     private static void VerifyRoleScope(CombatNpc owner, CombatNpc enemy)
@@ -300,7 +348,7 @@ public static partial class TcaAlignmentTests
     private static void VerifyScopedWeaponPreview(TcaEffectMgr manager)
     {
         var draft = new TcaTemplate { Effects = [Chain(TcaMode.ScopeAura,
-            Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Neighbor"), ("Keyword", "FaBao")),
+            Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Adjacent"), ("Keyword", "FaBao")),
             Material(APIType.Aura, "aura_weapon_attack", ("Domain", "Selected"), ("Amount", 1)))] };
         var preview = manager.Evaluate(draft);
         Check(preview.Complete && preview.SlotResults[0][1].ParameterChoices.Any(choice => choice.IsBound &&

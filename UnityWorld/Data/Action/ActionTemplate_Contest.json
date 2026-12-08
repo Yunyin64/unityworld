@@ -3,12 +3,13 @@
     "ID": "action_atk",
     "Tca": { "APIType": "Contest", "Weight": 2 },
     "DisplayName": "攻击",
-    "Desc": "以{Element}{PhysicalType}生成{AttackValue}点攻击。斩、刺、打进入待发，射击本行出手，可与剩余防招拼点。",
+    "Desc": "{Element}{PhysicalType}{AttackValue}",
+    "Explain": "以{Element}{PhysicalType}生成{AttackValue}点攻击。斩、刺、打进入待发，射击本行出手，可与剩余防招拼点。",
     "Tags": ["攻击", "伤害", "拼点"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "PhysicalType", "Type": "String", "Value": ["Zhan", "Ci", "Da", "SheJi"], "Labels": ["斩", "刺", "打", "射击"], "Score": [0, 0, 0, 1] },
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "PhysicalType", "Type": "String", "Value": ["Zhan", "Ci", "Da", "SheJi"], "Labels": ["斩击", "刺击", "钝击", "射击"], "Score": [0, 0, 0, 1] },
       { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"{PhysicalType}\", {AttackValue})"
@@ -17,7 +18,8 @@
     "ID": "action_defend",
     "Tca": { "APIType": "Contest", "Weight": 2 },
     "DisplayName": "防御",
-    "Desc": "防御拼点，以{DefendValue}点{DefendType}进行防御",
+    "Desc": "{DefendType}{DefendValue}",
+    "Explain": "防御拼点，以{DefendValue}点{DefendType}进行防御",
     "Tags": ["防御", "拼点"],
     "ConflictTags": [],
     "ParamDefs": [

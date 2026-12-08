@@ -17,6 +17,7 @@ public partial class TcaEditorView
     {
         Clear(sampleRows);
         sampleCount.Text = $"{samples.Count} 条";
+        clearSamples.Disabled = samples.Count == 0 && !hasUnreadableSamples;
         if (samples.Count == 0) FlowText(sampleRows, "点「确定」保存第一条样本。", 16);
         var outcomeFont = new FontVariation { BaseFont = GetThemeDefaultFont(), VariationEmbolden = 0.7f };
         foreach (var sample in samples)
@@ -75,6 +76,22 @@ public partial class TcaEditorView
             AddSampleEffects(body, sample, outcomeFont);
         }
         UpdateAdopt();
+    }
+
+    private void ClearSamples()
+    {
+        int deleted = store.Clear(out var deleteErrors);
+        var remaining = store.Load(out var loadErrors);
+        samples.Clear();
+        samples.AddRange(remaining);
+        hasUnreadableSamples = loadErrors.Count > 0;
+        if (!samples.Any(sample => sample.Id == selectedId)) selectedId = null;
+        RenderSamples();
+
+        if (deleteErrors.Count > 0)
+            Notice(string.Join("\n", deleteErrors), true);
+        else
+            Notice($"已清空 {deleted} 个样本。");
     }
 
     private Vector2 SampleEffectMaximumSize()
@@ -159,12 +176,15 @@ public partial class TcaEditorView
         selectedId = sample.Id;
         effects = effectMgr.Evaluate(TemplateJson.Clone(sample.Effects));
         card = TemplateJson.Clone(sample.Card);
+        cultivation = sample.Cultivation == null ? null : TemplateJson.Clone(sample.Cultivation);
         propertiesEdited = true;
-        dirty = false;
+        bool missingCultivation = card.Keywords.Contains("GongFa") && cultivation == null;
+        dirty = missingCultivation;
         RenderProperties();
         RenderEffects();
         RenderSamples();
-        Notice(effects.Complete ? $"已打开「{card.DisplayName}」。" : "模板或档位有改动，补齐槽位后可另存。");
+        Notice(missingCultivation ? "该样本缺少功法数据，请在右侧填写后点「确定」。"
+            : effects.Complete ? $"已打开「{card.DisplayName}」。" : "模板或档位有改动，补齐槽位后可另存。");
     }
 
     private void ConfirmSample()
@@ -198,7 +218,11 @@ public partial class TcaEditorView
         var sample = new TcaCardSample(id, DateTimeOffset.UtcNow, snapshot, TemplateJson.Clone(effects.Template),
             currentScore, null)
         {
-            OutcomeTexts = outcomeTexts
+            OutcomeTexts = outcomeTexts,
+            Cultivation = snapshot.Keywords.Contains("GongFa")
+                ? TemplateCardStore.PrepareNewCultivation(snapshot,
+                    cultivation ?? throw new InvalidDataException("请填写功法数据。"), catalog)
+                : null
         };
         store.Save(sample);
         samples.Insert(0, sample);
@@ -211,14 +235,15 @@ public partial class TcaEditorView
     private void AdoptSample()
     {
         if (dirty || samples.FirstOrDefault(sample => sample.Id == selectedId) is not { } sample) return;
-        Notice(TcaSampleStore.Adopt(catalog, sample) ? $"已将「{sample.Card.DisplayName}」写入 NewCard.json。"
-            : $"「{sample.Card.DisplayName}」已采用。");
+        bool saved = TcaSampleStore.Adopt(catalog, sample);
+        string destination = sample.Cultivation == null ? "NewCard.json" : "NewCard.json 和 NewGongFa.json";
+        Notice(saved ? $"已将「{sample.Card.DisplayName}」写入 {destination}。" : $"「{sample.Card.DisplayName}」已采用。");
     }
 
     private void UpdateAdopt()
     {
         adopt.Disabled = !selectedId.HasValue || dirty;
         adopt.TooltipText = adopt.Disabled ? "先确定当前草稿，或从列表选中一个已存样本。"
-            : "将所选样本的卡牌定义写入 Data/Card/NewCard.json。";
+            : "采用所选样本的卡牌定义。功法牌同时写入功法数据。";
     }
 }

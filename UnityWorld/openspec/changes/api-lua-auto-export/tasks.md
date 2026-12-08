@@ -4,7 +4,7 @@
 - [ ] 1.2 实现 `GenerateLuaFile(APIType, List<API>)`：按设计模板拼接 Lua 字符串，写入 `Data/LuaScripts/{APIType}.lua`
 - [ ] 1.3 实现类型转换逻辑：Int/Float → `tonumber(x)`，其他 → 直接传
 - [ ] 1.4 实现可选参数守卫：`?` 前缀参数生成 `if x ~= nil then ... end`
-- [x] 1.5 按签名识别 `Result` 输出，其他参数依声明顺序传入。用返回布尔的 Condition、返回角色列表的 Scope 和无返回的普通 Action 验收。[TCA 导出回归](../add-tca-effect-composition/tasks.md)
+- [x] 1.5 按签名识别 `Result` 输出，其他参数依声明顺序传入。用返回布尔的 Condition、返回角色列表的 Scope 和无返回的普通 Action 验收。[TCA 导出回归](../archive/2026-12-08-add-tca-effect-composition/tasks.md)
 
 ## 2. 集成调用
 

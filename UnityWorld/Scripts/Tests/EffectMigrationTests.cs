@@ -58,18 +58,9 @@ namespace UnityWorld.Tests
             var a = Npc(); var b = Npc();
             var source = BackpackModelTests.Place(a, "bp_focus", 3, 2);
             var top = BackpackModelTests.Place(a, "bp_focus", 4, 0);
-            var crossing = BackpackModelTests.Place(a, "bp_charge", 5, 1);
-            var wound = BackpackModelTests.Place(a, "bp_wound_small", 1, 0);
             var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
             var card = npc.GetField().Single(c => c.Id == source.Id);
-            var ctx = Ctx(npc, "AboveAll", card);
-            var selected = APIMgr.Instance.GetTargetCard("AboveAll", ctx).Select(c => c.Id).ToArray();
-            Check(selected.Contains(top.Id) && selected.Contains(wound.Id) && selected.Contains(npc.Backpack.MainCardId), "完整上方包含异列卡、伤口和主功法");
-            Check(!selected.Contains(crossing.Id) && !selected.Contains(source.Id), "跨入来源行的目标排除");
-            npc.GetField().Reverse();
-            Check(selected.SequenceEqual(APIMgr.Instance.GetTargetCard("AboveAll", ctx).Select(c => c.Id)), "AboveAll不依赖Field列表顺序");
-
-            ctx = Ctx(npc, "Self", card); ctx.Set("DurationTicks", 20);
+            var ctx = Ctx(npc, "Self", card); ctx.Set("DurationTicks", 20);
             CombatBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 20, "加速只应用于目标角色的背包");
             CombatBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 40, "同类加时");
             CombatBaseFunc.Slow(ctx); Check(npc.Backpack.SlowTicks == 20, "减速独立时长");

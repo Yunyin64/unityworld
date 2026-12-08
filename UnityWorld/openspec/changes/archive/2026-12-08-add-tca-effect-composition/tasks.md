@@ -1,10 +1,10 @@
 # TCA 手动制卡首版实施任务
 
-策划要先抽一批卡，读完整效果，只换一个槽或一个参数，再把满意的样本送进 `NewCard.json`。命令行试抽与游戏首页的制卡工作台共用一个玩法管理器。回退后的工作区已有模式表、模板、工作台和样本存储。界面仍在调用已撤回的 `TcaComposer`，部分暂存 Lua 包装也没有对应的 C# 方法。下面从实际调用重新接线。[行为规格](specs/combat-tca-effect-composition/spec.md) · [模式表、评分公式与原始例子](../../../Docs/战斗/TCA工作区/单条效果模式与抽取权重.md)
+策划要先抽一批卡，读完整效果，只换一个槽或一个参数，再把满意的样本送进 `NewCard.json`。命令行试抽与游戏首页的制卡工作台共用一个玩法管理器。回退后的工作区已有模式表、模板、工作台和样本存储。界面仍在调用已撤回的 `TcaComposer`，部分暂存 Lua 包装也没有对应的 C# 方法。下面从实际调用重新接线。[行为规格](specs/combat-tca-effect-composition/spec.md) · [模式表、评分公式与原始例子](../../../../Docs/战斗/TCA工作区/单条效果模式与抽取权重.md)
 
 ## 实现边界
 
-**玩法入口定为 `TcaEffectMgr : IGameplayMgrBase`。** 拼装算法、前后槽相容规则、权重与评分的 C# 定义集中在 `UnityWorld/Scripts/Game/Domain/GamePlay/TcaEffect/`。模式整行与槽位先抽权重配在 `Data/GlobalSetting.json`。模板和各参数档位的数值随素材配置。工作台用素材的原始描述和标签组装文案。世界按现有 `_gameplays` 生命周期管理它。工具宿主也能独立使用同一个类。[现有玩法管理器](../../../Scripts/Game/Domain/GamePlay/Fate/FateMgr.cs) · [玩法接口](../../../Scripts/Core/Base/Interface/IGameplayMgrBase.cs) · [世界注册位置](../../../Scripts/Game/World/WorldMgr.cs)
+**玩法入口定为 `TcaEffectMgr : IGameplayMgrBase`。** 拼装算法、前后槽相容规则、权重与评分的 C# 定义集中在 `UnityWorld/Scripts/Game/Domain/GamePlay/TcaEffect/`。模式整行与槽位先抽权重配在 `Data/GlobalSetting.json`。模板和各参数档位的数值随素材配置。工作台用素材的原始描述和标签组装文案。世界按现有 `_gameplays` 生命周期管理它。工具宿主也能独立使用同一个类。[现有玩法管理器](../../../../Scripts/Game/Domain/GamePlay/Fate/FateMgr.cs) · [玩法接口](../../../../Scripts/Core/Base/Interface/IGameplayMgrBase.cs) · [世界注册位置](../../../../Scripts/Game/World/WorldMgr.cs)
 
 | 拟公开的业务方法 | 调用者能做什么 |
 |---|---|
@@ -18,7 +18,7 @@
 
 **模板文案可以改。** 动作、条件的 `Desc` 和触发表的 `desc` 有些是临时文字。拼成整句时遇到歧义、时机重复或没说清目标，可以直接改对应 JSON 的措辞、语序和标点。按已确认的玩法和实际 Lua 结算核对触发时机、条件、对象、数值与持续时间。`{参数名}` 绑定 `ParamDefs.Name`，可以随语序移动。抽取、端口匹配和算分都读结构化字段，文案验收看玩家能否从完整效果读出实际结果。
 
-**拼装配置的归属。** `ActionDefine` 和 `ConditionDefine` 直接继承 `DefineBase`，分别持有一份 `TcaAssemblyConfig Tca`。`Desc/ParamDefs/LuaTemplate` 描述素材本身。动作接收的目标类型写在 `ParamDefs[].Type`，接口调用写在 `LuaTemplate`。槽位类型、模板权重、模板分和倍率、事件名单、选区目标类型、缩放参数与光环回调通过 `Tca` 读取。`TriggerDefine.Tca` 使用 `TcaTriggerConfig`，保存整数 `Score/Weight` 和浮点 `Multiplier`。素材 JSON 与 C# 使用相同层级。涉及共用签名语义、Lua 导出器或战斗属性读取流程的项目标 **〔需确认〕**，先说明原调用者、最小差异和老用例，再由负责人确认。[动作与条件拼装配置](../../../Scripts/Game/Domain/GamePlay/TcaEffect/TcaAssemblyConfig.cs) · [触发拼装配置](../../../Scripts/Game/Domain/GamePlay/TcaEffect/TcaTriggerConfig.cs)
+**拼装配置的归属。** `ActionDefine` 和 `ConditionDefine` 直接继承 `DefineBase`，分别持有一份 `TcaAssemblyConfig Tca`。`Desc/ParamDefs/LuaTemplate` 描述素材本身。动作接收的目标类型写在 `ParamDefs[].Type`，接口调用写在 `LuaTemplate`。槽位类型、模板权重、模板分和倍率、事件名单、选区目标类型、缩放参数与光环回调通过 `Tca` 读取。`TriggerDefine.Tca` 使用 `TcaTriggerConfig`，保存整数 `Score/Weight` 和浮点 `Multiplier`。素材 JSON 与 C# 使用相同层级。涉及共用签名语义、Lua 导出器或战斗属性读取流程的项目标 **〔需确认〕**，先说明原调用者、最小差异和老用例，再由负责人确认。[动作与条件拼装配置](../../../../Scripts/Game/Domain/GamePlay/TcaEffect/TcaAssemblyConfig.cs) · [触发拼装配置](../../../../Scripts/Game/Domain/GamePlay/TcaEffect/TcaTriggerConfig.cs)
 
 **逐条实现，按大组验收。** 一行交付一个行为。先读该行点名的文件和上游调用，做完最小改动就汇报并接着做下一条。新提议若与现行任务或设计冲突，先说明差异，请负责人确认，随后同步更新相关任务、设计和规格。每个编号大组完成后，统一编译并跑该组各行的验收例子一次，再记录验收结果。文中“加字段”沿用原类的自动属性、JSON 键名和 `<summary>` 注释。缺素材保留现场，禁止按卡名或模板 ID 补手写筛卡规则、暗中改权重、绕过战斗保护或整包恢复旧代码。
 
@@ -173,7 +173,7 @@
 
 本组收尾复跑 9.9、9.10 的导出回归。在空临时目录运行 `APIMgr.ExportLua`，用新 Lua 环境只加载本次生成的包装。给上下文指定本卡主人，按两个实参调用 `SelectNpcs(ctx, "Self")`，Lua 应收到恰含该主人的列表。再调用一个普通无返回动作，确认其原有调用方式。独立 Lua 制卡流程交付牌效后再验证实际结算。
 
-后续若要整份发布重新生成的 Action 模块，先核对部署与召回各自的缺省参数和成功返回值。[公共导出任务 3.1](../api-lua-auto-export/tasks.md)
+后续若要整份发布重新生成的 Action 模块，先核对部署与召回各自的缺省参数和成功返回值。[公共导出任务 3.1](../../api-lua-auto-export/tasks.md)
 
 - [x] 13.1 在 `Tests/TcaAlignmentTests.cs`、`TcaAlignmentTests.Catalog.cs` 与 `TcaAlignmentTests.Composition.cs` 把旧 `TcaComposer.Load`、公开模板查询和直接修改对象的测试入口换成玩法入口及临时配置。旧试验夹具的模式与槽位输入分别改用 `TcaMode`、`APIType` 枚举。旧卡的 API、目标和拼点回归仍要执行。运行 `dotnet run --project UnityWorld/Console/UnityWorld.Console.csproj -- --tca-tests`。
 - [x] 13.2 从仓库根验证两个构建边界。`dotnet build UnityWorld/UnityWorld.csproj` 通过，且核心不依赖 Godot。`dotnet build Xianxia.Client.csproj` 通过，客户端只使用三项业务方法与结果数据。用既有 `tools/template-editor/TemplateEditor.Checks.csproj` 复跑手写制卡入口。

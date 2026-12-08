@@ -15,12 +15,13 @@
     "ID": "action_deploy_specific",
     "Tca": { "APIType": "Action" },
     "DisplayName": "指定部署",
-    "Desc": "从己方候补选一张符合{Keyword}的{CardDefineId}，{Landing}部署",
+    "Desc": "从己方候补选一张{CardDefineId}（{Keyword}），{Landing}部署",
+    "Explain": "从己方候补选一张符合{Keyword}的{CardDefineId}，{Landing}部署",
     "Tags": ["卡组", "部署"],
     "ParamDefs": [
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "Pill"], "Labels": ["任意", "法术", "法宝", "丹药"], "Score": [0, 0, 0, 0] },
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "Pill"], "Labels": ["不限卡种", "限法术卡", "限法宝卡", "限丹药卡"], "Score": [0, 0, 0, 0] },
       { "Name": "Landing", "Type": "String", "Value": ["Random", "Left", "Right"], "Labels": ["随机找落点", "向左找落点", "向右找落点"], "Score": [0, 0, 0] },
-      { "Name": "CardDefineId", "Type": "String", "Value": ["card_jin_slash"], "Score": [0] }
+      { "Name": "CardDefineId", "Type": "String", "Value": ["card_jin_slash"], "Labels": ["金锋斩"], "Score": [0] }
     ],
     "LuaTemplate": "Deploy(ctx, \"Specified\", \"{Keyword}\", \"{Landing}\", \"{CardDefineId}\")"
   },
@@ -28,11 +29,18 @@
     "ID": "action_recall",
     "Tca": { "APIType": "Action" },
     "DisplayName": "召回",
-    "Desc": "召回己方场上{Selection}的一张{Keyword}牌",
+    "Desc": "{Selection}{Keyword}",
+    "Explain": "四个方位以本卡的共边位置为准。随机档从己方场上选择。所有档位都要符合卡种及召回条件，有多张符合条件的牌时随机选一张。",
     "Tags": ["卡组", "召回"],
     "ParamDefs": [
-      { "Name": "Selection", "Type": "String", "Value": ["Self", "EventSource", "Up", "Down", "Left", "Right", "Random"], "Labels": ["本卡", "事件来源卡", "上邻", "下邻", "左邻", "右邻", "随机"], "Score": [0, 0, 0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "Pill"], "Labels": ["任意", "法术", "法宝", "丹药"], "Score": [0, 0, 0, 0] }
+      {
+        "Name": "Selection",
+        "Type": "String",
+        "Value": ["Self", "EventSource", "Up", "Down", "Left", "Right", "Random"],
+        "Labels": ["召回这张", "召回触发事件的", "召回本卡上邻的一张", "召回本卡下邻的一张", "召回本卡左邻的一张", "召回本卡右邻的一张", "从己方场上随机召回一张"],
+        "Score": [0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "Pill"], "Labels": ["牌", "法术牌", "法宝牌", "丹药牌"], "Score": [0, 0, 0, 0] }
     ],
     "LuaTemplate": "Recall(ctx, \"{Selection}\", \"{Keyword}\", self.m_Self)"
   }

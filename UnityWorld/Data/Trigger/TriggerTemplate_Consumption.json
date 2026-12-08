@@ -1,0 +1,53 @@
+[
+  {
+    "ID": "OnExhausted",
+    "DisplayName": "消耗耗尽",
+    "desc": "{Subject}消耗卡次数耗尽时",
+    "Explain": "{Subject}的消耗卡剩余次数从正数扣到零，该次已提交的效果继续完成",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["消耗"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnAmmoExhausted",
+    "DisplayName": "弹药耗尽时",
+    "desc": "{Subject}的卡牌弹药刚耗尽时",
+    "Explain": "{Subject}的卡牌余弹从正数实际扣到零，该次发动仍完整生效",
+    "Tca": { "SourceCard": "Always", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["弹药"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnConsumed",
+    "DisplayName": "消耗时",
+    "desc": "{Subject}的物品被扣除份数后",
+    "Explain": "{Subject}的物品份数实际扣除后触发一次，记录实际扣量与扣后存量",
+    "Tca": { "SourceCard": "Always", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["消耗"],
+    "conflictTags": []
+  }
+]

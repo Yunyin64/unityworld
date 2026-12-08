@@ -64,7 +64,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>注册覆盖指定方位和关键词的抗冻结光环</summary>
         internal void GrantFreezeImmunityAura(string direction, string keyword)
         {
-            if (direction is not ("All" or "Up" or "Down" or "Left" or "Right" or "Neighbor")) return;
+            if (direction is not ("All" or "Up" or "Down" or "Left" or "Right" or "Adjacent")) return;
             if (_freezeImmunityAuras.Add((direction, keyword))) Scene?.MarkPresentationEffect();
         }
 

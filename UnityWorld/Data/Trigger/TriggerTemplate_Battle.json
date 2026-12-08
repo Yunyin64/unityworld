@@ -1,0 +1,51 @@
+[
+  {
+    "ID": "OnBattleStart",
+    "DisplayName": "战斗开始时",
+    "desc": "战斗开始时",
+    "Tca": { "Weight": 1, "Score": 0 },
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnRoundStart",
+    "DisplayName": "轮开始",
+    "desc": "{Subject}轮次开始时",
+    "Tca": { "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["回合"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnRoundEnd",
+    "DisplayName": "轮结束",
+    "desc": "{Subject}轮次结束时",
+    "Tca": { "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["回合"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnTick",
+    "DisplayName": "每0.1秒",
+    "desc": "每0.1秒",
+    "Explain": "角色局部更新后、伤害结算和背包扫描前触发。",
+    "Tca": { "Weight": 1, "Score": -4 },
+    "Tags": [],
+    "conflictTags": []
+  }
+]

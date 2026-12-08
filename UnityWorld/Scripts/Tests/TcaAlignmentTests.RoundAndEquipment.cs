@@ -340,10 +340,10 @@ public static partial class TcaAlignmentTests
         using var power = lua.GetFunction("AddArtifactPower");
         using var add = lua.GetFunction("AddNpcBuff");
         var action = ActionDefineMgr.Instance.Get("action_add_artifact_power")!;
-        void ApplyPower(APIContext ctx, string element, int amount, int rounds)
+        void ApplyPower(APIContext ctx, string element, int amount)
         {
             var template = action.LuaTemplate.Replace("{Domain}", "Self").Replace("{Element}", element)
-                .Replace("{Amount}", amount.ToString()).Replace("{Rounds}", rounds.ToString());
+                .Replace("{Amount}", amount.ToString());
             lua["sampleContext"] = ctx;
             lua.DoString("local ctx = sampleContext\n" + template);
         }
@@ -357,7 +357,9 @@ public static partial class TcaAlignmentTests
                 scene.PreStart();
                 var npc = scene.GetCombatants()[a.Id];
                 var ctx = new APIContext { Caster = npc, Scene = scene };
-                ApplyPower(ctx, element, amount, 0);
+                ApplyPower(ctx, element, amount);
+                Check(npc.GetAllModifiers().Single(mod => mod.DefineId == $"ArtifactPower_{element}").RemainingRounds == null,
+                    "模板施加的法宝供能持续整场");
                 scene.Start();
                 var artifacts = cards.Select(card => npc.GetField().Single(current => current.Id == card.Id)).ToArray();
                 var first = (artifacts[0].LitCount, artifacts[1].LitCount);
@@ -409,8 +411,8 @@ public static partial class TcaAlignmentTests
             EventMgr.Instance.RegisterEvent("tca-artifact-power", name, ScopeKey.Global, listener);
         try
         {
-            ApplyPower(shared, "Huo", 1, 1);
-            ApplyPower(shared, "Huo", 1, 2);
+            add.Call(shared, "Self", "ArtifactPower_Huo", 1, -1, 1);
+            add.Call(shared, "Self", "ArtifactPower_Huo", 1, -1, 2);
             add.Call(shared, "Self", "Ci_Changed", 1, 30);
             var timed = owner.GetAllModifiers().Single(mod => mod.DefineId == "Ci_Changed");
             Check(timed.Duration == 30 && timed.RemainingRounds == null,
@@ -419,12 +421,12 @@ public static partial class TcaAlignmentTests
             roundScene.Start();
             var supplies = owner.GetAllModifiers().Where(mod => mod.DefineId == "ArtifactPower_Huo").ToArray();
             Check(supplies.Select(mod => (mod.CurrentStack, mod.RemainingRounds)).SequenceEqual([(2, (int?)1), (1, (int?)2)]),
-                "模板和旧调用同到期轮叠层，不同到期轮分别计时");
+                "供能同到期轮叠层，不同到期轮分别计时");
             Check(order.SequenceEqual(["OnRoundStart", "OnManaCharged", "OnManaCharged", "OnBaseManaDraw"])
                 && charges.SequenceEqual([(cards[0].Id, "Huo"), (cards[1].Id, "Huo")]),
                 "同轮首监听施加的供能赶上当次结算，先补指定火再补通用缺口，最后基础补灵");
 
-            ApplyPower(shared, "None", 1, 2);
+            add.Call(shared, "Self", "ArtifactPower_None", 1, -1, 2);
             owner.RemoveModifier("ArtifactPower_None");
             order.Clear();
             charges.Clear();

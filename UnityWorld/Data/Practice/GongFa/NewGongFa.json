@@ -8,5 +8,33 @@
     "RealmLevel": 1,
     "MaxPoint": 100,
     "Completeness": 1.0
+  },
+  {
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "BackpackLevels": [
+      {
+        "Level": 1,
+        "Width": 5,
+        "Height": 5,
+        "ValidCells": [],
+        "MainCardCells": [
+          {
+            "X": 2,
+            "Y": 2
+          }
+        ],
+        "CellOverrides": []
+      }
+    ],
+    "Desc": "自身体魄 +1。\n每有一个水灵元，自身体魄 +1。",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 100,
+    "Completeness": 1,
+    "Points": [],
+    "ID": "tca_e686b4f7e0d548b790723e3ed0dfe28e",
+    "DisplayName": "天海锻体决",
+    "Tags": []
   }
 ]

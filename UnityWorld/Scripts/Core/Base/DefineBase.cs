@@ -8,6 +8,11 @@ using System.Text.Json.Serialization;
         [JsonPropertyName("DisplayName")]
         public string DisplayName { get; set; } = "";
 
+        /// <summary>给制作者看的设计解释和规则细节。</summary>
+        [JsonPropertyName("Explain")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Explain { get; set; }
+
         public List<string> Tags { get; set;} = new();
     }
 

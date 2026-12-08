@@ -51,11 +51,14 @@ public partial class TcaEditorView
                 string name = candidate.Name.Length > 0 ? candidate.Name : candidate.Id;
                 if (!name.Contains(query, StringComparison.OrdinalIgnoreCase) &&
                     !candidate.Description.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                    candidate.Explain?.Contains(query, StringComparison.OrdinalIgnoreCase) != true &&
                     !candidate.Id.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
 
                 int item = results.AddItem(name);
                 results.SetItemMetadata(item, candidate.Id);
-                results.SetItemTooltip(item, $"{candidate.Description}\n{candidate.Id}");
+                string tooltip = string.IsNullOrWhiteSpace(candidate.Explain)
+                    ? candidate.Description : $"{candidate.Description}\n\n{candidate.Explain}";
+                results.SetItemTooltip(item, $"{tooltip}\n{candidate.Id}");
                 if (candidate.Id == slot.TemplateId) current = item;
             }
             empty.Visible = results.ItemCount == 0;

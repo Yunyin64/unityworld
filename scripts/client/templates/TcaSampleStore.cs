@@ -15,6 +15,9 @@ internal sealed record TcaCardSample(Guid Id, DateTimeOffset Created, CardDefine
 {
     /// <summary>确认时各段结尾的原文，供列表加粗显示。</summary>
     public string[] OutcomeTexts { get; init; } = [];
+
+    /// <summary>功法牌的属性、布局和奖励节点随样本保存。</summary>
+    public CultivationDefine? Cultivation { get; init; }
 }
 
 /// <summary>将每条确认记录单独持久化，回看时复制为可编辑草稿。</summary>
@@ -44,6 +47,26 @@ internal sealed class TcaSampleStore(string directory)
         return records.OrderByDescending(sample => sample.Created).ThenBy(sample => sample.Id).ToArray();
     }
 
+    internal int Clear(out List<string> errors)
+    {
+        errors = [];
+        if (!Directory.Exists(directory)) return 0;
+        int deleted = 0;
+        foreach (string path in Directory.GetFiles(directory, "*.json"))
+        {
+            try
+            {
+                File.Delete(path);
+                deleted++;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                errors.Add($"无法删除样本 {Path.GetFileName(path)}：{error.Message}");
+            }
+        }
+        return deleted;
+    }
+
     internal void Save(TcaCardSample sample, bool replace = false)
     {
         string target = Path.Combine(directory, $"{sample.Id:N}.json");
@@ -56,7 +79,9 @@ internal sealed class TcaSampleStore(string directory)
                 JsonSerializer.Serialize(stream, sample, TemplateJson.Options);
                 stream.Flush(true);
             }
-            File.Move(staged, target, replace);
+            // 建议分只能修改已有样本，避免其他窗口把已清空的样本写回来。
+            if (replace) File.Replace(staged, target, null);
+            else File.Move(staged, target);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -68,14 +93,14 @@ internal sealed class TcaSampleStore(string directory)
         }
     }
 
-    /// <summary>将样本的卡牌定义写入 NewCard.json。已存在相同定义时返回 false。</summary>
+    /// <summary>将样本的卡牌与功法定义一并写入数据表。已存在相同定义时返回 false。</summary>
     internal static bool Adopt(TemplateCatalog catalog, TcaCardSample sample)
     {
         var current = TemplateCatalog.Load(catalog.DataRoot, catalog.Appearance);
         var saved = current.GetCard(sample.Card.ID);
         if (saved == null)
         {
-            TemplateCardStore.Save(current, sample.Card);
+            TemplateCardStore.Save(current, sample.Card, cultivation: sample.Cultivation);
             return true;
         }
         string folder = Path.Combine(current.DataRoot, "Data", "Card");
@@ -84,6 +109,15 @@ internal sealed class TcaSampleStore(string directory)
                 OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) ||
             !JsonNode.DeepEquals(JsonSerializer.SerializeToNode(saved, TemplateJson.Options), JsonSerializer.SerializeToNode(sample.Card, TemplateJson.Options)))
             throw new InvalidDataException($"同 ID 的卡牌定义已存在，内容或来源与所选样本不同：{saved.ID}");
+        if (sample.Card.Keywords.Contains("GongFa"))
+        {
+            var cultivation = sample.Cultivation ?? throw new InvalidDataException("请填写功法数据。");
+            var expected = TemplateCardStore.PrepareNewCultivation(sample.Card, cultivation, current);
+            var existing = current.GetCultivation(saved.ID);
+            if (!JsonNode.DeepEquals(JsonSerializer.SerializeToNode(existing, TemplateJson.Options),
+                    JsonSerializer.SerializeToNode(expected, TemplateJson.Options)))
+                throw new InvalidDataException($"同 ID 的功法数据缺失或与所选样本不同：{saved.ID}");
+        }
         return false;
     }
 }

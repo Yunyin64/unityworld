@@ -55,8 +55,9 @@ namespace UnityWorld.Game.Domain
                     results.Add(new TcaSlotResult(slot, entry?.Name ?? slot.TemplateId)
                     {
                         Description = entry == null ? null : entry.Desc ?? "",
+                        Explain = entry?.Definition.Explain,
                         TemplateChoices = structure != null ? [] : Candidates(catalog.Slots, effect, column)
-                            .Select(item => (item.Id, item.Name, item.Desc ?? "")).ToImmutableArray(),
+                            .Select(item => (item.Id, item.Name, item.Desc ?? "", item.Definition.Explain)).ToImmutableArray(),
                         ParameterChoices = options.ToImmutable(),
                         NodeScore = entry == null ? null : NodeScore(slot, entry),
                         Multiplier = entry?.Multiplier ?? 1,

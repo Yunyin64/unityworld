@@ -106,12 +106,8 @@ namespace UnityWorld.Game.Domain
             string global = Path.Combine(directory, TcaCompositionDefine.SettingsFile);
             yield return (global, File.ReadAllText(global));
 
-            string triggers = Path.Combine(directory, "TriggerDefines.json");
-            if (File.Exists(triggers))
-                yield return (triggers, File.ReadAllText(triggers));
-
             // 与正式定义管理器一致，只取各素材目录顶层的 JSON。空目录代表尚无此类素材。
-            foreach (string name in new[] { "Action", "Condition" })
+            foreach (string name in new[] { "Trigger", "Action", "Condition" })
             {
                 string folder = Path.Combine(directory, name);
                 if (!Directory.Exists(folder)) continue;

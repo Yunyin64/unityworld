@@ -3,11 +3,12 @@
     "ID": "action_heal",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "治疗",
-    "Desc": "恢复{Domain}至多{HealValue}点 HP，受最大 HP 限制",
+    "Desc": "{Domain}恢复{HealValue}❤️",
+    "Explain": "恢复{Domain}至多{HealValue}点 HP，受最大 HP 限制",
     "Tags": ["治疗"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "HealValue", "Type": "Int", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] }
     ],
     "LuaTemplate": "Heal(ctx, \"{Domain}\", {HealValue})"
@@ -16,11 +17,11 @@
     "ID": "action_self_damage",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "直接伤害",
-    "Desc": "对{Domain}造成{DamageValue}点伤害",
+    "Desc": "向{Domain}造成{DamageValue}真实伤害",
     "Tags": ["伤害"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "DamageValue", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [-1, -2, -3, -4, -5] }
     ],
     "LuaTemplate": "SelfDamage(ctx, \"{Domain}\", {DamageValue})"
@@ -29,11 +30,12 @@
     "ID": "action_armor_break",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "破甲",
-    "Desc": "消除{Domain}{BreakValue}点护盾",
+    "Desc": "移除{Domain}{BreakValue}点🛡️",
+    "Explain": "消除{Domain}{BreakValue}点护盾",
     "Tags": ["破甲", "穿透"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "BreakValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3, 4, 5, 6] }
     ],
     "LuaTemplate": "ArmorBreak(ctx, \"{Domain}\", {BreakValue})"

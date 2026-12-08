@@ -4,7 +4,7 @@
 
 - [x] 1.1 在本方背包记录软尘坐标，将扫描吸收与落尘一起提交。在 `BackpackModelTests` 和 `CombatManaRuleTests` 验证成功分配、无卡接收、回调内补灵，以及直接供能、回收和减灵各自的结果。
 - [x] 1.2 接入逐格扫描，在 `BackpackTimingTests` 验证新尘留到下次访问、轮首保留、充能跨轮按访问顺序清尘，且清尘当行仍可正常出招。
-- [x] 1.3 在后端扫描结算处派发 `OnManaDustCreated` 和 `OnManaDustCleared`，在 `Data/TriggerDefines.json` 登记并更新 TCA 接口说明。用实际监听卡验证次数、顺序、所属背包和格坐标，覆盖直接供能、重复扫空格及清尘回调当格补灵。
+- [x] 1.3 在后端扫描结算处派发 `OnManaDustCreated` 和 `OnManaDustCleared`，在 `Data/Trigger/TriggerTemplate_Mana.json` 登记并更新 TCA 接口说明。用实际监听卡验证次数、顺序、所属背包和格坐标，覆盖直接供能、重复扫空格及清尘回调当格补灵。
 
 ## 2. 让尘格影响补灵
 

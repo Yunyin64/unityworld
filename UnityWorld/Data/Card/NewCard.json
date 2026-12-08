@@ -68,5 +68,18 @@
     "ID": "card_new_4",
     "DisplayName": "火盾",
     "Tags": []
+  },
+  {
+    "desc": "自身体魄 +1。\n每有一个水灵元，自身体魄 +1。",
+    "rarity": 0,
+    "SizeShape": "1",
+    "manaCost": {},
+    "keywords": [
+      "Passive",
+      "GongFa"
+    ],
+    "ID": "tca_e686b4f7e0d548b790723e3ed0dfe28e",
+    "DisplayName": "天海锻体决",
+    "Tags": []
   }
 ]

@@ -17,19 +17,14 @@ namespace UnityWorld.Game.Domain
             _cardFuncs["Self"] = GetSelfCard;
             _cardFuncs["Random"] = GetRandomCard;
             _cardFuncs["Other"] = GetOtherCard;
-            _cardFuncs["Adjacent"] = GetAdjacentCard;
-            _cardFuncs["AboveOne"] = GetAboveOneCard;
-            _cardFuncs["AboveAll"] = GetAboveAllCard;
-            _cardFuncs["BelowOne"] = GetBelowOneCard;
-            _cardFuncs["BelowAll"] = GetBelowAllCard;
             _cardFuncs["All"] = GetAllCard;
             _cardFuncs["TargetAll"] = GetTargetAllCard;
             _cardFuncs["TargetRandom"] = GetTargetRandomCard;
-            _cardFuncs["GridUp"] = ctx => GetDirectionalCards(ctx.SourceCard, "Up", "Any");
-            _cardFuncs["GridDown"] = ctx => GetDirectionalCards(ctx.SourceCard, "Down", "Any");
-            _cardFuncs["GridLeft"] = ctx => GetDirectionalCards(ctx.SourceCard, "Left", "Any");
-            _cardFuncs["GridRight"] = ctx => GetDirectionalCards(ctx.SourceCard, "Right", "Any");
-            _cardFuncs["GridNeighbor"] = ctx => GetDirectionalCards(ctx.SourceCard, "Neighbor", "Any");
+            _cardFuncs["Up"] = ctx => GetDirectionalCards(ctx.SourceCard, "Up", "Any");
+            _cardFuncs["Down"] = ctx => GetDirectionalCards(ctx.SourceCard, "Down", "Any");
+            _cardFuncs["Left"] = ctx => GetDirectionalCards(ctx.SourceCard, "Left", "Any");
+            _cardFuncs["Right"] = ctx => GetDirectionalCards(ctx.SourceCard, "Right", "Any");
+            _cardFuncs["Adjacent"] = ctx => GetDirectionalCards(ctx.SourceCard, "Adjacent", "Any");
             _cardFuncs["Selected"] = ctx => ctx.CardTargets.Where(card => card.Owner != null &&
                 ReferenceEquals(card.Scene, ctx.Scene) && card.Owner.Backpack.Placements.ContainsKey(card.Id)).Distinct().ToList();
 
@@ -77,71 +72,6 @@ namespace UnityWorld.Game.Domain
             if (caster == null) return new();
             var source = ctx.SourceCard;
             return caster.GetField().Where(c => c != source).ToList();
-        }
-
-        /// <summary>取场上列表中紧邻来源卡的前后两张卡</summary>
-        private List<CombatCard> GetAdjacentCard(APIContext ctx)
-        {
-            var caster = ctx.Caster;
-            var source = ctx.SourceCard;
-            if (caster == null || source == null) return new();
-            var field = caster.GetField();
-            int index = caster.GetIndexByCard(source);
-            if (index < 0) return new();
-            var result = new List<CombatCard>();
-            if (index > 0) result.Add(field[index - 1]);
-            if (index < field.Count - 1) result.Add(field[index + 1]);
-            return result;
-        }
-
-        /// <summary>取场上列表中来源卡的前一张卡</summary>
-        private List<CombatCard> GetAboveOneCard(APIContext ctx)
-        {
-            var caster = ctx.Caster;
-            var source = ctx.SourceCard;
-            if (caster == null || source == null) return new();
-            var field = caster.GetField();
-            int index = caster.GetIndexByCard(source);
-            if (index <= 0) return new();
-            return new() { field[index - 1] };
-        }
-
-        /// <summary>取占格完全位于来源卡上方的卡</summary>
-        private List<CombatCard> GetAboveAllCard(APIContext ctx)
-        {
-            var caster = ctx.Caster;
-            var source = ctx.SourceCard;
-            if (caster == null || source == null) return new();
-            if (!caster.Backpack.Placements.TryGetValue(source.Id, out var sourceCells)) return new();
-            var top = sourceCells.Min(c => c.Y);
-            return caster.GetField().DistinctBy(c => c.Id)
-                .Where(c => caster.Backpack.Placements.TryGetValue(c.Id, out var cells) && cells.Max(p => p.Y) < top)
-                .OrderBy(c => caster.Backpack.Placements[c.Id].Min(p => p.Y))
-                .ThenBy(c => caster.Backpack.Placements[c.Id].Min(p => p.X)).ThenBy(c => c.Id).ToList();
-        }
-
-        /// <summary>取场上列表中来源卡的后一张卡</summary>
-        private List<CombatCard> GetBelowOneCard(APIContext ctx)
-        {
-            var caster = ctx.Caster;
-            var source = ctx.SourceCard;
-            if (caster == null || source == null) return new();
-            var field = caster.GetField();
-            int index = caster.GetIndexByCard(source);
-            if (index < 0 || index >= field.Count - 1) return new();
-            return new() { field[index + 1] };
-        }
-
-        /// <summary>取场上列表中位于来源卡之后的全部卡</summary>
-        private List<CombatCard> GetBelowAllCard(APIContext ctx)
-        {
-            var caster = ctx.Caster;
-            var source = ctx.SourceCard;
-            if (caster == null || source == null) return new();
-            var field = caster.GetField();
-            int index = caster.GetIndexByCard(source);
-            if (index < 0 || index >= field.Count - 1) return new();
-            return field.Skip(index + 1).ToList();
         }
 
         /// <summary>取施术者场上的全部卡</summary>

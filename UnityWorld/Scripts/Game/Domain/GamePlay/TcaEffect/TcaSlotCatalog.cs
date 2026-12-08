@@ -64,12 +64,13 @@ namespace UnityWorld.Game.Domain
             foreach (string file in files)
             {
                 string path = Path.GetFullPath(file);
+                string? folder = Path.GetDirectoryName(path);
                 IEnumerable<DefineBase> definitions;
-                if (path == Path.Combine(directory, "TriggerDefines.json"))
+                if (folder == Path.Combine(directory, "Trigger"))
                     definitions = ReadDefinitions<TriggerDefine>(path);
-                else if (Path.GetDirectoryName(path) == Path.Combine(directory, "Condition"))
+                else if (folder == Path.Combine(directory, "Condition"))
                     definitions = ReadDefinitions<ConditionDefine>(path);
-                else if (Path.GetDirectoryName(path) == Path.Combine(directory, "Action"))
+                else if (folder == Path.Combine(directory, "Action"))
                     definitions = ReadDefinitions<ActionDefine>(path);
                 else
                     continue;
@@ -153,7 +154,10 @@ namespace UnityWorld.Game.Domain
                         throw Error($"未知触发范围 {value.GetRawText()}，可用 Self、Ally、Enemy、Target、All。");
             }
 
+            if (entry.Trigger is { } trigger && !Enum.IsDefined(trigger.Tca.SourceCard))
+                throw Error("未知的 SourceCard 配置。");
             if (entry.Assembly is not { } assembly) return;
+            if (!Enum.IsDefined(assembly.RequiresEvent)) throw Error("未知的 RequiresEvent 配置。");
             if (assembly.AllowedTriggers == null || assembly.BlockedTriggers == null || assembly.ExcludedParameterCombinations == null)
                 throw Error("事件名单和参数互斥配置需要是数组。");
             if (assembly.AllowedTriggers.Count > 0 && assembly.BlockedTriggers.Count > 0)

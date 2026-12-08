@@ -3,7 +3,8 @@
     "ID": "cond_backpack_mana_at_least",
     "Tca": { "APIType": "Condition", "Weight": 3 },
     "DisplayName": "背包灵元数量",
-    "Desc": "若背包格上至少有{Minimum}个{ManaElement}灵元",
+    "Desc": "若至少有{Minimum}{ManaElement}灵元",
+    "Explain": "若背包格上至少有{Minimum}个{ManaElement}灵元",
     "ParamDefs": [
       { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"] },
       { "Name": "Minimum", "Type": "Int", "Value": [1, 2, 3, 4] }
@@ -14,7 +15,8 @@
     "ID": "scale_backpack_mana",
     "Tca": { "APIType": "Scale", "Weight": 3 },
     "DisplayName": "每个格上灵元",
-    "Desc": "背包格上每有1个{ManaElement}灵元",
+    "Desc": "每有一个{ManaElement}灵元",
+    "Explain": "背包格上每有1个{ManaElement}灵元",
     "ParamDefs": [
       { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"] }
     ],
@@ -24,9 +26,9 @@
     "ID": "scope_select_npcs",
     "Tca": { "APIType": "Scope", "ScopeDomain": "NpcDomain", "Weight": 1 },
     "DisplayName": "选角色",
-    "Desc": "选中{Domain}",
+    "Desc": "使{Domain}",
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] }
     ],
     "LuaTemplate": "SelectNpcs(ctx, \"{Domain}\")"
   }

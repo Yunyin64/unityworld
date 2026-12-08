@@ -2,7 +2,7 @@
 local card = setmetatable({}, { __index = CardBase })
 
 function card:ScanCondition(ctx)
-    return HasDirectionalCard(ctx, "Neighbor", "Accessory")
+    return HasDirectionalCard(ctx, "Adjacent", "Accessory")
 end
 
 function card:Apply(ctx)

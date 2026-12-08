@@ -3,11 +3,12 @@
     "ID": "action_gain_shield",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "获得灵盾",
-    "Desc": "使{Domain}获得{Amount}点灵盾，减伤后的伤害先扣盾",
+    "Desc": "{Domain}🛡️{Amount}",
+    "Explain": "使{Domain}获得{Amount}点灵盾，减伤后的伤害先扣盾",
     "Tags": ["防御"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手获得"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3, 4, 5, 6] }
     ],
     "LuaTemplate": "GainShield(ctx, \"{Domain}\", {Amount})"
@@ -16,11 +17,12 @@
     "ID": "action_add_armor",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "获得护甲",
-    "Desc": "使{Domain}获得护甲{Amount}，抵消下一次敌方伤害",
+    "Desc": "{Domain}获得{Amount}层护甲",
+    "Explain": "{Domain}获得{Amount}护甲，抵消下一次敌方伤害",
     "Tags": ["防御"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3, 4, 5, 6] }
     ],
     "LuaTemplate": "AddArmor(ctx, \"{Domain}\", {Amount})"
@@ -29,11 +31,12 @@
     "ID": "action_add_fortification",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "获得坚甲",
-    "Desc": "使{Domain}本轮每次受到的伤害减少{Amount}",
+    "Desc": "{Domain}获得{Amount}层坚甲",
+    "Explain": "使{Domain}本轮每次受到的伤害减少{Amount}",
     "Tags": ["防御"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3, 4, 5, 6] }
     ],
     "LuaTemplate": "AddFortification(ctx, \"{Domain}\", {Amount})"
@@ -42,11 +45,12 @@
     "ID": "action_add_deflection",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "获得卸力",
-    "Desc": "使{Domain}获得{Amount}点卸力，下次与敌方攻击拼点配对时减去等量点数并消耗",
+    "Desc": "{Domain}获得{Amount}层卸力",
+    "Explain": "使{Domain}获得{Amount}点卸力，下次与敌方攻击拼点配对时减去等量点数并消耗",
     "Tags": ["防御", "拼点"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Score": [1, 2, 3, 4] }
     ],
     "LuaTemplate": "AddDeflection(ctx, \"{Domain}\", {Amount})"

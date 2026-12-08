@@ -3,12 +3,13 @@
     "ID": "cond_select_directional_cards",
     "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 2 },
     "DisplayName": "选取方位匹配卡",
-    "Desc": "选取来源卡{Direction}方位共边且关键词匹配{Keyword}的卡",
+    "Desc": "选取{Direction}的{Keyword}",
+    "Explain": "选取来源卡{Direction}方位共边且关键词匹配{Keyword}的卡",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Neighbor"], "Labels": ["上", "下", "左", "右", "邻接"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["任意", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "法宝", "招式", "被动卡", "伤势", "功法"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Adjacent"], "Labels": ["上方共边", "下方共边", "左侧共边", "右侧共边", "共边"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "SelectDirectionalCards(ctx, \"{Direction}\", \"{Keyword}\")"
   },
@@ -16,12 +17,13 @@
     "ID": "cond_has_directional_card",
     "Tca": { "APIType": "Condition", "Weight": 3 },
     "DisplayName": "某方位有匹配卡",
-    "Desc": "来源卡{Direction}方位有共边且关键词匹配{Keyword}的卡",
+    "Desc": "若{Direction}有{Keyword}",
+    "Explain": "来源卡{Direction}方位有共边且关键词匹配{Keyword}的卡",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Neighbor"], "Labels": ["上", "下", "左", "右", "邻接"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["任意", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "法宝", "招式", "被动卡", "伤势", "功法"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Adjacent"], "Labels": ["上方", "下方", "左侧", "右侧", "共边处"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "HasDirectionalCard(ctx, \"{Direction}\", \"{Keyword}\")"
   },
@@ -29,33 +31,36 @@
     "ID": "cond_count_directional_cards",
     "Tca": { "APIType": "Scale", "Weight": 1 },
     "DisplayName": "计算方位匹配卡数",
-    "Desc": "本卡{Direction}方位每有一张共边的{Keyword}卡",
+    "Desc": "本卡{Direction}处每有一张{Keyword}",
+    "Explain": "本卡{Direction}方位每有一张共边的{Keyword}卡",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Neighbor"], "Labels": ["上", "下", "左", "右", "邻接"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["任意", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "法宝", "招式", "被动卡", "伤势", "功法"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Adjacent"], "Labels": ["上方共边", "下方共边", "左侧共边", "右侧共边", "共边"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "CountDirectionalCards(ctx, \"{Direction}\", \"{Keyword}\")"
   },
   {
     "ID": "cond_was_card_used_on_side",
-    "Tca": { "APIType": "Condition", "Weight": 2, "AllowedTriggers": ["OnUse"] },
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnUse"] },
     "DisplayName": "某方位匹配卡发动时",
-    "Desc": "使用事件的来源在本卡{Direction}方位且关键词匹配{Keyword}",
+    "Desc": "若发动卡是与本卡{Direction}的{Keyword}",
+    "Explain": "使用事件的来源在本卡{Direction}方位且关键词匹配{Keyword}",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Neighbor"], "Labels": ["上", "下", "左", "右", "邻接"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["任意", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "法宝", "招式", "被动卡", "伤势", "功法"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Adjacent"], "Labels": ["上方共边", "下方共边", "左侧共边", "右侧共边", "共边"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "WasCardUsedOnSide(ctx, self.m_Self, \"{Direction}\", \"{Keyword}\")"
   },
   {
     "ID": "cond_was_card_displaced",
-    "Tca": { "APIType": "Condition", "Weight": 2, "AllowedTriggers": ["OnCardDisplaced"] },
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnCardDisplaced"] },
     "DisplayName": "本卡被位移时",
-    "Desc": "位移事件中被移动的卡是本卡",
+    "Desc": "若发生位移的是本卡",
+    "Explain": "位移事件中被移动的卡是本卡",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [],

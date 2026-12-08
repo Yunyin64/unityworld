@@ -2,7 +2,7 @@
 local card = setmetatable({}, { __index = CardBase })
 
 function card:Apply(ctx)
-    GainShield(ctx, "Self", 2 + CountDirectionalCards(ctx, "Neighbor", "Accessory"))
+    GainShield(ctx, "Self", 2 + CountDirectionalCards(ctx, "Adjacent", "Accessory"))
 end
 
 return card

@@ -2,178 +2,69 @@
   {
     "ID": "action_strip_card_mana",
     "DisplayName": "灵元剥离",
-    "Desc": "从{Domain}剥离至多{Amount}枚{Element}灵元。进阶内容，有调整可能",
-    "Tags": [
-      "进阶"
-    ],
+    "Desc": "从{Domain}剥离至多{Amount}枚{Element}灵元",
+    "Explain": "从{Domain}剥离至多{Amount}枚{Element}灵元。进阶内容，有调整可能",
+    "Tags": ["进阶"],
     "EffectTypes": [],
     "Tca": { "APIType": "Action", "Weight": 0 },
     "ParamDefs": [
       {
         "Name": "Domain",
         "Type": "CardDomain",
-        "Value": [
-          "Self",
-          "All",
-          "Selected",
-          "GridNeighbor",
-          "Random",
-          "TargetRandom",
-          "TargetAll"
-        ],
+        "Value": ["Self", "All", "Selected", "Adjacent", "Random", "TargetRandom", "TargetAll"],
         "Labels": ["自身", "己方全场", "所选目标", "共边卡", "己方随机一卡", "敌方随机一卡", "敌方全场"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Score": [0, 0, 0, 0, 0, 0, 0]
       },
       {
         "Name": "Element",
         "Type": "String",
-        "Value": [
-          "None",
-          "Jin",
-          "Mu",
-          "Shui",
-          "Huo",
-          "Tu"
-        ],
-        "Labels": ["无指定", "金", "木", "水", "火", "土"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"],
+        "Labels": ["任意五行的", "金", "木", "水", "火", "土"],
+        "Score": [0, 0, 0, 0, 0, 0]
       },
-      {
-        "Name": "Amount",
-        "Type": "Int",
-        "Value": [
-          1,
-          2,
-          3,
-          5
-        ],
-        "Score": [
-          0,
-          0,
-          0,
-          0
-        ]
-      }
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 5], "Score": [0, 0, 0, 0] }
     ],
     "LuaTemplate": "StripCardMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
   },
   {
     "ID": "action_add_element_immunity",
     "DisplayName": "五行状态免疫",
-    "Desc": "使{Domain}免疫接下来{Amount}次{BuffId}施加。进阶内容，有调整可能",
-    "Tags": [
-      "进阶"
-    ],
+    "Desc": "使{Domain}免疫接下来{Amount}次{BuffId}",
+    "Explain": "使{Domain}免疫接下来{Amount}次{BuffId}施加。进阶内容，有调整可能",
+    "Tags": ["进阶"],
     "EffectTypes": [],
     "Tca": { "APIType": "Action", "Weight": 0 },
     "ParamDefs": [
-      {
-        "Name": "Domain",
-        "Type": "String",
-        "Value": [
-          "Self",
-          "Target"
-        ],
-        "Labels": ["自身", "对手"],
-        "Score": [
-          0,
-          0
-        ]
-      },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       {
         "Name": "BuffId",
         "Type": "String",
         "Value": [
-          "Element_Buff_Jin",
-          "Element_Debuff_Jin",
-          "Element_Buff_Mu",
-          "Element_Debuff_Mu",
-          "Element_Buff_Shui",
-          "Element_Debuff_Shui",
-          "Element_Buff_Huo",
-          "Element_Debuff_Huo",
-          "Element_Buff_Tu",
-          "Element_Debuff_Tu"
+          "Element_Buff_Jin", "Element_Debuff_Jin", "Element_Buff_Mu", "Element_Debuff_Mu", "Element_Buff_Shui", "Element_Debuff_Shui", "Element_Buff_Huo",
+          "Element_Debuff_Huo", "Element_Buff_Tu", "Element_Debuff_Tu"
         ],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
-      {
-        "Name": "Amount",
-        "Type": "Int",
-        "Value": [
-          1,
-          2,
-          3,
-          5
-        ],
-        "Score": [
-          0,
-          0,
-          0,
-          0
-        ]
-      }
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 5], "Score": [0, 0, 0, 0] }
     ],
     "LuaTemplate": "AddElementImmunity(ctx, \"{Domain}\", \"{BuffId}\", {Amount})"
   },
   {
     "ID": "action_thaw_card",
     "DisplayName": "解冻",
-    "Desc": "解除{Domain}的冻结。进阶内容，有调整可能",
-    "Tags": [
-      "进阶"
-    ],
+    "Desc": "解除{Domain?}冻结",
+    "Explain": "解除{Domain}的冻结。进阶内容，有调整可能",
+    "Tags": ["进阶"],
     "EffectTypes": [],
     "Tca": { "APIType": "Action", "Weight": 0 },
     "ParamDefs": [
       {
         "Name": "Domain",
         "Type": "CardDomain",
-        "Value": [
-          "Self",
-          "All",
-          "Selected",
-          "GridNeighbor",
-          "Random",
-          "TargetRandom",
-          "TargetAll"
-        ],
-        "Labels": ["自身", "己方全场", "所选目标", "共边卡", "己方随机一卡", "敌方随机一卡", "敌方全场"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Value": ["Self", "All", "Selected", "Adjacent", "Random", "TargetRandom", "TargetAll"],
+        "Labels": ["自身", "己方全场", "", "共边卡", "己方随机一卡", "敌方随机一卡", "敌方全场"],
+        "Score": [0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "ThawCard(ctx, \"{Domain}\")"
@@ -182,52 +73,24 @@
     "ID": "action_freeze_immunity_aura",
     "Tca": { "APIType": "Aura", "Weight": 0, "Hook": "PreStart" },
     "DisplayName": "冻结免疫光环",
-    "Desc": "激活时使{Direction}范围内的{Keyword}卡免疫冻结。进阶内容，有调整可能",
-    "Tags": [
-      "进阶"
-    ],
+    "Desc": "{Direction}范围内的{Keyword}免疫冻结",
+    "Explain": "激活时使{Direction}范围内的{Keyword}卡免疫冻结。进阶内容，有调整可能",
+    "Tags": ["进阶"],
     "EffectTypes": [],
     "ParamDefs": [
       {
         "Name": "Direction",
         "Type": "String",
-        "Value": [
-          "All",
-          "Up",
-          "Down",
-          "Left",
-          "Right",
-          "Neighbor"
-        ],
+        "Value": ["All", "Up", "Down", "Left", "Right", "Adjacent"],
         "Labels": ["己方全场", "上", "下", "左", "右", "邻接"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Score": [0, 0, 0, 0, 0, 0]
       },
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": [
-          "Any",
-          "FaBao",
-          "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone",
-          "ZhaoShi",
-          "Passive"
-        ],
-        "Labels": ["任意", "法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡"],
-        "Score": [
-          0, 0, 0, 0, 0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Value": ["Any", "FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive"],
+        "Labels": ["卡牌", "法宝卡", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "招式卡", "被动卡"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "GrantFreezeImmunityAura(ctx, \"{Direction}\", \"{Keyword}\")"
@@ -235,35 +98,18 @@
   {
     "ID": "action_root_card",
     "DisplayName": "定身",
-    "Desc": "使{Domain}定身，无法滑移，直到解除定身、被召回或战斗结束。进阶内容，有调整可能。",
-    "Tags": [
-      "进阶"
-    ],
+    "Desc": "使{Domain}定身，无法滑移",
+    "Explain": "使{Domain}定身，无法滑移，直到解除定身、被召回或战斗结束。进阶内容，有调整可能。",
+    "Tags": ["进阶"],
     "EffectTypes": [],
     "Tca": { "APIType": "Action", "Weight": 0 },
     "ParamDefs": [
       {
         "Name": "Domain",
         "Type": "CardDomain",
-        "Value": [
-          "Self",
-          "All",
-          "Selected",
-          "GridNeighbor",
-          "Random",
-          "TargetRandom",
-          "TargetAll"
-        ],
+        "Value": ["Self", "All", "Selected", "Adjacent", "Random", "TargetRandom", "TargetAll"],
         "Labels": ["自身", "己方全场", "所选目标", "共边卡", "己方随机一卡", "敌方随机一卡", "敌方全场"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Score": [0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "RootCard(ctx, \"{Domain}\")"
@@ -271,35 +117,18 @@
   {
     "ID": "action_unroot_card",
     "DisplayName": "解除定身",
-    "Desc": "立即解除{Domain}已有的定身。进阶内容，有调整可能。",
-    "Tags": [
-      "进阶"
-    ],
+    "Desc": "立即解除{Domain}定身",
+    "Explain": "立即解除{Domain}已有的定身。进阶内容，有调整可能。",
+    "Tags": ["进阶"],
     "EffectTypes": [],
     "Tca": { "APIType": "Action", "Weight": 0 },
     "ParamDefs": [
       {
         "Name": "Domain",
         "Type": "CardDomain",
-        "Value": [
-          "Self",
-          "All",
-          "Selected",
-          "GridNeighbor",
-          "Random",
-          "TargetRandom",
-          "TargetAll"
-        ],
+        "Value": ["Self", "All", "Selected", "Adjacent", "Random", "TargetRandom", "TargetAll"],
         "Labels": ["自身", "己方全场", "所选目标", "共边卡", "己方随机一卡", "敌方随机一卡", "敌方全场"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Score": [0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "UnrootCard(ctx, \"{Domain}\")"
@@ -307,35 +136,18 @@
   {
     "ID": "action_grant_root_immunity",
     "DisplayName": "免疫定身",
-    "Desc": "使{Domain}在本场战斗中免疫新施加的定身。已有定身需要解除。进阶内容，有调整可能。",
-    "Tags": [
-      "进阶"
-    ],
+    "Desc": "使{Domain}本场免疫新施加的定身",
+    "Explain": "使{Domain}在本场战斗中免疫新施加的定身。已有定身需要解除。进阶内容，有调整可能。",
+    "Tags": ["进阶"],
     "EffectTypes": [],
     "Tca": { "APIType": "Action", "Weight": 0 },
     "ParamDefs": [
       {
         "Name": "Domain",
         "Type": "CardDomain",
-        "Value": [
-          "Self",
-          "All",
-          "Selected",
-          "GridNeighbor",
-          "Random",
-          "TargetRandom",
-          "TargetAll"
-        ],
+        "Value": ["Self", "All", "Selected", "Adjacent", "Random", "TargetRandom", "TargetAll"],
         "Labels": ["自身", "己方全场", "所选目标", "共边卡", "己方随机一卡", "敌方随机一卡", "敌方全场"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Score": [0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "GrantRootImmunity(ctx, \"{Domain}\")"
@@ -343,63 +155,21 @@
   {
     "ID": "action_add_shield_charge",
     "DisplayName": "以盾蓄力",
-    "Desc": "使{Domain}每轮累计吸收{Amount}点{Element}伤害时触发蓄力达标。进阶内容，有调整可能",
-    "Tags": [
-      "进阶"
-    ],
+    "Desc": "使{Domain}在每轮累计吸收{Amount}点{Element}伤害时触发蓄力达标",
+    "Explain": "使{Domain}每轮累计吸收{Amount}点{Element}伤害时触发蓄力达标。进阶内容，有调整可能",
+    "Tags": ["进阶"],
     "EffectTypes": [],
     "Tca": { "APIType": "Action", "Weight": 0 },
     "ParamDefs": [
-      {
-        "Name": "Domain",
-        "Type": "String",
-        "Value": [
-          "Self",
-          "Target"
-        ],
-        "Labels": ["自身", "对手"],
-        "Score": [
-          0,
-          0
-        ]
-      },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       {
         "Name": "Element",
         "Type": "String",
-        "Value": [
-          "None",
-          "Jin",
-          "Mu",
-          "Shui",
-          "Huo",
-          "Tu"
-        ],
-        "Labels": ["无指定", "金", "木", "水", "火", "土"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"],
+        "Labels": ["任意五行的", "金系", "木系", "水系", "火系", "土系"],
+        "Score": [0, 0, 0, 0, 0, 0]
       },
-      {
-        "Name": "Amount",
-        "Type": "Int",
-        "Value": [
-          1,
-          2,
-          3,
-          5
-        ],
-        "Score": [
-          0,
-          0,
-          0,
-          0
-        ]
-      }
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 5], "Score": [0, 0, 0, 0] }
     ],
     "LuaTemplate": "AddShieldCharge(ctx, \"{Domain}\", \"{Element}\", {Amount})"
   }

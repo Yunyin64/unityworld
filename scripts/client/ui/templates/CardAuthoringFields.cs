@@ -36,7 +36,7 @@ internal static class CardAuthoringFields
             catalog.GetKeyword, () => { changed(); keywordsChanged?.Invoke(); }, requireMain: true);
     }
 
-    internal static void Row(Control parent, string label, Control input)
+    internal static HBoxContainer Row(Control parent, string label, Control input)
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         parent.AddChild(row);
@@ -46,6 +46,7 @@ internal static class CardAuthoringFields
         title.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         input.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         row.AddChild(input);
+        return row;
     }
 
     private static void BuildManaCostEditor(Control parent, TemplateCatalog catalog, CardDefine card, Action changed)

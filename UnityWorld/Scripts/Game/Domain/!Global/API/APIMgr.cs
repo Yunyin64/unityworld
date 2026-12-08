@@ -311,7 +311,7 @@ namespace UnityWorld.Game.Domain
             // ── Trigger 部分 ──
             sb.AppendLine("## Trigger（配置条目）");
             sb.AppendLine();
-            sb.AppendLine("接入说明见 `Data/TriggerDefines.json`。");
+            sb.AppendLine("触发定义见 `Data/Trigger/` 下按事件分类的 JSON。");
             sb.AppendLine();
             sb.AppendLine("| ID | 描述 | Score | Weight | Tags | ConflictTags |");
             sb.AppendLine("|---|---|---|---|---|---|");

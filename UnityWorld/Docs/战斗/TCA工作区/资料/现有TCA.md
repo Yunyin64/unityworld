@@ -1,25 +1,27 @@
 # 现有 TCA
 
-资料版本 `TCA-E-2026-12-06.1` · 已发布 · 2026-12-06（北京时间）
+资料版本 `TCA-E-2026-12-08.1` · 已发布 · 2026-12-08（北京时间）
 
-项目基线 `master` / `a9c17d34a65c4eb58856f7c07a0a95701c37846d`
+项目基线 `master` / `71568371ae7f4e8d713e9775072ef7f93b3d49e9`
 
 [玩法与接口索引](玩法与接口索引.md) · [发布状态、验证与反馈](变更与反馈.md) · [现行目录规格](../../../../openspec/specs/combat-tca-catalog/spec.md)
 
-本版覆盖 **122 个唯一配置 ID**（37 T、21 C、64 A），无重复 ID。Ready 为 **35 T、21 C、64 A**，含两个空节点及 35 个动作函数。Pending 共 **2 项**，14 个 Ready 进阶节点为零抽取权重。本版撤下五个旧 Pending 模板，关键词筛选新增主动和物品身份选项。 [本轮交接](变更与反馈.md#2026-12-06-主线增量与交接)
+主线有 **139 个唯一配置 ID**，分为 **39 T、24 条条件目录素材、76 条动作目录素材**。条件目录含 16 条真假判断、5 条选区、2 条缩放和 `cond_none` 占位。动作目录含 68 条普通动作、4 条拼点和 4 条光环。进入配置、战斗可调用、样例和回归分别取证。 [本轮交接](变更与反馈.md#2026-12-08-主线增量与交接)
 
-Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应夹具证据，效果例子说明可设计局面。涉及本机改动的字段以固定提交链接为准。 [本轮主线增量](变更与反馈.md#2026-12-06-主线增量与交接) · [常驻、固定和伤口](变更与反馈.md#2026-12-04-主线增量与交接) · [射击与软尘](变更与反馈.md#2026-11-29-主线增量)
+每段模式决定是否有 T，主线已移除 `trigger_none`。裸动作段用 Apply，拼点段用 Contest，光环段读 `Tca.Hook`。全场 `OnTick` 已接入并可抽取，`OnDeath` 保留零权重和派发缺口。权重还受槽位与实参相容性约束。 [工作台规则](玩法与接口索引.md#tca-制卡工作台) · [旧抽样](../随机组合试验/组合规则与问题.md)
 
-上述基线的随机组合用 `trigger_none` 表示无额外触发，用 `cond_none` 表示无条件，两者按当时的 JSON 权重抽取。现行工作台按每段模式决定有无触发，旧 Python 模拟在脚本内给“无额外触发”保留 34 份。[抽样规则与组合问题](../随机组合试验/组合规则与问题.md)
+配置档位用固定提交的 [条件目录](https://github.com/Yunyin64/unityworld/tree/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/Condition) 和 [动作目录](https://github.com/Yunyin64/unityworld/tree/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/Action) 核对。
 
 ## T · 触发与生命周期
 
-[触发配置](../../../../Data/TriggerDefines.json) · [卡牌 Use、Apply、Tick 和事件接收](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) · [待发、受击和对拼](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [补灵和 MP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) · [战斗事件队列](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneEvents.cs)
+[主线触发配置](https://github.com/Yunyin64/unityworld/blob/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/TriggerDefines.json) · [卡牌 Use、Apply、Tick 和事件接收](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) · [待发、受击和对拼](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [补灵和 MP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) · [战斗事件队列](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneEvents.cs)
 
 事件接收方通过 `ctx.Caster` 与 `ctx.SourceCard` 判断是不是己方或本卡。卡牌发动过程中产生的事件先入队，发动作用域结束后派发。发动计数、效果执行和事件接收是不同阶段。
 
-| Ready 事件 | 派发时机 | 上下文 | 主线派发位置 |
+| 已派发事件 | 派发时机 | 上下文 | 主线派发位置 |
 | --- | --- | --- | --- |
+| OnBattleStart | 初始在场卡逐张入场后、首轮前，全场一次。蛇皮等五张现行材料被动监听 | 全局事件，取监听牌自己的主人结算 | [CombatScene.Start](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatScene.cs) · [蛇皮](../../../../Data/Card/Lua/card_monster_shepi.lua) · [效果迁移](../../../../Scripts/Tests/EffectMigrationTests.cs) |
+| OnCardEnter | 初始每张在场卡、成功部署和战中新卡（含伤势）实际进入场上后各广播一次 | Caster（入场卡主人）、SourceCard（入场卡） | [NotifyCardEnteredField](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneEvents.cs) · [效果迁移](../../../../Scripts/Tests/EffectMigrationTests.cs) |
 | OnUse | 成功提交灵元、行额度和主词支付后。法宝先激活或续期。事件携带发动时的占格快照 | Caster、SourceCard | [CombatCard.Use、Apply](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) |
 | OnApply | 卡自身 Apply 与词条回调完成后 | Caster、SourceCard | [CombatCard.Use、Apply](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCard.cs) |
 | OnAttack | 非平局正式配对的攻击侧（含败方）。有有效目标的待发攻击直击和未配对射击也派发，在伤害入队前 | Caster、SourceCard | [ResolveContest、ResolveUnpairedContest](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [射击回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
@@ -27,28 +29,28 @@ Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应�
 | OnStraight | 后招催出或轮末时，待发向有效对手单方结算，含防御收招。未配对射击走 OnAttack | Caster、SourceCard、`ContestType`（字符串） | [Straight、ResolveUnpairedContest](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [射击与后招回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnPreContest | 候选双方已确定、尚未取槽和结算。`ctx:CancelContest()` 取消本次候选，取消后双方仍可参与其他候选 | Caster、SourceCard 取 A 方。ContestA/B、ContestCardA/B、ContestTypeA/B、ContestAIsDefense、ContestBIsDefense | [TryContestPair](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneEvents.cs) · [火射击及弓招共用的 SheJi 词条](../../../../Data/LuaScripts/Keywords/Contest_SheJi.lua) · [配对回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnContest | 双方实际配对，读取最终点数前。含射击对防御与平局 | ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [ResolveContest](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [射击回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
-| OnRoundStart | 本方首轮或新一轮开始，在供能和基础补灵之前 | Caster、Round | [BeginBackpackRound](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcRoundFunc.cs) |
-| OnRoundEnd | 仍在战斗的角色完成本方最后一行的拼点、直击与伤害后，轮状态到期前 | Caster、Round | [FinishScanRows](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
+| OnRoundStart | 本方首轮或新一轮开始，在供能和基础补灵之前。主线 Subject 档为 Self／Ally／Enemy／Target／All | Caster、Round | [BeginBackpackRound](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcRoundFunc.cs) |
+| OnRoundEnd | 仍在战斗的角色完成本方最后一行的拼点、直击与伤害后，轮状态到期前。主线 Subject 只配 Self | Caster、Round | [FinishScanRows](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
 | OnCardDisplaced | 四向滑移成功提交后，可用 WasCardDisplaced 限定被移动者 | Caster 为被移动卡的主人，SourceCard 与 MovedCard 均为被移动卡。Direction、OldX、OldY、NewX、NewY | [TrySlide](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) |
 | OnDisplaceOtherCard | 实际移动了其他角色的卡时，从发起方再广播一次 | Caster 为发起者，SourceCard 为发起卡，MovedCard、实际方向和前后锚点坐标沿用移动结果 | [TrySlide](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) |
 | OnAmmoExhausted | 本次实扣使余弹由正数变为零 | Caster、SourceCard、Amount（实际扣弹） | [CurrentAmount、TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) |
 | OnConsumed | 实际扣除一批消耗份数。引火砂支付可涉及自身和材料两个实例 | Caster、SourceCard（被扣实例）、Amount（实扣）、Stack（扣后） | [TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) · [导灵砂实卡](../../../../Data/Card/Lua/card_item_daolingsha.lua) |
 | OnFlexible | 灵活的请求已使卡实际离场，格子与 SP 可用 | Caster、SourceCard、RemovalReason | [Flexible.OnLeave](../../../../Data/LuaScripts/Keywords/Flexible.lua) |
 | OnExhausted | 份数从正数降到零。普通物品默认仍占战斗格，药香囊可响应共边丹药耗尽。正式战后清除耗尽的普通物品 | Caster、SourceCard、Amount、Stack | [TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) · [药香囊实卡](../../../../Data/Card/Lua/card_item_yaoxiang.lua) · [回写规则](玩法与接口索引.md#普通物品支付与回写) |
-| OnCardLeave | 场上或候补实际移除后。被移除卡先执行局部 OnLeave。主功法、本命物和已装备法宝受离场保护 | Caster、SourceCard、RemovalReason | [QueueCardRemoval、DealFieldChange](https://github.com/Yunyin64/unityworld/blob/a9c17d34a65c4eb58856f7c07a0a95701c37846d/UnityWorld/Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) · [保护回归](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
+| OnCardLeave | 场上或候补实际移除后，以及召回原实例进候补后。先走被移除卡的局部 OnLeave | Caster、SourceCard、RemovalReason（召回为 Recall） | [TryRecall、DealFieldChange、EndCardPresence](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) · [候补专项](../../../../Scripts/Tests/BackpackCombatTests.cs) |
 | OnContestOverflow | 确定对拼结果后、两卡 Apply 前 | 双方角色、卡、类型、最终点数、IsDraw、Overflow。有胜负时附带 Winner、Loser 及各自卡、类型、类型名和点数，Caster、SourceCard 为胜方。平局时 Caster、SourceCard 取配对 A 方 | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
-| OnBaseManaDraw | 开场和后续本方新一轮开始，供能结束后、读取基础补灵计划量及落格前。灵修的计划量现在受道途 Trait 修正 | Caster 为补灵方 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) · [道途 Trait](玩法与接口索引.md#出战道途装配) |
+| OnBaseManaDraw | 开场和后续本方新一轮开始，供能结束后、读取基础补灵计划量及落格前。灵修的计划量现在受道途 Trait 修正。主线 Subject 只配 Self | Caster 为补灵方 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) · [道途 Trait](玩法与接口索引.md#出战道途装配) |
 | OnManaDraw | 基础补灵或主动 Draw 实际放入灵元并扣 MP 后 | Caster 为补灵方 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) |
 | OnMPChanged | MP 实际变化后 | Caster 为 MP 所属角色 | [DoManaDraw、DrawMana、ChangeMP](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) |
 | OnDamage | 护盾吸收后实际扣 HP 时，在 HP 清零处理前 | Caster 为受伤者，SourceCard 为伤害来源（可空） | [CombatNpc.ApplyDamage](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpc.cs) |
-| OnHeal | 实际正向回复 HP 后，结算已应用治疗与受疗修正 | Caster 为受治疗者，Amount 为实际回复量，SourceNpc 为施术者（可空） | [ApplyHeal](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
+| OnHeal | 实际正向回复 HP 后，结算已应用治疗与受疗修正。主线 Subject 档为 Self／Ally／Enemy／Target／All | Caster 为受治疗者，Amount 为实际回复量，SourceNpc 为施术者（可空） | [ApplyHeal](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
 | OnArtifactActivated / OnArtifactRenewed / OnArtifactDeactivated | 法宝分别激活、成功续期和失活 | Caster、SourceCard | [FaBao.OnScanEnd、OnPhaseChanged](../../../../Data/LuaScripts/Keywords/FaBao.lua) |
 | OnManaCharged | 一枚灵元实际充入卡 | Caster、SourceCard、ChargedElement、LitCount、IsFullyCharged | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnManaDustCreated | 扫描吸收格上灵元。提交充入并在原格落尘，先发 OnManaCharged，再发本事件。每次成功转移一次 | Caster（背包主人）、SourceCard（接收卡）、ChargedElement、CellX、CellY（从 0 起） | [TryAssign](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [Lua 监听夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
-| OnManaDustCleared | 扫描访问尘格或减灵命中软尘，每格实际清除后各发一次。回调补回的资源留待下一次访问分配 | Caster、CellX、CellY（从 0 起），来源卡与五行为空 | [ClearManaDustAt、RemoveMana](https://github.com/Yunyin64/unityworld/blob/a9c17d34a65c4eb58856f7c07a0a95701c37846d/UnityWorld/Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [监听与减灵夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
+| OnManaDustCleared | 扫描、减灵、部署、召回或新伤口占格实际清除尘后，按格派发一次。扫描清尘回调补回的资源留待下一次访问分配 | Caster、CellX、CellY（从 0 起），来源卡与五行为空 | [DispatchDustCleared](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackManaFunc.cs) · [TryDeploy、TryRecall、DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) · [灵元夹具](../../../../Scripts/Tests/CombatManaRuleTests.cs) |
 | OnWoundGained / OnWoundHealed | 新伤实际落格或因治疗释放占格，覆盖合格的固定伤口。临时「灵力耗尽」实际落格也发 OnWoundGained；战末临时清理不派发治愈 | Caster、SourceCard、WoundSize。治疗移除时附 RemovalReason | [DealFieldChange](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcCardFunc.cs) · [战后常驻与固定](玩法与接口索引.md#常驻固定与伤口结算) |
 | OnTick | 每个战斗 Tick 广播一次，位于角色局部更新后、伤害结算和背包扫描前。卡自身 Lua 和 C# 可监听 | Tick（从 1 起） | [CombatScene.Tick](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatScene.cs) |
-| OnDefeated | 同批角色因 SP 超限败退后，每人广播一次。TCA 效果筛选敌方败退 | Caster 为败退者 | [FlushCombatChanges](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
+| OnDefeated | 同批角色因 SP 超限败退后，每人广播一次。正式素材的主语固定 Enemy。本机拟改为 Self／Target | Caster 为败退者 | [正式素材](https://github.com/Yunyin64/unityworld/blob/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/TriggerDefines.json) · [FlushCombatChanges](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
 | OnManaUsed | 进阶。一次发动实际提交灵元支付，通用费用仍按实付五行记账 | Caster、SourceCard、Total、Kinds、各出现元素的 PaidJin / PaidMu / PaidShui / PaidHuo / PaidTu | [DispatchManaCharged、DispatchManaUsed](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardManaFunc.cs) |
 | OnElementStackChanged | 进阶。指定五行状态实际变化 | Caster、ChangedBuffId、Before、After、Delta | [五行状态层数变更](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcModifierFunc.cs) |
 | OnShieldExhausted | 进阶。灵盾从正数降到零 | Caster、SourceCard、SourceNpc、Before、Reason（Damage/Effect） | [CombatNpc.DispatchShieldExhausted](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcData.cs) |
@@ -67,19 +69,19 @@ Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应�
 
 行为样例可查[对拼](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs)、[轮次与装备](../../../../Scripts/Tests/TcaAlignmentTests.RoundAndEquipment.cs)、[空间](../../../../Scripts/Tests/TcaAlignmentTests.Spatial.cs)、[资源与离场](../../../../Scripts/Tests/TcaAlignmentTests.Consumables.cs)、[扩展](../../../../Scripts/Tests/TcaAlignmentTests.Extension.cs)。剑斩、剑刺生成拼点，长剑监听结算。其他事件在行为夹具中的采用范围以各测试为准。
 
-待实现触发保留在[触发配置](../../../../Data/TriggerDefines.json)。
+待实现触发保留在[主线触发表](https://github.com/Yunyin64/unityworld/blob/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/TriggerDefines.json)。
 
-| Pending ID | 原设计与当前缺口 |
+| 待实接 ID | 原设计与当前缺口 |
 | --- | --- |
 | OnDeath | 敌人死亡时触发。当前已接入的是伤势和败退结算 |
 
 ## C · 判断与选目标
 
-[条件 Lua 包装](../../../../Data/LuaScripts/CombatCard_Condition.lua) → [CombatBaseFunc 条件实现](../../../../Scripts/Game/Domain/!Global/API/Combat/Condition/CombatBaseCondition.cs)。下表均为主线定义，Ready 条目的参数列摘录 Lua 签名，期望的 C 类型和参数选项查 ID 链接内的 JSON。
+[条件 Lua 包装](../../../../Data/LuaScripts/CombatCard_Condition.lua) → [CombatBaseFunc 条件实现](../../../../Scripts/Game/Domain/!Global/API/Combat/Condition/CombatBaseCondition.cs)。下表均为主线定义，参数列摘录 Lua 签名，期望的 C 类型和参数选项查 ID 链接内的 JSON。
 
 主线的本卡、事件来源、共边及部分进阶条件可选 `Active`、`Pill`、`Accessory`、`Material`、`SpiritStone`。`FaShu` 筛法术身份。带 `Active` 的丹药可进入主动牌筛选。 [消耗条件](https://github.com/Yunyin64/unityworld/blob/a9c17d34a65c4eb58856f7c07a0a95701c37846d/UnityWorld/Data/Condition/ConditionTemplate_Consume.json) · [空间条件](https://github.com/Yunyin64/unityworld/blob/a9c17d34a65c4eb58856f7c07a0a95701c37846d/UnityWorld/Data/Condition/ConditionTemplate_Spatial.json) · [进阶条件](https://github.com/Yunyin64/unityworld/blob/a9c17d34a65c4eb58856f7c07a0a95701c37846d/UnityWorld/Data/Condition/ConditionTemplate_TcaExtension.json)
 
-| Ready 模板 ID | 玩家语义 | 调用与参数 | Lua 返回 | 行为回归 |
+| 主线模板 ID | 玩家语义 | 调用与参数 | Lua 返回 | 行为回归 |
 | --- | --- | --- | --- | --- |
 | [`cond_check_consume_count`](../../../../Data/Condition/ConditionTemplate_Consume.json) | 本卡库存满足 Equal、AtLeast 或 AtMost | `CheckConsumeCount(ctx, self.m_Self, "{Comparison}", {Amount})` | 布尔值 | 资源与离场 |
 | [`cond_ammo_exhausted`](../../../../Data/Condition/ConditionTemplate_Consume.json) | 本卡有弹药机制且余弹为零 | `CheckAmmoExhausted(ctx, self.m_Self)` | 布尔值 | 资源与离场 |
@@ -90,7 +92,6 @@ Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应�
 | [`cond_none`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 无前置限制 | 无 | 恒真占位，无 Lua 表达式 | 目录 |
 | [`cond_all_cards_in_domain`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 选己方或当前对手背包的全体场上卡 | `SelectCards(ctx, "{Domain}")` | 多目标列表 | 目标 |
 | [`cond_random_card`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 随机选己方或对手的一张场上卡 | `SelectCards(ctx, "{Domain}")` | 至多一卡的列表 | 目标 |
-| [`cond_adjacent_in_field_order`](../../../../Data/Condition/ConditionTemplate_Selector.json) | 取场序前后各一张 | `SelectCards(ctx, "Adjacent")` | 至多两卡的列表 | 目标 |
 | [`cond_select_directional_cards`](../../../../Data/Condition/ConditionTemplate_Spatial.json) | 按占格共边选邻卡 | `SelectDirectionalCards(ctx, "{Direction}", "{Keyword}")` | 多目标列表 | 空间 |
 | [`cond_has_directional_card`](../../../../Data/Condition/ConditionTemplate_Spatial.json) | 判断指定方位是否有匹配邻卡 | `HasDirectionalCard(ctx, "{Direction}", "{Keyword}")` | 布尔值 | 空间 |
 | [`cond_count_directional_cards`](../../../../Data/Condition/ConditionTemplate_Spatial.json) | 匹配的共边实例各计一次 | `CountDirectionalCards(ctx, "{Direction}", "{Keyword}")` | 整数（Scale） | 空间 |
@@ -102,18 +103,21 @@ Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应�
 | [`cond_check_element_stack_change`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 进阶。筛选指定五行状态增减层，读 OnElementStackChanged | `CheckElementStackChange(ctx, "{StatusId}", "{Change}")` | 布尔值 | 扩展 |
 | [`cond_card_moved_into_side`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 进阶。匹配从未共边到共边的方位变化，读 OnCardDisplaced | `WasCardMovedIntoSide(ctx, self.m_Self, "{Direction}", "{Keyword}")` | 布尔值 | 扩展 |
 | [`cond_check_shield_exhaustion`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 进阶。区分灵盾因伤害或效果降为零，读 OnShieldExhausted | `CheckShieldExhaustion(ctx, "{Cause}")` | 布尔值 | 扩展 |
+| [`cond_backpack_mana_at_least`](https://github.com/Yunyin64/unityworld/blob/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/Condition/ConditionTemplate_Workbench.json) | 己方格上某色至少有指定数量 | ManaElement、Minimum（1–4），引用 `backpackMana` | 预期布尔值 | 主线拼装素材，战斗入口待补 |
+| [`scale_backpack_mana`](https://github.com/Yunyin64/unityworld/blob/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/Condition/ConditionTemplate_Workbench.json) | 己方格上某色的枚数 | ManaElement，引用 `backpackMana` | 预期数值 | 主线拼装素材，战斗入口待补 |
+| [`scope_select_npcs`](https://github.com/Yunyin64/unityworld/blob/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/Condition/ConditionTemplate_Workbench.json) | 选自己或当前对手，登记到角色域 Selected | `SelectNpcs(ctx, "Self")` 或 Target | 0 或 1 个角色的列表 | [角色选区与导出回归](../../../../Scripts/Tests/TcaAlignmentTests.Catalog.cs) |
 
 [目标](../../../../Scripts/Tests/TcaAlignmentTests.Targeting.cs) · [空间](../../../../Scripts/Tests/TcaAlignmentTests.Spatial.cs) · [对拼](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs) · [资源与离场](../../../../Scripts/Tests/TcaAlignmentTests.Consumables.cs) · [扩展](../../../../Scripts/Tests/TcaAlignmentTests.Extension.cs)
 
 选卡返回独立列表，同时把该批结果登记给 `Selected`。无合法目标时清掉旧选中结果。`Adjacent` 按场序取邻卡，几何共边见[目标与坐标](玩法与接口索引.md#目标与坐标)。`IsFabao`、`IsFaShu`、`IsGongFa`、`IsItem`、`IsEquip`、`IsZhaoShi` 保留为接受 CombatCard 并返回布尔值的旧入口。
 
-`cond_all_card`、`cond_random_card_in_cd`、`cond_adjacent_cards` 的旧 Pending 模板和 Lua 包装已移除。全选和随机选卡用 `SelectCards`。共边选择可用 `SelectDirectionalCards` 或 `GridUp`、`GridDown`、`GridLeft`、`GridRight`、`GridNeighbor`。 [主线选卡模板](https://github.com/Yunyin64/unityworld/blob/a9c17d34a65c4eb58856f7c07a0a95701c37846d/UnityWorld/Data/Condition/ConditionTemplate_Selector.json)
+`cond_all_card`、`cond_random_card_in_cd`、`cond_adjacent_cards` 的旧 Pending 模板和 Lua 包装已移除。全选和随机选卡用 `SelectCards`。共边选择可用 `SelectDirectionalCards` 或 `Up`、`Down`、`Left`、`Right`、`Adjacent`。 [主线选卡模板](https://github.com/Yunyin64/unityworld/blob/a9c17d34a65c4eb58856f7c07a0a95701c37846d/UnityWorld/Data/Condition/ConditionTemplate_Selector.json)
 
 ## A · 动作模板及入口
 
 数值 Buff 目录提供 16 个拼点与伤害模板，以及治疗量、灵盾获得量和 MP 回复量各一条调整模板。三条调整模板通过用途、点数和有效期调用 `AddNpcBuff`。选择「下一次」时，由对应 Lua Buff 在首次匹配时消费。 [Buff 模板](../../../../Data/Action/ActionTemplate_Buff.json) · [目录回归](../../../../Scripts/Tests/TcaAlignmentTests.Catalog.cs)
 
-下表均为主线 Ready。名称以模板 ID 和函数名双索引。效果示例用于说明语义，实卡和行为回归以条目标示为准。参数是模板给出的选择，运行语义以实现列为准。实现列按文件名和方法定位，源码类型为 `CombatBaseFunc`。调用包装分为 [角色动作](../../../../Data/LuaScripts/CombatNpc_Action.lua)、[卡动作](../../../../Data/LuaScripts/CombatCard_Action.lua)、[拼点](../../../../Data/LuaScripts/CombatNpc_Contest.lua) 和 [光环](../../../../Data/LuaScripts/CombatCard_Aura.lua)，均调用 `API:Execute`。同类规格、最小用法见 [接口索引](玩法与接口索引.md)。
+下表均为主线配置条目。名称以模板 ID 和函数名双索引。效果示例用于说明语义，实卡和行为回归以条目标示为准。参数是模板给出的选择，运行语义以实现列为准。实现列按文件名和方法定位，源码类型为 `CombatBaseFunc`。调用包装分为 [角色动作](../../../../Data/LuaScripts/CombatNpc_Action.lua)、[卡动作](../../../../Data/LuaScripts/CombatCard_Action.lua)、[拼点](../../../../Data/LuaScripts/CombatNpc_Contest.lua) 和 [光环](../../../../Data/LuaScripts/CombatCard_Aura.lua)，均调用 `API:Execute`。同类规格、最小用法见 [接口索引](玩法与接口索引.md)。
 
 | 模板 ID / 函数 | 玩家语义 | 参数 | 设计、模板与实卡 | 主线实现 |
 | --- | --- | --- | --- | --- |
@@ -172,7 +176,7 @@ Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应�
 
 [扩展动作模板](../../../../Data/Action/ActionTemplate_TcaExtension.json) · [扩展实战夹具](../../../../Scripts/Tests/TcaAlignmentTests.Extension.cs) · [扩展归档](../../../../openspec/changes/archive/2026-11-22-combat-tca-extension/proposal.md)
 
-六项均有模板、Lua 包装、C# 落点和当前控制台回归，正式生产卡采用待证。配置权重为 0，手工选用须按进阶机制评审。
+八项均有模板、Lua 包装、C# 落点和当前控制台回归，生产卡采用待证。配置权重为 0，手工选用须按进阶机制评审。
 
 | 模板 ID / 函数 | 玩家语义 | 参数 | 主线实现 |
 | --- | --- | --- | --- |
@@ -187,14 +191,29 @@ Ready、Pending 取自正式基线配置。卡名对应实卡，测试名对应�
 
 ### 神修背包动作
 
-四向滑移使用 `SlideCard`。魂修的部署和召回使用各自的候补动作。 [候补动作模板](../../../../Data/Action/ActionTemplate_Reserve.json) · [战斗动作入口](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatReserveAction.cs)
+魂修候补的完整限制和调用例见 [候补部署与召回](玩法与接口索引.md#候补部署与召回)。
+
+四向滑移使用 `SlideCard`。魂修的部署和召回使用各自的候补动作。 [主线候补动作模板](https://github.com/Yunyin64/unityworld/blob/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/Action/ActionTemplate_Reserve.json) · [战斗动作入口](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatReserveAction.cs)
 
 | 模板 ID / 函数 | 选卡与结算 |
 | --- | --- |
-| `action_deploy`、`action_deploy_specific` / `Deploy` | 从己方候补随机选卡或指定卡，按关键词、SP 和可用落点筛选。落点可随机、向左或向右。 |
+| `action_deploy`、`action_deploy_specific` / `Deploy` | [引魂换阵样例](../../../../Data/Card/Lua/bp_soul_exchange.lua) 和 [候补回归](../../../../Scripts/Tests/BackpackCombatTests.cs) 已接入。从己方候补随机选卡或指定卡，按关键词、SP 和可用落点筛选。落点可随机、向左或向右。 |
 | `action_recall` / `Recall` | 从己方场上选本卡、事件来源卡、四向共边卡或随机卡。先按关键词和召回资格筛选，多张符合时按实例随机。成功后原卡回候补并释放占格与 SP。 |
 
 召回模板将 `self.m_Self` 传给 Lua 动作。监听别的牌时，「本卡」取监听牌，「事件来源」取触发事件的牌，四向共边按监听牌结算时的实际占格判断。 [Lua 包装](../../../../Data/LuaScripts/CombatCard_Action.lua)
+
+### 工作台动作、拼点与属性光环
+
+[主线动作素材](https://github.com/Yunyin64/unityworld/blob/71568371ae7f4e8d713e9775072ef7f93b3d49e9/UnityWorld/Data/Action/ActionTemplate_Workbench.json) · [拼装回归](../../../../Scripts/Tests/TcaAlignmentTests.Composition.cs) · [CardStatAura](../../../../Data/Modifier/CombatModifierDefines/Lua/CardStatAura.lua)
+
+| 槽位与 ID / 最终入口 | 参数及效果 | 主线证据 |
+| --- | --- | --- |
+| A `action_burn_scaled` / `AddElementBuff` | Domain=Target，Count 可绑缩放，给当前对手加灼烧 | 复用普通灼烧的 Lua 和 C# 路径，缩放槽接线有回归 |
+| A `action_shield_scaled` / `GainShield` | Domain=Self，Amount 可绑缩放，给自己加持久灵盾 | 复用普通加盾路径，数值档 1／2 |
+| Co `contest_shot_scaled` / `Attack` | 五行 Element，AttackValue 1–3，可绑缩放，固定射击 | 复用射击排程。普通 `action_atk` 也归 Co |
+| Co `contest_defend_scaled` / `Defend` | DefendType=Shield／Block／Dodge，DefendValue 1–3，可绑缩放 | 复用待发防御。普通 `action_defend` 也归 Co |
+| Au `aura_owner_physique`、`aura_owner_physique_scaled` / `OnModifierStatTiPo` | 只给来源主人加体魄，Amount 为数值档，后者可绑缩放 | 主线用 Modifier 每次查询读当前值，属性路径有夹具，生产卡采用待证 |
+| Au `aura_weapon_attack` / `OnModifierStatEquipmentAttack` | Domain=All／Selected，Amount=1，目标须带武器标签 | 主线属性查询夹具，依来源在场及目标范围决定 |
 
 ### 已有函数和内联效果
 

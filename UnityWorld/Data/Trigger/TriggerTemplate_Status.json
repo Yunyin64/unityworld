@@ -1,0 +1,144 @@
+[
+  {
+    "ID": "OnDamage",
+    "DisplayName": "扣除 HP 后",
+    "desc": "{Subject}因伤害失去 HP 后",
+    "Explain": "{Subject}在护盾吸收后实际失去 HP 时，在 HP 清零处理前",
+    "Tca": { "SourceCard": "Optional", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnHeal",
+    "DisplayName": "恢复 HP 后",
+    "desc": "{Subject}实际恢复生命后",
+    "Tca": { "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnShieldExhausted",
+    "DisplayName": "灵盾耗尽时",
+    "desc": "{Subject}灵盾刚降为 0 时",
+    "Explain": "{Subject}的额外灵盾从正数降到零后，区分伤害与效果。进阶内容，有调整可能",
+    "Tca": { "SourceCard": "Optional", "Weight": 0, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["进阶"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnShieldChargeReady",
+    "DisplayName": "以盾蓄力达标时",
+    "desc": "{Subject}本轮的灵盾吸收量达到蓄力门槛时",
+    "Explain": "{Subject}的灵盾在该角色扫描轮内实际吸收达到蓄力门槛时。进阶内容，有调整可能",
+    "Tca": { "SourceCard": "Optional", "Weight": 0, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["进阶"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnElementStackChanged",
+    "DisplayName": "五行状态层数变化时",
+    "desc": "{Subject}身上的五行增益或减益层数变化后",
+    "Explain": "{Subject}身上指定五行正负状态的层数发生实际变化后。进阶内容，有调整可能",
+    "Tca": { "Weight": 0, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["进阶"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnWoundGained",
+    "DisplayName": "获得伤势时",
+    "desc": "{Subject}获得伤势后",
+    "Explain": "新伤势卡实际放入{Subject}的背包后",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["伤势"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnWoundHealed",
+    "DisplayName": "治愈伤势时",
+    "desc": "治疗效果实际移除{Subject}场上的伤势卡后",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["伤势"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnDefeated",
+    "DisplayName": "角色败退时",
+    "desc": "{Subject}败退时",
+    "Explain": "{Subject}因场上体量超限而败退时",
+    "Tca": { "Weight": 1, "Score": -4 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自身", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["被动", "败退"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnDeath",
+    "DisplayName": "死亡触发",
+    "desc": "敌人死亡时触发",
+    "Tca": { "Weight": 0, "Score": -4 },
+    "Tags": ["被动", "死亡", "黑暗"],
+    "conflictTags": []
+  }
+]

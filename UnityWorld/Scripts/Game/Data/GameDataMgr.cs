@@ -46,7 +46,7 @@ namespace UnityWorld.Game.Data
         _datamgrs.Add(new TagDefineMgr(Path.Combine(dataDir, "TagDefines.json")));
         Keywords = new KeywordDefineMgr(Path.Combine(dataDir, "KeywordDefines.json"));
         _datamgrs.Add(Keywords);
-        _datamgrs.Add(new TriggerDefineMgr(Path.Combine(dataDir, "TriggerDefines.json")));
+        _datamgrs.Add(new TriggerDefineMgr(Path.Combine(dataDir, "Trigger")));
         _datamgrs.Add(new ConditionDefineMgr(Path.Combine(dataDir, "Condition")));
         _datamgrs.Add(new EffectDefineMgr(Path.Combine(dataDir, "EffectDefines.json")));
         _datamgrs.Add(new ShapeDefineMgr(Path.Combine(dataDir, "Shape")));

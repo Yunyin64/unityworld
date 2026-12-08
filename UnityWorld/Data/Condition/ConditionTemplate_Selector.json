@@ -17,7 +17,7 @@
     "Tags": ["选取", "全体"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["All", "TargetAll"], "Labels": ["己方", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "TargetAll"], "Labels": ["己方", "敌方"], "Score": [0, 0] }
     ],
     "LuaTemplate": "SelectCards(ctx, \"{Domain}\")"
   },
@@ -29,18 +29,8 @@
     "Tags": ["选取", "随机"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Random", "TargetRandom"], "Labels": ["己方", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Random", "TargetRandom"], "Labels": ["己方", "敌方"], "Score": [0, 0] }
     ],
     "LuaTemplate": "SelectCards(ctx, \"{Domain}\")"
-  },
-  {
-    "ID": "cond_adjacent_in_field_order",
-    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 2 },
-    "DisplayName": "场上顺序相邻卡牌",
-    "Desc": "选取来源卡场序前后相邻的卡",
-    "Tags": ["选取", "位置"],
-    "ConflictTags": [],
-    "ParamDefs": [],
-    "LuaTemplate": "SelectCards(ctx, \"Adjacent\")"
   }
 ]

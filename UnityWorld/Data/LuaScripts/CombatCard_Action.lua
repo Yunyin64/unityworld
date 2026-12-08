@@ -3,7 +3,7 @@
 
 --- 将目标卡沿四向滑动至阻碍前
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 --- @param Direction string
 SlideCard = function(ctx, Domain, Direction)
     ctx:Set("Domain", Domain)
@@ -33,7 +33,7 @@ end
 
 --- 修改目标装备的攻防速
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 --- @param Stat string
 --- @param Delta number
 --- @param Rounds number
@@ -47,7 +47,7 @@ end
 
 --- 整包充能，增加基准Tick进度（不受速度倍率影响）
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param ProgressTicks number
 Charge = function(ctx, Domain, ProgressTicks)
     ctx:Set("Domain", Domain)
@@ -57,7 +57,7 @@ end
 
 --- 冻结至下次完整扫描
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 Freeze = function(ctx, Domain)
     ctx:Set("Domain", Domain)
     API:Execute("Freeze", ctx)
@@ -65,7 +65,7 @@ end
 
 --- 整包半速，DurationTicks单位为真实Tick，同类加时
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param DurationTicks number
 Slow = function(ctx, Domain, DurationTicks)
     ctx:Set("Domain", Domain)
@@ -75,7 +75,7 @@ end
 
 --- 整包双速，DurationTicks单位为真实Tick，同类加时
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param DurationTicks number
 Haste = function(ctx, Domain, DurationTicks)
     ctx:Set("Domain", Domain)
@@ -85,7 +85,7 @@ end
 
 --- 使背包眩晕，停止自然推进，仍可通过充能扫描
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain NpcDomain
 --- @param DurationTicks number
 Stun = function(ctx, Domain, DurationTicks)
     ctx:Set("Domain", Domain)
@@ -95,7 +95,7 @@ end
 
 --- 给目标卡牌添加永久属性修正
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 --- @param StatId string
 --- @param Value number
 AddCardStatBuff = function(ctx, Domain, StatId, Value)
@@ -107,7 +107,7 @@ end
 
 --- 解除指定卡牌的冻结
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 ThawCard = function(ctx, Domain)
     ctx:Set("Domain", Domain)
     API:Execute("ThawCard", ctx)
@@ -115,7 +115,7 @@ end
 
 --- 使指定卡牌定身，持续到解除或召回
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 RootCard = function(ctx, Domain)
     ctx:Set("Domain", Domain)
     API:Execute("RootCard", ctx)
@@ -123,7 +123,7 @@ end
 
 --- 立即解除指定卡牌的定身
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 UnrootCard = function(ctx, Domain)
     ctx:Set("Domain", Domain)
     API:Execute("UnrootCard", ctx)
@@ -131,7 +131,7 @@ end
 
 --- 使指定卡牌在本场战斗中免疫新定身
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 GrantRootImmunity = function(ctx, Domain)
     ctx:Set("Domain", Domain)
     API:Execute("GrantRootImmunity", ctx)
@@ -139,7 +139,7 @@ end
 
 --- 剥离指定卡的蓄灵
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 --- @param Element string
 --- @param Amount number
 StripCardMana = function(ctx, Domain, Element, Amount)
@@ -150,6 +150,7 @@ StripCardMana = function(ctx, Domain, Element, Amount)
 end
 
 --- 请求目标卡离场。原因跟随该请求，出队并腾出格子后交给 OnLeave。
+--- @param Domain CardDomain
 RemoveCard = function(ctx, Domain, Reason)
     ctx:Set("Domain", Domain)
     ctx:Set("Reason", Reason or "Effect")
@@ -157,6 +158,7 @@ RemoveCard = function(ctx, Domain, Reason)
 end
 
 --- 补弹只恢复余弹；后续发动仍需满足末格条件。
+--- @param Domain CardDomain
 RefillAmmo = function(ctx, Domain, Amount)
     ctx:Set("Domain", Domain)
     ctx:Set("Amount", tonumber(Amount))

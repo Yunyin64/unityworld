@@ -61,13 +61,12 @@ namespace UnityWorld.Game.Domain
             if (owner == null || (ctx.Scene != null && !ReferenceEquals(ctx.Scene, owner.Scene))) return ctx;
 
             sourceCard ??= ctx.SourceCard;
-            var triggeredBy = ctx.EventId != 0 ? ctx : ctx.TriggerEvent;
             var selection = ctx.GetStringValue("Selection");
             var keyword = ctx.GetStringValue("Keyword", "Any");
             IEnumerable<CombatCard> candidates = selection switch
             {
                 "Self" when sourceCard != null => [sourceCard],
-                "EventSource" when triggeredBy?.SourceCard is { } eventCard => [eventCard],
+                "EventSource" when ctx.EventSourceCard is { } eventCard => [eventCard],
                 "Random" => owner.GetField(),
                 _ when ReferenceEquals(sourceCard?.Owner, owner) &&
                     CombatBackpack.ReadSlideDirection(selection) is CombatCardSlideType.Up or CombatCardSlideType.Down

@@ -59,8 +59,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>素材原始描述，保留参数占位符。找不到素材时为空。</summary>
         public string? Description { get; internal init; }
 
-        /// <summary>本槽相容模板的 ID、名称与说明。</summary>
-        public ImmutableArray<(string Id, string Name, string Description)> TemplateChoices { get; internal init; } = [];
+        /// <summary>所选素材给制作者看的规则解释。</summary>
+        public string? Explain { get; internal init; }
+
+        /// <summary>本槽相容模板的 ID、名称、描述和规则解释。</summary>
+        public ImmutableArray<(string Id, string Name, string Description, string? Explain)> TemplateChoices { get; internal init; } = [];
 
         /// <summary>各参数可用的原值与素材里配置的可选标签。已绑定的参数由本条效果提供。</summary>
         public ImmutableArray<(string ParameterName, JsonElement Value, string? Label, bool IsBound)> ParameterChoices { get; internal init; } = [];

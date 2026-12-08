@@ -1,0 +1,53 @@
+[
+  {
+    "ID": "OnArtifactActivated",
+    "DisplayName": "法宝激活时",
+    "desc": "{Subject}法宝激活时",
+    "Explain": "{Subject}的法宝在战斗中从未激活变为激活时",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["法宝"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnArtifactRenewed",
+    "DisplayName": "法宝续期时",
+    "desc": "{Subject}法宝续期时",
+    "Explain": "{Subject}的已激活法宝成功再次发动并续期时",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["法宝"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnArtifactDeactivated",
+    "DisplayName": "法宝失活时",
+    "desc": "{Subject}法宝失活时",
+    "Explain": "{Subject}的法宝在战斗中从激活变为未激活时",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["法宝"],
+    "conflictTags": []
+  }
+]

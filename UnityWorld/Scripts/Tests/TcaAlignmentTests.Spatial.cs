@@ -58,6 +58,11 @@ public static partial class TcaAlignmentTests
             var stop = CardInBattle(blocker);
             var ctx = new APIContext { Caster = npc, SourceCard = reference, Scene = scene };
             using var select = lua.GetFunction("SelectDirectionalCards");
+            using var selectByDomain = lua.GetFunction("SelectCards");
+            Check(((List<CombatCard>)selectByDomain.Call(ctx, "Up")[0]).SequenceEqual([CardInBattle(above)]) &&
+                ((List<CombatCard>)selectByDomain.Call(ctx, "Right")[0]).SequenceEqual([source]) &&
+                ((List<CombatCard>)selectByDomain.Call(ctx, "Adjacent")[0]).SequenceEqual([CardInBattle(above), source]),
+                "卡牌范围按共边选择，排除只接触角的卡");
             using var count = lua.GetFunction("CountDirectionalCards");
             using var has = lua.GetFunction("HasDirectionalCard");
             using var slide = lua.GetFunction("SlideCard");
@@ -67,10 +72,10 @@ public static partial class TcaAlignmentTests
                 "多格共边只选一次，排除对角卡");
             Check(APIMgr.Instance.GetTargetCard("Selected", ctx).SequenceEqual([CardInBattle(above)]),
                 "空间选中结果可交给现有动作使用");
-            Check(System.Convert.ToInt32(count.Call(ctx, "Neighbor", "Any")[0]) == 2
+            Check(System.Convert.ToInt32(count.Call(ctx, "Adjacent", "Any")[0]) == 2
                 && (bool)has.Call(ctx, "Right", "FaShu")[0]
                 && !(bool)has.Call(ctx, "Right", "FaBao")[0], "空间计数与存在复用方向及关键词条件");
-            Check(System.Convert.ToInt32(count.Call(new APIContext(), "Neighbor", "Any")[0]) == 0, "无参照卡时空间条件为空");
+            Check(System.Convert.ToInt32(count.Call(new APIContext(), "Adjacent", "Any")[0]) == 0, "无参照卡时空间条件为空");
 
             var sp = npc.GetSp();
             npc.Backpack.PlaceMana(new(2, 3), ElementType.Jin);

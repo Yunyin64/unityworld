@@ -13,7 +13,7 @@ public static partial class TcaAlignmentTests
     private static void VerifyCatalog(Lua lua, string dataDir)
     {
         VerifyRegisteredLuaExports();
-        var triggerIds = VerifyJsonCatalog([Path.Combine(dataDir, "TriggerDefines.json")],
+        var triggerIds = VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Trigger"), "*.json"),
             TriggerDefineMgr.Instance.GetAll().Select(entry => entry.ID));
         Check(!triggerIds.Contains("trigger_none") && triggerIds.SetEquals(LuaMgr.HookToEventId.Values),
             "正式目录的每个触发都映射到事件，无触发由效果模式表示");
@@ -238,8 +238,11 @@ public static partial class TcaAlignmentTests
                     var weightSource = tcaMaterial ? entry.GetProperty("Tca") : entry;
                     var weight = weightSource.TryGetProperty("Weight", out var declared) ? declared : weightSource.GetProperty("weight");
                     var desc = entry.TryGetProperty("Desc", out var actionDesc) ? actionDesc : entry.GetProperty("desc");
+                    var explain = entry.GetProperty("Explain");
                     Check(weight.GetDouble() == 0 &&
-                        desc.GetString()!.Contains("进阶内容，有调整可能"), id + " 进阶记录可手动执行且权重为零");
+                        explain.GetString()!.Contains("进阶内容，有调整可能") &&
+                        !desc.GetString()!.Contains("进阶内容，有调整可能"),
+                        id + " 进阶说明位于解释，模板可手动执行且权重为零");
                 }
             }
         }

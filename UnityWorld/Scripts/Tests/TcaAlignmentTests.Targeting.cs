@@ -16,11 +16,6 @@ public static partial class TcaAlignmentTests
         Check(all.SequenceEqual(owner.GetField()), "选中全部己方场上卡");
         all.Clear();
         Check(owner.GetField().Count > 1, "修改结果不会修改场上列表");
-        var adjacent = (List<CombatCard>)select.Call(ctx, "Adjacent")[0];
-        Check(adjacent.SequenceEqual(owner.GetField().Skip(1).Take(1)), "场上顺序首位只返回后一张");
-        ctx.SourceCard = owner.GetField()[1];
-        adjacent = (List<CombatCard>)select.Call(ctx, "Adjacent")[0];
-        Check(adjacent.SequenceEqual([owner.GetField()[0], owner.GetField()[2]]), "场上顺序中间返回前后卡");
         var enemies = (List<CombatCard>)select.Call(ctx, "TargetAll")[0];
         Check(enemies.SequenceEqual(opponent.GetField()), "对手全选只返回该对手场上卡");
         var random = (List<CombatCard>)select.Call(ctx, "TargetRandom")[0];
@@ -43,8 +38,29 @@ public static partial class TcaAlignmentTests
         remove.Call(ctx, "Self", 2, true);
         owner.DealFieldChange();
         Check(owner.GetField().Contains(small), "精确移除 2 格伤口时保留 1 格伤口");
-        remove.Call(ctx, "Self", 2, false);
-        owner.DealFieldChange();
+        var listenerCard = owner.GetField().First(card => !card.GetKeywords().Contains("Wound"));
+        string condition = ConditionDefineMgr.Instance.Get("cond_source_has_keyword").LuaTemplate.Replace("{Keyword}", "Wound");
+        using var checkWound = (LuaFunction)lua.DoString("return function(ctx) return " + condition + " end")[0];
+        bool checkedLeave = false;
+        var listener = new DelegateEventListener((_, _, args) =>
+        {
+            var left = (APIContext)args;
+            if (left.SourceCard != small) return;
+            var query = left.CreateContextFromCard(listenerCard, owner.Scene);
+            Check(query.SourceCard == listenerCard && (bool)checkWound.Call(query)[0] && (bool)checkWound.Call(left)[0],
+                "监听者在自己的执行上下文中检查的仍是离场伤势卡");
+            checkedLeave = true;
+        });
+        EventMgr.Instance.RegisterEvent("tca-source-wound", "OnCardLeave", ScopeKey.Global, listener);
+        try
+        {
+            remove.Call(ctx, "Self", 2, false);
+            owner.DealFieldChange();
+            Check(checkedLeave && !(bool)checkWound.Call(new APIContext { SourceCard = small })[0] &&
+                !(bool)checkWound.Call(new APIContext { EventId = 1, EventName = "OnDamage" }
+                    .CreateContextFromCard(small, owner.Scene))[0], "无事件及无卡来源的伤害都不会拿本卡代替事件来源");
+        }
+        finally { EventMgr.Instance.RemoveEvent("OnCardLeave", ScopeKey.Global, listener); }
         Check(!owner.GetField().Contains(small), "至多 2 格的移除可选择 1 格伤口");
     }
 }

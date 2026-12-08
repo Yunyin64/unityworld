@@ -1,16 +1,30 @@
 [
   {
     "ID": "action_remove_wound",
-    "Tca": { "APIType": "Action", "Weight": 2 },
-    "DisplayName": "移除伤势",
-    "Desc": "移除{Domain}场上一张随机伤势卡，Exact 为{Exact}，true 选正好{Size}格，false 选至多{Size}格",
+    "Tca": { "APIType": "Action", "Weight": 1, "Score": 1 },
+    "DisplayName": "疗伤",
+    "Desc": "{Domain}疗伤{Size}",
+    "Explain": "随机移除目标场上一张至多占指定格数的伤势卡。",
     "Tags": ["治疗", "卡组"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
-      { "Name": "Size", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] },
-      { "Name": "Exact", "Type": "Bool", "Value": [true, false], "Score": [0, 1] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Size", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
     ],
-    "LuaTemplate": "RemoveRandomWound(ctx, \"{Domain}\", {Size}, {Exact})"
+    "LuaTemplate": "RemoveRandomWound(ctx, \"{Domain}\", {Size}, false)"
+  },
+  {
+    "ID": "action_remove_wound_exact",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "移除指定体量伤势",
+    "Desc": "{Domain}治疗1{Size}",
+    "Explain": "只从目标场上指定格数的伤势卡中随机移除一张。",
+    "Tags": ["治疗", "卡组"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Size", "Type": "Int", "Value": [1, 2],"Labels": ["轻伤", "重伤"], "Score": [2, 4] }
+    ],
+    "LuaTemplate": "RemoveRandomWound(ctx, \"{Domain}\", {Size}, true)"
   }
 ]

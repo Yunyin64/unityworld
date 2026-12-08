@@ -146,8 +146,8 @@ internal static class TemplateCardStore
         }
     }
 
-    private static JsonElement SaveCultivationDefinition(CardDefine card, CultivationDefine edited,
-        CultivationDefine? original, TemplateCatalog catalog, JsonElement record)
+    private static void ValidateCultivationDefinition(CardDefine card, CultivationDefine edited,
+        CultivationDefine? original, TemplateCatalog catalog)
     {
         if ((edited.PathType != original?.PathType && edited.PathType is not (PracticePath.Ling or PracticePath.Wu or PracticePath.Hun)) ||
             edited.RealmLevel < 0 || edited.MaxPoint < 1 || !float.IsFinite(edited.Completeness) || edited.Completeness is < 0 or > 1)
@@ -165,17 +165,29 @@ internal static class TemplateCardStore
                 throw new InvalidDataException("请为每个卡牌奖励选择有效卡牌。");
         }
 
+    }
+
+    /// <summary>校验新功法并按卡牌定义生成可保存的正式数据。</summary>
+    internal static CultivationDefine PrepareNewCultivation(CardDefine card, CultivationDefine edited, TemplateCatalog catalog)
+    {
+        ValidateCultivationDefinition(card, edited, null, catalog);
+        var prepared = TemplateJson.Clone(edited);
+        prepared.ID = card.ID;
+        prepared.DisplayName = card.DisplayName;
+        prepared.Desc = card.Desc;
+        prepared.BackpackLevels = [BuildCultivationLayout(card, edited, catalog)];
+        return prepared;
+    }
+
+    private static JsonElement SaveCultivationDefinition(CardDefine card, CultivationDefine edited,
+        CultivationDefine? original, TemplateCatalog catalog, JsonElement record)
+    {
+        if (original == null)
+            return JsonSerializer.SerializeToElement(PrepareNewCultivation(card, edited, catalog), TemplateJson.Options);
+
+        ValidateCultivationDefinition(card, edited, original, catalog);
         var layout = BuildCultivationLayout(card, edited, catalog, original);
         var saved = TemplateJson.Clone(edited);
-        if (original == null)
-        {
-            saved.ID = card.ID;
-            saved.DisplayName = card.DisplayName;
-            saved.Desc = card.Desc;
-            saved.BackpackLevels = [layout];
-            return JsonSerializer.SerializeToElement(saved, TemplateJson.Options);
-        }
-
         var originalLayout = original.GetBackpackDefinition(1);
         bool resized = layout.Width != originalLayout.Width || layout.Height != originalLayout.Height;
         if (!resized)

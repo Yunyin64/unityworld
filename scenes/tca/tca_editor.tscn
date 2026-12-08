@@ -152,6 +152,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
 
+[node name="ClearSamples" type="Button" parent="PageScroll/EditorCanvas/SamplePanel/Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "清空样本"
+tooltip_text = "永久删除组合总览里的全部样本"
+
 [node name="Rule" type="HSeparator" parent="PageScroll/EditorCanvas/SamplePanel/Content"]
 layout_mode = 2
 

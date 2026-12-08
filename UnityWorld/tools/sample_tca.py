@@ -287,7 +287,7 @@ def compatible_actions(trigger, condition, selected_domain, action_options):
 
 
 def sample(data, count, seed, raw=False):
-    triggers = load_pool([data / "TriggerDefines.json"], default_weight=0)
+    triggers = load_pool(sorted((data / "Trigger").glob("*.json")), default_weight=0)
     # 旧实验先抽触发，再抽条件和动作。“无额外触发”的 34 份只属于这套抽样。
     triggers.append(({"id": "trigger_none"}, 34))
     conditions = load_typed_pool(sorted((data / "Condition").glob("*.json")), ("Condition", "Scope", "Scale"))

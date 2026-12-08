@@ -32,7 +32,7 @@ namespace UnityWorld.Game.Domain.Combat
         internal static bool HasSharedEdge(IReadOnlyList<BackpackCell> reference,
             IReadOnlyList<BackpackCell> candidate, string direction)
         {
-            if (direction == "Neighbor")
+            if (direction == "Adjacent")
                 return reference.Any(a => candidate.Any(b => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) == 1));
 
             var offset = DirectionOffset(ReadSlideDirection(direction));

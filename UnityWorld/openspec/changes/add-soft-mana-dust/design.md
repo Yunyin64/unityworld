@@ -22,7 +22,7 @@
 
 ### 把两个格子变化交给 TCA
 
-在 `Data/TriggerDefines.json` 登记新 Trigger，沿用后端 `CombatScene.TriggerCombatEvent` 的玩法事件队列。扫描吸收先提交状态，保留已有 `OnManaCharged` 通知，再发 `OnManaDustCreated`。落尘事件记录发生时的背包主人、源格坐标、被吸收的五行和接收卡。扫描或减灵实际移除尘格时发 `OnManaDustCleared`，记录主人和坐标。清尘无需给尘格额外保存原五行或原卡。例：两枚火灵先后被同一张卡吸收，产生两次落尘事件；下轮实际扫回这两个格子，再分别产生两次清尘事件。
+在 `Data/Trigger/TriggerTemplate_Mana.json` 登记新 Trigger，沿用后端 `CombatScene.TriggerCombatEvent` 的玩法事件队列。扫描吸收先提交状态，保留已有 `OnManaCharged` 通知，再发 `OnManaDustCreated`。落尘事件记录发生时的背包主人、源格坐标、被吸收的五行和接收卡。扫描或减灵实际移除尘格时发 `OnManaDustCleared`，记录主人和坐标。清尘无需给尘格额外保存原五行或原卡。例：两枚火灵先后被同一张卡吸收，产生两次落尘事件；下轮实际扫回这两个格子，再分别产生两次清尘事件。
 
 ### 软尘参与减灵抽取
 

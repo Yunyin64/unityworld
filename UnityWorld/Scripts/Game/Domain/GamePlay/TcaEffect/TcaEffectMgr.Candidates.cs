@@ -1,4 +1,5 @@
 using System.Text.Json;
+using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain
 {
@@ -37,12 +38,18 @@ namespace UnityWorld.Game.Domain
 
             var terminal = At(slots.Count - 1);
             int triggerIndex = slots.FindIndex(slot => slot.Kind == APIType.Trigger);
-            string? eventId = triggerIndex >= 0 ? At(triggerIndex)?.Id : NativeHook(slots[^1].Kind, terminal);
-            if (eventId != null)
+            var trigger = triggerIndex >= 0 ? At(triggerIndex)?.Trigger : null;
+            string? eventId = triggerIndex >= 0 ? trigger?.ID : NativeHook(slots[^1].Kind, terminal);
+            for (int i = 0; i < slots.Count; i++)
             {
-                for (int i = 0; i < slots.Count; i++)
-                    if (At(i) is { } material && !AllowsTrigger(material, eventId))
-                        return $"{material.Name} 的触发名单不允许 {eventId}。";
+                if (At(i) is not { Assembly: { } config } material) continue;
+                if (config.RequiresEvent != TcaEventRequirement.None && triggerIndex < 0)
+                    return $"{material.Name} 需要本段有触发槽。";
+                // 有槽但尚未抽触发时，留到填写触发的那一步再匹配来源卡。
+                if (config.RequiresEvent == TcaEventRequirement.SourceCard && trigger?.Tca.SourceCard == TcaEventSourceCard.None)
+                    return $"{material.Name} 需要事件来源卡，{trigger.DisplayName} 不提供。";
+                if (eventId != null && !AllowsTrigger(material, eventId))
+                    return $"{material.Name} 的触发名单不允许 {eventId}。";
             }
 
             if (terminal == null) return null;

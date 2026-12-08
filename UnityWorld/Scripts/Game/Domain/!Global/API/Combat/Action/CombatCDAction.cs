@@ -13,7 +13,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>充能增加整包扫描进度，单位为正常速度下的 Tick。</summary>
-        [APIFunc("Charge", APIType.Action, "整包充能，增加基准Tick进度（不受速度倍率影响）", Scope.CombatCard, "Domain:String", "ProgressTicks:Int")]
+        [APIFunc("Charge", APIType.Action, "整包充能，增加基准Tick进度（不受速度倍率影响）", Scope.CombatCard, "Domain:NpcDomain", "ProgressTicks:Int")]
         public static APIContext Charge(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
@@ -27,7 +27,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>冻结不计时、不叠加，下一次完整扫描跳过并解冻。</summary>
-        [APIFunc("Freeze", APIType.Action, "冻结至下次完整扫描", Scope.CombatCard, "Domain:String")]
+        [APIFunc("Freeze", APIType.Action, "冻结至下次完整扫描", Scope.CombatCard, "Domain:CardDomain")]
         public static APIContext Freeze(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
@@ -45,7 +45,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>立即解除指定卡牌的冻结。</summary>
-        [APIFunc("ThawCard", APIType.Action, "解除指定卡牌的冻结", Scope.CombatCard, "Domain:String")]
+        [APIFunc("ThawCard", APIType.Action, "解除指定卡牌的冻结", Scope.CombatCard, "Domain:CardDomain")]
         public static APIContext ThawCard(APIContext ctx)
         {
             foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
@@ -54,7 +54,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>使指定卡牌定身，持续到解除或召回。</summary>
-        [APIFunc("RootCard", APIType.Action, "使指定卡牌无法滑移，持续到解除或召回", Scope.CombatCard, "Domain:String")]
+        [APIFunc("RootCard", APIType.Action, "使指定卡牌无法滑移，持续到解除或召回", Scope.CombatCard, "Domain:CardDomain")]
         public static APIContext RootCard(APIContext ctx)
         {
             foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
@@ -63,7 +63,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>立即解除指定卡牌的定身。</summary>
-        [APIFunc("UnrootCard", APIType.Action, "解除指定卡牌已有的定身", Scope.CombatCard, "Domain:String")]
+        [APIFunc("UnrootCard", APIType.Action, "解除指定卡牌已有的定身", Scope.CombatCard, "Domain:CardDomain")]
         public static APIContext UnrootCard(APIContext ctx)
         {
             foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
@@ -72,7 +72,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>使指定卡牌在本场战斗中免疫新施加的定身。</summary>
-        [APIFunc("GrantRootImmunity", APIType.Action, "使指定卡牌本场免疫新施加的定身", Scope.CombatCard, "Domain:String")]
+        [APIFunc("GrantRootImmunity", APIType.Action, "使指定卡牌本场免疫新施加的定身", Scope.CombatCard, "Domain:CardDomain")]
         public static APIContext GrantRootImmunity(APIContext ctx)
         {
             foreach (var card in APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx).Distinct())
@@ -81,7 +81,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>减速为整包半速，DurationTicks 是真实战斗 Tick，同类加时。</summary>
-        [APIFunc("Slow", APIType.Action, "整包半速，持续真实Tick，同类加时", Scope.CombatCard, "Domain:String", "DurationTicks:Int")]
+        [APIFunc("Slow", APIType.Action, "整包半速，持续真实Tick，同类加时", Scope.CombatCard, "Domain:NpcDomain", "DurationTicks:Int")]
         public static APIContext Slow(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
@@ -95,7 +95,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>加速为整包双速，DurationTicks 是真实战斗 Tick，同类加时。</summary>
-        [APIFunc("Haste", APIType.Action, "整包双速，持续真实Tick，同类加时", Scope.CombatCard, "Domain:String", "DurationTicks:Int")]
+        [APIFunc("Haste", APIType.Action, "整包双速，持续真实Tick，同类加时", Scope.CombatCard, "Domain:NpcDomain", "DurationTicks:Int")]
         public static APIContext Haste(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
@@ -109,7 +109,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>使目标背包眩晕，停止自然推进，仍可通过充能扫描。</summary>
-        [APIFunc("Stun", APIType.Action, "使背包眩晕，停止自然推进，仍可通过充能扫描", Scope.CombatCard, "Domain:String", "DurationTicks:Int")]
+        [APIFunc("Stun", APIType.Action, "使背包眩晕，停止自然推进，仍可通过充能扫描", Scope.CombatCard, "Domain:NpcDomain", "DurationTicks:Int")]
         public static APIContext Stun(APIContext ctx)
         {
             int ticks = ctx.GetValue("DurationTicks", 0);
@@ -120,7 +120,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>校验属性受支持后向目标卡添加属性修正</summary>
-        [APIFunc("AddCardStatBuff", APIType.Action, "给目标卡牌添加永久属性修正", Scope.CombatCard, "Domain:String", "StatId:String", "Value:Float")]
+        [APIFunc("AddCardStatBuff", APIType.Action, "给目标卡牌添加永久属性修正", Scope.CombatCard, "Domain:CardDomain", "StatId:String", "Value:Float")]
         public static APIContext AddCardStatBuff(APIContext ctx)
         {
             string statId = ctx.GetValue("StatId", "");

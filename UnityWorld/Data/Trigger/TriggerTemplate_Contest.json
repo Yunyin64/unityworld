@@ -1,0 +1,80 @@
+[
+  {
+    "ID": "OnPreContest",
+    "DisplayName": "尝试拼点时",
+    "desc": "双方即将进行拼点配对时",
+    "Explain": "双方候选已确定、尚未取槽。可取消本次候选配对。",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "Tags": ["对拼"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnContest",
+    "DisplayName": "双方拼点时",
+    "desc": "双方完成拼点配对、比较点数前",
+    "Explain": "双方正式配对后、比较最终点数前，含射击对防御及平局。",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "Tags": ["主动", "对拼"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnAttack",
+    "DisplayName": "攻击侧结算时",
+    "desc": "{Subject}的攻击在非平局对拼、直击或未配对射击中结算时",
+    "Explain": "{Subject}作为非平局对拼的攻击侧结算时，含射击对防御。攻击直击和未配对射击也触发。",
+    "Tca": { "SourceCard": "Always", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["主动", "攻击"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnDefend",
+    "DisplayName": "防御侧结算时",
+    "desc": "{Subject}作为防御侧的对拼分出胜负时",
+    "Explain": "{Subject}作为非平局对拼的防御侧结算时，胜负双方都可触发",
+    "Tca": { "SourceCard": "Always", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnStraight",
+    "DisplayName": "待发单方结算时",
+    "desc": "{Subject}的待发在后招催出或轮末单方结算时",
+    "Explain": "后招催出或轮末时，{Subject}的待发对有效目标执行直击流程，含防御收招。",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["主动", "直击"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnContestOverflow",
+    "DisplayName": "对拼结算后",
+    "desc": "对拼结算后",
+    "Explain": "实际对拼确定最终结果后、两张卡 Apply 前。平局时 IsDraw 为 true，Overflow 为 0",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "Tags": [],
+    "conflictTags": []
+  }
+]

@@ -1,0 +1,119 @@
+[
+  {
+    "ID": "OnCardEnter",
+    "DisplayName": "有卡牌进入场上时",
+    "desc": "{Subject}有卡牌进入场上时",
+    "Tca": { "SourceCard": "Always", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnUse",
+    "DisplayName": "卡牌发动后",
+    "desc": "{Subject}的卡牌在末格成功发动后",
+    "Explain": "{Subject}的卡牌在末格发动成功并提交灵元与本行额度后",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["主动", "使用"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnApply",
+    "DisplayName": "卡牌效果结算后",
+    "desc": "{Subject}的卡牌效果结算后",
+    "Explain": "{Subject}的卡牌 Apply 与对应词条回调结束后",
+    "Tca": { "SourceCard": "Always", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["主动", "应用"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnCardDisplaced",
+    "DisplayName": "卡牌被位移时",
+    "desc": "{Subject}卡牌位移后",
+    "Explain": "{Subject}的卡牌四向位移实际提交后",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["位移", "位置"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnDisplaceOtherCard",
+    "DisplayName": "移动他人卡牌时",
+    "desc": "{Subject}成功移动其他角色的卡牌后",
+    "Tca": { "SourceCard": "Optional", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["位移", "位置"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnFlexible",
+    "DisplayName": "触发灵活时",
+    "desc": "{Subject}的卡牌因灵活离场后",
+    "Explain": "{Subject}的卡牌因灵活实际离场后，此时占格与 SP 已释放",
+    "Tca": { "SourceCard": "Always", "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["灵活"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnCardLeave",
+    "DisplayName": "卡牌离开",
+    "desc": "{Subject}卡牌离场时",
+    "Explain": "{Subject}的卡牌实际离开战斗场上或候补后，包含灵活耗尽离开",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["己方", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["离开"],
+    "conflictTags": []
+  }
+]

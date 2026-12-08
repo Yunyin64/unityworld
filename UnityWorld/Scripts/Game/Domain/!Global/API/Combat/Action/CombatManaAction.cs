@@ -8,7 +8,7 @@ namespace UnityWorld.Game.Domain
     {
         /// <summary>在目标方战斗属性上增减一个五行亲和。</summary>
         [APIFunc("ChangeAffinity", APIType.Action, "增减战斗中的五行亲和", Scope.CombatNpc,
-            "Domain:String", "Element:String", "Delta:Int", "Rounds:Int")]
+            "Domain:NpcDomain", "Element:String", "Delta:Int", "Rounds:Int")]
         public static APIContext ChangeAffinity(APIContext ctx)
         {
             var element = ctx.GetStringValue("Element");
@@ -21,7 +21,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>登记法宝轮首供能，None 允许任意匹配五行。</summary>
         [APIFunc("AddArtifactPower", APIType.Action, "获得按轮自动为法宝补充匹配灵元的供能", Scope.CombatNpc,
-            "Domain:String", "Element:String", "Amount:Int", "Rounds:Int")]
+            "Domain:NpcDomain", "Element:String", "Amount:Int", "Rounds:Int")]
         public static APIContext AddArtifactPower(APIContext ctx)
         {
             var element = ctx.GetStringValue("Element", "None");
@@ -40,8 +40,8 @@ namespace UnityWorld.Game.Domain
 
         // ── 灵元转化类 ────────────────────────────────────────
 
-        /// <summary>将灵元转化回蓝条MP（1:1）。参数：Domain(String), Element(String), MaxAmount(Int)</summary>
-        [APIFunc("Convert", APIType.Action,"回收格上灵元为MP（1:1，受MP空缺限制，不换元素）",Scope.CombatNpc, "Domain:String", "Element:String", "MaxAmount:Int")]
+        /// <summary>将灵元转化回蓝条MP（1:1）。参数：Domain(NpcDomain), Element(String), MaxAmount(Int)</summary>
+        [APIFunc("Convert", APIType.Action,"回收格上灵元为MP（1:1，受MP空缺限制，不换元素）",Scope.CombatNpc, "Domain:NpcDomain", "Element:String", "MaxAmount:Int")]
         public static APIContext Convert(APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
@@ -61,7 +61,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>从指定卡上移除实际已充入的灵元。</summary>
         [APIFunc("StripCardMana", APIType.Action, "剥离指定卡的蓄灵", Scope.CombatCard,
-            "Domain:String", "Element:String", "Amount:Int")]
+            "Domain:CardDomain", "Element:String", "Amount:Int")]
         public static APIContext StripCardMana(APIContext ctx)
         {
             int amount = ctx.GetValue("Amount", 0);
@@ -78,7 +78,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>获得抵消指定五行状态施加的次数。</summary>
         [APIFunc("AddElementImmunity", APIType.Action, "获得指定五行状态免疫", Scope.CombatNpc,
-            "Domain:String", "BuffId:String", "Amount:Int")]
+            "Domain:NpcDomain", "BuffId:String", "Amount:Int")]
         public static APIContext AddElementImmunity(APIContext ctx)
         {
             string buffId = ctx.GetStringValue("BuffId");
@@ -92,7 +92,7 @@ namespace UnityWorld.Game.Domain
 
         // ── 五行 Buff 类 ────────────────────────────────────────
 
-        /// <summary>循环Count次添加五行元素Buff。参数：Domain(String), Element(String), IsDebuff(Bool), Count(Int)</summary>
+        /// <summary>循环Count次添加五行元素Buff。参数：Domain(NpcDomain), Element(String), IsDebuff(Bool), Count(Int)</summary>
         [APIFunc("AddElementBuff", APIType.Action, "循环添加五行元素Buff", Scope.CombatNpc, "Domain:NpcDomain", "Element:String", "IsDebuff:Bool", "Count:Int")]
         public static APIContext AddElementBuff(APIContext ctx)
         {
@@ -126,8 +126,8 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
-        /// <summary>循环Count次清除五行元素Buff。参数：Domain(String), Element(String), IsDebuff(Bool), Count(Int)</summary>
-        [APIFunc("RemoveElementBuff", APIType.Action, "循环清除五行元素Buff", Scope.CombatNpc, "Domain:String", "Element:String", "IsDebuff:Bool", "Count:Int")]
+        /// <summary>循环Count次清除五行元素Buff。参数：Domain(NpcDomain), Element(String), IsDebuff(Bool), Count(Int)</summary>
+        [APIFunc("RemoveElementBuff", APIType.Action, "循环清除五行元素Buff", Scope.CombatNpc, "Domain:NpcDomain", "Element:String", "IsDebuff:Bool", "Count:Int")]
         public static APIContext RemoveElementBuff(APIContext ctx)
         {
             var caster = ctx.Caster;
@@ -171,8 +171,8 @@ namespace UnityWorld.Game.Domain
 
         // ── 灵元转化类 ────────────────────────────────────────
 
-        /// <summary>立刻将MP转化为灵元。参数：Domain(String), Amount(Int)</summary>
-        [APIFunc("Draw", APIType.Action,"MP转化为灵元", Scope.CombatNpc, "Domain:String", "Amount:Int")]
+        /// <summary>立刻将MP转化为灵元。参数：Domain(NpcDomain), Amount(Int)</summary>
+        [APIFunc("Draw", APIType.Action,"MP转化为灵元", Scope.CombatNpc, "Domain:NpcDomain", "Amount:Int")]
         public static APIContext Draw(APIContext ctx)
         {
             var caster = ctx.Caster;
@@ -188,8 +188,8 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
-        /// <summary>减少目标指定元素的灵元。参数：Domain(String), Element(String), Amount(Int)</summary>
-        [APIFunc("ReduceMana", APIType.Action, "移除格上指定元素灵元（不足部分成功，不触碰卡上点亮）", Scope.CombatNpc, "Domain:String", "Element:String", "Amount:Int")]
+        /// <summary>减少目标指定元素的灵元。参数：Domain(NpcDomain), Element(String), Amount(Int)</summary>
+        [APIFunc("ReduceMana", APIType.Action, "移除格上指定元素灵元（不足部分成功，不触碰卡上点亮）", Scope.CombatNpc, "Domain:NpcDomain", "Element:String", "Amount:Int")]
         public static APIContext ReduceMana( APIContext ctx)
         {
             if (ctx.Caster == null) return ctx;
@@ -204,8 +204,8 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
         
-        /// <summary>直接获得MP。参数：Domain(String),  Amount(Int)</summary>
-        [APIFunc("RecoverMP", APIType.Action, "目标直接获得MP。", Scope.CombatNpc, "Domain:String",  "Amount:Int")]
+        /// <summary>直接获得MP。参数：Domain(NpcDomain),  Amount(Int)</summary>
+        [APIFunc("RecoverMP", APIType.Action, "目标直接获得MP。", Scope.CombatNpc, "Domain:NpcDomain",  "Amount:Int")]
         public  static APIContext RecoverMP(APIContext ctx)
         {
             var caster = ctx.Caster;
@@ -224,8 +224,8 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
         
-        /// <summary>直接减少MP。参数：Domain(String),  Amount(Int)</summary>
-        [APIFunc("ReduceMP", APIType.Action, "目标直接减少MP。", Scope.CombatNpc, "Domain:String",  "Amount:Int")]
+        /// <summary>直接减少MP。参数：Domain(NpcDomain),  Amount(Int)</summary>
+        [APIFunc("ReduceMP", APIType.Action, "目标直接减少MP。", Scope.CombatNpc, "Domain:NpcDomain",  "Amount:Int")]
         public  static APIContext ReduceMP(APIContext ctx)
         {
             var caster = ctx.Caster;

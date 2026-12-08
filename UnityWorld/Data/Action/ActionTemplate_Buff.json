@@ -399,13 +399,13 @@
     "ID": "action_adjust_heal",
     "Tca": { "APIType": "Action", "Weight": 4 },
     "DisplayName": "治疗量调整",
-    "Desc": "{Purpose}{Stacks}点（有效期为{Lifetime}）",
+    "Desc": "{Purpose}{Stacks}点，{Lifetime}",
     "Tags": ["Buff", "治疗"],
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Purpose", "Type": "String", "Value": ["提高自己施加的治疗量", "降低对手受到的治疗量"], "Score": [0, 0] },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Lifetime", "Type": "String", "Value": ["下一次", "本场", "30 Tick", "60 Tick", "90 Tick"], "Score": [0, 3, 1, 2, 3] }
+      { "Name": "Lifetime", "Type": "String", "Value": ["下一次", "本场", "30 Tick", "60 Tick", "90 Tick"], "Labels": ["仅下次生效", "本场有效", "持续3秒", "持续6秒", "持续9秒"], "Score": [0, 3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, (\"{Purpose}\" == \"提高自己施加的治疗量\" and \"Self\" or \"Target\"), (\"{Purpose}\" == \"提高自己施加的治疗量\" and \"All_HealOut_Changed\" or \"All_HealIn_Changed\") .. (\"{Lifetime}\" == \"下一次\" and \"_Once\" or \"\"), (\"{Purpose}\" == \"提高自己施加的治疗量\" and {Stacks} or -{Stacks}), tonumber((\"{Lifetime}\"):match(\"^%d+\")) or -1)"
   },
@@ -413,13 +413,13 @@
     "ID": "action_adjust_shield_gain",
     "Tca": { "APIType": "Action", "Weight": 4 },
     "DisplayName": "灵盾获得量调整",
-    "Desc": "{Purpose}{Stacks}点（有效期为{Lifetime}）",
+    "Desc": "{Purpose}{Stacks}点，{Lifetime}",
     "Tags": ["Buff", "灵盾"],
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Purpose", "Type": "String", "Value": ["提高自己的灵盾获得量", "降低对手的灵盾获得量"], "Score": [0, 0] },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Lifetime", "Type": "String", "Value": ["下一次", "本场", "30 Tick", "60 Tick", "90 Tick"], "Score": [0, 3, 1, 2, 3] }
+      { "Name": "Lifetime", "Type": "String", "Value": ["下一次", "本场", "30 Tick", "60 Tick", "90 Tick"], "Labels": ["仅下次生效", "本场有效", "持续3秒", "持续6秒", "持续9秒"], "Score": [0, 3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, (\"{Purpose}\" == \"提高自己的灵盾获得量\" and \"Self\" or \"Target\"), \"All_ShieldGain_Changed\" .. (\"{Lifetime}\" == \"下一次\" and \"_Once\" or \"\"), (\"{Purpose}\" == \"提高自己的灵盾获得量\" and {Stacks} or -{Stacks}), tonumber((\"{Lifetime}\"):match(\"^%d+\")) or -1)"
   },
@@ -427,13 +427,13 @@
     "ID": "action_adjust_mp_recovery",
     "Tca": { "APIType": "Action", "Weight": 4 },
     "DisplayName": "MP 回复量调整",
-    "Desc": "{Purpose}{Stacks}点（有效期为{Lifetime}）",
+    "Desc": "{Purpose}{Stacks}点，{Lifetime}",
     "Tags": ["Buff", "MP"],
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Purpose", "Type": "String", "Value": ["提高自己的直接 MP 回复量", "降低对手的直接 MP 回复量"], "Score": [0, 0] },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Lifetime", "Type": "String", "Value": ["下一次", "本场", "30 Tick", "60 Tick", "90 Tick"], "Score": [0, 3, 1, 2, 3] }
+      { "Name": "Lifetime", "Type": "String", "Value": ["下一次", "本场", "30 Tick", "60 Tick", "90 Tick"], "Labels": ["仅下次生效", "本场有效", "持续3秒", "持续6秒", "持续9秒"], "Score": [0, 3, 1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, (\"{Purpose}\" == \"提高自己的直接 MP 回复量\" and \"Self\" or \"Target\"), \"All_MpRecovery_Changed\" .. (\"{Lifetime}\" == \"下一次\" and \"_Once\" or \"\"), (\"{Purpose}\" == \"提高自己的直接 MP 回复量\" and {Stacks} or -{Stacks}), tonumber((\"{Lifetime}\"):match(\"^%d+\")) or -1)"
   },
@@ -445,7 +445,7 @@
     "Tags": ["Buff", "属性"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "StatId", "Type": "String", "Value": ["HpMax"], "Score": [0] },
       { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
       { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
@@ -460,7 +460,7 @@
     "Tags": ["Buff", "卡牌属性"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Random", "Other", "Adjacent", "AboveOne", "AboveAll", "BelowOne", "BelowAll", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "前后相邻卡", "", "", "", "", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [1, 2, 2, 3, 2, 3, 2, 3, 4, 5, 4] },
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Random", "Other", "Adjacent", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "相邻卡", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [1, 2, 2, 3, 4, 5, 4] },
       { "Name": "StatId", "Type": "String", "Value": ["AmountMaxAdd"], "Score": [0] },
       { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] }
     ],

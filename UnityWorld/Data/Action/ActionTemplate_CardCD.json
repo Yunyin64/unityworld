@@ -3,12 +3,13 @@
     "ID": "Charge",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "充能",
-    "Desc": "对{Domain}整包增加{ProgressTicks}个基准Tick进度，不受倍率影响",
+    "Desc": "{Domain}充能{ProgressTicks}",
+    "Explain": "增加整包扫描进度。按原速换算，不受当前速度倍率影响。",
     "Tags": ["辅助", "充能"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [1, 1] },
-      { "Name": "ProgressTicks", "Type": "Int", "Value": [5, 10, 15, 20], "Score": [1, 2, 3, 4] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "ProgressTicks", "Type": "Int", "Value": [5, 10, 15, 20], "Labels": ["0.5s", "1s", "1.5s", "2s"], "Score": [1, 2, 3, 4] }
     ],
     "LuaTemplate": "Charge(ctx, \"{Domain}\", {ProgressTicks})"
   },
@@ -20,7 +21,7 @@
     "Tags": ["控制", "冻结"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Random", "Other", "AboveAll", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [1, 2, 2, 3, 4, 5, 4] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Random", "Other", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [1, 2, 2, 4, 5, 4] }
     ],
     "LuaTemplate": "Freeze(ctx, \"{Domain}\")"
   },
@@ -28,12 +29,13 @@
     "ID": "action_slow",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "减速",
-    "Desc": "对{Domain}整包施加半速{DurationTicks}个真实Tick，同类只加时",
+    "Desc": "{Domain}减速{DurationTicks}",
+    "Explain": "整包扫描速度减半。重复施加只延长时间。",
     "Tags": ["控制", "减速"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [1, 1] },
-      { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Score": [1, 2, 3] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", ""], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Labels": ["1秒", "2秒", "3秒"], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "Slow(ctx, \"{Domain}\", {DurationTicks})"
   },
@@ -41,12 +43,13 @@
     "ID": "action_haste",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "加速",
-    "Desc": "对{Domain}整包施加双速{DurationTicks}个真实Tick，同类只加时",
+    "Desc": "{Domain}加速{DurationTicks}",
+    "Explain": "整包扫描速度翻倍。重复施加只延长时间。",
     "Tags": ["辅助", "加速"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [1, 1] },
-      { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Score": [1, 2, 3] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Labels": ["1秒", "2秒", "3秒"], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "Haste(ctx, \"{Domain}\", {DurationTicks})"
   },
@@ -54,12 +57,13 @@
     "ID": "action_stun",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "眩晕",
-    "Desc": "使{Domain}背包眩晕{DurationTicks} Tick。眩晕期间停止自然推进，仍可通过充能扫描",
+    "Desc": "使{Domain}眩晕{DurationTicks}",
+    "Explain": "眩晕期间停止自然推进，仍可通过充能推进扫描。",
     "Tags": ["控制", "眩晕"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "String", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [1, 1] },
-      { "Name": "DurationTicks", "Type": "Int", "Value": [5], "Score": [1] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "DurationTicks", "Type": "Int", "Value": [5], "Labels": ["0.5秒"], "Score": [1] }
     ],
     "LuaTemplate": "Stun(ctx, \"{Domain}\", {DurationTicks})"
   }

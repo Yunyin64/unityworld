@@ -25,7 +25,7 @@ end
 
 --- 判断当前读取的武器是否属于选区
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 --- @param Reader CombatNpc
 --- @param EquipmentId number
 --- @return boolean
@@ -125,7 +125,7 @@ end
 
 --- 按战斗 Domain 选卡
 --- @param ctx APIContext
---- @param Domain string
+--- @param Domain CardDomain
 --- @return List<CombatCard>
 SelectCards = function(ctx, Domain)
     ctx:Set("Domain", Domain)

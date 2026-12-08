@@ -253,7 +253,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>按范围选出卡牌并保存给后续条件使用</summary>
-        [APIFunc("SelectCards", APIType.Condition, "按战斗 Domain 选卡", Scope.CombatCard, "Domain:String", "Result:List<CombatCard>")]
+        [APIFunc("SelectCards", APIType.Condition, "按战斗 Domain 选卡", Scope.CombatCard, "Domain:CardDomain", "Result:List<CombatCard>")]
         public static APIContext SelectCards(APIContext ctx)
         {
             var cards = APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx);

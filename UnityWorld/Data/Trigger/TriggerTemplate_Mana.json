@@ -1,0 +1,119 @@
+[
+  {
+    "ID": "OnBaseManaDraw",
+    "DisplayName": "基础补灵前",
+    "desc": "{Subject}基础补灵前",
+    "Tca": { "Weight": 1, "Score": -4 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnManaDraw",
+    "DisplayName": "成功补灵后",
+    "desc": "{Subject}成功补入至少一枚灵元后",
+    "Explain": "{Subject}成功放置至少一个灵元并扣除实际 MP 后，含主动抽灵",
+    "Tca": { "Weight": 1, "Score": -4 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnManaCharged",
+    "DisplayName": "灵元充入时",
+    "desc": "每有一枚灵元充入{Subject}的卡牌后",
+    "Explain": "每枚灵元实际充入{Subject}的卡牌时，可检查接收卡、五行和充满状态",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["灵元"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnManaUsed",
+    "DisplayName": "灵元使用时",
+    "desc": "{Subject}的卡牌成功支付发动所需的灵元后",
+    "Explain": "{Subject}的卡牌一次发动成功支付灵元后，记录实付五行数量。进阶内容，有调整可能",
+    "Tca": { "SourceCard": "Always", "Weight": 0, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["进阶"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnManaDustCreated",
+    "DisplayName": "灵元落尘时",
+    "desc": "每当扫描吸收灵元让{Subject}的一个背包格留下软尘时",
+    "Explain": "扫描吸收{Subject}背包格上的灵元并留下软尘后，每格一次，提供主人、源格、接收卡和实充五行",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["灵元"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnManaDustCleared",
+    "DisplayName": "软尘清除时",
+    "desc": "{Subject}背包每清除一格软尘后",
+    "Explain": "扫描、减灵、部署、召回或伤口占格实际清除{Subject}背包格上的软尘后，每格一次，提供背包主人和格坐标",
+    "Tca": { "Weight": 2, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["灵元"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnMPChanged",
+    "DisplayName": "MP 变化后",
+    "desc": "{Subject}实际增加或减少 MP 后",
+    "Tca": { "Weight": 1, "Score": 0 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  }
+]
