@@ -76,5 +76,8 @@
       { "Kind": "Aura", "Weight": 15 },
       { "Kind": "Contest", "Weight": 30 }
     ]
-  }
+  },
+  { "Key": "TcaAiApiUrl", "StringValue": "https://api.openai.com/v1/chat/completions" },
+  { "Key": "TcaAiApiKey", "StringValue": "" },
+  { "Key": "TcaAiModel", "StringValue": "gpt-6.2-sol" }
 ]

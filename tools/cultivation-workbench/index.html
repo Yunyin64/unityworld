@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#192127">
+    <title>通用功法展示台</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="shell topbar-inner">
+            <a class="brand" href="#" data-view="showcase"><span class="seal" aria-hidden="true">诀</span><span>通用功法展示台</span></a>
+            <nav aria-label="工作区">
+                <button type="button" data-view="showcase" aria-current="page">本次展示</button>
+                <button type="button" data-view="catalog">功法目录</button>
+                <button type="button" data-view="library">卡牌库 <span id="library-count" class="nav-count"></span></button>
+            </nav>
+            <span class="project">修仙 SLG</span>
+        </div>
+    </header>
+    <main class="shell">
+        <section class="overview" aria-labelledby="page-title">
+            <div>
+                <div class="overview-label"><span class="badge draft-status" id="draft-status"></span></div>
+                <h1 id="page-title">本次展示</h1>
+            </div>
+            <div class="stats" id="stats" aria-label="功法统计"></div>
+        </section>
+        <section class="workspace" aria-label="功法与卡牌浏览">
+            <div class="toolbar" id="toolbar"></div>
+            <div id="workspace-content" aria-live="polite"><p class="empty-state">正在载入功法草案…</p></div>
+        </section>
+    </main>
+    <dialog class="detail" id="detail" aria-labelledby="detail-title">
+        <div id="detail-content"></div>
+    </dialog>
+    <dialog class="selection-dialog" id="selection" aria-labelledby="selection-title">
+        <form id="selection-form">
+            <div class="drawer-head">
+                <h2 id="selection-title">选择展示功法</h2>
+                <button type="button" class="icon-button" data-close aria-label="关闭">×</button>
+            </div>
+            <div class="selection-list" id="selection-list"></div>
+            <div class="drawer-footer">
+                <button type="button" class="button" data-close>取消</button>
+                <button type="submit" class="button primary">应用展示</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="copy-dialog" id="copy-dialog" aria-labelledby="copy-title">
+        <form method="dialog" class="drawer-head">
+            <h2 id="copy-title">复制讨论内容</h2>
+            <button class="icon-button" aria-label="关闭">×</button>
+        </form>
+        <p>选择下方内容，复制到聊天。</p>
+        <textarea aria-label="讨论内容" readonly></textarea>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

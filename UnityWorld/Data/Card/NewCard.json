@@ -81,5 +81,34 @@
     "ID": "tca_e686b4f7e0d548b790723e3ed0dfe28e",
     "DisplayName": "天海锻体决",
     "Tags": []
+  },
+  {
+    "desc": "每有一个金灵元，计3点闪避防御。",
+    "rarity": 0,
+    "SizeShape": "1",
+    "manaCost": {
+      "None": 1
+    },
+    "keywords": [
+      "Active",
+      "FaShu",
+      "Dodge",
+      "Contest"
+    ],
+    "ID": "tca_9372ff91e0004c86933fc67c2bbc377f",
+    "DisplayName": "金光闪",
+    "Tags": []
+  },
+  {
+    "desc": "己方全场武器攻击 +1。",
+    "rarity": 0,
+    "SizeShape": "1",
+    "manaCost": {},
+    "keywords": [
+      "Passive"
+    ],
+    "ID": "tca_b2080a0549d64fdeba1e5845960cda40",
+    "DisplayName": "磨刀石",
+    "Tags": []
   }
 ]

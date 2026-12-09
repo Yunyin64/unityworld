@@ -47,6 +47,7 @@ public partial class TcaEditorView : Control
     public override void _Ready()
     {
         BindControls();
+        ReloadAiSettings();
         store = new TcaSampleStore(ProjectSettings.GlobalizePath("user://Tca/Samples"));
         Run(() =>
         {
@@ -68,6 +69,9 @@ public partial class TcaEditorView : Control
     /// <summary>冷开工具页时由本页释放玩法实例，世界宿主接管的实例由世界管理。</summary>
     public override void _ExitTree()
     {
+        var pending = aiRequest;
+        aiRequest = null;
+        pending?.Cancel();
         if (ownsEffectMgr) effectMgr.End();
     }
 
@@ -86,6 +90,7 @@ public partial class TcaEditorView : Control
         adopt = GetNode<Button>("%AdoptCard");
         clearSamples = GetNode<Button>("%ClearSamples");
         slotStyle = GetNode<PanelContainer>("%Description").GetThemeStylebox("panel");
+        BindAiControls();
 
         adopt.AddThemeStyleboxOverride("normal", TemplateEditorSkin.Flat(Red, new Color("b7845e"), radius: 5));
         adopt.AddThemeStyleboxOverride("hover", TemplateEditorSkin.Flat(Red.Lightened(0.12f), new Color("daa77e"), radius: 5));
@@ -99,6 +104,7 @@ public partial class TcaEditorView : Control
         GetNode<Button>("%ReloadTemplates").Pressed += () => Run(() =>
         {
             ReloadCatalog();
+            ReloadAiSettings();
             if (effects == null) DrawEffects();
             else
             {
@@ -114,22 +120,23 @@ public partial class TcaEditorView : Control
     {
         string root = GameBootstrap.ResolveDataRoot();
         catalog = TemplateCatalog.Load(root, GameBootstrap.Assets.Appearance(root));
+        draftRevision++;
     }
 
     private void DrawEffects()
     {
         effects = effectMgr.Draw(1, random)[0];
+        draftRevision++;
         selectedId = null;
         dirty = true;
         if (!propertiesEdited)
         {
             // 默认费用只为方便试玩，可以在右栏直接改。
-            bool active = HasContest() || effects.Template.Effects.Any(effect => effect.Slots.Count > 0 &&
-                effect.Slots[^1].Kind == APIType.Action && effect.Slots[0].Kind != APIType.Trigger);
+            bool active = TcaCardProperties.HasContest(effects.Template) || TcaCardProperties.HasUntriggeredAction(effects.Template);
             card = new CardDefine { SizeShape = "1", Keywords = [active ? "Active" : "Passive"] };
             cultivation = null;
             if (active) card.ManaCost.Add("None", 1);
-            AddFieldAuraKeyword(card);
+            TcaCardProperties.AddFieldAuraKeyword(card, effects.Template);
             RenderProperties();
         }
         RenderEffects();
@@ -176,6 +183,7 @@ public partial class TcaEditorView : Control
 
     private void MarkEdited()
     {
+        draftRevision++;
         dirty = true;
         UpdateAdopt();
     }
@@ -211,6 +219,7 @@ public partial class TcaEditorView : Control
         total.Text = effects.Score.HasValue ? FormatScore(effects.Score.Value) : "—";
         total.TooltipText = complete ? $"当前总分 {total.Text}" : "有槽位待填";
         confirm.Disabled = !complete;
+        RefreshAiInput();
     }
 
     private void RenderSlot(GridContainer grid, int stage, int index)
@@ -366,15 +375,6 @@ public partial class TcaEditorView : Control
         MarkEdited();
         RenderEffects();
         Notice("");
-    }
-
-    private bool HasContest() => effects?.Template.Effects.Any(effect => effect.Slots.Any(slot => slot.Kind == APIType.Contest)) == true;
-
-    private void AddFieldAuraKeyword(CardDefine definition)
-    {
-        if (definition.Keywords.Contains("Active") && !definition.Keywords.Contains("SubPassive") &&
-            effects?.Template.Effects.Any(effect => effect.Slots.Any(slot => slot.Kind == APIType.Aura)) == true)
-            definition.Keywords.Add("SubPassive");
     }
 
     private static string FormatScore(double value) => value.ToString("0.##", CultureInfo.CurrentCulture);

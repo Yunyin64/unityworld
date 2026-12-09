@@ -1,0 +1,295 @@
+{
+  "version": 1,
+  "status": "未审草案",
+  "showcase": {
+    "title": "金系 · 练气功法",
+    "methodIds": ["feng-rui", "jin-gang", "jin-yuan", "jin-sha"]
+  },
+  "groups": [
+    {"id":"five-elements","name":"五行功法","byElement":true},
+    {"id":"general","name":"通用功法","byElement":false}
+  ],
+  "elements": ["金","木","水","火","土"],
+  "focuses": ["攻击","防御","运转","Buff"],
+  "methods": [
+    {
+      "id": "feng-rui",
+      "name": "锋锐诀",
+      "element": "金",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "攻击",
+      "status": "未审草案",
+      "notes": "",
+      "nodes": [
+        {"type":"fixed","cardId":"jin-zhen-ci"},
+        {"type":"fixed","cardId":"po-dun-zhen"},
+        {"type":"draft","tags":["金","攻击"],"draw":2,"pick":1},
+        {"type":"draft","tags":["攻击","破盾"],"draw":2,"pick":1},
+        {"type":"draft","tags":["金","时间"],"draw":2,"pick":1},
+        {"type":"draft","tags":["金","运转"],"draw":2,"pick":1}
+      ]
+    },
+    {
+      "id": "jin-gang",
+      "name": "金罡诀",
+      "element": "金",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "防御",
+      "status": "未审草案",
+      "notes": "",
+      "nodes": [
+        {"type":"fixed","cardId":"jin-ge-shu"},
+        {"type":"fixed","cardId":"jin-jia-shu"},
+        {"type":"draft","tags":["金","防御"],"draw":2,"pick":1},
+        {"type":"draft","tags":["防御","反击"],"draw":2,"pick":1},
+        {"type":"draft","tags":["金","运转"],"draw":2,"pick":1},
+        {"type":"draft","tags":["金","攻击"],"draw":2,"pick":1}
+      ]
+    },
+    {
+      "id": "jin-yuan",
+      "name": "金元诀",
+      "element": "金",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "运转",
+      "status": "未审草案",
+      "notes": "",
+      "nodes": [
+        {"type":"fixed","cardId":"ju-jin-shu"},
+        {"type":"fixed","cardId":"jin-ling-hui-shou"},
+        {"type":"draft","tags":["金","运转"],"draw":2,"pick":1},
+        {"type":"draft","tags":["灵元","转换"],"draw":2,"pick":1},
+        {"type":"draft","tags":["金","防御"],"draw":2,"pick":1},
+        {"type":"draft","tags":["金","攻击"],"draw":2,"pick":1}
+      ]
+    },
+    {
+      "id": "jin-sha",
+      "name": "金煞诀",
+      "element": "金",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "Buff",
+      "status": "未审草案",
+      "notes": "",
+      "nodes": [
+        {"type":"fixed","cardId":"rui-yi-jue"},
+        {"type":"fixed","cardId":"chu-xue-zhen"},
+        {"type":"draft","tags":["金","Buff"],"draw":2,"pick":1},
+        {"type":"draft","tags":["锐意","强化"],"draw":2,"pick":1},
+        {"type":"draft","tags":["金","运转"],"draw":2,"pick":1},
+        {"type":"draft","tags":["金","攻击"],"draw":2,"pick":1}
+      ]
+    },
+    {
+      "id": "wood-attack",
+      "name": "",
+      "element": "木",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "攻击",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "wood-defense",
+      "name": "",
+      "element": "木",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "防御",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "wood-flow",
+      "name": "",
+      "element": "木",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "运转",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "wood-buff",
+      "name": "",
+      "element": "木",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "Buff",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "water-attack",
+      "name": "",
+      "element": "水",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "攻击",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "water-defense",
+      "name": "",
+      "element": "水",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "防御",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "water-flow",
+      "name": "",
+      "element": "水",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "运转",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "water-buff",
+      "name": "",
+      "element": "水",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "Buff",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "fire-attack",
+      "name": "",
+      "element": "火",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "攻击",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "fire-defense",
+      "name": "",
+      "element": "火",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "防御",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "fire-flow",
+      "name": "",
+      "element": "火",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "运转",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "fire-buff",
+      "name": "",
+      "element": "火",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "Buff",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "earth-attack",
+      "name": "",
+      "element": "土",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "攻击",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "earth-defense",
+      "name": "",
+      "element": "土",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "防御",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "earth-flow",
+      "name": "",
+      "element": "土",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "运转",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    },
+    {
+      "id": "earth-buff",
+      "name": "",
+      "element": "土",
+      "groupId": "five-elements",
+      "realm": "练气",
+      "path": "灵修",
+      "focus": "Buff",
+      "status": "待设计",
+      "notes": "",
+      "nodes": []
+    }
+  ],
+  "cards": [
+    {"id":"jin-zhen-ci","name":"金针刺","element":"金","category":"攻击","cost":"1 金","effect":"生成6点金系刺击拼点。","tags":["金","攻击"],"inDraftPool":true,"notes":""},
+    {"id":"po-dun-zhen","name":"破盾针","element":"金","category":"攻击","cost":"2 金","effect":"移除敌方4点灵盾，造成6点金刺伤害。","tags":["金","攻击","破盾"],"inDraftPool":true,"notes":"原案文字。破盾与直接伤害的结算方式待确认。"},
+    {"id":"jin-ge-shu","name":"金格术","element":"金","category":"防御","cost":"1 金","effect":"生成6点金系格挡拼点。","tags":["金","防御"],"inDraftPool":true,"notes":""},
+    {"id":"jin-jia-shu","name":"金甲术","element":"金","category":"防御","cost":"1 金","effect":"获得5点护甲。","tags":["金","防御"],"inDraftPool":true,"notes":""},
+    {"id":"ju-jin-shu","name":"聚金术","element":"金","category":"运转","cost":"1 任意","effect":"额外消耗2MP，抽取2枚灵元。","tags":["金","运转","灵元"],"inDraftPool":true,"notes":""},
+    {"id":"jin-ling-hui-shou","name":"金灵回收","element":"金","category":"运转","cost":"1 任意","effect":"回收至多2枚未分配金灵元，每枚恢复1MP。","tags":["金","运转","灵元"],"inDraftPool":true,"notes":""},
+    {"id":"rui-yi-jue","name":"锐意诀","element":"金","category":"Buff","cost":"1 金","effect":"自身获得2层锐意。","tags":["金","Buff","锐意","强化"],"inDraftPool":true,"notes":""},
+    {"id":"chu-xue-zhen","name":"出血针","element":"金","category":"Buff","cost":"1 金","effect":"对敌方施加2层出血。","tags":["金","Buff","出血"],"inDraftPool":true,"notes":""},
+    {"id":"jin-xing-ji-yun","name":"金行疾运","element":"金","category":"运转","cost":"1 金","effect":"己方背包加速20真实Tick。","tags":["金","时间","运转"],"inDraftPool":true,"notes":"效果沿用此前讨论稿。加速作用于己方背包的自然扫描，费用与时长待试配。"}
+  ]
+}

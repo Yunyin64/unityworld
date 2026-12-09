@@ -574,6 +574,7 @@ void VerifyShapes()
         adoptedCultivation is { DisplayName: "试制功法", BackpackWidth: 6, BackpackHeight: 4, Completeness: 0.8f } &&
         adoptedCultivation.Points.Single() is { Threshold: 40, RefId: "tca_sample_check" },
         "采用样本同时写入卡牌和同 ID 的正式功法，保留布局与奖励");
+    TcaCardAutofillChecks.Run(savedGongFaCatalog, editedEffects, loadedGongFa, Check);
     var changedGongFa = TemplateJson.Clone(loadedGongFa.Cultivation!);
     changedGongFa.MaxPoint++;
     MustFail(() => TcaSampleStore.Adopt(afterEdit, loadedGongFa with { Cultivation = changedGongFa }),

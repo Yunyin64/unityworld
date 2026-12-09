@@ -85,7 +85,11 @@ public partial class TcaEditorView
         samples.Clear();
         samples.AddRange(remaining);
         hasUnreadableSamples = loadErrors.Count > 0;
-        if (!samples.Any(sample => sample.Id == selectedId)) selectedId = null;
+        if (selectedId.HasValue && !samples.Any(sample => sample.Id == selectedId))
+        {
+            selectedId = null;
+            draftRevision++;
+        }
         RenderSamples();
 
         if (deleteErrors.Count > 0)
@@ -173,6 +177,7 @@ public partial class TcaEditorView
 
     private void OpenSample(TcaCardSample sample)
     {
+        draftRevision++;
         selectedId = sample.Id;
         effects = effectMgr.Evaluate(TemplateJson.Clone(sample.Effects));
         card = TemplateJson.Clone(sample.Card);
@@ -203,18 +208,7 @@ public partial class TcaEditorView
         snapshot.DisplayName = snapshot.DisplayName.Trim();
         var (description, outcomeTexts) = TcaEffectText.Describe(effects);
         snapshot.Desc = description;
-        AddFieldAuraKeyword(snapshot);
-        if (snapshot.Keywords.Contains("Passive") && effects.Template.Effects.Any(effect =>
-            effect.Slots[0].Kind != APIType.Trigger && effect.Slots[^1].Kind == APIType.Action))
-            throw new InvalidDataException("被动卡的动作段需要选择触发，例如战斗开始时。");
-        if (HasContest())
-        {
-            if (!snapshot.Keywords.Contains("Active"))
-                throw new InvalidDataException("带拼点的卡需要选择 Active 主关键词。");
-            if (!snapshot.Keywords.Contains("Contest")) snapshot.Keywords.Add("Contest");
-        }
-        string? error = CardLibraryQuery.UnavailableReason(snapshot, catalog);
-        if (error != null) throw new InvalidDataException(error);
+        TcaCardProperties.Prepare(snapshot, effects.Template, catalog);
         var sample = new TcaCardSample(id, DateTimeOffset.UtcNow, snapshot, TemplateJson.Clone(effects.Template),
             currentScore, null)
         {
@@ -225,6 +219,7 @@ public partial class TcaEditorView
                 : null
         };
         store.Save(sample);
+        draftRevision++;
         samples.Insert(0, sample);
         selectedId = id;
         dirty = false;
