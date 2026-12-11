@@ -446,7 +446,7 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "StatId", "Type": "String", "Value": ["HpMax"], "Score": [0] },
+      { "Name": "StatId", "Type": "String", "Value": ["QiXue", "QiGan", "ShenShi", "TiPo"], "Labels": ["气血", "气感", "神识", "体魄"], "Score": [0, 0, 0, 0] },
       { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
       { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
     ],
