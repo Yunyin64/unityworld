@@ -1,0 +1,225 @@
+[
+  {
+    "ID": "Ling_WuXinLunZhuan",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "五行轮转功",
+    "Desc": "将5枚任意灵元转化为5枚随机五行灵元。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_lun_zhuan_tu_sheng_jin" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_lun_zhuan_jin_sheng_shui" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_lun_zhuan_shui_sheng_mu" },
+      { "threshold": 150, "Type": "Card", "refId": "card_ling_lun_zhuan_mu_sheng_huo" }
+    ],
+    "Tags": ["灵修", "五行", "轮转", "切换"]
+  },
+  {
+    "ID": "Ling_ZeYuan",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "择元经",
+    "Desc": "每轮开始时，五行亲和各+2，持续本轮。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_ze_yuan_jin" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_ze_yuan_mu" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_ze_yuan_shui" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_ze_yuan_huo" },
+      { "threshold": 150, "Type": "Card", "refId": "card_ling_ze_yuan_tu" }
+    ],
+    "Tags": ["灵修", "资源运转"]
+  },
+  {
+    "ID": "Ling_GuiYuan",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "归元诀",
+    "Desc": "每轮结束时，回收格上至多2枚任意灵元，每枚回复1点MP。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_gui_yuan_jin" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_gui_yuan_mu" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_gui_yuan_shui" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_gui_yuan_huo" },
+      { "threshold": 150, "Type": "Card", "refId": "card_ling_gui_yuan_tu" }
+    ],
+    "Tags": ["灵修", "资源运转"]
+  },
+  {
+    "ID": "Ling_NaQi",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "纳气经",
+    "Desc": "一次发动支付至少3枚灵元时，恢复2点MP。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_na_qi_du_xi" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_na_qi_liang_yi" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_na_qi_san_hua" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_na_qi_bao_yuan" }
+    ],
+    "Tags": ["灵修", "资源收支"]
+  },
+  {
+    "ID": "Ling_YuQi",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "御气诀",
+    "Desc": "每轮开始时，下次射击点数+2。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_yu_qi_jin" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_yu_qi_mu" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_yu_qi_shui" },
+      { "threshold": 120, "Type": "Card", "refId": "card_new_2" },
+      { "threshold": 150, "Type": "Card", "refId": "card_ling_yu_qi_tu" }
+    ],
+    "Tags": ["灵修", "基础攻防"]
+  },
+  {
+    "ID": "Ling_CangFengXuQi",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "藏锋蓄气诀",
+    "Desc": "每次发动不产生拼点的法术，下次攻击点数+1。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_cang_feng_ning_feng" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_cang_feng_ju_feng" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_cang_feng_bu_feng" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_cang_feng_yang_feng" }
+    ],
+    "Tags": ["灵修", "进攻与破防"]
+  },
+  {
+    "ID": "Ling_PoFa",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "破法经",
+    "Desc": "每轮开始时，敌方下次攻击点数-2。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_po_fa_duan_mu" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_po_fa_shu_tu" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_po_fa_jie_shui" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_po_fa_xi_huo" },
+      { "threshold": 150, "Type": "Card", "refId": "card_ling_po_fa_rong_jin" }
+    ],
+    "Tags": ["灵修", "进攻与破防"]
+  },
+  {
+    "ID": "Ling_HuShen",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "护身经",
+    "Desc": "每轮开始时，获得2点灵盾。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_hu_shen_jin" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_hu_shen_mu" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_hu_shen_shui" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_hu_shen_huo" },
+      { "threshold": 150, "Type": "Card", "refId": "card_ling_hu_shen_tu" }
+    ],
+    "Tags": ["灵修", "基础攻防"]
+  },
+  {
+    "ID": "Ling_LingGang",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "灵罡诀",
+    "Desc": "开战时，本场灵盾获得量+1。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_ling_gang_ning_gang" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_ling_gang_hou_gang" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_ling_gang_yang_gang" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_ling_gang_san_gang" }
+    ],
+    "Tags": ["灵修", "防护与续航"]
+  },
+  {
+    "ID": "Ling_PoZhang",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "破障诀",
+    "Desc": "己方每轮首次发动攻击法术时，使敌方下次生成的防御点数-2。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_po_zhang_chuan_mu" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_po_zhang_duan_shi" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_po_zhang_suo_shen" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_po_zhang_po_fa" }
+    ],
+    "Tags": ["灵修", "进攻与破防"]
+  },
+  {
+    "ID": "Ling_HuaShang",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "化伤经",
+    "Desc": "开战时，本场受到的所有伤害-1。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_hua_shang_jin" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_hua_shang_mu" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_hua_shang_shui" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_hua_shang_huo" },
+      { "threshold": 150, "Type": "Card", "refId": "card_ling_hua_shang_tu" }
+    ],
+    "Tags": ["灵修", "基础攻防"]
+  },
+  {
+    "ID": "Ling_ShengXi",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "生息诀",
+    "Desc": "每轮开始时，回复2点HP。",
+    "pathType": "Ling",
+    "realmLevel": 1,
+    "maxPoint": 150,
+    "completeness": 1.0,
+    "points": [
+      { "threshold": 30, "Type": "Card", "refId": "card_ling_sheng_xi_hui_chun" },
+      { "threshold": 60, "Type": "Card", "refId": "card_ling_sheng_xi_chang_sheng" },
+      { "threshold": 90, "Type": "Card", "refId": "card_ling_sheng_xi_run_mai" },
+      { "threshold": 120, "Type": "Card", "refId": "card_ling_sheng_xi_ku_rong" }
+    ],
+    "Tags": ["灵修", "防护与续航"]
+  }
+]

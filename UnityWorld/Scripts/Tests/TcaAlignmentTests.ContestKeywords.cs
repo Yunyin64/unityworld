@@ -38,7 +38,7 @@ public static partial class TcaAlignmentTests
 
             void SetKeyword(CombatCard card, string keyword)
             {
-                card.GetKeywords().RemoveAll(k => k is "Zhan" or "Ci" or "Da" or "Block" or "Dodge" or probeId);
+                card.GetKeywords().RemoveAll(k => k is "Zhan" or "Ci" or "Da" or "Parry" or "Dodge" or probeId);
                 if (keyword != null) card.GetKeywords().Add(keyword);
             }
 
@@ -73,18 +73,18 @@ public static partial class TcaAlignmentTests
             }
             SetKeyword(source, "Zhan");
             Check(Pair(ContestType.Ci, 6, ContestType.Ci, 4) == 2, "词与实际攻击类型不符时取差值");
-            Check(Pair(ContestType.SheJi, 6, ContestType.Shield, 4) == 2, "射击对挡胜出取差值");
+            Check(Pair(ContestType.SheJi, 6, ContestType.Block, 4) == 2, "射击胜过格挡取差值");
             SetKeyword(rival, "Dodge");
             Check(Pair(ContestType.SheJi, 6, ContestType.Dodge, 4) == 6, "射击胜过闪时由败方词改为全额");
-            SetKeyword(rival, "Block");
-            Check(Pair(ContestType.Zhan, 6, ContestType.Block, 4) == 2
-                && Pair(ContestType.Zhan, 6, ContestType.Shield, 4) == 2, "格和挡落败取差值");
+            SetKeyword(rival, "Parry");
+            Check(Pair(ContestType.Zhan, 6, ContestType.Parry, 4) == 2
+                && Pair(ContestType.Zhan, 6, ContestType.Block, 4) == 2, "招架和格挡落败取差值");
 
             const string counter = "Attack_Changed_Once";
-            SetKeyword(source, "Block");
-            Pair(ContestType.Block, 110, ContestType.Zhan, 6);
+            SetKeyword(source, "Parry");
+            Pair(ContestType.Parry, 110, ContestType.Zhan, 6);
             Check(owner.GetAllModifiers().Single(mod => mod.DefineId == counter).CurrentStack == 99
-                && opponent.GetAllModifiers().All(mod => mod.DefineId != counter), "格给自己施加现有单次强化，沿用99层上限");
+                && opponent.GetAllModifiers().All(mod => mod.DefineId != counter), "招架给自己施加现有单次强化，沿用99层上限");
             int NextValue(ContestType type)
             {
                 var ctx = new APIContext { Caster = owner, SourceCard = source, Scene = scene };
@@ -93,21 +93,21 @@ public static partial class TcaAlignmentTests
                 owner.ModifyHook("Contest", ctx);
                 return contest.FinalValue;
             }
-            Check(NextValue(ContestType.Block) == 4 && NextValue(ContestType.Ci) == 103 && NextValue(ContestType.Zhan) == 4,
-                "格的奖励只由自己下一道攻击消费");
-            Pair(ContestType.Block, 8, ContestType.Shield, 6);
-            Pair(ContestType.Block, 6, ContestType.Zhan, 6);
-            owner.Straight(new ContestData { SourceCard = source, ContestType = ContestType.Block, ContestValue = 8 });
-            Check(owner.GetAllModifiers().All(mod => mod.DefineId != counter), "格对防御、平局和单方待发无奖励");
+            Check(NextValue(ContestType.Parry) == 4 && NextValue(ContestType.Ci) == 103 && NextValue(ContestType.Zhan) == 4,
+                "招架的奖励只由自己下一道攻击消费");
+            Pair(ContestType.Parry, 8, ContestType.Block, 6);
+            Pair(ContestType.Parry, 6, ContestType.Zhan, 6);
+            owner.Straight(new ContestData { SourceCard = source, ContestType = ContestType.Parry, ContestValue = 8 });
+            Check(owner.GetAllModifiers().All(mod => mod.DefineId != counter), "招架对防御、平局和单方待发无奖励");
 
             SetKeyword(source, "Dodge");
             var progress = owner.Backpack.ScanProgress;
             var otherProgress = opponent.Backpack.ScanProgress;
             Pair(ContestType.Dodge, 8, ContestType.Zhan, 6);
-            Pair(ContestType.Dodge, 8, ContestType.Shield, 6);
+            Pair(ContestType.Dodge, 8, ContestType.Block, 6);
             Pair(ContestType.Dodge, 6, ContestType.Zhan, 6);
             owner.Straight(new ContestData { SourceCard = source, ContestType = ContestType.Dodge, ContestValue = 8 });
-            Pair(ContestType.Shield, 8, ContestType.Zhan, 6);
+            Pair(ContestType.Block, 8, ContestType.Zhan, 6);
             Check(owner.Backpack.ScanProgress == progress + 2 && opponent.Backpack.ScanProgress == otherProgress,
                 "只有闪赢敌方攻击才给自己的背包充能");
         }

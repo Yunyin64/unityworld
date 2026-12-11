@@ -45,6 +45,7 @@ namespace UnityWorld.Tests
             PathModifiers();
             MartialPlacement();
             VitalItemLayouts();
+            CultivationRewardTests.Run();
             Console.WriteLine($"TEMPLATE_BACKPACK_TESTS_OK assertions={_assertions}");
         }
 

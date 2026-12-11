@@ -52,11 +52,11 @@ namespace UnityWorld.Game.Domain
                 return ctx;
             }
 
-            string defendType = ctx.GetValue("DefendType", "Block");
+            string defendType = ctx.GetValue("DefendType", "Parry");
             int defendValue = ctx.GetValue("DefendValue", 0);
 
             if (!Enum.TryParse<ContestType>(defendType, true, out var contestType) ||
-                contestType is not (ContestType.Block or ContestType.Shield or ContestType.Dodge))
+                contestType is not (ContestType.Block or ContestType.Parry or ContestType.Dodge))
                 throw new ArgumentException($"卡 {card.DefineId} 提交了无效防御类型 {defendType}。");
 
             card.TryPushToPendingSlot(contestType, ElementType.None, defendValue);

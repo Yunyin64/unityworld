@@ -12,10 +12,10 @@ namespace UnityWorld.Game.Domain.Combat
         internal long? PresentationActionId { get; set; }
         /// <summary>关联的回放拼点编号</summary>
         internal long? PresentationContestId { get; set; }
-        /// <summary>拼点类型（Zhan/Ci/Da/SheJi/Shield/Block/Dodge）</summary>
+        /// <summary>拼点类型（Zhan/Ci/Da/SheJi/Block/Parry/Dodge）</summary>
         public ContestType ContestType { get; set; } = ContestType.Zhan;
 
-        /// <summary>拼点数值（攻击值/盾值/防值）</summary>
+        /// <summary>拼点数值（攻击点或防御点）</summary>
         public long ContestValue { get; set; }
 
         /// <summary>拼点阶段结束后使用的点数。Lua 回调之间允许出现负数和超出 int 的中间结果。</summary>
@@ -34,8 +34,8 @@ namespace UnityWorld.Game.Domain.Combat
         public bool IsAttackType => ContestType is ContestType.Zhan or ContestType.Ci
             or ContestType.Da or ContestType.SheJi;
 
-        /// <summary>是否为防御类拼点类型（Shield/Block/Dodge）</summary>
-        public bool IsDefenseType => ContestType is ContestType.Shield or ContestType.Block
+        /// <summary>是否为防御类拼点类型（Block/Parry/Dodge）</summary>
+        public bool IsDefenseType => ContestType is ContestType.Block or ContestType.Parry
             or ContestType.Dodge;
 
         /// <summary>记录拼点的日志摘要</summary>
@@ -69,9 +69,17 @@ namespace UnityWorld.Game.Domain.Combat
         public override string ToString()
         {
             // 简化格式：CardName|拼点类型|元素|数值
-            string cardName = SourceCard?.DisplayName ?? ContestType.ToString();
+            // 战报显示防御招式名称，事件载荷继续使用枚举 ID。
+            string typeName = ContestType switch
+            {
+                ContestType.Block => "格挡",
+                ContestType.Parry => "招架",
+                ContestType.Dodge => "闪避",
+                _ => ContestType.ToString()
+            };
+            string cardName = SourceCard?.DisplayName ?? typeName;
             string element = Element.Equals(ElementType.None) ? "无" : Element.ToString();
-            return $"{cardName}|{ContestType}|{element}|{ContestValue:F0}";
+            return $"{cardName}|{typeName}|{element}|{ContestValue:F0}";
         }
     }
 }

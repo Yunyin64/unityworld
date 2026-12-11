@@ -36,7 +36,7 @@ public sealed class ObserverArtCatalog
     internal static string ContestName(string kind) => kind switch
     {
         "Zhan" => "斩击", "Da" => "打击", "Ci" => "刺击", "SheJi" => "射击",
-        "Shield" => "护盾", "Block" => "格挡", "Dodge" => "闪避", _ => kind
+        "Block" => "格挡", "Parry" => "招架", "Dodge" => "闪避", _ => kind
     };
 
     /// <summary>返回卡图，缺图返回空并保留文字回退。</summary>

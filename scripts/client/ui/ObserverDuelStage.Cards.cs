@@ -170,11 +170,11 @@ public partial class ObserverDuelStage
                 surface.DrawLine(new Vector2(-6, 0), new Vector2(9, 0), color, 1.5f, true);
                 surface.DrawColoredPolygon(new Vector2[] { new(10, 0), new(5, -3), new(5, 3) }, color);
                 break;
-            case "Shield":
+            case "Block":
                 surface.DrawPolyline(new Vector2[] { new(-8, -7), new(0, -10), new(8, -7), new(7, 3), new(0, 9), new(-7, 3), new(-8, -7) }, color, 1.8f, true);
                 surface.DrawLine(new Vector2(0, -6), new Vector2(0, 4), color, 1.3f, true);
                 break;
-            case "Block":
+            case "Parry":
                 surface.DrawLine(new Vector2(-8, 8), new Vector2(8, -8), color, 2.8f, true);
                 surface.DrawLine(new Vector2(-8, -8), new Vector2(8, 8), color, 2.8f, true);
                 surface.DrawLine(new Vector2(-9, 2), new Vector2(-2, 9), color, 1.4f, true);

@@ -92,7 +92,8 @@ namespace UnityWorld.Game.Domain
         {
             var npc = context.MainNpc;
             // 创建并注册修行数据
-            var data = new NpcCultivationData();
+            // 初始功法也会立即解锁节点，先确定本角色今后如何领奖。
+            var data = new NpcCultivationData { ChoosesCultivationRewards = context.AssemblySource == NpcAssemblySource.Player };
             data.PracticeData.CurrentRealmLevel = context.GetValue("InitCultivationLevel", 0);
             Register(npc, data);
 
@@ -118,7 +119,7 @@ namespace UnityWorld.Game.Domain
             {
                 foreach (var entry in initGongFa)
                 {
-                    CultivationMgr.Instance.AddCultivation(npc, entry.DefineId, entry.CurrentPoint);
+                    CultivationMgr.Instance.AddCultivation(npc, entry.DefineId, entry.CurrentPoint, duringBirth: true);
                 }
             }
 

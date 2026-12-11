@@ -1,0 +1,103 @@
+[{
+    "ID": "action_self_attack_contest_boost",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给自己持续攻击强化",
+    "Desc": "获得{BuffId}强化{Stacks}{Duration}",
+    "Tags": ["Buff", "拼点"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "Attack_Changed", "Zhan_Changed",
+          "Ci_Changed", "Da_Changed",
+          "SheJi_Changed", "Jin_Changed",
+          "Mu_Changed", "Shui_Changed",
+          "Huo_Changed", "Tu_Changed"
+        ],
+        "Labels": ["攻击", "斩击", "刺击", "钝击", "射击", "金系攻击", "木系攻击", "水系攻击", "火系攻击", "土系攻击"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_self_attack_contest_boost_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "单次攻击强化",
+    "Desc": "下次{BuffId}强化{Stacks}",
+    "Tags": ["Buff", "拼点"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "Attack_Changed_Once", "Zhan_Changed_Once",
+          "Ci_Changed_Once", "Da_Changed_Once",
+          "SheJi_Changed_Once", "Jin_Changed_Once",
+          "Mu_Changed_Once", "Shui_Changed_Once",
+          "Huo_Changed_Once", "Tu_Changed_Once"
+        ],
+        "Labels": ["攻击", "斩击", "刺击", "钝击", "射击", "金系攻击", "木系攻击", "水系攻击", "火系攻击", "土系攻击"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1)"
+  }, 
+  {
+    "ID": "action_target_attack_contest_weaken",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给对手持续攻击弱化",
+    "Desc": "对手获得{BuffId}弱化{Stacks}{Duration}",
+    "Tags": ["Buff", "拼点"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "Attack_Changed", "Zhan_Changed",
+          "Ci_Changed", "Da_Changed",
+          "SheJi_Changed", "Jin_Changed",
+          "Mu_Changed", "Shui_Changed",
+          "Huo_Changed", "Tu_Changed"
+        ],
+        "Labels": ["攻击", "斩击", "刺击", "钝击", "射击", "金系攻击", "木系攻击", "水系攻击", "火系攻击", "土系攻击"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_target_attack_contest_weaken_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给对手单次攻击弱化",
+    "Desc": "对手下次{BuffId}弱化{Stacks}",
+    "Tags": ["Buff", "拼点"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "Attack_Changed_Once", "Zhan_Changed_Once",
+          "Ci_Changed_Once", "Da_Changed_Once",
+          "SheJi_Changed_Once", "Jin_Changed_Once",
+          "Mu_Changed_Once", "Shui_Changed_Once",
+          "Huo_Changed_Once", "Tu_Changed_Once"
+        ],
+        "Labels": ["攻击", "斩击", "刺击", "钝击", "射击", "金系攻击", "木系攻击", "水系攻击", "火系攻击", "土系攻击"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1)"
+  }
+]

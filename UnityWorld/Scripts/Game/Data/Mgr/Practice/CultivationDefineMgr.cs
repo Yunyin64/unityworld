@@ -3,7 +3,7 @@ namespace UnityWorld.Game.Data
     /// <summary>
     /// 功法定义数据管理器
     /// </summary>
-    public class CultivationDefineMgr : DefineMgrBase<CultivationDefine>
+    public partial class CultivationDefineMgr : DefineMgrBase<CultivationDefine>
     {
         public static CultivationDefineMgr Instance { get; private set; }
 

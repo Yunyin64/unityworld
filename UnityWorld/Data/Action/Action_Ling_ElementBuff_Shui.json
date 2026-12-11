@@ -1,0 +1,30 @@
+[
+  {
+    "ID": "action_add_shui_buff",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "浩瀚",
+    "Desc": "{Domain}获得浩瀚{Count}",
+    "Explain": "给{Domain}附加{Count}层浩瀚(水增益)",
+    "Tags": ["灵元", "Buff", "水"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Shui\", false, {Count})"
+  },
+  {
+    "ID": "action_add_shui_debuff",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "寒意",
+    "Desc": "{Domain}获得寒意{Count}",
+    "Explain": "给{Domain}附加{Count}层寒意(水减益)",
+    "Tags": ["灵元", "Debuff", "水"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Shui\", true, {Count})"
+  }
+]

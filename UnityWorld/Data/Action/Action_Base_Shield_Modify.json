@@ -1,0 +1,52 @@
+[
+  {
+    "ID": "action_self_shield_gain_boost",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "持续提高自身获盾量",
+    "Desc": "获得的灵盾量提高{Stacks}{Duration}",
+    "Tags": ["Buff", "灵盾"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_ShieldGain_Changed\", {Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_self_shield_gain_boost_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "单次提高自身获盾量",
+    "Desc": "下次获得的灵盾量提高{Stacks}",
+    "Tags": ["Buff", "灵盾"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_ShieldGain_Changed_Once\", {Stacks}, -1)"
+  },
+  {
+    "ID": "action_target_shield_gain_weaken",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "持续降低对手获盾量",
+    "Desc": "对手获得的灵盾量降低{Stacks}{Duration}",
+    "Tags": ["Buff", "灵盾"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_ShieldGain_Changed\", -{Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_target_shield_gain_weaken_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "单次降低对手获盾量",
+    "Desc": "对手下次获得的灵盾量降低{Stacks}",
+    "Tags": ["Buff", "灵盾"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_ShieldGain_Changed_Once\", -{Stacks}, -1)"
+  }
+]

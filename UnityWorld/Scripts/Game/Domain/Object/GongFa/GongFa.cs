@@ -1,3 +1,4 @@
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain
@@ -59,10 +60,19 @@ namespace UnityWorld.Game.Domain
         /// <summary>格式化功法显示名和定义编号</summary>
         public override string ToString() => $"({DisplayName}:{DefineId})";
 
-        /// <summary>保留功法详情日志入口</summary>
+        /// <summary>取得本册功法的独立奖励快照。</summary>
+        public GongFaRewardData? GetRewards() =>
+            ReferenceEquals(GongFaMgr.Instance?.GetById(Id), this) ? GongFaMgr.Instance.Rewards.GetData(Id) : null;
+
+        /// <summary>持有角色确认一个节点的候选卡。</summary>
+        public bool TryClaimReward(Npc npc, int node, string cardId) =>
+            GongFaMgr.Instance?.Rewards.TryClaim(npc, this, node, cardId) == true;
+
+        /// <summary>记录功法实例、进度和各奖励节点。</summary>
         public override void LogAllInfo()
         {
-            
+            LogMgr.Instance.Dbg("{0} 修炼点 {1}", this, CurrentPoint);
+            GetRewards()?.Log();
         }
     }
 

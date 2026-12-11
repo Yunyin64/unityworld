@@ -19,7 +19,7 @@ public partial class CardTip : PanelContainer
         ["Active"] = "主动", ["Passive"] = "被动", ["SubPassive"] = "附带被动", ["FaShu"] = "法术", ["FaBao"] = "法宝",
         ["GongFa"] = "功法", ["ZhaoShi"] = "招式", ["Amount"] = "弹药", ["Consume"] = "消耗",
         ["Resident"] = "常驻", ["Fixed"] = "固定", ["Item"] = "物品", ["Material"] = "材料",
-        ["Pill"] = "丹药", ["Wound"] = "伤口", ["Block"] = "格挡"
+        ["Pill"] = "丹药", ["Wound"] = "伤口", ["Parry"] = "招架", ["Dodge"] = "闪避", ["Shield"] = "盾牌"
     };
 
     private CardTipData? current;

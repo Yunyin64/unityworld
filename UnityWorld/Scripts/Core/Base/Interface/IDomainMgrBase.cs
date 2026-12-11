@@ -56,7 +56,8 @@ public abstract class DomainMgrBase<T> : IDomainMgrBase where T:GameEntityBase
 {
     public Dictionary<int, T> _allEntities { get; set; } = new();
 
-    public void Add(int id,T obj)
+    /// <summary>将实例接入管理器，具体管理器可同步登记关联数据。</summary>
+    public virtual void Add(int id,T obj)
     {
         _allEntities[id] = obj;
     }

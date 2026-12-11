@@ -42,7 +42,7 @@
     "Desc": "计{DefendValue}点{DefendType}防御",
     "Explain": "进行一次{DefendType}防御。每份缩放贡献增加{DefendValue}点。",
     "ParamDefs": [
-      { "Name": "DefendType", "Type": "String", "Value": ["Shield", "Block", "Dodge"], "Labels": ["盾", "格挡", "闪避"] },
+      { "Name": "DefendType", "Type": "String", "Value": ["Block", "Parry", "Dodge"], "Labels": ["格挡", "招架", "闪避"] },
       { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "Defend(ctx, \"{DefendType}\", {DefendValue})"

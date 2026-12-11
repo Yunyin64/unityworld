@@ -1,0 +1,78 @@
+[
+  {
+    "ID": "Ling_YanGong",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "炎攻诀",
+    "Desc": "",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1.0,
+    "Points": [
+      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    ],
+    "Tags": ["灵修", "火", "五行", "攻击"]
+  },
+  {
+    "ID": "Ling_HuoYu",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "火御诀",
+    "Desc": "",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1.0,
+    "Points": [
+      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    ],
+    "Tags": ["灵修", "火", "五行", "防御"]
+  },
+  {
+    "ID": "Ling_HuoYuan",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "火元诀",
+    "Desc": "",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1.0,
+    "Points": [
+      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    ],
+    "Tags": ["灵修", "火", "五行", "运转"]
+  },
+  {
+    "ID": "Ling_HuoSha",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "火煞诀",
+    "Desc": "",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1.0,
+    "Points": [
+      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    ],
+    "Tags": ["灵修", "火", "五行", "Buff"]
+  }
+]

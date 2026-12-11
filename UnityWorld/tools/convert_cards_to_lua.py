@@ -38,41 +38,18 @@ TRIGGER_TO_HOOK = {
 KEYWORD_EFFECTS = {"kw_initial": "Initial", "kw_weapon": "Weapon"}
 
 
-# 合并前的目录 ID 只用于读取旧配卡。新用途按 JSON 中的顺序取值。
-RESOURCE_BUFF_ACTIONS = {
-    "action_adjust_heal": ("action_self_heal_boost", "action_target_heal_received_weaken"),
-    "action_adjust_shield_gain": ("action_self_shield_gain_boost", "action_target_shield_gain_weaken"),
-    "action_adjust_mp_recovery": ("action_self_mp_recovery_boost", "action_target_mp_recovery_weaken"),
-}
-LEGACY_RESOURCE_BUFF_ACTIONS = {
-    old_id + suffix: (new_id, purpose_index, bool(suffix))
-    for new_id, legacy_ids in RESOURCE_BUFF_ACTIONS.items()
-    for purpose_index, old_id in enumerate(legacy_ids)
-    for suffix in ("", "_once")
-}
-
-
-def render_resource_buff(action_id, action, actions_idx):
-    params = action.get("Params", [])
-    if action_id in LEGACY_RESOURCE_BUFF_ACTIONS:
-        action_id, purpose_index, once = LEGACY_RESOURCE_BUFF_ACTIONS[action_id]
-        template = actions_idx[action_id]
-        purposes = next(param["Value"] for param in template["ParamDefs"] if param["Name"] == "Purpose")
-        if len(params) != (1 if once else 2):
-            raise ValueError("旧动作缺少点数或持续期限")
-        lifetime = "下一次" if once else "本场" if params[1] == -1 else f"{params[1]:g} Tick"
-        params = [purposes[purpose_index], params[0], lifetime]
-    else:
-        template = action
-    return render_action_template(template, params)
-
-
 def render_action_template(template, params):
     definitions = template["ParamDefs"]
     if len(params) != len(definitions) or any(value not in definition["Value"] for definition, value in zip(definitions, params)):
         raise ValueError("动作缺少有效参数")
     values = {definition["Name"]: value for definition, value in zip(definitions, params)}
     lua_values = {name: str(value).lower() if isinstance(value, bool) else value for name, value in values.items()}
+    # 描述使用选项标签，Lua 使用选项原值。
+    for definition, value in zip(definitions, params):
+        labels = definition.get("Labels", [])
+        index = definition["Value"].index(value)
+        if index < len(labels):
+            values[definition["Name"]] = labels[index]
     return template["LuaTemplate"].format_map(lua_values), template["Desc"].format_map(values)
 
 
@@ -132,10 +109,7 @@ def generate_lua_for_card(card: dict, effects_idx: dict, actions_idx: dict) -> s
                 continue
 
             try:
-                if act_id in LEGACY_RESOURCE_BUFF_ACTIONS or act_id in RESOURCE_BUFF_ACTIONS:
-                    entry = render_resource_buff(act_id, act, actions_idx)
-                else:
-                    entry = render_action_template(act, act.get("Params", []))
+                entry = render_action_template(act, act.get("Params", []))
             except (KeyError, ValueError) as exc:
                 print(f"  [WARN] {card_id}: Action '{act_id}' {exc}，跳过")
                 continue

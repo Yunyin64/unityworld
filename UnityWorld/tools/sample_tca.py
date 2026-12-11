@@ -27,7 +27,7 @@ VALUE_NAMES = {
     "Wound": "伤势", "GongFa": "功法",
     "Attack": "攻击", "Defend": "防御", "Defense": "防御", "Speed": "速度",
     "Zhan": "斩", "Ci": "刺", "Da": "打", "SheJi": "射击",
-    "Shield": "盾", "Block": "格挡", "Dodge": "闪避",
+    "Shield": "盾牌", "Block": "格挡", "Parry": "招架", "Dodge": "闪避",
     "Equal": "等于", "AtLeast": "至少", "AtMost": "至多", "Win": "胜", "Lose": "负",
     "GainShield": "获得灵盾", "AddArmor": "获得护甲", "AddFortification": "获得坚甲",
     "RecoverMP": "回复 MP", "ReduceMP": "减少 MP", "QiXue": "气血", "HpMax": "生命上限",
@@ -109,19 +109,9 @@ def parameter_options(entry):
     return options
 
 
-def pick_lifetime(rng, choices):
-    # 单次和持续原本是等权模板，合并后先取时机，再取持续版的具体期限。
-    sustained = [choice for choice in choices if choice != "下一次"]
-    groups = ([["下一次"]] if "下一次" in choices else []) + ([sustained] if sustained else [])
-    return rng.choice(rng.choice(groups))
-
-
 def draw_parameters(rng, entry):
     # 先抽模板。参数选项增加不会抬高模板的权重。
-    return {
-        name: pick_lifetime(rng, values) if name == "Lifetime" else rng.choice(values)
-        for name, values in parameter_options(entry).items()
-    }
+    return {name: rng.choice(values) for name, values in parameter_options(entry).items()}
 
 
 def render_entry(entry, values, card_anchor=False):
@@ -135,6 +125,15 @@ def render_entry(entry, values, card_anchor=False):
         json.dumps(value) if isinstance(value, bool) else "−X" if value < 0 else "X"
         for name, value in values.items()
     }
+    if entry.get("luatemplate", "").startswith("AddNpcBuff("):
+        # Buff 名称和时长标签直接接入描述，数值强度仍用 X 展示。
+        for param in entry.get("paramdefs", []):
+            name = param["Name"]
+            labels = param.get("Labels", [])
+            if name in values and labels:
+                index = param["Value"].index(values[name])
+                if index < len(labels):
+                    display_values[name] = labels[index]
     if values.get("CardDomain") == "Self":
         display_values["CardDomain"] = "本卡"
     if label in {"cond_all_cards_in_domain", "cond_random_card"}:
@@ -263,9 +262,6 @@ def draw_compatible(rng, triggers, conditions, actions, count):
         picked, pool, available_params = rng.choice(variants)
         action = draw_pool(rng, pool, 1, event + " / " + condition["id"] + " 的 Action 素材")[0]
         params = available_params[action["id"]]
-        if "Lifetime" in params[0]:
-            lifetime = pick_lifetime(rng, list(dict.fromkeys(values["Lifetime"] for values in params)))
-            params = [values for values in params if values["Lifetime"] == lifetime]
         yield trigger, condition, action, picked, rng.choice(params)
 
 

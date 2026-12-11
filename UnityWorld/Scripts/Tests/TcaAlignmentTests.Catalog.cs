@@ -115,7 +115,7 @@ public static partial class TcaAlignmentTests
             && defines.Get("Zhan_DamageOut_Changed_Once").DisplayName == "单次斩击伤害提高",
             "拼点强化、伤害提高和抗性按约定显示中文名");
         string[] attacks = ["Attack", "Zhan", "Ci", "Da", "SheJi", "Jin", "Mu", "Shui", "Huo", "Tu"];
-        string[] defenses = ["Defend", "Shield", "Block", "Dodge"];
+        string[] defenses = ["Defend", "Block", "Parry", "Dodge"];
         string[] damage = ["All", .. attacks.Skip(1)];
         var cases = new (string Prefix, CombatNpc Target, int Sign, string Stage, string[] Ranges)[]
         {
@@ -177,47 +177,47 @@ public static partial class TcaAlignmentTests
 
     private static void VerifyResourceBuffActions(Lua lua, CombatNpc owner, CombatNpc opponent)
     {
-        var cases = new (string Id, string SelfStage, string TargetStage)[]
+        var cases = new (string Prefix, CombatNpc Target, int Sign, string Stage)[]
         {
-            ("action_adjust_heal", "HealOut", "HealIn"),
-            ("action_adjust_shield_gain", "ShieldGain", "ShieldGain"),
-            ("action_adjust_mp_recovery", "MpRecovery", "MpRecovery")
+            ("action_self_heal_boost", owner, 1, "HealOut"),
+            ("action_target_heal_received_weaken", opponent, -1, "HealIn"),
+            ("action_self_shield_gain_boost", owner, 1, "ShieldGain"),
+            ("action_target_shield_gain_weaken", opponent, -1, "ShieldGain"),
+            ("action_self_mp_recovery_boost", owner, 1, "MpRecovery"),
+            ("action_target_mp_recovery_weaken", opponent, -1, "MpRecovery")
         };
-        var lifetimes = new (string Name, int Duration)[]
+        int[] sustainedDurations = [-1, 30, 60, 90];
+        foreach (var (prefix, target, sign, stage) in cases)
+        foreach (bool once in new[] { false, true })
         {
-            ("下一次", -1), ("本场", -1), ("30 Tick", 30), ("60 Tick", 60), ("90 Tick", 90)
-        };
-        foreach (var (id, selfStage, targetStage) in cases)
-        {
+            var id = prefix + (once ? "_once" : "");
             var action = ActionDefineMgr.Instance.Get(id);
-            Check(CallsApi(action, "AddNpcBuff") && action!.Tca.Weight == 4, id + " 使用通用施加接口和合计权重");
-            var purposes = action!.ParamDefs.Single(param => param.Name == "Purpose").Value;
-            var amounts = action.ParamDefs.Single(param => param.Name == "Stacks").Value;
-            var durations = action.ParamDefs.Single(param => param.Name == "Lifetime").Value;
-            Check(purposes.Count == 2 && amounts.Select(value => value.GetInt32()).SequenceEqual([1, 2, 3])
-                && durations.Select(value => value.GetString()).SequenceEqual(lifetimes.Select(period => period.Name)),
-                id + " 覆盖两种用途、三个点数和五种有效期");
+            Check(CallsApi(action, "AddNpcBuff") && action!.Tca.Weight == 1,
+                id + " 使用通用施加接口和独立权重");
+            var amounts = action!.ParamDefs.Single(param => param.Name == "Stacks").Value;
+            var durationParam = action.ParamDefs.SingleOrDefault(param => param.Name == "Duration");
+            var buffId = $"All_{stage}_Changed" + (once ? "_Once" : "");
+            Check(amounts.Select(value => value.GetInt32()).SequenceEqual([1, 2, 3])
+                && action.ParamDefs.Count == (once ? 1 : 2)
+                && (once ? durationParam == null : durationParam != null
+                    && durationParam.Value.Select(value => value.GetInt32()).SequenceEqual(sustainedDurations))
+                && action.LuaTemplate.Contains($"\"{buffId}\"", StringComparison.Ordinal),
+                id + " 只提供点数及持续版的有效期，并绑定对应状态");
 
-            foreach (var (purpose, target, stage, sign) in new[]
-            {
-                (purposes[0].GetString(), owner, selfStage, 1),
-                (purposes[1].GetString(), opponent, targetStage, -1)
-            })
+            int[] durations = once ? [-1] : sustainedDurations;
+            var other = target == owner ? opponent : owner;
             foreach (var amount in amounts)
-            foreach (var (lifetime, duration) in lifetimes)
+            foreach (var duration in durations)
             {
-                var other = target == owner ? opponent : owner;
-                var buffId = $"All_{stage}_Changed" + (lifetime == "下一次" ? "_Once" : "");
                 var template = action.LuaTemplate
-                    .Replace("{Purpose}", purpose)
                     .Replace("{Stacks}", amount.GetRawText())
-                    .Replace("{Lifetime}", lifetime);
+                    .Replace("{Duration}", duration.ToString());
                 lua["sampleContext"] = new APIContext { Caster = owner, Scene = owner.Scene };
                 lua.DoString("local ctx = sampleContext\n" + template);
                 var modifier = target.GetAllModifiers().SingleOrDefault(mod => mod.DefineId == buffId);
                 Check(modifier?.CurrentStack == sign * amount.GetInt32() && modifier.Duration == duration
                     && modifier.HasHook("Modify" + stage) && other.GetAllModifiers().All(mod => mod.DefineId != buffId),
-                    $"{id} {purpose} {amount} {lifetime} 实际挂载正确");
+                    $"{id} {amount} 点 {duration} Tick 实际挂载正确");
                 target.RemoveModifier(buffId);
             }
         }

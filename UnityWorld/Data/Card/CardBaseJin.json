@@ -101,7 +101,7 @@
   {
     "ID": "card_jin_armor",
     "DisplayName": "金甲",
-    "Desc": "发起12点防御拼点（挡）",
+    "Desc": "发起12点格挡拼点",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [

@@ -74,7 +74,7 @@ public partial class ObserverDuelStage
         if (fact.Contest is { } contest)
         {
             if (Evades(exchange, contest.Left) || Evades(exchange, contest.Right)) return Sound.Evade;
-            if (DuelExchange.Winner(contest)?.ContestType is "Shield" or "Block") return Sound.Block;
+            if (DuelExchange.Winner(contest)?.ContestType is "Block" or "Parry") return Sound.Block;
         }
         return hit switch
         {

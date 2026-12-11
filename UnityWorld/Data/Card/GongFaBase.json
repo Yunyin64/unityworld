@@ -174,23 +174,6 @@
     ]
   },
   {
-    "ID": "wu_xing_lun_zhuan",
-    "DisplayName": "五行轮转功",
-    "Desc": "五行相生相克循环不息，灵活切换五行属性。",
-    "Rarity": 1,
-    "SizeShape": "1",
-    "Keywords": [
-      "GongFa",
-      "Passive"
-    ],
-    "ManaCost": {},
-    "Tags": [
-      "五行",
-      "轮转",
-      "切换"
-    ]
-  },
-  {
     "ID": "qing_ling_jue",
     "DisplayName": "清灵诀",
     "Desc": "凝神静气的辅助功法，提升灵力恢复速度。",
@@ -241,5 +224,4 @@
       "体魄"
     ]
   }
-  
 ]

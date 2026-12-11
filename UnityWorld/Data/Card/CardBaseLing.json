@@ -1,3 +1,635 @@
 [
-
+  {
+    "ID": "card_ling_ze_yuan_jin",
+    "DisplayName": "引金术",
+    "Desc": "金亲和+5，持续2轮。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "金", "亲和"]
+  },
+  {
+    "ID": "card_ling_ze_yuan_mu",
+    "DisplayName": "引木术",
+    "Desc": "木亲和+5，持续2轮。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "木", "亲和"]
+  },
+  {
+    "ID": "card_ling_ze_yuan_shui",
+    "DisplayName": "引水术",
+    "Desc": "水亲和+5，持续2轮。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "水", "亲和"]
+  },
+  {
+    "ID": "card_ling_ze_yuan_huo",
+    "DisplayName": "引火术",
+    "Desc": "火亲和+5，持续2轮。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "火", "亲和"]
+  },
+  {
+    "ID": "card_ling_ze_yuan_tu",
+    "DisplayName": "引土术",
+    "Desc": "土亲和+5，持续2轮。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "土", "亲和"]
+  },
+  {
+    "ID": "card_ling_gui_yuan_jin",
+    "DisplayName": "敛锋",
+    "Desc": "回收格上至多3枚金灵元，每枚回复1点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "金", "回收"]
+  },
+  {
+    "ID": "card_ling_gui_yuan_mu",
+    "DisplayName": "归根",
+    "Desc": "回收格上至多3枚木灵元，每枚回复1点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "木", "回收"]
+  },
+  {
+    "ID": "card_ling_gui_yuan_shui",
+    "DisplayName": "还源",
+    "Desc": "回收格上至多3枚水灵元，每枚回复1点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "水", "回收"]
+  },
+  {
+    "ID": "card_ling_gui_yuan_huo",
+    "DisplayName": "收焰",
+    "Desc": "回收格上至多3枚火灵元，每枚回复1点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "火", "回收"]
+  },
+  {
+    "ID": "card_ling_gui_yuan_tu",
+    "DisplayName": "纳尘",
+    "Desc": "回收格上至多3枚土灵元，每枚回复1点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {},
+    "Tags": ["灵修", "土", "回收"]
+  },
+  {
+    "ID": "card_ling_na_qi_du_xi",
+    "DisplayName": "独息",
+    "Desc": "一次发动仅支付1枚灵元时，获得1点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["灵修", "灵元", "灵盾"]
+  },
+  {
+    "ID": "card_ling_na_qi_liang_yi",
+    "DisplayName": "两仪",
+    "Desc": "一次发动支付至少2种灵元时，回复2点HP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["灵修", "灵元", "治疗"]
+  },
+  {
+    "ID": "card_ling_na_qi_san_hua",
+    "DisplayName": "三花",
+    "Desc": "一次发动支付至少3种灵元时，下次攻击点数+4。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["灵修", "灵元", "攻击"]
+  },
+  {
+    "ID": "card_ling_na_qi_bao_yuan",
+    "DisplayName": "抱元",
+    "Desc": "一次发动支付至少3枚同色灵元时，获得5点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["灵修", "灵元", "灵盾"]
+  },
+  {
+    "ID": "card_ling_lun_zhuan_huo_sheng_tu",
+    "DisplayName": "火生土",
+    "Desc": "生成1枚土灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": ["灵修", "火", "土", "轮转"]
+  },
+  {
+    "ID": "card_ling_lun_zhuan_tu_sheng_jin",
+    "DisplayName": "土生金",
+    "Desc": "生成1枚金灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": ["灵修", "土", "金", "轮转"]
+  },
+  {
+    "ID": "card_ling_lun_zhuan_jin_sheng_shui",
+    "DisplayName": "金生水",
+    "Desc": "生成1枚水灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Jin": 1
+    },
+    "Tags": ["灵修", "金", "水", "轮转"]
+  },
+  {
+    "ID": "card_ling_lun_zhuan_shui_sheng_mu",
+    "DisplayName": "水生木",
+    "Desc": "生成1枚木灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": ["灵修", "水", "木", "轮转"]
+  },
+  {
+    "ID": "card_ling_lun_zhuan_mu_sheng_huo",
+    "DisplayName": "木生火",
+    "Desc": "生成1枚火灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": ["灵修", "木", "火", "轮转"]
+  },
+  {
+    "ID": "card_ling_yu_qi_jin",
+    "DisplayName": "金芒术",
+    "Desc": "生成6点金系射击。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi"],
+    "ManaCost": {
+      "Jin": 2
+    },
+    "Tags": ["灵修", "金", "射击", "攻击"]
+  },
+  {
+    "ID": "card_ling_yu_qi_mu",
+    "DisplayName": "飞叶术",
+    "Desc": "生成6点木系射击。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi"],
+    "ManaCost": {
+      "Mu": 2
+    },
+    "Tags": ["灵修", "木", "射击", "攻击"]
+  },
+  {
+    "ID": "card_ling_yu_qi_shui",
+    "DisplayName": "水箭术",
+    "Desc": "生成6点水系射击。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi"],
+    "ManaCost": {
+      "Shui": 2
+    },
+    "Tags": ["灵修", "水", "射击", "攻击"]
+  },
+  {
+    "ID": "card_new_2",
+    "DisplayName": "火球术",
+    "Desc": "生成6点火系射击。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi"],
+    "ManaCost": {
+      "Huo": 2
+    },
+    "Tags": ["灵修", "火", "射击", "攻击"],
+    "cooldown": 4,
+    "AmountMax": 0,
+    "StackMax": 0
+  },
+  {
+    "ID": "card_ling_yu_qi_tu",
+    "DisplayName": "飞石术",
+    "Desc": "生成6点土系射击。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi"],
+    "ManaCost": {
+      "Tu": 2
+    },
+    "Tags": ["灵修", "土", "射击", "攻击"]
+  },
+  {
+    "ID": "card_ling_cang_feng_ning_feng",
+    "DisplayName": "凝锋术",
+    "Desc": "下次攻击点数+3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "攻击", "强化"]
+  },
+  {
+    "ID": "card_ling_cang_feng_ju_feng",
+    "DisplayName": "聚锋术",
+    "Desc": "下次攻击点数+7。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 2
+    },
+    "Tags": ["灵修", "攻击", "强化"]
+  },
+  {
+    "ID": "card_ling_cang_feng_bu_feng",
+    "DisplayName": "布锋术",
+    "Desc": "本轮所有攻击点数+2。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 2
+    },
+    "Tags": ["灵修", "攻击", "强化"]
+  },
+  {
+    "ID": "card_ling_cang_feng_yang_feng",
+    "DisplayName": "养锋",
+    "Desc": "每轮开始时，下次攻击点数+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["灵修", "攻击", "强化"]
+  },
+  {
+    "ID": "card_ling_po_fa_duan_mu",
+    "DisplayName": "断木术",
+    "Desc": "敌方下次木系攻击点数-4。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Jin": 1
+    },
+    "Tags": ["灵修", "金", "弱化"]
+  },
+  {
+    "ID": "card_ling_po_fa_shu_tu",
+    "DisplayName": "疏土术",
+    "Desc": "敌方下次土系攻击点数-4。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": ["灵修", "木", "弱化"]
+  },
+  {
+    "ID": "card_ling_po_fa_jie_shui",
+    "DisplayName": "截水术",
+    "Desc": "敌方下次水系攻击点数-4。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": ["灵修", "土", "弱化"]
+  },
+  {
+    "ID": "card_ling_po_fa_xi_huo",
+    "DisplayName": "熄火术",
+    "Desc": "敌方下次火系攻击点数-4。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": ["灵修", "水", "弱化"]
+  },
+  {
+    "ID": "card_ling_po_fa_rong_jin",
+    "DisplayName": "熔金术",
+    "Desc": "敌方下次金系攻击点数-4。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": ["灵修", "火", "弱化"]
+  },
+  {
+    "ID": "card_ling_hu_shen_jin",
+    "DisplayName": "金甲术",
+    "Desc": "获得4点护甲。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Jin": 1
+    },
+    "Tags": ["灵修", "金", "护甲"]
+  },
+  {
+    "ID": "card_ling_hu_shen_mu",
+    "DisplayName": "木衣术",
+    "Desc": "获得2点坚甲。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": ["灵修", "木", "坚甲"]
+  },
+  {
+    "ID": "card_ling_hu_shen_shui",
+    "DisplayName": "水幕术",
+    "Desc": "获得4点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": ["灵修", "水", "灵盾"]
+  },
+  {
+    "ID": "card_ling_hu_shen_huo",
+    "DisplayName": "火御术",
+    "Desc": "生成5点挡。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "Contest"],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": ["灵修", "火", "防御"]
+  },
+  {
+    "ID": "card_ling_hu_shen_tu",
+    "DisplayName": "土障术",
+    "Desc": "获得4点卸力。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": ["灵修", "土", "卸力"]
+  },
+  {
+    "ID": "card_ling_ling_gang_ning_gang",
+    "DisplayName": "凝罡术",
+    "Desc": "获得4点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "灵盾"]
+  },
+  {
+    "ID": "card_ling_ling_gang_hou_gang",
+    "DisplayName": "厚罡术",
+    "Desc": "获得9点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 2
+    },
+    "Tags": ["灵修", "灵盾"]
+  },
+  {
+    "ID": "card_ling_ling_gang_yang_gang",
+    "DisplayName": "养罡术",
+    "Desc": "下次获得灵盾的数量+4。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "灵盾", "强化"]
+  },
+  {
+    "ID": "card_ling_ling_gang_san_gang",
+    "DisplayName": "散罡术",
+    "Desc": "移除敌方6点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "灵盾", "弱化"]
+  },
+  {
+    "ID": "card_ling_po_zhang_chuan_mu",
+    "DisplayName": "穿幕术",
+    "Desc": "敌方下次生成的挡点数-5。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "防御", "弱化"]
+  },
+  {
+    "ID": "card_ling_po_zhang_duan_shi",
+    "DisplayName": "断势术",
+    "Desc": "敌方下次生成的格点数-5。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "防御", "弱化"]
+  },
+  {
+    "ID": "card_ling_po_zhang_suo_shen",
+    "DisplayName": "锁身术",
+    "Desc": "敌方下次生成的闪点数-5。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "防御", "弱化"]
+  },
+  {
+    "ID": "card_ling_po_zhang_po_fa",
+    "DisplayName": "破法术",
+    "Desc": "本轮敌方生成的所有防御拼点-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 2
+    },
+    "Tags": ["灵修", "防御", "弱化"]
+  },
+  {
+    "ID": "card_ling_hua_shang_jin",
+    "DisplayName": "避金术",
+    "Desc": "本轮受到的金系伤害-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "金", "减伤"]
+  },
+  {
+    "ID": "card_ling_hua_shang_mu",
+    "DisplayName": "御木术",
+    "Desc": "本轮受到的木系伤害-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "木", "减伤"]
+  },
+  {
+    "ID": "card_ling_hua_shang_shui",
+    "DisplayName": "分水术",
+    "Desc": "本轮受到的水系伤害-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "水", "减伤"]
+  },
+  {
+    "ID": "card_ling_hua_shang_huo",
+    "DisplayName": "辟火术",
+    "Desc": "本轮受到的火系伤害-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "火", "减伤"]
+  },
+  {
+    "ID": "card_ling_hua_shang_tu",
+    "DisplayName": "化土术",
+    "Desc": "本轮受到的土系伤害-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": ["灵修", "土", "减伤"]
+  },
+  {
+    "ID": "card_ling_sheng_xi_hui_chun",
+    "DisplayName": "回春术",
+    "Desc": "回复4点HP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": ["灵修", "木", "治疗"]
+  },
+  {
+    "ID": "card_ling_sheng_xi_chang_sheng",
+    "DisplayName": "长生术",
+    "Desc": "回复9点HP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Mu": 2
+    },
+    "Tags": ["灵修", "木", "治疗"]
+  },
+  {
+    "ID": "card_ling_sheng_xi_run_mai",
+    "DisplayName": "润脉术",
+    "Desc": "下次治疗量+4。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": ["灵修", "水", "治疗", "强化"]
+  },
+  {
+    "ID": "card_ling_sheng_xi_ku_rong",
+    "DisplayName": "枯荣术",
+    "Desc": "敌方下次受疗量-5。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": ["灵修", "木", "治疗", "弱化"]
+  }
 ]

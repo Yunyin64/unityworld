@@ -39,9 +39,12 @@ namespace UnityWorld.Game.Domain
         
         /// <summary>
         /// 为 NPC 添加并激活功法。
-        /// 添加后遍历功法节点，对已解锁的 Card 类型节点自动发牌到 NPC 卡组。
+        /// 固定卡立即发放，抽取卡依角色来源生成待选或自动领取。
         /// </summary>
         public void AddCultivation(Npc npc, string defineId, int currentPoint = -1)
+            => AddCultivation(npc, defineId, currentPoint, duringBirth: false);
+
+        internal void AddCultivation(Npc npc, string defineId, int currentPoint, bool duringBirth)
         {
             // 查找功法定义
             var define = CultivationDefineMgr.Instance.Get(defineId);
@@ -54,12 +57,32 @@ namespace UnityWorld.Game.Domain
             var point = currentPoint < 0 ? define.MaxPoint : currentPoint;
             point = Math.Min(define.MaxPoint, point);
 
-            var card = npc.GainCard(defineId);
-            var gongfa = GongFaMgr.Instance.InstantiateFromDefine(card.Id, define);
-            npc.AddGongFa(gongfa);
-            gongfa.CurrentPoint = point;
-            // 遍历功法节点，对已解锁的 Card 类型节点发牌
-            GrantCardsFromCultivation(npc, define, point);
+            // 初次授法没有可重试的旧实例。失败时恢复原持卡及已补入的物品份数。
+            var held = NpcMgr.Instance.CardSystem.GetWorldData(npc);
+            var previous = held.AllCards.ToDictionary(c => c.Id, c => c.GetStack());
+            try
+            {
+                var card = npc.GainCard(defineId);
+                var gongfa = GongFaMgr.Instance.InstantiateFromDefine(card.Id, define);
+                npc.AddGongFa(gongfa);
+                // 从 -1 起算，包含阈值为零的节点。
+                GrantCardsForRange(npc, gongfa, define, -1, point);
+                gongfa.CurrentPoint = point;
+            }
+            catch
+            {
+                // 出生途中授法失败，沿用角色装配的完整清理入口。
+                if (duringBirth)
+                {
+                    NpcMgr.Instance.CleanupFailedWorldBirth(npc);
+                    throw;
+                }
+                foreach (var card in held.AllCards.Where(c => !previous.ContainsKey(c.Id)).ToArray())
+                    npc.RemoveCard(card);
+                foreach (var card in held.AllCards)
+                    if (card.IsConsume) card.BaseData.Stack = previous[card.Id];
+                throw;
+            }
 
         }
 
@@ -100,10 +123,9 @@ namespace UnityWorld.Game.Domain
             int delta = Math.Min(amount, define.MaxPoint - oldPoint);
             int newPoint = oldPoint + delta;
 
+            // 完成本批解锁再提交进度。重试时奖励系统识别已成功的节点。
+            GrantCardsForRange(npc, slot, define, oldPoint, newPoint);
             slot.CurrentPoint = newPoint;
-
-            // 检查新解锁的节点并发牌
-            GrantCardsForRange(npc, define, oldPoint, newPoint);
 
             LogMgr.Instance.Dbg("[CultivationMgr] {0} 功法 {1} 进度 {2} → {3}",
                 npc, slot.DefineId, oldPoint, newPoint);
@@ -147,36 +169,18 @@ namespace UnityWorld.Game.Domain
 
         // ── 内部：发牌逻辑 ──────────────────────────────────
 
-        /// <summary>
-        /// 遍历功法节点，对已解锁的 Card 类型节点自动发牌到 NPC 卡组
-        /// </summary>
-        private void GrantCardsFromCultivation(Npc npc, CultivationDefine define, int currentPoint)
+        /// <summary>按阈值结算本次跨过的节点，同阈值使用原定义序号分别记账。</summary>
+        private void GrantCardsForRange(Npc npc, GongFa method, CultivationDefine define, int oldPoint, int newPoint)
         {
-            GrantCardsForRange(npc, define, -1, currentPoint);
-        }
-
-        /// <summary>
-        /// 对 (oldPoint, newPoint] 范围内解锁的 Card 节点发牌
-        /// </summary>
-        private void GrantCardsForRange(Npc npc, CultivationDefine define, int oldPoint, int newPoint)
-        {
-            if (define.Points == null) return;
-            var cardMgr = CardMgr.Instance;
-            if (cardMgr == null) return;
-
-
-            foreach (var pt in define.Points)
+            var points = define.Points;
+            if (points == null) return;
+            foreach (int index in Enumerable.Range(0, points.Length).OrderBy(i => points[i].Threshold))
             {
-                if (pt.Threshold > newPoint) continue;
-                if (pt.Threshold <= oldPoint) continue;
-
-                if (pt.Type == CultivationPointType.Card && !string.IsNullOrEmpty(pt.RefId))
-                {  
-                    npc.GainCard(pt.RefId);
-                    LogMgr.Instance.Dbg("[CultivationMgr] {0} {1}功法解锁卡牌 {2}", npc, define.ID,pt.RefId);
-                    
-                }
-                // 后续扩展：BehaviorCard / Modifier / Story 类型在此追加分支
+                var point = points[index];
+                if (point.Threshold <= oldPoint || point.Threshold > newPoint) continue;
+                if (point.Type == CultivationPointType.CardDraw ||
+                    (point.Type == CultivationPointType.Card && !string.IsNullOrEmpty(point.RefId)))
+                    GongFaMgr.Instance.Rewards.Unlock(npc, method, point, index, Soul);
             }
         }
 

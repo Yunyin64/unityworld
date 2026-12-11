@@ -285,7 +285,7 @@ public static partial class TcaAlignmentTests
                 owner.Backpack.PlaceMana(cell, ElementType.Jin);
                 Check(owner.Backpack.TryAssign(cell, form), "为独立防御样例点亮绑定招式");
                 for (int i = 0; i < 20; i++) scene.Tick();
-                Check(owner.PendingSlot?.SourceCard == form && owner.PendingSlot.ContestType == ContestType.Block
+                Check(owner.PendingSlot?.SourceCard == form && owner.PendingSlot.ContestType == ContestType.Parry
                     && owner.PendingSlot.FinalValue == sword.GetEquip().Defend, "两张格分别读取各自装备的防御点数");
             }
             finally { scene.Cleanup(); }
@@ -443,9 +443,8 @@ public static partial class TcaAlignmentTests
                 && owner.GetAllModifiers().All(mod => !mod.DefineId.StartsWith("ArtifactPower_", StringComparison.Ordinal)),
                 "轮期限结束后不再供能");
 
-            var heal = ActionDefineMgr.Instance.Get("action_adjust_heal")!;
-            var healTemplate = heal.LuaTemplate.Replace("{Purpose}", "降低对手受到的治疗量")
-                .Replace("{Stacks}", "2").Replace("{Lifetime}", "下一次");
+            var heal = ActionDefineMgr.Instance.Get("action_target_heal_received_weaken_once")!;
+            var healTemplate = heal.LuaTemplate.Replace("{Stacks}", "2");
             lua["sampleContext"] = shared;
             lua.DoString("local ctx = sampleContext\n" + healTemplate);
             other.ApplyDamage(new DamageInfo(owner, null, other, 10));
@@ -455,9 +454,8 @@ public static partial class TcaAlignmentTests
             other.ApplyHeal(5);
             Check(other.GetHp() == hp + 8, "同一场对战第二次治疗不再扣点");
 
-            var shield = ActionDefineMgr.Instance.Get("action_adjust_shield_gain")!;
-            var shieldTemplate = shield.LuaTemplate.Replace("{Purpose}", "提高自己的灵盾获得量")
-                .Replace("{Stacks}", "2").Replace("{Lifetime}", "30 Tick");
+            var shield = ActionDefineMgr.Instance.Get("action_self_shield_gain_boost")!;
+            var shieldTemplate = shield.LuaTemplate.Replace("{Stacks}", "2").Replace("{Duration}", "30");
             lua.DoString("local ctx = sampleContext\n" + shieldTemplate);
             var shieldValue = owner.ShieldValue;
             owner.ChangeShield(3);

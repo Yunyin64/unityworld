@@ -21,14 +21,14 @@
   },
   {
     "ID": "card_tu_block",
-    "DisplayName": "格挡",
-    "Desc": "发起4点防御拼点（格），赢过攻击时按差值提高己方下一次攻击拼点",
+    "DisplayName": "招架",
+    "Desc": "发起4点招架拼点，赢过攻击时按差值提高己方下一次攻击拼点",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
       "Active",
       "FaShu",
-      "Block"
+      "Parry"
     ],
     "ManaCost": {
       "Tu": 1
@@ -36,7 +36,7 @@
     "Tags": [
       "土",
       "防御",
-      "格挡"
+      "招架"
     ]
   },
   {

@@ -516,7 +516,7 @@ public static partial class TcaAlignmentTests
         Check(straight.ContestValue == 4 && DeflectionStacks() == 3, "敌方直击沿用原点数并保留卸力");
 
         var strike = new ContestData { SourceCard = attacker, ContestValue = 4, ContestType = ContestType.Zhan };
-        var defense = new ContestData { SourceCard = rival, ContestValue = 5, ContestType = ContestType.Block };
+        var defense = new ContestData { SourceCard = rival, ContestValue = 5, ContestType = ContestType.Parry };
         owner.ResolveContest(strike, defense);
         Check(strike.ContestValue == 4 && defense.ContestValue == 5 && DeflectionStacks() == 3, "敌方防御配对保留卸力");
 
@@ -531,7 +531,7 @@ public static partial class TcaAlignmentTests
         var rivalCtx = new APIContext { Caster = opponent, SourceCard = rival, Scene = opponent.Scene };
         add.Call(rivalCtx, "Target", 3);
         Check(DeflectionStacks() == 3, "卸力独立动作支持按目标施加");
-        var guard = new ContestData { SourceCard = attacker, ContestValue = 4, ContestType = ContestType.Block };
+        var guard = new ContestData { SourceCard = attacker, ContestValue = 4, ContestType = ContestType.Parry };
         enemyStrike.ContestValue = 2;
         opponent.ResolveContest(enemyStrike, guard);
         Check(guard.ContestValue == 4 && enemyStrike.ContestValue == 0 && DeflectionStacks() == 0,
@@ -547,10 +547,10 @@ public static partial class TcaAlignmentTests
             ("Ci", ContestType.Ci, ElementType.Jin, ContestType.Zhan, ElementType.Jin),
             ("Zhan", ContestType.Zhan, ElementType.Jin, ContestType.Ci, ElementType.Jin),
             ("Da", ContestType.Da, ElementType.Jin, ContestType.Ci, ElementType.Jin),
-            ("SheJi", ContestType.SheJi, ElementType.Jin, ContestType.Block, ElementType.None),
-            ("Shield", ContestType.Shield, ElementType.None, ContestType.Block, ElementType.None),
-            ("Block", ContestType.Block, ElementType.None, ContestType.Dodge, ElementType.None),
-            ("Dodge", ContestType.Dodge, ElementType.None, ContestType.Shield, ElementType.None),
+            ("SheJi", ContestType.SheJi, ElementType.Jin, ContestType.Parry, ElementType.None),
+            ("Block", ContestType.Block, ElementType.None, ContestType.Parry, ElementType.None),
+            ("Parry", ContestType.Parry, ElementType.None, ContestType.Dodge, ElementType.None),
+            ("Dodge", ContestType.Dodge, ElementType.None, ContestType.Block, ElementType.None),
             ("Jin", ContestType.Ci, ElementType.Jin, ContestType.Ci, ElementType.Huo),
             ("Mu", ContestType.Ci, ElementType.Mu, ContestType.Ci, ElementType.Jin),
             ("Shui", ContestType.Ci, ElementType.Shui, ContestType.Ci, ElementType.Mu),
@@ -594,7 +594,7 @@ public static partial class TcaAlignmentTests
         Check(Modify(ContestType.Ci, ElementType.Jin) == 3
             && Modify(ContestType.Ci, ElementType.Jin) == 6,
             "金系刺击汇总全攻击、刺击、金系改变后限幅，仅移除两项下次状态");
-        Check(Modify(ContestType.Block, ElementType.Jin) == 4, "五行拼点变化仅匹配攻击");
+        Check(Modify(ContestType.Parry, ElementType.Jin) == 4, "五行拼点变化仅匹配攻击");
         owner.RemoveModifier("Jin_Changed");
     }
 

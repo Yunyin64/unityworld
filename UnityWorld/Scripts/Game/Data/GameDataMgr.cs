@@ -94,6 +94,8 @@ namespace UnityWorld.Game.Data
             // 地形和行为卡均已加载，先校验本格遭遇引用，再把新数据交给世界。
             candidate.ExploreEncounters = ExploreEncounterData.Load(
                 Path.Combine(baseDir, "Data", "ExploreEncounters.json"), candidate.MapCatalog, BehaviorCardDataMgr.Instance);
+            // 卡与功法均已加载，按节点 Tag 计算可抽取的卡牌定义。
+            CultivationDefineMgr.Instance.MatchCardRewards(CardDefineMgr.Instance.GetAll());
             Instance = candidate;
             LogMgr.Instance.Dbg("[GameDataMgr] 所有数据加载完成");
         }

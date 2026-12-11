@@ -1,0 +1,27 @@
+[{
+    "ID": "action_add_HPMAX_buff",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "属性增益",
+    "Desc": "{Domain}精血上限增加{Value}",
+    "Tags": ["Buff", "属性"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
+      { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
+    ],
+    "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"HpMax\", {Value}, \"{ModifierType}\", \"\")"
+  },
+  {
+    "ID": "action_self_damage",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "直接伤害",
+    "Desc": "扣除{DamageValue}精血",
+    "Tags": ["伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "DamageValue", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [-1, -2, -3, -4, -5] }
+    ],
+    "LuaTemplate": "SelfDamage(ctx, \"Self\", {DamageValue})"
+  }
+]

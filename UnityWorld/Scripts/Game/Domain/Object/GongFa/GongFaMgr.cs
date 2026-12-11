@@ -27,6 +27,25 @@ namespace UnityWorld.Game.Domain
         }
 
 
+        /// <summary>本管理器持有的实例奖励系统。</summary>
+        public GongFaSystemReward Rewards { get; } = new();
+
+        /// <summary>登记功法并为其创建独立的奖励记录。</summary>
+        public override void Add(int id, GongFa method)
+        {
+            if (id != method.Id) throw new ArgumentException("功法登记 ID 与实例 ID 不一致。");
+            if (ReferenceEquals(GetById(id), method)) return;
+            Rewards.Register(id);
+            base.Add(id, method);
+        }
+
+        /// <summary>注销功法时一并撤销待领奖励。</summary>
+        public override void Remove(int id)
+        {
+            Rewards.Unregister(id);
+            base.Remove(id);
+        }
+
         // ── 生命周期 ────────────────────────────────────────
 
         /// <summary>保留管理器初始化入口</summary>
@@ -47,6 +66,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>清空功法实例并释放管理器</summary>
         public override void End()
         {
+            Rewards.Clear();
             _allEntities.Clear();
             Instance = null;
         }
@@ -69,7 +89,7 @@ namespace UnityWorld.Game.Domain
                 CurrentPoint = 0
             };
             // 注册到 GongFaMgr 全局表
-            GongFaMgr.Instance?.Add(slot.Id, slot);
+            Add(slot.Id, slot);
 
             return  slot;
         }

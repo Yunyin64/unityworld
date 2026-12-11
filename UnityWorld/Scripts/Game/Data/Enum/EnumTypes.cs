@@ -24,21 +24,23 @@ public enum PracticePath
     Ling,
     Hun
 }
-        public enum CultivationPointType
-        {
-           Card,
-           Modifier,
-           BehaviorCard,
-           Story
-        }
+public enum CultivationPointType
+{
+    Card,
+    Modifier,
+    BehaviorCard,
+    Story,
+    /// <summary>按节点标签匹配卡牌并抽取奖励。</summary>
+    CardDraw
+}
 public enum ContestType
 {
     Zhan,
     Da,
     Ci,
     SheJi,
-    Shield,
     Block,
+    Parry,
     Dodge
 }
 

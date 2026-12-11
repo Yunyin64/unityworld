@@ -1,0 +1,67 @@
+[
+  {
+    "ID": "action_self_mp_recovery_boost",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "持续提高自身直接 MP 回复量",
+    "Desc": "直接 MP 回复量提高{Stacks}{Duration}",
+    "Tags": ["Buff", "MP"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_MpRecovery_Changed\", {Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_self_mp_recovery_boost_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "单次提高自身直接 MP 回复量",
+    "Desc": "下次直接 MP 回复量提高{Stacks}",
+    "Tags": ["Buff", "MP"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_MpRecovery_Changed_Once\", {Stacks}, -1)"
+  },
+  
+  {
+    "ID": "action_add_MPMAX_buff",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "属性增益",
+    "Desc": "{Domain}灵炁上限增加{Value}",
+    "Tags": ["Buff", "属性"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
+      { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
+    ],
+    "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"MpMax\", {Value}, \"{ModifierType}\", \"\")"
+  },
+  {
+    "ID": "action_target_mp_recovery_weaken",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "持续降低对手直接 MP 回复量",
+    "Desc": "对手直接 MP 回复量降低{Stacks}{Duration}",
+    "Tags": ["Buff", "MP"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_MpRecovery_Changed\", -{Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_target_mp_recovery_weaken_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "单次降低对手直接 MP 回复量",
+    "Desc": "对手下次直接 MP 回复量降低{Stacks}",
+    "Tags": ["Buff", "MP"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_MpRecovery_Changed_Once\", -{Stacks}, -1)"
+  }
+]

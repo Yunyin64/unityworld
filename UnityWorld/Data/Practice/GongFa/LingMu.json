@@ -1,0 +1,78 @@
+[
+  {
+    "ID": "Ling_ShengFa",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "生发诀",
+    "Desc": "",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1.0,
+    "Points": [
+      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    ],
+    "Tags": ["灵修", "木", "五行", "攻击"]
+  },
+  {
+    "ID": "Ling_QingMu",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "青木诀",
+    "Desc": "",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1.0,
+    "Points": [
+      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    ],
+    "Tags": ["灵修", "木", "五行", "防御"]
+  },
+  {
+    "ID": "Ling_MuYuan",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "木元诀",
+    "Desc": "",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1.0,
+    "Points": [
+      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    ],
+    "Tags": ["灵修", "木", "五行", "运转"]
+  },
+  {
+    "ID": "Ling_MuLing",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "DisplayName": "木灵诀",
+    "Desc": "",
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1.0,
+    "Points": [
+      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
+      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    ],
+    "Tags": ["灵修", "木", "五行", "Buff"]
+  }
+]

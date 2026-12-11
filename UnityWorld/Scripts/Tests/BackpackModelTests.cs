@@ -406,7 +406,7 @@ namespace UnityWorld.Tests
                 (ContestType.Zhan, 6, ContestType.Ci, 4, 2),
                 (ContestType.Zhan, 6, ContestType.Da, 4, 2),
                 (ContestType.Zhan, 4, ContestType.Zhan, 4, 0),
-                (ContestType.Block, 6, ContestType.Zhan, 4, 0)
+                (ContestType.Parry, 6, ContestType.Zhan, 4, 0)
             })
             {
                 var scene = Scene();
@@ -431,7 +431,7 @@ namespace UnityWorld.Tests
             defender.DealDamage();
             Check(hp - defender.GetHp() == 3 && defender.ShieldValue == 0, "直击全额6，盾吸收3");
             hp = defender.GetHp();
-            attacker.Straight(new ContestData { SourceCard = attacker.GetField()[0], ContestType = ContestType.Block, ContestValue = 6 });
+            attacker.Straight(new ContestData { SourceCard = attacker.GetField()[0], ContestType = ContestType.Parry, ContestValue = 6 });
             defender.DealDamage();
             Check(hp == defender.GetHp(), "防御直击不伤害");
             shieldScene.Cleanup();

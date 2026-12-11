@@ -8,7 +8,7 @@ end
 
 function card:ModifyPairedContest(ctx)
     local opponent = ctx:GetObject("OpponentContestData")
-    if opponent.ContestType ~= ContestType.Shield then return end
+    if opponent.ContestType ~= ContestType.Block then return end
 
     local equipment = self.m_Self:GetEquipData()
     local speed = math.floor(equipment:GetObject("Speed") or 0)

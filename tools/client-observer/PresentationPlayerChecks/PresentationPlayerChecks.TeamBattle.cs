@@ -21,7 +21,7 @@ public static partial class PresentationPlayerChecks
     };
 
     private static CombatPresentationEvent TeamContest(long sequence, int first, int second,
-        string firstType = "Zhan", string secondType = "Block") =>
+        string firstType = "Zhan", string secondType = "Parry") =>
         Fact(CombatPresentationKind.ContestResolved, sequence, first) with
         {
             ContestId = sequence + 700,
@@ -104,7 +104,7 @@ public static partial class PresentationPlayerChecks
     private static void TeamShotsKeepTheirActualDefenseAndDamage(CheckContext checks)
     {
         var player = Start(TeamSnapshot(0));
-        var defense = TeamContest(1, 20, 11, "SheJi", "Shield");
+        var defense = TeamContest(1, 20, 11, "SheJi", "Block");
         var linkedDamage = TeamHit(2, 20, 11, "SheJi", defense.ContestId);
         var firstShot = TeamHit(3, 10, 21, "SheJi");
         var reverseShot = TeamHit(4, 21, 10, "SheJi");

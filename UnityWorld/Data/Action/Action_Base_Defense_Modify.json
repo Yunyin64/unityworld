@@ -1,0 +1,92 @@
+[
+  {
+    "ID": "action_self_defense_contest_boost",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给自己持续防御强化",
+    "Desc": "获得{BuffId}强化{Stacks}{Duration}",
+    "Tags": ["Buff", "拼点"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "Defend_Changed", "Block_Changed",
+          "Parry_Changed", "Dodge_Changed"
+        ],
+        "Labels": ["防御", "格挡", "招架", "闪避"],
+        "Score": [0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_self_defense_contest_boost_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给自己单次防御强化",
+    "Desc": "下次{BuffId}强化{Stacks}",
+    "Tags": ["Buff", "拼点"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "Defend_Changed_Once", "Block_Changed_Once",
+          "Parry_Changed_Once", "Dodge_Changed_Once"
+        ],
+        "Labels": ["防御", "格挡", "招架", "闪避"],
+        "Score": [0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1)"
+  },
+  {
+    "ID": "action_target_defense_contest_weaken",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给对手持续防御弱化",
+    "Desc": "对手获得{BuffId}弱化{Stacks}{Duration}",
+    "Tags": ["Buff", "拼点"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "Defend_Changed", "Block_Changed",
+          "Parry_Changed", "Dodge_Changed"
+        ],
+        "Labels": ["防御", "格挡", "招架", "闪避"],
+        "Score": [0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_target_defense_contest_weaken_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给对手单次防御弱化",
+    "Desc": "对手下次{BuffId}弱化{Stacks}",
+    "Tags": ["Buff", "拼点"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "Defend_Changed_Once", "Block_Changed_Once",
+          "Parry_Changed_Once", "Dodge_Changed_Once"
+        ],
+        "Labels": ["防御", "格挡", "招架", "闪避"],
+        "Score": [0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1)"
+  }
+]

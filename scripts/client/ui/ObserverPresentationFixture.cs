@@ -251,7 +251,7 @@ internal sealed class ObserverPresentationFixture
             $"Tick={_tick + 1} Npc={source} Round=1 Row=1   射击: {card.Name}|SheJi|Huo|9 → [{_snapshot.Participants.Single(n => n.Id == target).Name}]";
 
         Advance(_snapshot, Contest(1, blade, "Ci", 4, redCard, "Zhan", 2101, 1, 3),
-            Contest(3, allyCard, "Da", 2, greyCard, "Block", 2111, 3, 2),
+            Contest(3, allyCard, "Da", 2, greyCard, "Parry", 2111, 3, 2),
             Fact(CombatPresentationKind.CardApplied, 3, allyCard, contestId: 2111, effectId: 3101, applied: new("Apply", false)),
             Fact(CombatPresentationKind.DamageResolved, 2, allyCard, contestId: 2111,
                 damage: new(3, Copy(allyCard), 2, 20, 17, 3, 0, "Da", "Huo")));
@@ -272,7 +272,7 @@ internal sealed class ObserverPresentationFixture
         footwork.Commit(new(new(1, leftStart, leftStart, nearLeftEdge, true),
             new(4, rightStart, rightStart, nearRightEdge, true), (leftStart + rightStart) / 2,
             false, nearLeftEdge, nearRightEdge));
-        Advance(_snapshot, Contest(4, redCard, "SheJi", 1, blade, "Shield", 2131, 4, 3),
+        Advance(_snapshot, Contest(4, redCard, "SheJi", 1, blade, "Block", 2131, 4, 3),
             Fact(CombatPresentationKind.DamageResolved, 1, redCard, contestId: 2131,
                 damage: new(4, Copy(redCard), 1, 20, 17, 3, 0, "SheJi", "Huo")));
         await VerifyTeamCase("18-ranged-defense", 4, [(4, false, 1, true)]);

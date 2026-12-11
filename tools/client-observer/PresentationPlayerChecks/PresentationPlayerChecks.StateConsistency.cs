@@ -15,7 +15,7 @@ public static partial class PresentationPlayerChecks
         var pair = Contest(1) with
         {
             Contest = new(new(10, Card(101), 90, "SheJi", "Huo", 5),
-                new(20, guard, 92, "Block", "None", 7), 20, 2)
+                new(20, guard, 92, "Parry", "None", 7), 20, 2)
         };
         var player = new BattlePresentationPlayer();
         player.Submit(Frame(initial, 0, initialization: true));

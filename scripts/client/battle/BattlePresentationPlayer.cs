@@ -458,7 +458,7 @@ public sealed class BattlePresentationPlayer
         CombatPresentationKind.ContestResolved => DuelExchange.Winner(fact.Contest)?.ContestType switch
         {
             "Dodge" => 1.80,
-            "Shield" or "Block" => 1.94,
+            "Block" or "Parry" => 1.94,
             "Da" => 2.40,
             _ => 2.24
         },

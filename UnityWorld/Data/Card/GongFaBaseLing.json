@@ -2,7 +2,7 @@
   {
     "ID": "Ling_YuQi",
     "DisplayName": "御气诀",
-    "Desc": "提供各系基础攻击。各元素的攻击定义可供本系攻击书和运转书共用。通用书单列的理由是能教多系出手。",
+    "Desc": "每轮开始时，下次射击点数+2。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -18,7 +18,7 @@
   {
     "ID": "Ling_HuShen",
     "DisplayName": "护身经",
-    "Desc": "提供各系基础防御，各系防御书可按需选用。与《五行化伤经》对照主动防护和承伤处理是否有不同用途。",
+    "Desc": "每轮开始时，获得2点灵盾。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -34,7 +34,7 @@
   {
     "ID": "Ling_HuaShang",
     "DisplayName": "化伤经",
-    "Desc": "按五行应对伤害。若与《五法护身经》最终都是面对相同来招、作相同选择，可合为一条防御路线。",
+    "Desc": "开战时，本场受到的所有伤害-1。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -82,7 +82,7 @@
   {
     "ID": "Ling_GuiYuan",
     "DisplayName": "归元诀",
-    "Desc": "回收格上灵元以回复 MP。与《吐纳诀》比较时，要看玩家是否愿意放弃眼前可用的灵元。",
+    "Desc": "每轮结束时，回收格上至多2枚任意灵元，每枚回复1点MP。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -98,7 +98,7 @@
   {
     "ID": "Ling_ZeYuan",
     "DisplayName": "择元经",
-    "Desc": "围绕五行亲和与取色。若和《聚灵诀》的差别只剩抽取偏好，可把择元牌放进同一条修炼路径。",
+    "Desc": "每轮开始时，五行亲和各+2，持续本轮。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -114,7 +114,7 @@
   {
     "ID": "Ling_NaQi",
     "DisplayName": "纳气经",
-    "Desc": "旧案关注支付灵元时获得收益。可供运转书借用，需与吸收灵元的时机分开评审。",
+    "Desc": "一次发动支付至少3枚灵元时，恢复2点MP。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -162,7 +162,7 @@
   {
     "ID": "Ling_CangFengXuQi",
     "DisplayName": "藏锋蓄气诀",
-    "Desc": "蓄势后进攻。候选价值在于玩家是否愿意延后一次出手，相关卡可与五行攻击书共享。",
+    "Desc": "每次发动不产生拼点的法术，下次攻击点数+1。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -178,7 +178,7 @@
   {
     "ID": "Ling_PoFa",
     "DisplayName": "破法经",
-    "Desc": "保留破法方向。先写清针对哪种来招，再与《破障诀》比较实际目标。",
+    "Desc": "每轮开始时，敌方下次攻击点数-2。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -194,7 +194,7 @@
   {
     "ID": "Ling_PoZhang",
     "DisplayName": "破障诀",
-    "Desc": "处理敌方防护。若破法与破障最终都只做同一种破防，可共用牌或合书。",
+    "Desc": "己方每轮首次发动攻击法术时，使敌方下次生成的防御点数-2。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -226,7 +226,7 @@
   {
     "ID": "Ling_LingGang",
     "DisplayName": "灵罡诀",
-    "Desc": "旧案作为护身方向，可向多系防御书提供防护牌。与《五法护身经》比较，若核心配卡相同则考虑合并。",
+    "Desc": "开战时，本场灵盾获得量+1。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -242,7 +242,7 @@
   {
     "ID": "Ling_ShengXi",
     "DisplayName": "生息诀",
-    "Desc": "保持续航。可给木、水功法提供基础恢复牌。通用治疗与两系特色治疗的边界待定。",
+    "Desc": "每轮开始时，回复2点HP。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -253,6 +253,26 @@
     "Tags": [
       "灵修",
       "防护与续航"
+    ]
+  },
+  {
+    "ID": "Ling_WuXinLunZhuan",
+    "DisplayName": "五行轮转功",
+    "Desc": "将5枚任意灵元转化为5枚随机五行灵元。",
+    "Rarity": 1,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Active"
+    ],
+    "ManaCost": {
+      "None": 5
+    },
+    "Tags": [
+      "灵修",
+      "五行",
+      "轮转",
+      "切换"
     ]
   }
 ]

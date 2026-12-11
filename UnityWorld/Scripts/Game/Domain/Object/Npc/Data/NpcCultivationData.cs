@@ -71,6 +71,9 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>五行亲和</summary>
         public ElementalAffinity Affinity { get; set; } = ElementalAffinity.Zero;
+        /// <summary>本角色的多候选奖励由玩家确认。</summary>
+        public bool ChoosesCultivationRewards { get; internal set; }
+
         /// <summary>持有及激活的功法数据</summary>
         public NpcGongFaData GongFaData { get; set; } = new();
         /// <summary>当前修炼进度数据</summary>

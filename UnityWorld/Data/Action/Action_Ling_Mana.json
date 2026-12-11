@@ -3,12 +3,12 @@
     "ID": "action_convert",
     "Tca": { "APIType": "Action", "Weight": 2 },
     "DisplayName": "灵元转化",
-    "Desc": "{Domain}回收格上至多{MaxAmount}枚{Element}灵元，每枚换 1 点 MP",
+    "Desc": "{Domain}回收{MaxAmount}{Element}灵元",
     "Explain": "{Domain}回收格上{Element}灵元为MP（1:1），最多{MaxAmount}个并受MP空缺限制，不换元素",
     "Tags": ["灵元", "回蓝"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["任意五行的", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
       { "Name": "MaxAmount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [1, 2, 3, 4, 5] }
     ],
@@ -18,12 +18,12 @@
     "ID": "action_draw",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "汲灵",
-    "Desc": "{Domain}补灵{Amount}，按实补数量扣 MP",
+    "Desc": "{Domain}抽取灵元{Amount}",
     "Explain": "{Domain}尝试放置至多{Amount}个灵元，按实际放置数扣除 MP",
     "Tags": ["灵元", "抽取"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Score": [1, 2, 3, 4] }
     ],
     "LuaTemplate": "Draw(ctx, \"{Domain}\", {Amount})"
@@ -32,13 +32,13 @@
     "ID": "action_reduce_mana",
     "Tca": { "APIType": "Action", "Weight": 2 },
     "DisplayName": "灵元消耗",
-    "Desc": "移除{Domain}格上至多{Amount}枚{Element}灵元",
+    "Desc": "移除{Domain}{Amount}{Element}灵元",
     "Explain": "从{Domain}格上移除至多{Amount}个{Element}灵元，不足部分成功，不扣卡上点亮",
     "Tags": ["灵元", "代价"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["任意五行的", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["任意", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
       { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [-1, -2, -3, -4, -5] }
     ],
     "LuaTemplate": "ReduceMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"

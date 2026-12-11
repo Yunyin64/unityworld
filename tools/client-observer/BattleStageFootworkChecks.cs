@@ -29,7 +29,7 @@ internal static class BattleStageFootworkChecks
         {
             (Contest("Zhan", "Da"), true, true),
             (Contest("Zhan", "Dodge"), true, true),
-            (Contest("SheJi", "Shield"), false, true),
+            (Contest("SheJi", "Block"), false, true),
             (Direct("Ci"), true, false),
             (Direct("SheJi"), false, false)
         };
@@ -55,8 +55,8 @@ internal static class BattleStageFootworkChecks
             }
             Check(stage.Plan(fact) == move, "相同事实多次读取得到同一轨迹");
         }
-        var first = stage.Commit(stage.Plan(Contest("Zhan", "Block"))!);
-        var second = stage.Plan(Contest("Zhan", "Block", sequence: 2))!;
+        var first = stage.Commit(stage.Plan(Contest("Zhan", "Parry"))!);
+        var second = stage.Plan(Contest("Zhan", "Parry", sequence: 2))!;
         Check(second.First.Start == first.First.Landing && second.Second.Start == first.Second.Landing,
             "下一次交手从上一次的两个落点起脚");
     }
@@ -64,9 +64,9 @@ internal static class BattleStageFootworkChecks
     private static void RetireDistance()
     {
         var stage = new BattleStageFootwork(771, Roster(1));
-        var tie = stage.Plan(Contest("Zhan", "Block", pointsA: 5, pointsB: 5))!;
-        var smallWin = stage.Plan(Contest("Zhan", "Block", pointsA: 8, pointsB: 5))!;
-        var largeWin = stage.Plan(Contest("Zhan", "Block", pointsA: 12, pointsB: 3))!;
+        var tie = stage.Plan(Contest("Zhan", "Parry", pointsA: 5, pointsB: 5))!;
+        var smallWin = stage.Plan(Contest("Zhan", "Parry", pointsA: 8, pointsB: 5))!;
+        var largeWin = stage.Plan(Contest("Zhan", "Parry", pointsA: 12, pointsB: 3))!;
         float Retreat(BattleStageStep step) => Vector2.Distance(step.Contact, step.Landing);
         Check(tie.Contact == smallWin.Contact && tie.Contact == largeWin.Contact &&
             Retreat(tie.First) > Retreat(smallWin.First) && Retreat(smallWin.First) > Retreat(largeWin.First) &&
@@ -128,7 +128,7 @@ internal static class BattleStageFootworkChecks
         {
             int first = 1 + (sequence * 7 % partySize);
             int second = 1 + partySize + (sequence * 5 % partySize);
-            var fact = Contest("Zhan", "Block", first, second, sequence: sequence);
+            var fact = Contest("Zhan", "Parry", first, second, sequence: sequence);
             var move = stage.Commit(stage.Plan(fact)!);
             CheckMeleeGap(move);
             CheckSpacing(stage, partySize);
@@ -159,7 +159,7 @@ internal static class BattleStageFootworkChecks
                 {
                     0 => Contest("Zhan", "Da", first, second, 14, 5, sequence),
                     1 => Contest("Ci", "Dodge", first, second, 6, 8, sequence),
-                    2 => Contest("SheJi", "Shield", first, second, 6, 9, sequence),
+                    2 => Contest("SheJi", "Block", first, second, 6, 9, sequence),
                     3 => Direct("Da", first, second, sequence),
                     _ => Direct("SheJi", first, second, sequence)
                 };

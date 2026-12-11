@@ -78,7 +78,7 @@ public partial class ObserverDuelStage
             if (!evadeFirst && !evadeSecond)
             {
                 var winner = DuelExchange.Winner(contest);
-                bool blocked = winner?.ContestType is "Shield" or "Block" ||
+                bool blocked = winner?.ContestType is "Block" or "Parry" ||
                     exchange.ContestImpact is { HpDamage: 0, ShieldAbsorbed: > 0 };
                 var hue = blocked ? new Color("a5e3ff") : ObserverArtCatalog.ElementColor(winner?.Element ?? contest.Left.Element);
                 DrawImpact(point, hue, impact, 0);
@@ -112,7 +112,7 @@ public partial class ObserverDuelStage
             DrawShot(index, point, progress, contact, color);
             return;
         }
-        string kind = action.ContestType == "Dodge" && !evades ? "Block" : action.ContestType;
+        string kind = action.ContestType == "Dodge" && !evades ? "Parry" : action.ContestType;
         var at = evades ? actors[index].Foot - new Vector2(0, actors[index].Height * .42f) : point;
         DrawTechnique(at, Facing(index), kind, color, sweep);
     }
@@ -152,8 +152,8 @@ public partial class ObserverDuelStage
                 DrawArc(new Vector2(-25, 1), 41, -.95f, 1.02f, 14, glow, 9, true);
                 DrawArc(new Vector2(-25, 1), 41, -.71f, .87f, 12, edge, 3.4f, true);
                 break;
-            case "Shield":
             case "Block":
+            case "Parry":
                 DrawArc(new Vector2(-42, 0), 51, -1.14f, 1.14f, 10, glow, 10, true);
                 DrawArc(new Vector2(-42, 0), 51, -1.14f, 1.14f, 10, edge, 2, true);
                 break;

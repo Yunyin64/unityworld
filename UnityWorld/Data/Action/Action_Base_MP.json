@@ -3,7 +3,7 @@
     "ID": "action_recover_mp",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "回复 MP",
-    "Desc": "{Domain}回复{Amount} 🟦",
+    "Desc": "{Domain}回复{Amount}灵炁",
     "Explain": "{Domain}直接回复至多{Amount}点 MP，受最大 MP 限制",
     "Tags": ["MP"],
     "ConflictTags": [],
@@ -17,12 +17,12 @@
     "ID": "action_reduce_mp",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "削减 MP",
-    "Desc": "{Domain}失去{Amount} MP",
+    "Desc": "扣除{Domain}{Amount}灵炁",
     "Explain": "{Domain}直接减少至多{Amount}点 MP，最低降至 0",
     "Tags": ["MP"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", ""], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [-1, 1] },
       { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [1, 2, 3, 4, 5] }
     ],
     "LuaTemplate": "ReduceMP(ctx, \"{Domain}\", {Amount})"

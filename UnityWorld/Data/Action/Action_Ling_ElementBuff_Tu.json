@@ -1,0 +1,30 @@
+[
+  {
+    "ID": "action_add_tu_buff",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "载德",
+    "Desc": "{Domain}获得载德{Count}",
+    "Explain": "给{Domain}附加{Count}层载德(土增益)",
+    "Tags": ["灵元", "Buff", "土"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Tu\", false, {Count})"
+  },
+  {
+    "ID": "action_add_tu_debuff",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "石化",
+    "Desc": "{Domain}获得石化{Count}",
+    "Explain": "给{Domain}附加{Count}层石化(土减益)",
+    "Tags": ["灵元", "Debuff", "土"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Tu\", true, {Count})"
+  }
+]

@@ -1,4 +1,4 @@
--- 全防御强化
+-- 全防御拼点强化
 local buff = setmetatable({ SignedStacks = true }, { __index = BuffBase })
 
 function buff:ModifyContest(ctx)

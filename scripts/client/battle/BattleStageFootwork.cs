@@ -289,7 +289,7 @@ internal sealed class BattleStageFootwork
         return best;
     }
 
-    private static bool StepsForward(string type) => type is "Zhan" or "Ci" or "Da" or "Shield" or "Block" or "Dodge";
+    private static bool StepsForward(string type) => type is "Zhan" or "Ci" or "Da" or "Block" or "Parry" or "Dodge";
 
     private static Vector2 WithinStage(Vector2 point) => new(Math.Clamp(point.X, MinX, MaxX), Math.Clamp(point.Y, MinY, MaxY));
 

@@ -1,19 +1,5 @@
 [
   {
-    "ID": "action_gain_shield",
-    "Tca": { "APIType": "Action", "Weight": 1 },
-    "DisplayName": "获得灵盾",
-    "Desc": "{Domain}🛡️{Amount}",
-    "Explain": "使{Domain}获得{Amount}点灵盾，减伤后的伤害先扣盾",
-    "Tags": ["防御"],
-    "ConflictTags": [],
-    "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手获得"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3, 4, 5, 6] }
-    ],
-    "LuaTemplate": "GainShield(ctx, \"{Domain}\", {Amount})"
-  },
-  {
     "ID": "action_add_armor",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "获得护甲",

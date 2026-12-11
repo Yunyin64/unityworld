@@ -41,6 +41,13 @@ namespace UnityWorld.Game.Domain.Tag
             TagMatchType matchType,
             float matchDegree)
         {
+            return MatchTags(query, candidates, matchType, matchDegree);
+        }
+
+        // 定义加载阶段早于领域单例注册，共用同一套无状态匹配计算。
+        internal static Dictionary<string, float> MatchTags(List<string> query,
+            Dictionary<string, List<string>> candidates, TagMatchType matchType, float matchDegree)
+        {
             var result = new Dictionary<string, float>();
 
             // query 转 Multiset

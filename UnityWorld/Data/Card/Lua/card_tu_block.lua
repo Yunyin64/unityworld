@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════
--- 格挡。发起4点格，胜出奖励由 JSON 配置的 Block 关键词结算。
+-- 发起 4 点招架。胜出奖励由 JSON 配置的 Parry 关键词结算。
 -- ══════════════════════════════════════════════════════════════
 
 local card = setmetatable({}, { __index = CardBase })
@@ -12,7 +12,7 @@ card.CardData = {
 card.Keywords = {}
 
 function card:Contest(ctx)
-    Defend(ctx, "Block", 4)
+    Defend(ctx, "Parry", 4)
 end
 
 

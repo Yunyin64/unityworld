@@ -1,0 +1,29 @@
+[
+{
+  "ID": "action_gain_shield",
+  "Tca": { "APIType": "Action", "Weight": 1 },
+  "DisplayName": "获得灵盾",
+  "Desc": "{Domain}🛡️{Amount}",
+  "Explain": "使{Domain}获得{Amount}点灵盾，减伤后的伤害先扣盾",
+  "Tags": ["防御"],
+  "ConflictTags": [],
+  "ParamDefs": [
+    { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手获得"], "Score": [0, 0], "Multiplier": [1, -1] },
+    { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3, 4, 5, 6] }
+  ],
+  "LuaTemplate": "GainShield(ctx, \"{Domain}\", {Amount})"
+},
+{
+  "ID": "action_armor_break",
+  "Tca": { "APIType": "Action", "Weight": 1 },
+  "DisplayName": "破甲",
+  "Desc": "移除{Domain}{BreakValue}点🛡️",
+  "Explain": "消除{Domain}{BreakValue}点护盾",
+  "Tags": ["破甲", "穿透"],
+  "ConflictTags": [],
+  "ParamDefs": [
+    { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+    { "Name": "BreakValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3, 4, 5, 6] }
+  ],
+  "LuaTemplate": "ArmorBreak(ctx, \"{Domain}\", {BreakValue})"
+}]

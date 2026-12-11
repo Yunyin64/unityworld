@@ -1,0 +1,206 @@
+[
+  {
+    "ID": "action_self_damage_boost",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给自己持续伤害提高",
+    "Desc": "获得{BuffId}提高{Stacks}{Duration}",
+    "Tags": ["Buff", "伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "All_DamageOut_Changed", "Zhan_DamageOut_Changed",
+          "Ci_DamageOut_Changed", "Da_DamageOut_Changed",
+          "SheJi_DamageOut_Changed", "Jin_DamageOut_Changed",
+          "Mu_DamageOut_Changed", "Shui_DamageOut_Changed",
+          "Huo_DamageOut_Changed", "Tu_DamageOut_Changed"
+        ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_self_damage_boost_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给自己单次伤害提高",
+    "Desc": "下次{BuffId}提高{Stacks}",
+    "Tags": ["Buff", "伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "All_DamageOut_Changed_Once", "Zhan_DamageOut_Changed_Once",
+          "Ci_DamageOut_Changed_Once", "Da_DamageOut_Changed_Once",
+          "SheJi_DamageOut_Changed_Once", "Jin_DamageOut_Changed_Once",
+          "Mu_DamageOut_Changed_Once", "Shui_DamageOut_Changed_Once",
+          "Huo_DamageOut_Changed_Once", "Tu_DamageOut_Changed_Once"
+        ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1)"
+  },
+  {
+    "ID": "action_target_damage_weaken",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给对手持续出伤弱化",
+    "Desc": "对手获得{BuffId}降低{Stacks}{Duration}",
+    "Tags": ["Buff", "伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "All_DamageOut_Changed", "Zhan_DamageOut_Changed",
+          "Ci_DamageOut_Changed", "Da_DamageOut_Changed",
+          "SheJi_DamageOut_Changed", "Jin_DamageOut_Changed",
+          "Mu_DamageOut_Changed", "Shui_DamageOut_Changed",
+          "Huo_DamageOut_Changed", "Tu_DamageOut_Changed"
+        ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_target_damage_weaken_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给对手单次出伤弱化",
+    "Desc": "对手下次{BuffId}降低{Stacks}",
+    "Tags": ["Buff", "伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "All_DamageOut_Changed_Once", "Zhan_DamageOut_Changed_Once",
+          "Ci_DamageOut_Changed_Once", "Da_DamageOut_Changed_Once",
+          "SheJi_DamageOut_Changed_Once", "Jin_DamageOut_Changed_Once",
+          "Mu_DamageOut_Changed_Once", "Shui_DamageOut_Changed_Once",
+          "Huo_DamageOut_Changed_Once", "Tu_DamageOut_Changed_Once"
+        ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1)"
+  },
+  {
+    "ID": "action_self_damage_resist",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给自己持续伤害抗性",
+    "Desc": "获得{BuffId}抗性{Stacks}{Duration}",
+    "Tags": ["Buff", "伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "All_DamageIn_Changed", "Zhan_DamageIn_Changed",
+          "Ci_DamageIn_Changed", "Da_DamageIn_Changed",
+          "SheJi_DamageIn_Changed", "Jin_DamageIn_Changed",
+          "Mu_DamageIn_Changed", "Shui_DamageIn_Changed",
+          "Huo_DamageIn_Changed", "Tu_DamageIn_Changed"
+        ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_self_damage_resist_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给自己单次伤害抗性",
+    "Desc": "下次受到的{BuffId}降低{Stacks}",
+    "Tags": ["Buff", "伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "All_DamageIn_Changed_Once", "Zhan_DamageIn_Changed_Once",
+          "Ci_DamageIn_Changed_Once", "Da_DamageIn_Changed_Once",
+          "SheJi_DamageIn_Changed_Once", "Jin_DamageIn_Changed_Once",
+          "Mu_DamageIn_Changed_Once", "Shui_DamageIn_Changed_Once",
+          "Huo_DamageIn_Changed_Once", "Tu_DamageIn_Changed_Once"
+        ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, -1)"
+  },
+  {
+    "ID": "action_target_damage_vulnerability",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给对手持续易伤",
+    "Desc": "对手获得{BuffId}易伤{Stacks}{Duration}",
+    "Tags": ["Buff", "伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "All_DamageIn_Changed", "Zhan_DamageIn_Changed",
+          "Ci_DamageIn_Changed", "Da_DamageIn_Changed",
+          "SheJi_DamageIn_Changed", "Jin_DamageIn_Changed",
+          "Mu_DamageIn_Changed", "Shui_DamageIn_Changed",
+          "Huo_DamageIn_Changed", "Tu_DamageIn_Changed"
+        ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", {Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_target_damage_vulnerability_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "给对手单次易伤",
+    "Desc": "对手下次受到的{BuffId}提高{Stacks}",
+    "Tags": ["Buff", "伤害"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "BuffId",
+        "Type": "String",
+        "Value": [
+          "All_DamageIn_Changed_Once", "Zhan_DamageIn_Changed_Once",
+          "Ci_DamageIn_Changed_Once", "Da_DamageIn_Changed_Once",
+          "SheJi_DamageIn_Changed_Once", "Jin_DamageIn_Changed_Once",
+          "Mu_DamageIn_Changed_Once", "Shui_DamageIn_Changed_Once",
+          "Huo_DamageIn_Changed_Once", "Tu_DamageIn_Changed_Once"
+        ],
+        "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", {Stacks}, -1)"
+  }
+]

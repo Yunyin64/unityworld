@@ -13,7 +13,7 @@ card.CardData = {
 card.Keywords = {}
 
 function card:Contest(ctx)
-    Defend(ctx, "Shield", 12)
+    Defend(ctx, "Block", 12)
 end
 
 function card:Apply(ctx)

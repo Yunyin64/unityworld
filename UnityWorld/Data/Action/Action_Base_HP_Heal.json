@@ -1,0 +1,67 @@
+[
+    {
+      "ID": "action_heal",
+      "Tca": { "APIType": "Action", "Weight": 1 },
+      "DisplayName": "治疗",
+      "Desc": "{Domain}恢复{HealValue}❤️",
+      "Explain": "恢复{Domain}至多{HealValue}点 HP，受最大 HP 限制",
+      "Tags": ["治疗"],
+      "ConflictTags": [],
+      "ParamDefs": [
+        { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+        { "Name": "HealValue", "Type": "Int", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] }
+      ],
+      "LuaTemplate": "Heal(ctx, \"{Domain}\", {HealValue})"
+    },
+    
+  {
+    "ID": "action_self_heal_boost",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "持续提高自身治疗量",
+    "Desc": "获得治疗量提高{Stacks}{Duration}",
+    "Tags": ["Buff", "治疗"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_HealOut_Changed\", {Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_self_heal_boost_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "单次提高自身治疗量",
+    "Desc": "下次治疗量提高{Stacks}",
+    "Tags": ["Buff", "治疗"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_HealOut_Changed_Once\", {Stacks}, -1)"
+  },
+  {
+    "ID": "action_target_heal_received_weaken",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "持续降低对手受疗量",
+    "Desc": "对手获得治疗量降低{Stacks}{Duration}",
+    "Tags": ["Buff", "治疗"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
+      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed\", -{Stacks}, {Duration})"
+  },
+  {
+    "ID": "action_target_heal_received_weaken_once",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "单次降低对手受疗量",
+    "Desc": "对手下次治疗量降低{Stacks}",
+    "Tags": ["Buff", "治疗"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed_Once\", -{Stacks}, -1)"
+  }
+]

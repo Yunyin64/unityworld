@@ -273,6 +273,7 @@ namespace UnityWorld.Game.Domain
                 var cultivation = CultivationDefineMgr.Instance.Get(card.DefineId);
                 if (cultivation == null) continue;
                 var gongfa = GongFaMgr.Instance.InstantiateFromDefine(card.Id, cultivation);
+                // 模板已显式装配起始卡组，只恢复修炼起点；未来跨过的节点才发奖。
                 gongfa.CurrentPoint = Math.Clamp(progress.GetValueOrDefault(card.Id), 0, cultivation.MaxPoint);
                 npc.AddGongFa(gongfa);
             }

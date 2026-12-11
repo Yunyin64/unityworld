@@ -1,0 +1,30 @@
+[
+  {
+    "ID": "action_add_mu_buff",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "再生",
+    "Desc": "{Domain}获得再生{Count}",
+    "Explain": "给{Domain}附加{Count}层再生(木增益)",
+    "Tags": ["灵元", "Buff", "木"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Mu\", false, {Count})"
+  },
+  {
+    "ID": "action_add_mu_debuff",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "中毒",
+    "Desc": "{Domain}获得中毒{Count}",
+    "Explain": "给{Domain}附加{Count}层中毒(木减益)",
+    "Tags": ["灵元", "Debuff", "木"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Mu\", true, {Count})"
+  }
+]

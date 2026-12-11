@@ -2,13 +2,13 @@
   {
     "ID": "card_form_ge",
     "DisplayName": "格",
-    "Desc": "按<武器><防御>格开来招",
+    "Desc": "按<武器><防御>招架来招",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
-      "Block"
+      "Parry"
     ],
     "ManaCost": {
       "None": 1
@@ -16,13 +16,13 @@
     "Tags": [
       "武器",
       "防御",
-      "格挡"
+      "招架"
     ]
   },
   {
     "ID": "card_form_dang",
     "DisplayName": "挡",
-    "Desc": "按<武器><防御>抵挡来招",
+    "Desc": "按<武器><防御>格挡来招",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -141,7 +141,7 @@
   {
     "ID": "card_form_pi",
     "DisplayName": "劈",
-    "Desc": "按<武器><攻击>发起斩击，对上挡时本招拼点加<武器><速度>",
+    "Desc": "按<武器><攻击>发起斩击，对上格挡时本招拼点加<武器><速度>",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -246,7 +246,7 @@
   {
     "ID": "card_form_gou",
     "DisplayName": "钩",
-    "Desc": "按<武器><攻击>发起刺击，对上格时本招拼点加<武器><速度>",
+    "Desc": "按<武器><攻击>发起刺击，对上招架时本招拼点加<武器><速度>",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -287,13 +287,13 @@
   {
     "ID": "card_form_jie",
     "DisplayName": "截",
-    "Desc": "按<武器><攻击>发动<格>",
+    "Desc": "按<武器><攻击>发动<招架>",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
-      "Block"
+      "Parry"
     ],
     "ManaCost": {
       "None": 1
@@ -301,7 +301,7 @@
     "Tags": [
       "武器",
       "防御",
-      "格挡"
+      "招架"
     ]
   },
   {
@@ -327,13 +327,13 @@
   {
     "ID": "card_form_cheng",
     "DisplayName": "撑",
-    "Desc": "以<武器><速度>发动<格>",
+    "Desc": "以<武器><速度>发动<招架>",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
       "Active",
       "ZhaoShi",
-      "Block"
+      "Parry"
     ],
     "ManaCost": {
       "None": 1
@@ -341,13 +341,13 @@
     "Tags": [
       "武器",
       "防御",
-      "格挡"
+      "招架"
     ]
   },
   {
     "ID": "card_form_xie",
     "DisplayName": "卸",
-    "Desc": "以<武器><速度>发动<挡>",
+    "Desc": "以<武器><速度>发动<格挡>",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [

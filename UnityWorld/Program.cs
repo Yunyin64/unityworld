@@ -101,6 +101,11 @@ bool timingTests = args.Contains("--backpack-timing-tests");
 bool effectTests = args.Contains("--effect-tests");
 bool activationTests = args.Contains("--activation-migration-tests");
 bool templateTests = args.Contains("--template-tests");
+if (args.Contains("--cultivation-reward-tests"))
+{
+    UnityWorld.Tests.CultivationRewardTests.Run();
+    return;
+}
 bool tcaTests = args.Contains("--tca-tests");
 try
 {

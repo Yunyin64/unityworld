@@ -1,22 +1,6 @@
 namespace UnityWorld.Game.Data
 {
     /// <summary>
-    /// 修炼节点定义：功法中每个解锁点的奖励配置
-    /// </summary>
-    public class CultivationPointDefine
-    {
-        /// <summary>解锁阈值（修炼点数达到此值时解锁）</summary>
-        public int Threshold { get; set; } = 0;
-
-        /// <summary>奖励类型</summary>
-        public CultivationPointType Type { get; set; } = CultivationPointType.Card;
-
-        /// <summary>引用 ID（Card/BehaviorCard/Modifier/Story 的定义 ID）</summary>
-        public string RefId { get; set; } = "";
-    }
-
-
-    /// <summary>
     /// 功法定义：包含道途类型、境界等级、修炼节点序列、核心效果
     /// </summary>
     public class CultivationDefine : DefineBase

@@ -173,7 +173,7 @@ public static partial class TcaAlignmentTests
                 firedBeforeApply = slider.ApplyCount == sliderApplyBefore && other.ApplyCount == otherApplyBefore);
             using var deflection = lua.GetFunction("AddDeflection");
             deflection.Call(allyCtx, "Self", 1);
-            owner.ResolveContest(new ContestData { SourceCard = slider, ContestType = ContestType.Block, ContestValue = 4 },
+            owner.ResolveContest(new ContestData { SourceCard = slider, ContestType = ContestType.Parry, ContestValue = 4 },
                 new ContestData { SourceCard = other, ContestType = ContestType.Zhan, ContestValue = 5 });
             Check(contests.Count == 1 && firedBeforeApply, "平局在两张牌 Apply 前广播一次");
             var draw = contests[0];

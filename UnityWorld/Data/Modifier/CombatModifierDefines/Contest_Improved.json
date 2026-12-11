@@ -40,8 +40,8 @@
     "StatModifiers": []
   },
   {
-    "ID": "Block_Changed",
-    "DisplayName": "格挡强化",
+    "ID": "Parry_Changed",
+    "DisplayName": "招架强化",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -56,8 +56,8 @@
     "StatModifiers": []
   },
   {
-    "ID": "Shield_Changed",
-    "DisplayName": "护盾强化",
+    "ID": "Block_Changed",
+    "DisplayName": "格挡强化",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -113,7 +113,7 @@
   },
   {
     "ID": "Defend_Changed",
-    "DisplayName": "全防御强化",
+    "DisplayName": "全防御拼点强化",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -141,8 +141,8 @@
     "RefreshOnStack": false
   },
   {
-    "ID": "Block_Changed_Once",
-    "DisplayName": "单次格挡强化",
+    "ID": "Parry_Changed_Once",
+    "DisplayName": "单次招架强化",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -155,8 +155,8 @@
     "RefreshOnStack": false
   },
   {
-    "ID": "Shield_Changed_Once",
-    "DisplayName": "单次护盾强化",
+    "ID": "Block_Changed_Once",
+    "DisplayName": "单次格挡强化",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -205,7 +205,7 @@
   },
   {
     "ID": "Defend_Changed_Once",
-    "DisplayName": "单次全防御强化",
+    "DisplayName": "单次全防御拼点强化",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false

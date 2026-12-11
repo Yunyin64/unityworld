@@ -1,9 +1,9 @@
--- 护盾强化
+-- 招架强化
 local buff = setmetatable({ SignedStacks = true }, { __index = BuffBase })
 
 function buff:ModifyContest(ctx)
     local contest = ctx:GetObject("ContestData")
-    if contest.ContestType ~= ContestType.Shield then return end
+    if contest.ContestType ~= ContestType.Parry then return end
 
     contest.ContestValue = contest.ContestValue + self.m_Self.CurrentStack
 end

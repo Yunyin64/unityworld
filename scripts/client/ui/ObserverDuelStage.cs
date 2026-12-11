@@ -230,7 +230,7 @@ public partial class ObserverDuelStage : Control
                     "Da" => Pose.Smash,
                     "Ci" => Pose.Strike,
                     "Dodge" when evades => Pose.Evade,
-                    "Shield" or "Block" or "Dodge" => Pose.Guard,
+                    "Block" or "Parry" or "Dodge" => Pose.Guard,
                     _ => Pose.Ready
                 };
                 if (pose is Pose.Slash or Pose.Smash or Pose.Strike)

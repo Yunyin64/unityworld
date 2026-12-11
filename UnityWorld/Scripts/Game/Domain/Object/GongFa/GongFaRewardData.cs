@@ -1,0 +1,40 @@
+using UnityWorld.Core;
+
+namespace UnityWorld.Game.Domain
+{
+    /// <summary>一本功法已解锁节点的候选和实际领取结果，键为定义内从零开始的节点序号。</summary>
+    public class GongFaRewardData : IDomainDataBase
+    {
+        // 对外只给快照，候选数组也必须复制，防止调用者改变下一次领取校验。
+        internal Dictionary<int, string[]> Candidates { get; } = new();
+        internal Dictionary<int, string> Selected { get; } = new();
+
+        /// <summary>已解锁的奖励节点序号。</summary>
+        public IEnumerable<int> Nodes => Candidates.Keys;
+
+        /// <summary>读取本节点已经抽定的候选。</summary>
+        public IReadOnlyList<string> GetCandidates(int node) =>
+            Candidates.TryGetValue(node, out var ids) ? Array.AsReadOnly(ids) : Array.Empty<string>();
+
+        /// <summary>读取本节点实际获得的卡定义，待领时为空。</summary>
+        public string? GetSelected(int node) => Selected.GetValueOrDefault(node);
+
+        /// <summary>复制全部节点和候选数组。</summary>
+        public GongFaRewardData Clone()
+        {
+            var copy = new GongFaRewardData();
+            foreach (var (node, ids) in Candidates) copy.Candidates.Add(node, [.. ids]);
+            foreach (var (node, id) in Selected) copy.Selected.Add(node, id);
+            return copy;
+        }
+
+        IDomainDataBase IDomainDataBase.Clone() => Clone();
+
+        /// <summary>记录候选与领取情况。</summary>
+        public void Log()
+        {
+            foreach (var (node, ids) in Candidates)
+                LogMgr.Instance.Dbg("功法节点 {0} 候选 [{1}]，领取 {2}", node + 1, string.Join(", ", ids), GetSelected(node) ?? "待领");
+        }
+    }
+}

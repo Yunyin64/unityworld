@@ -62,6 +62,7 @@ public static partial class NpcMovementTests
             SetRefs("hill", "test_miss");
             SetRefs("basin", "test_miss", "test_reward");
 
+            CultivationRewardTests.WriteWeekFixture(dataDir);
             WorldMgr.Initialize(12345, fixture.FullName);
             var plane = Fixture(7, 7);
             var center = Plane.OffsetToAxial(3, 3);
@@ -69,6 +70,7 @@ public static partial class NpcMovementTests
             LocalFindings(plane, center);
             SameWeekActions(plane, center);
             WeeklyCultivation(plane, center);
+            CultivationRewardTests.Week(plane, center);
             StationaryLifecycle(plane, center);
         }
         finally

@@ -1,5 +1,4 @@
-[
-  {
+[{
     "ID": "action_atk",
     "Tca": { "APIType": "Contest", "Weight": 2 },
     "DisplayName": "攻击",
@@ -9,23 +8,23 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "PhysicalType", "Type": "String", "Value": ["Zhan", "Ci", "Da", "SheJi"], "Labels": ["斩击", "刺击", "钝击", "射击"], "Score": [0, 0, 0, 1] },
+      { "Name": "PhysicalType", "Type": "String", "Value": ["Zhan", "Ci", "Da"], "Labels": ["斩击", "刺击", "打击"], "Score": [0, 0, 0] },
       { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"{PhysicalType}\", {AttackValue})"
   },
   {
-    "ID": "action_defend",
+    "ID": "action_atk_sheji",
     "Tca": { "APIType": "Contest", "Weight": 2 },
-    "DisplayName": "防御",
-    "Desc": "{DefendType}{DefendValue}",
-    "Explain": "防御拼点，以{DefendValue}点{DefendType}进行防御",
-    "Tags": ["防御", "拼点"],
+    "DisplayName": "射击",
+    "Desc": "{Element}射击{AttackValue}",
+    "Explain": "以{Element}射击生成{AttackValue}点攻击。",
+    "Tags": ["攻击", "伤害", "拼点"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "DefendType", "Type": "String", "Value": ["Shield", "Block", "Dodge"], "Labels": ["盾", "格挡", "闪避"], "Score": [0, 0, 0] },
-      { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
     ],
-    "LuaTemplate": "Defend(ctx, \"{DefendType}\", {DefendValue})"
+    "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
   }
 ]

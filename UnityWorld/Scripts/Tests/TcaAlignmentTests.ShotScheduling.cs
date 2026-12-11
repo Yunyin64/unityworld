@@ -10,20 +10,20 @@ public static partial class TcaAlignmentTests
 {
     private static void VerifyShotScheduling(Lua lua)
     {
-        foreach (var type in new[] { ContestType.Block, ContestType.Shield, ContestType.Dodge })
+        foreach (var type in new[] { ContestType.Parry, ContestType.Block, ContestType.Dodge })
         foreach (int value in new[] { 3, 5, 7 })
         {
             int expected = value >= 5 ? 0 : type == ContestType.Dodge ? 5 : 2;
             CheckShotExchange(lua, type, value, expected);
         }
-        CheckShotExchange(lua, ContestType.Block, 7, 0, deflection: 3);
-        CheckShotExchange(lua, ContestType.Block, 7, 5, deflection: 3, cancel: true);
-        CheckShotExchange(lua, ContestType.Shield, 3, 1, shield: 1);
-        CheckShotExchange(lua, ContestType.Shield, 7, 0, shield: 1);
+        CheckShotExchange(lua, ContestType.Parry, 7, 0, deflection: 3);
+        CheckShotExchange(lua, ContestType.Parry, 7, 5, deflection: 3, cancel: true);
+        CheckShotExchange(lua, ContestType.Block, 3, 1, shield: 1);
+        CheckShotExchange(lua, ContestType.Block, 7, 0, shield: 1);
         CheckShotExchange(lua, ContestType.Zhan, 7, 5);
         CheckShotExchange(lua, ContestType.SheJi, 5, 5);
-        CheckShotExchange(lua, ContestType.Shield, 7, 0, reverseSides: true);
-        CheckShotExchange(lua, ContestType.Block, 7, 0, recording: false);
+        CheckShotExchange(lua, ContestType.Block, 7, 0, reverseSides: true);
+        CheckShotExchange(lua, ContestType.Parry, 7, 0, recording: false);
 
         foreach (bool cancelMelee in new[] { false, true })
         {
@@ -35,7 +35,7 @@ public static partial class TcaAlignmentTests
             var scene = StartContestScene(source, target);
             var shooter = scene.GetCombatants()[source.Id];
             var defender = scene.GetCombatants()[target.Id];
-            var block = ConfigureContest(lua, defender, guard, ContestType.Block, 7);
+            var block = ConfigureContest(lua, defender, guard, ContestType.Parry, 7);
             int hp = defender.GetHp();
             string contested = null;
             var pre = new DelegateEventListener((_, _, payload) =>
@@ -109,7 +109,7 @@ public static partial class TcaAlignmentTests
         LightContest(defender, response);
         if (deflection > 0) defender.AddModifier("Deflection", deflection);
         if (shield > 0) defender.ChangeShield(shield);
-        bool intercepted = !cancel && value >= 5 && type is ContestType.Block or ContestType.Shield or ContestType.Dodge;
+        bool intercepted = !cancel && value >= 5 && type is ContestType.Parry or ContestType.Block or ContestType.Dodge;
         if (intercepted) shooter.AddModifier("SheJi_DamageOut_Changed_Once", 3);
         int hp = defender.GetHp();
         int attempts = 0;
@@ -141,7 +141,7 @@ public static partial class TcaAlignmentTests
         try
         {
             ScanContestRows(scene, shooter, defender);
-            bool paired = !cancel && type is ContestType.Block or ContestType.Shield or ContestType.Dodge;
+            bool paired = !cancel && type is ContestType.Parry or ContestType.Block or ContestType.Dodge;
             bool draw = paired && value == 5;
             Check(attempts == 1 && formal == (paired ? 1 : 0) && attacks == (draw ? 0 : 1) &&
                 defends == (paired && !draw ? 1 : 0), $"尝试、正式结果、攻防广播次数 {type}/{value}/{cancel}");
@@ -150,7 +150,7 @@ public static partial class TcaAlignmentTests
             bool stays = cancel || type == ContestType.Zhan;
             Check((defender.PendingSlot != null) == stays && responseCard.ApplyCount == (stays ? 0 : 1),
                 "候选取消保留防招，武招不因射击出槽");
-            if (type == ContestType.Block && value > 5 && paired)
+            if (type == ContestType.Parry && value > 5 && paired)
                 Check(defender.GetAllModifiers().Single(m => m.DefineId == "Attack_Changed_Once").CurrentStack ==
                     value - (5 - deflection), "格复用胜差强化");
             if (type == ContestType.Dodge && value > 5)
@@ -189,7 +189,7 @@ public static partial class TcaAlignmentTests
             LightContest(attacker, followup);
             if (guard != null)
             {
-                ConfigureContest(lua, defender, guard, ContestType.Block, 5);
+                ConfigureContest(lua, defender, guard, ContestType.Parry, 5);
                 LightContest(defender, guard);
             }
             int hp = defender.GetHp();
@@ -219,8 +219,8 @@ public static partial class TcaAlignmentTests
             var attacker = scene.GetCombatants()[first.Id];
             var defender = scene.GetCombatants()[second.Id];
             var oldCard = LightContest(attacker, attack);
-            var nextCard = ConfigureContest(lua, attacker, guard, ContestType.Block, 7);
-            if (!enemyShot) ConfigureContest(lua, defender, enemy, ContestType.Shield, 5);
+            var nextCard = ConfigureContest(lua, attacker, guard, ContestType.Parry, 7);
+            if (!enemyShot) ConfigureContest(lua, defender, enemy, ContestType.Block, 5);
             LightContest(attacker, guard);
             var enemyCard = LightContest(defender, enemy);
             ScanContestRows(scene, attacker, defender);
@@ -333,7 +333,7 @@ public static partial class TcaAlignmentTests
         var defender = scene.GetCombatants()[second.Id];
         var next = ConfigureContest(lua, attacker, nextAttack, ContestType.Ci, 4);
         var replacement = new ContestData { SourceCard = attacker.GetField().Single(c => c.Id == contextCard.Id),
-            ContestType = ContestType.Block, ContestValue = 1 };
+            ContestType = ContestType.Parry, ContestValue = 1 };
         var listener = new DelegateEventListener((_, _, payload) =>
         {
             if (((APIContext)payload).SourceCard?.Id == oldAttack.Id) attacker.AddContestData(replacement);
@@ -385,7 +385,7 @@ public static partial class TcaAlignmentTests
             var left = scene.GetCombatants()[first.Id];
             var right = scene.GetCombatants()[second.Id];
             var defender = scene.GetCombatants()[target.Id];
-            var guard = ConfigureContest(lua, defender, defense, ContestType.Block, 7);
+            var guard = ConfigureContest(lua, defender, defense, ContestType.Parry, 7);
             LightContest(left, firstShot);
             LightContest(right, secondShot);
             LightContest(defender, defense);
@@ -524,9 +524,9 @@ public static partial class TcaAlignmentTests
     private static CombatCard ConfigureContest(Lua lua, CombatNpc npc, Card fixture, ContestType type, int value)
     {
         var card = npc.GetField().Single(c => c.Id == fixture.Id);
-        string action = type is ContestType.Block or ContestType.Shield or ContestType.Dodge
+        string action = type is ContestType.Parry or ContestType.Block or ContestType.Dodge
             ? $"Defend(ctx, '{type}', {value})" : $"Attack(ctx, 'Jin', '{type}', {value})";
-        if (type is ContestType.Block or ContestType.Dodge) card.GetKeywords().Add(type.ToString());
+        if (type is ContestType.Parry or ContestType.Dodge) card.GetKeywords().Add(type.ToString());
         card.env = (LuaTable)lua.DoString($"return {{ Contest = function(self, ctx) {action} end }}")[0];
         card.ScanLuaHooks();
         return card;
