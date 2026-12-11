@@ -122,10 +122,10 @@ namespace UnityWorld.Game.Domain.Combat
         public void AddModifier(string defineId, int stacks = 1,float duration = -1)
             => AddModifierCore(defineId, stacks, duration, null);
 
-        /// <summary>校验层数和轮数后添加按轮计时的状态</summary>
+        /// <summary>添加按持有者轮次到期的状态，有符号状态允许负层数。</summary>
         internal void AddRoundModifier(string defineId, int stacks, int rounds)
         {
-            if (stacks > 0 && rounds >= 0) AddModifierCore(defineId, stacks, -1, rounds);
+            if (stacks != 0 && rounds >= 0) AddModifierCore(defineId, stacks, -1, rounds);
         }
 
         /// <summary>按定义处理免疫、叠加和计时，然后装载状态</summary>
@@ -143,6 +143,7 @@ namespace UnityWorld.Game.Domain.Combat
             if (existing != null)
             {
                 if (existing.SignedStacks && stacks == 0) return;
+                if (rounds.HasValue && stacks < 0 && !existing.SignedStacks) return;
                 StackModifier(existing, stacks);
                 if (isElementStatus) DispatchElementStackChange(defineId, before);
                 return;
@@ -153,6 +154,7 @@ namespace UnityWorld.Game.Domain.Combat
             modifier.Owner = this;
             modifier.InitializeLuaModifier();
             if (modifier.SignedStacks && stacks == 0) return;
+            if (rounds.HasValue && stacks < 0 && !modifier.SignedStacks) return;
             modifier.CurrentStack = modifier.SignedStacks
                 ? modifier.LimitSignedStacks(stacks)
                 : isElementStatus && define.MaxStack > 0 ? Math.Min(stacks, define.MaxStack) : stacks;

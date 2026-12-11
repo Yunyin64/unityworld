@@ -48,8 +48,8 @@ public static partial class TcaAlignmentTests
 
     private static void VerifyRoundEffects(Lua lua)
     {
-        var shortCycle = BackpackModelTests.CreateNpc("bp_main_8x3");
-        var longCycle = BackpackModelTests.CreateNpc("bp_main_6x5");
+        var shortCycle = BackpackModelTests.CreateNpc(8, 3);
+        var longCycle = BackpackModelTests.CreateNpc();
         shortCycle.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         longCycle.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         var scene = new CombatScene();
@@ -74,17 +74,35 @@ public static partial class TcaAlignmentTests
             var ctx = new APIContext { Caster = owner, Scene = scene };
             using var affinity = lua.GetFunction("ChangeAffinity");
             affinity.Call(ctx, "Self", "Mu", 1, 2);
+
+            using var add = lua.GetFunction("AddNpcBuff");
+            const string resistance = "All_DamageIn_Changed";
+            add.Call(ctx, "Target", resistance, -2, -1, 1);
+            add.Call(ctx, "Target", resistance, -1, -1, 2);
+            IEnumerable<(int Stacks, int? Rounds)> OpponentResistance() => opponent.GetAllModifiers()
+                .Where(modifier => modifier.DefineId == resistance)
+                .Select(modifier => (modifier.CurrentStack, modifier.RemainingRounds));
+
             for (int i = 0; i < 30; i++) scene.Tick();
             Check(events.Skip(2).SequenceEqual([(owner.Id, "OnRoundEnd", 1), (owner.Id, "OnRoundStart", 2)]),
                 "三行角色先结束旧轮并进入新轮，五行角色仍在首轮");
             Check(owner.GetAllModifiers().Single(modifier => modifier.DefineId == "Affinity_Mu_Up").RemainingRounds == 1,
                 "亲和加值可以按独立轮次持续");
+            Check(OpponentResistance().SequenceEqual([(-2, (int?)1), (-1, (int?)2)]),
+                "施加者换轮时，持有者的两份负层抗性都按原期限生效");
             owner.Backpack.Charge(60);
             scene.Tick();
             Check(owner.Backpack.Round == 4 && opponent.Backpack.Round == 1, "单 Tick 跨两轮仍走每轮入口");
             Check(owner.GetAllModifiers().All(modifier => modifier.DefineId != "Affinity_Mu_Up"), "跨轮时移除到期 Buff");
             Check(events.TakeLast(4).SequenceEqual([(owner.Id, "OnRoundEnd", 2), (owner.Id, "OnRoundStart", 3),
                 (owner.Id, "OnRoundEnd", 3), (owner.Id, "OnRoundStart", 4)]), "跨轮边界依次派发实际轮次");
+
+            while (opponent.Backpack.Round < 2 && !scene.IsFinished) scene.Tick();
+            Check(opponent.Backpack.Round == 2 && OpponentResistance().SequenceEqual([(-1, (int?)1)]),
+                "持有者第一轮结束只移除先到期的负层抗性");
+            while (opponent.Backpack.Round < 3 && !scene.IsFinished) scene.Tick();
+            Check(opponent.Backpack.Round == 3 && !OpponentResistance().Any(),
+                "持有者第二轮结束移除剩余负层抗性");
         }
         finally
         {
@@ -96,11 +114,22 @@ public static partial class TcaAlignmentTests
 
     private static void VerifyEquipmentAndAffinity(Lua lua)
     {
+        // 两把同定义的剑共用配法，分别占用装备格并绑定各自的招式。
+        var gongFa = BackpackModelTests.RegisterGongFa(PracticePath.Wu, new BackpackLevelDefine
+        {
+            Level = 1, Width = 5, Height = 5, MainCardCells = [new(2, 2)],
+            CellOverrides =
+            [
+                new() { X = 0, Y = 3, IsEquipCell = true },
+                new() { X = 1, Y = 3, IsEquipCell = true },
+                new() { X = 4, Y = 3, IsEquipCell = true }
+            ]
+        });
         var template = new NpcDefine
         {
-            ID = "tca-equipment", MainGongFaId = "wu_stone_body",
+            ID = "tca-equipment", MainGongFaId = gongFa.ID,
             InitStat = new() { ["ShenShi"] = 12, ["QiXue"] = 10, ["QiGan"] = 20, ["TiPo"] = 10 },
-            InitGongFa = [new() { DefineId = "wu_stone_body", CurrentPoint = 100, PlacementIndex = 1 }],
+            InitGongFa = [new() { DefineId = gongFa.ID, PlacementIndex = 1 }],
             InitEquip =
             [
                 new() { CardID = "card_fabao_jian", EquipID = "long_sword", PlacementIndex = 2 },
@@ -108,7 +137,7 @@ public static partial class TcaAlignmentTests
             ],
             InitCardPlacements =
             [
-                new() { Key = "wu_stone_body", Value = new(3, 3) },
+                new() { Key = gongFa.ID, Value = new(3, 3) },
                 new() { Key = "card_fabao_jian", Value = new(1, 4) },
                 new() { Key = "card_fabao_jian", Value = new(4, 4) },
                 new() { Key = "card_form_ci", Value = new(1, 1), ParentPlacementIndex = 2 },
@@ -119,21 +148,7 @@ public static partial class TcaAlignmentTests
                 new() { Key = "card_form_ge", Value = new(4, 2), ParentPlacementIndex = 3 }
             ]
         };
-        // 这个回归需要两件同名装备同时出战，保留原招式扫描位置。
-        var slots = CultivationDefineMgr.Instance.Get(template.MainGongFaId).BackpackLevels[0];
-        var defaultEquipmentCells = slots.CellOverrides;
-        Npc a;
-        try
-        {
-            slots.CellOverrides =
-            [
-                new() { X = 0, Y = 3, IsEquipCell = true },
-                new() { X = 1, Y = 3, IsEquipCell = true },
-                new() { X = 4, Y = 3, IsEquipCell = true }
-            ];
-            a = NpcMgr.Instance.Assemble(template);
-        }
-        finally { slots.CellOverrides = defaultEquipmentCells; }
+        var a = NpcMgr.Instance.Assemble(template) ?? throw new InvalidOperationException("双剑测试模板装配失败");
         BackpackModelTests.Place(a, "bp_focus", 2, 3);
         var b = BackpackModelTests.CreateNpc();
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(1, "tca-test"));
@@ -294,8 +309,8 @@ public static partial class TcaAlignmentTests
 
     private static void VerifySimultaneousRoundEffects(Lua lua)
     {
-        var a = BackpackModelTests.CreateNpc("bp_main_8x3");
-        var b = BackpackModelTests.CreateNpc("bp_main_8x3");
+        var a = BackpackModelTests.CreateNpc(8, 3);
+        var b = BackpackModelTests.CreateNpc(8, 3);
         foreach (var npc in new[] { a, b })
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         var scene = new CombatScene();
@@ -455,15 +470,17 @@ public static partial class TcaAlignmentTests
             Check(other.GetHp() == hp + 8, "同一场对战第二次治疗不再扣点");
 
             var shield = ActionDefineMgr.Instance.Get("action_self_shield_gain_boost")!;
-            var shieldTemplate = shield.LuaTemplate.Replace("{Stacks}", "2").Replace("{Duration}", "30");
+            var shieldTemplate = shield.LuaTemplate.Replace("{Stacks}", "2").Replace("{DurationRounds}", "1");
             lua.DoString("local ctx = sampleContext\n" + shieldTemplate);
             var shieldValue = owner.ShieldValue;
             owner.ChangeShield(3);
             Check(owner.ShieldValue == shieldValue + 5, "配卡生成的持续获盾调整在期限内生效");
-            for (int i = 0; i < 30; i++) roundScene.Tick();
+            int shieldRound = owner.Backpack.Round;
+            while (owner.Backpack.Round == shieldRound && !roundScene.IsFinished) roundScene.Tick();
             shieldValue = owner.ShieldValue;
             owner.ChangeShield(3);
-            Check(owner.ShieldValue == shieldValue + 3, "战斗推进 30 Tick 后获盾调整到期");
+            Check(owner.Backpack.Round > shieldRound && owner.ShieldValue == shieldValue + 3,
+                "持有者换轮后获盾调整到期");
 
             while (!roundScene.IsFinished) roundScene.Tick();
         }

@@ -15,9 +15,9 @@ namespace UnityWorld.Tests
             if (!value) throw new InvalidOperationException("背包时间断言失败：" + message);
         }
 
-        private static Npc NewNpc(string main = "bp_main_6x5")
+        private static Npc NewNpc()
         {
-            var npc = BackpackModelTests.CreateNpc(main);
+            var npc = BackpackModelTests.CreateNpc();
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "timing-test"));
             return npc;
         }

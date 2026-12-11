@@ -18,14 +18,14 @@
     "ID": "action_self_heal_boost",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "持续提高自身治疗量",
-    "Desc": "获得治疗量提高{Stacks}{Duration}",
+    "Desc": "获得治疗量提高{Stacks}{DurationRounds}",
     "Tags": ["Buff", "治疗"],
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_HealOut_Changed\", {Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_HealOut_Changed\", {Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_self_heal_boost_once",
@@ -37,20 +37,20 @@
     "ParamDefs": [
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_HealOut_Changed_Once\", {Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_HealOut_Changed_Once\", {Stacks}, -1, 0)"
   },
   {
     "ID": "action_target_heal_received_weaken",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "持续降低对手受疗量",
-    "Desc": "对手获得治疗量降低{Stacks}{Duration}",
+    "Desc": "对手获得治疗量降低{Stacks}{DurationRounds}",
     "Tags": ["Buff", "治疗"],
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed\", -{Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed\", -{Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_target_heal_received_weaken_once",
@@ -62,6 +62,6 @@
     "ParamDefs": [
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed_Once\", -{Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed_Once\", -{Stacks}, -1, 0)"
   }
 ]

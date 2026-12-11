@@ -3,14 +3,14 @@
     "ID": "action_self_mp_recovery_boost",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "持续提高自身直接 MP 回复量",
-    "Desc": "直接 MP 回复量提高{Stacks}{Duration}",
+    "Desc": "直接 MP 回复量提高{Stacks}{DurationRounds}",
     "Tags": ["Buff", "MP"],
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_MpRecovery_Changed\", {Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_MpRecovery_Changed\", {Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_self_mp_recovery_boost_once",
@@ -22,7 +22,7 @@
     "ParamDefs": [
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_MpRecovery_Changed_Once\", {Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_MpRecovery_Changed_Once\", {Stacks}, -1, 0)"
   },
   
   {
@@ -43,14 +43,14 @@
     "ID": "action_target_mp_recovery_weaken",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "持续降低对手直接 MP 回复量",
-    "Desc": "对手直接 MP 回复量降低{Stacks}{Duration}",
+    "Desc": "对手直接 MP 回复量降低{Stacks}{DurationRounds}",
     "Tags": ["Buff", "MP"],
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_MpRecovery_Changed\", -{Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_MpRecovery_Changed\", -{Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_target_mp_recovery_weaken_once",
@@ -62,6 +62,6 @@
     "ParamDefs": [
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_MpRecovery_Changed_Once\", -{Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_MpRecovery_Changed_Once\", -{Stacks}, -1, 0)"
   }
 ]

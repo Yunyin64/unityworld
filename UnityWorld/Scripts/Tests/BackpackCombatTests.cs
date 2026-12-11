@@ -14,9 +14,9 @@ namespace UnityWorld.Tests
             _count++;
             if (!condition) throw new InvalidOperationException("扫描战斗断言失败：" + message);
         }
-        private static Npc Npc(string main = "bp_main_6x5", int draw = 0)
+        private static Npc Npc(int width = 6, int height = 5, int draw = 0)
         {
-            var npc = BackpackModelTests.CreateNpc(main);
+            var npc = BackpackModelTests.CreateNpc(width, height);
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(draw, "scan-test"));
             npc.Stats.SetBase("AffinityJin", 100);
             foreach (var name in new[] { "Mu", "Shui", "Huo", "Tu" }) npc.Stats.SetBase("Affinity" + name, 0);
@@ -81,7 +81,7 @@ namespace UnityWorld.Tests
 
         private static void PassiveLifecycle()
         {
-            var a = Npc(); var b = Npc("bp_main_8x3"); var scene = Scene(a, b);
+            var a = Npc(); var b = Npc(8, 3); var scene = Scene(a, b);
             var owner = scene.GetCombatants()[a.Id];
             var card = owner.GetField()[0];
             using var lua = new NLua.Lua();
@@ -127,7 +127,7 @@ namespace UnityWorld.Tests
         private static void RowOrder()
         {
             // A/B 缺灵，C 满：前面缺灵不能占机会。
-            var a = Npc(); var b = Npc("bp_main_8x3");
+            var a = Npc(); var b = Npc(8, 3);
             var ca = Place(a, "bp_focus", 1, 0); var cb = Place(a, "bp_focus", 2, 0); var cc = Place(a, "bp_focus", 3, 0);
             var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
             Light(npc, Card(scene, a, cc));
@@ -145,7 +145,7 @@ namespace UnityWorld.Tests
             scene.Cleanup();
 
             // 左灵元先点亮右卡；本行机会用完仍继续扫描右灵元。
-            a = Npc(); b = Npc("bp_main_8x3"); ca = Place(a, "bp_focus", 2, 0); cb = Place(a, "bp_focus", 4, 0);
+            a = Npc(); b = Npc(8, 3); ca = Place(a, "bp_focus", 2, 0); cb = Place(a, "bp_focus", 4, 0);
             scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             npc.Backpack.PlaceMana(new(1, 0), ElementType.Jin);
             npc.Backpack.PlaceMana(new(5, 0), ElementType.Jin);
@@ -157,7 +157,7 @@ namespace UnityWorld.Tests
             scene.Cleanup();
 
             // 跨行卡最后一格才可用；旧关键词/Ready/CD 不能提前发动。
-            a = Npc(); b = Npc("bp_main_8x3"); ca = Place(a, "bp_charge", 2, 0);
+            a = Npc(); b = Npc(8, 3); ca = Place(a, "bp_charge", 2, 0);
             scene = Scene(a, b); npc = scene.GetCombatants()[a.Id]; var active = Card(scene, a, ca);
             Light(npc, active);
             To(scene, 29); Check(active.UseCount == 0 && npc.PendingSlot == null, "点亮后等待扫描最后一格才发动");
@@ -167,7 +167,7 @@ namespace UnityWorld.Tests
             scene.Cleanup();
 
             // 同行三格卡：夹在首格与末格之间的灵元必须先参与点亮。
-            a = Npc(); b = Npc("bp_main_8x3");
+            a = Npc(); b = Npc(8, 3);
             var horizontal = a.GainCard("bp_charge");
             horizontal.BaseData.Shape = [new(0, 0), new(2, 0), new(3, 0)];
             a.PlaceBackpackCard(horizontal.Id, 2, 1);
@@ -236,18 +236,18 @@ namespace UnityWorld.Tests
 
         private static void DrawAndCarry()
         {
-            var a = Npc(); var b = Npc("bp_main_8x3"); var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
+            var a = Npc(); var b = Npc(8, 3); var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
             var empty = npc.Backpack.EmptyCells();
             foreach (var cell in empty.Skip(2)) npc.Backpack.PlaceMana(cell, ElementType.Huo);
             var mp = npc.GetMp(); npc.DrawMana(5);
             Check(npc.GetMp() == mp - 2 && npc.Backpack.EmptyCells().Count == 0 && npc.Backpack.Mana.Values.Count(e => e.Equals(ElementType.Jin)) == 2, "计划5只有2格生成2且扣2MP");
             mp = npc.GetMp(); npc.DrawMana(5); Check(npc.GetMp() == mp, "满背包0生成0成本");
             scene.Cleanup();
-            a = Npc(); b = Npc("bp_main_8x3"); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
+            a = Npc(); b = Npc(8, 3); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             npc.ReduceMP(npc.GetMp() - 1); npc.DrawMana(5);
             Check(npc.GetMp() == 0 && npc.Backpack.Mana.Count == 1, "MP不足只生成可支付数量"); scene.Cleanup();
 
-            a = Npc(draw: 5); b = Npc("bp_main_8x3", 5); scene = Scene(a, b);
+            a = Npc(draw: 5); b = Npc(8, 3, draw: 5); scene = Scene(a, b);
             npc = scene.GetCombatants()[a.Id]; var other = scene.GetCombatants()[b.Id];
             Check(npc.Backpack.Mana.Count == 5 && other.Backpack.Mana.Count == 5, "开场抽取落格");
             To(scene, 20); Check(npc.Backpack.Mana.Count == 5 && other.Backpack.Mana.Count == 5, "没有独立抽取CD");
@@ -257,7 +257,7 @@ namespace UnityWorld.Tests
             var replay = Scene(a, b, reverse: true); To(replay, 50);
             Check(trace.SequenceEqual(replay.TraceLog), "相同种子布局可重放且交换注册顺序结果不变"); replay.Cleanup();
 
-            a = Npc(); b = Npc("bp_main_8x3"); var c = Place(a, "bp_charge", 2, 0); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
+            a = Npc(); b = Npc(8, 3); var c = Place(a, "bp_charge", 2, 0); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             var card = Card(scene, a, c); Light(npc, card, 2);
             npc.Backpack.PlaceMana(new(3, 4), ElementType.Huo);
             To(scene, 50); Check(card.LitCount == 2 && npc.Backpack.Mana.ContainsKey(new(3, 4)) && card.UseCount == 0, "2/3与无目标灵元跨轮保留");
@@ -266,7 +266,7 @@ namespace UnityWorld.Tests
 
         private static void SlotsAndTimeline()
         {
-            var a = Npc("bp_main_8x3"); var b = Npc();
+            var a = Npc(8, 3); var b = Npc();
             var ac = Place(a, "bp_attack", 2, 0); var bc = Place(b, "bp_guard", 2, 0);
             var scene = Scene(a, b); var na = scene.GetCombatants()[a.Id]; var nb = scene.GetCombatants()[b.Id];
             Light(na, Card(scene, a, ac)); Light(nb, Card(scene, b, bc)); var hp = nb.GetHp();
@@ -282,7 +282,7 @@ namespace UnityWorld.Tests
             // 攻击和防御都能交接。新防招用掉本行机会，右侧辅助仍保留点亮。
             foreach (string opening in new[] { "bp_attack", "bp_guard" })
             {
-                a = Npc(); b = Npc("bp_main_8x3"); ac = Place(a, opening, 2, 0);
+                a = Npc(); b = Npc(8, 3); ac = Place(a, opening, 2, 0);
                 var followup = Place(a, "bp_guard", 2, 1);
                 var effect = Place(a, "bp_focus", 4, 1);
                 scene = Scene(a, b); na = scene.GetCombatants()[a.Id]; nb = scene.GetCombatants()[b.Id];
@@ -303,7 +303,7 @@ namespace UnityWorld.Tests
                 scene.Cleanup();
             }
 
-            a = Npc("bp_main_8x3"); b = Npc(); scene = Scene(a, b, 151); na = scene.GetCombatants()[a.Id]; nb = scene.GetCombatants()[b.Id];
+            a = Npc(8, 3); b = Npc(); scene = Scene(a, b, 151); na = scene.GetCombatants()[a.Id]; nb = scene.GetCombatants()[b.Id];
             foreach (var tick in new[] { 10, 20, 30, 40, 50, 60, 150 })
             {
                 To(scene, tick);
@@ -313,7 +313,7 @@ namespace UnityWorld.Tests
             Check(scene.TraceLog.Count(l => l.Contains("本方新轮")) == 8, "150Tick双方各自轮末不重复"); scene.Cleanup();
 
             // 150Tick同时扫到末行攻击：先配对，不再分别直击。
-            a = Npc("bp_main_8x3"); b = Npc();
+            a = Npc(8, 3); b = Npc();
             ac = Place(a, "bp_attack", 2, 2); bc = Place(b, "bp_guard", 2, 4);
             scene = Scene(a, b, 151); na = scene.GetCombatants()[a.Id]; nb = scene.GetCombatants()[b.Id];
             To(scene, 149); Light(na, Card(scene, a, ac)); Light(nb, Card(scene, b, bc)); hp = nb.GetHp();
@@ -325,7 +325,7 @@ namespace UnityWorld.Tests
 
         private static void Wounds()
         {
-            var a = Npc(); var b = Npc("bp_main_8x3"); var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
+            var a = Npc(); var b = Npc(8, 3); var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
             var dust = new BackpackCell(1, 0);
             foreach (var cell in npc.Backpack.EmptyCells())
                 npc.Backpack.PlaceMana(cell, cell == dust ? ElementType.Dust : ElementType.Jin);
@@ -339,12 +339,12 @@ namespace UnityWorld.Tests
             Check(cells.Count == 2 && cells[0].Y == cells[1].Y && cells[1].X == cells[0].X + 1 && npc.Backpack.Mana.Count == before - 3, "多格伤口保持完整形状");
             Check(cells.All(c => !npc.Backpack.Mana.ContainsKey(c)), "被替代灵元不再存在"); scene.Cleanup();
 
-            a = Npc(); b = Npc("bp_main_8x3"); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
+            a = Npc(); b = Npc(8, 3); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             npc.Backpack.PlaceMana(new(1, 0), ElementType.Jin);
             wide = npc.AddWound("bp_wound_wide"); npc.DealFieldChange();
             Check(npc.Backpack.Placements[wide.Id].SequenceEqual(new BackpackCell[] { new(2, 0), new(3, 0) }) && npc.Backpack.Mana.ContainsKey(new(1, 0)), "优先完整纯空位，保留更靠左的灵元"); scene.Cleanup();
 
-            a = Npc(); b = Npc("bp_main_8x3"); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
+            a = Npc(); b = Npc(8, 3); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             foreach (var cell in npc.Backpack.EmptyCells().Where(c => c != new BackpackCell(1, 0))) npc.Backpack.PlaceMana(cell, ElementType.Jin);
             before = npc.Backpack.Mana.Count; wide = npc.AddWound("bp_wound_wide"); npc.DealFieldChange();
             Check(npc.Backpack.Placements[wide.Id].SequenceEqual(new BackpackCell[] { new(1, 0), new(2, 0) }) && npc.Backpack.Mana.Count == before - 1, "一空格加一灵元可放完整两格伤口，仅替代一个灵元"); scene.Cleanup();
@@ -362,7 +362,7 @@ namespace UnityWorld.Tests
             try { fragmented.Insert(whole, true); } catch (InvalidOperationException) { invalidRejected = true; }
             Check(invalidRejected && !fragmented.Placements.ContainsKey(whole.Id), "违背设计保证报错，原子不拆格");
 
-            a = Npc(); b = Npc("bp_main_8x3"); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id]; var attacker = scene.GetCombatants()[b.Id];
+            a = Npc(); b = Npc(8, 3); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id]; var attacker = scene.GetCombatants()[b.Id];
             npc.ApplyDamage(new DamageInfo(attacker, attacker.GetField()[0], npc, npc.GetHp())); npc.DealFieldChange(); npc.CheckDefeated();
             Check(npc.IsActive && npc.GetHp() == (int)(npc.GetHpMax() * npc.GetStat("HpZeroRecoverRate")) && npc.GetSp() > 1, "HP归零加伤口恢复，不直接判负");
             while (npc.GetSp() <= npc.GetSpMax()) { npc.AddWound("bp_wound_small"); npc.DealFieldChange(); }
@@ -373,15 +373,19 @@ namespace UnityWorld.Tests
 
         private static void FullBattles()
         {
-            foreach (var main in new[] { "bp_main_6x5", "bp_main_8x3" })
+            var longBackpack = (Width: 6, Height: 5);
+            var shortBackpack = (Width: 8, Height: 3);
+            foreach (var (attacker, defender) in new[] { (longBackpack, shortBackpack), (shortBackpack, longBackpack) })
             {
-                var a = Npc(main, 5); var b = Npc(main == "bp_main_6x5" ? "bp_main_8x3" : "bp_main_6x5", 5);
+                var a = Npc(attacker.Width, attacker.Height, draw: 5);
+                var b = Npc(defender.Width, defender.Height, draw: 5);
                 b.Stats.SetBase("ShenShi", 1);
                 var card = Place(a, "bp_attack", 5, 0);
                 var keywords = card.GetKeywords().ToArray(); var before = b.GetCombatCardSnapshot();
                 var scene = new CombatScene(); scene.Init(8765, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 1000);
                 var result = scene.Run();
-                Check(result.GetValue<CombatTeam>("WinnerTeam") == CombatTeam.TeamA && result.GetValue<CombatEndReason>("EndReason") == CombatEndReason.AllDefeated, "完整战斗SP败退 " + main);
+                Check(result.GetValue<CombatTeam>("WinnerTeam") == CombatTeam.TeamA && result.GetValue<CombatEndReason>("EndReason") == CombatEndReason.AllDefeated,
+                    $"完整战斗SP败退 {attacker.Width}×{attacker.Height}");
                 Check(result.Get<List<CombatantResult>>("Combatants").Single(c => c.NpcId == b.Id).IsDefeated, "结果正确记录败退");
                 Check(b.GetFieldIds().SequenceEqual(before.Field) && b.GetAllCardIds().SequenceEqual(before.AllCardIds) && card.GetKeywords().SequenceEqual(keywords), "完整战斗不改世界卡与布局");
             }

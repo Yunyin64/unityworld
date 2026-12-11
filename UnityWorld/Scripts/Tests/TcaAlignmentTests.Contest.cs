@@ -44,6 +44,26 @@ public static partial class TcaAlignmentTests
         owner.ApplyDamage(new DamageInfo(opponent, null, owner, 3));
         owner.RemoveStatBuff("tca-test-hp-cap");
 
+        const string primaryBuff = "tca-test-primary-stat";
+        var primaryLimits = new (string StatId, string LimitId, int Increase, Func<int> ReadLimit)[]
+        {
+            ("QiXue", "HpMax", 2, owner.GetCombatHpMax),
+            ("QiGan", "MpMax", 3, owner.GetCombatMpMax),
+            ("ShenShi", "SpMax", 1, owner.GetCombatSpMax)
+        };
+        foreach (var (statId, limitId, increase, readLimit) in primaryLimits)
+        {
+            int original = readLimit();
+            addStat.Call(ctx, "Self", statId, 1, "Flat", primaryBuff);
+            Check(readLimit() == original + increase, $"{statId} 增益立即更新 {limitId}");
+
+            owner.RemoveStatBuff(primaryBuff);
+            var cache = owner.Stats.GetFinalCache().ToArray();
+            Check(owner.Stats.GetReadOnly(limitId) == original && cache.SequenceEqual(owner.Stats.GetFinalCache()),
+                $"只读查询在 {statId} 增益移除后取得正确上限，并保留缓存");
+            Check(readLimit() == original, $"移除 {statId} 增益后首次读取即恢复 {limitId}");
+        }
+
         using var reduce = lua.GetFunction("ReduceMP");
         using var recover = lua.GetFunction("RecoverMP");
         reduce.Call(ctx, "Self", owner.GetMp() + 10);

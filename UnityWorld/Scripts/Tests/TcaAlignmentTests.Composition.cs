@@ -304,19 +304,19 @@ public static partial class TcaAlignmentTests
         api.Execute("SelectNpcs", ctx);
         Check(ctx.GetObject("Result") is List<CombatNpc> { Count: 0 } && ctx.NpcTargets.Count == 0, "角色选区为空时保留空结果");
 
-        // 用正式的灼烧素材核对角色目标接线。
+        // 用正式素材核对目标接线，素材可以在目录内拆分或改名。
         string root = Directory.CreateTempSubdirectory("tca-role-scope-").FullName;
         try
         {
             string official = Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!;
             string data = Path.Combine(root, "Data");
-            Directory.CreateDirectory(Path.Combine(data, "Action"));
-            Directory.CreateDirectory(Path.Combine(data, "Condition"));
+            foreach (string kind in new[] { "Action", "Condition" })
+            {
+                string target = Directory.CreateDirectory(Path.Combine(data, kind)).FullName;
+                foreach (string file in Directory.EnumerateFiles(Path.Combine(official, kind), "*.json"))
+                    File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+            }
             File.Copy(Path.Combine(official, "GlobalSetting.json"), Path.Combine(data, "GlobalSetting.json"));
-            File.Copy(Path.Combine(official, "Action", "ActionTemplate_ElementBuff.json"),
-                Path.Combine(data, "Action", "ActionTemplate_ElementBuff.json"));
-            foreach (string name in new[] { "ConditionTemplate_Workbench.json", "ConditionTemplate_Spatial.json" })
-                File.Copy(Path.Combine(official, "Condition", name), Path.Combine(data, "Condition", name));
             File.WriteAllText(Path.Combine(data, "Condition", "scope_validation.json"), """
                 [{"ID":"scope_missing_domain","Tca":{"APIType":"Scope"}},
                  {"ID":"scope_invalid_domain","Tca":{"APIType":"Scope","ScopeDomain":"String"}}]

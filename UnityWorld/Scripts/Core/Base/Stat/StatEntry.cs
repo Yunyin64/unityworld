@@ -1,4 +1,3 @@
-using NCalc;
 using UnityWorld.Game.Data;
 
 namespace UnityWorld.Core
@@ -18,6 +17,7 @@ namespace UnityWorld.Core
         private  List<StatModifier> _modifiers = new();
         private float _cachedFinalValue => (float)_ownerBlock.GetFinalCache()[_statId];
         private bool _isDirty = true;
+        private long? _formulaRevision;
 
         // ── 属性 ─────────────────────────────────────────────
 
@@ -28,7 +28,7 @@ namespace UnityWorld.Core
         public float AddValue
         {
             get => _addValue;
-            set { _addValue = value; _isDirty = true; }
+            set { _addValue = value; MarkDirty(); }
         }
 
         /// <summary>
@@ -41,14 +41,7 @@ namespace UnityWorld.Core
         ///   ⑤ Modifier 的 ClampMin/ClampMax
         ///   ⑥ Define 的 MinValue/MaxValue（在 StatBlock.Get 中应用）
         /// </summary>
-        public float FinalValue
-        {
-            get
-            {
-                if (_isDirty) Recalculate();
-                return _cachedFinalValue;
-            }
-        }
+        public float FinalValue => ReadFinalValue(readOnly: false);
 
         // ── 构造 ────────────────────────────────────────────
 
@@ -66,14 +59,14 @@ namespace UnityWorld.Core
         public void Add(float amount)
         {
             _addValue += amount;
-            _isDirty = true;
+            MarkDirty();
         }
 
         /// <summary>设置累加值</summary>
         public void SetAdd(float value)
         {
             _addValue = value;
-            _isDirty = true;
+            MarkDirty();
         }
 
         // ── Modifier 操作 ───────────────────────────────────
@@ -82,14 +75,14 @@ namespace UnityWorld.Core
         public void AddModifier(StatModifier modifier)
         {
             _modifiers.Add(modifier);
-            _isDirty = true;
+            MarkDirty();
         }
 
         /// <summary>移除指定来源的所有修正</summary>
         public void RemoveModifiersBySource(string sourceId)
         {
             int removed = _modifiers.RemoveAll(m => m.SourceId == sourceId);
-            if (removed > 0) _isDirty = true;
+            if (removed > 0) MarkDirty();
         }
 
         /// <summary>移除所有修正</summary>
@@ -97,44 +90,69 @@ namespace UnityWorld.Core
         {
             if (_modifiers.Count == 0) return;
             _modifiers.Clear();
-            _isDirty = true;
+            MarkDirty();
         }
 
         // ── 计算 ────────────────────────────────────────────
 
-        private void Recalculate()
+        private void MarkDirty()
         {
-            var result = Evaluate(_addValue, _modifiers, _ownerBlock.GetFinalCache(), isolatedExpression: false);
-            _isDirty = false;
-            _ownerBlock.GetFinalCache()[_statId] = result;
+            _isDirty = true;
+            _ownerBlock.MarkChanged();
         }
 
-        /// <summary>干净条目读原缓存；脏条目只对值副本求值，不改变原来的失效语义。</summary>
-        internal float GetReadOnlyFinalValue()
-        {
-            if (!_isDirty) return _cachedFinalValue;
-            return Evaluate(_addValue, _modifiers.ToArray(),
-                new Dictionary<string, object>(_ownerBlock.GetFinalCache()), isolatedExpression: true);
-        }
+        /// <summary>读取条目及公式依赖，不改变缓存状态。</summary>
+        internal float GetReadOnlyFinalValue() => ReadFinalValue(readOnly: true);
 
-        // 两条读取路径共用运算顺序；只有正常读取借用旧 Expression 并在外层写回。
-        private float Evaluate(float addValue, IEnumerable<StatModifier> modifiers,
-            Dictionary<string, object> parameters, bool isolatedExpression)
+        internal float ReadFinalValue(bool readOnly, HashSet<string> evaluating = null)
         {
-            // ① Primary 属性 baseValue=0（由 AddValue 承载基础值）；非 Primary 从 Define 读 DefaultValue
+            var revision = _ownerBlock.Revision;
+            if (!_isDirty && (!_formulaRevision.HasValue || _formulaRevision == revision))
+                return _cachedFinalValue;
+
             var define = _ownerBlock.FindDefinition(_statId);
-            float baseValue = (define != null && define.BaseType == StatBaseType.Primary)
-                ? 0f
-                : (define?.DefaultValue ?? 0f);
-            var formulaStr = define?.ExtraBase;
-            if (!string.IsNullOrEmpty(formulaStr))
-            {
-                var expr = isolatedExpression || _ownerBlock.UsesIsolatedDefinitions
-                    ? new Expression(formulaStr) : StatBlock.GetExpression(formulaStr);
-                expr.Parameters = parameters;
-                baseValue = Convert.ToSingle(expr.Evaluate()) + baseValue;
-            }
+            // Primary 属性的基础值由 AddValue 承载，其他属性从定义读取默认值。
+            float baseValue = define?.BaseType == StatBaseType.Primary ? 0f : define?.DefaultValue ?? 0f;
+            var formula = define?.ExtraBase;
+            bool hasFormula = !string.IsNullOrEmpty(formula);
+            if (hasFormula)
+                baseValue += EvaluateFormula(formula, readOnly, evaluating ?? new HashSet<string>(StringComparer.Ordinal));
 
+            IEnumerable<StatModifier> modifiers = readOnly ? _modifiers.ToArray() : _modifiers;
+            float result = Evaluate(baseValue, _addValue, modifiers);
+            if (!readOnly)
+            {
+                _ownerBlock.GetFinalCache()[_statId] = result;
+                _formulaRevision = hasFormula ? revision : null;
+                _isDirty = false;
+            }
+            return result;
+        }
+
+        private float EvaluateFormula(string formula, bool readOnly, HashSet<string> evaluating)
+        {
+            if (!evaluating.Add(_statId))
+                throw new InvalidOperationException($"属性公式存在循环依赖：{_statId}");
+
+            try
+            {
+                var expression = StatBlock.GetExpression(formula);
+                expression.EvaluateParameter += (name, args) =>
+                {
+                    // 按公式实际使用的参数读取，先重算已经变化的依赖。
+                    if (_ownerBlock.TryGetFormulaParameter(name, readOnly, evaluating, out var value))
+                        args.Result = value;
+                };
+                return Convert.ToSingle(expression.Evaluate());
+            }
+            finally
+            {
+                evaluating.Remove(_statId);
+            }
+        }
+
+        private static float Evaluate(float baseValue, float addValue, IEnumerable<StatModifier> modifiers)
+        {
             // 累积 Modifier
             float flatSum = 0f;
             float percentSum = 0f;

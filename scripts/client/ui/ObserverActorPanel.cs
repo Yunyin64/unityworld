@@ -161,7 +161,11 @@ internal sealed class ObserverActorPanel
     {
         if (!_buffRows.TryGetValue(key, out var row)) return;
         var buff = row.Buff;
-        string duration = buff.Duration > 0 ? $"持续 {buff.Duration:0.##} Tick · 剩余 {buff.RemainingTime:0.##} Tick" : "无持续时间";
+        string duration = buff.RemainingRounds is int rounds
+            ? $"剩余 {rounds} 轮"
+            : buff.Duration > 0
+                ? $"持续 {buff.Duration:0.##} Tick · 剩余 {buff.RemainingTime:0.##} Tick"
+                : "无持续时间";
         string identity = string.IsNullOrWhiteSpace(buff.Id) ? "实例标识未提供" : $"实例 {buff.Id}";
         string definition = string.IsNullOrWhiteSpace(buff.DefineId) ? "定义未提供" : $"定义 {buff.DefineId}";
         DetailTips.ShowBuff(row.Label, key.Ordinal.ToString(), BuffName(buff),

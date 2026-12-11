@@ -28,24 +28,38 @@ namespace UnityWorld.Core
             _definitions = definitions.ToDictionary(d => d.ID, StringComparer.Ordinal);
         }
 
-        internal bool UsesIsolatedDefinitions => _definitions != null;
         internal StatDefine FindDefinition(string statId) => _definitions != null
             ? (_definitions.TryGetValue(statId, out var definition) ? definition : null)
             : StatDefineMgr.Instance?.Get(statId);
 
-        private  static Dictionary<string,Expression> _exprCache = new();
-        public static Expression GetExpression(string formulaStr)
+        /// <summary>每次求值使用独立的表达式参数，以便公式读取其他公式。</summary>
+        public static Expression GetExpression(string formulaStr) => new Expression(formulaStr);
+
+        /// <summary>属性变化后，公式条目会在下次读取时重新求值。</summary>
+        internal long Revision { get; private set; }
+
+        internal void MarkChanged() => Revision++;
+
+        internal bool TryGetFormulaParameter(string statId, bool readOnly, HashSet<string> evaluating, out object value)
         {
-            if (_exprCache.TryGetValue(formulaStr, out var cachedExpr))
+            if (_stats.TryGetValue(statId, out var entry))
             {
-                return cachedExpr;
+                // 公式沿用条目的计算值，定义的上下限由 Get 在返回时应用。
+                value = entry.ReadFinalValue(readOnly, evaluating);
+                return true;
             }
-            else
+
+            if (_finalCache.TryGetValue(statId, out value))
+                return true;
+
+            var define = FindDefinition(statId);
+            if (define != null)
             {
-                var expr = new Expression(formulaStr);
-                _exprCache[formulaStr] = expr;
-                return expr;
+                value = define.DefaultValue;
+                return true;
             }
+
+            return false;
         }
         private readonly Dictionary<string, object> _finalCache = new();
 
@@ -91,7 +105,7 @@ namespace UnityWorld.Core
 
         /// <summary>
         /// 观察用只读查询：保留当前缓存有效性，不清脏、不写缓存，也不触发玩法 Hook。
-        /// 脏条目使用独立公式参数；缺失条目仍按 Get 的惰性默认值语义处理。
+        /// 读取公式及其依赖时也保留缓存状态；缺失条目沿用 Get 的默认值。
         /// </summary>
         public float GetReadOnly(string statId, float defaultValue = 0f)
         {
@@ -182,6 +196,7 @@ namespace UnityWorld.Core
             {
                 entry = new StatEntry(statId,this);
                 _stats[statId] = entry;
+                MarkChanged();
             }
             return entry;
         }

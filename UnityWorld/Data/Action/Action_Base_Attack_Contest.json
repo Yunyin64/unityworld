@@ -13,6 +13,7 @@
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"{PhysicalType}\", {AttackValue})"
   },
+  
   {
     "ID": "action_atk_sheji",
     "Tca": { "APIType": "Contest", "Weight": 2 },
@@ -24,6 +25,17 @@
     "ParamDefs": [
       { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Score": [0, 0, 0, 0, 0] },
       { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+    ],
+    "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
+  },{
+    "ID": "contest_sheji_scaled",
+    "Tca": { "APIType": "Contest", "Weight": 2, "ScaleParam": "AttackValue" },
+    "DisplayName": "射击（可缩放）",
+    "Desc": "{Element}射击{AttackValue}",
+    "Explain": "发动一次射击。每份缩放贡献增加{AttackValue}点{Element}系射击拼点。",
+    "ParamDefs": [
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"] },
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
   }

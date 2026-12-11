@@ -21,8 +21,8 @@ internal static class ObserverDetailFixture
         var actor = layout.Actors[0];
         var pack = layout.Packs[0];
         var npc = snapshot.Participants[0];
-        var first = new BuffSnapshot("first-instance", "timed", "计时状态", 2, 10, 3.5f, "TimeBased");
-        var second = new BuffSnapshot("second-instance", "stacked", "叠层状态", 4, -1, 0, "StackBased");
+        var first = new BuffSnapshot("first-instance", "round-based", "按轮状态", 2, -1, 0, "TimeBased") { RemainingRounds = 2 };
+        var second = new BuffSnapshot("second-instance", "timed", "计时状态", 4, 10, 3.5f, "TimeBased");
         var cards = npc.Cards.Select(c => c.Id == 103 ? c with
         {
             Name = "两格水卡", IsFrozen = true, Phase = "Active", AmmoRemaining = 0, AmmoCapacity = 3
@@ -45,6 +45,16 @@ internal static class ObserverDetailFixture
             if (tip.GetNode<Label>("%Title").Text != title || fields.Any(field => !actual.Contains(field, StringComparison.Ordinal)))
                 throw new InvalidOperationException($"详情绑定不符：{title} / {actual}");
         }
+
+        layout.FieldScroll.EnsureControlVisible(list);
+        await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        Hover(list.GetChild<Label>(0).GetGlobalRect().GetCenter());
+        Expect(first.Name, first.Id, "层数 2", "剩余 2 轮");
+        actor.Submit(fixture with { Buffs = new[] { first with { RemainingRounds = 1 }, second } });
+        Expect(first.Name, first.Id, "剩余 1 轮");
+        await Screenshot(view, directory, "detail-buff");
+        Hover(list.GetChild<Label>(1).GetGlobalRect().GetCenter());
+        Expect(second.Name, second.Id, "层数 4", "剩余 3.5 Tick");
 
         layout.FieldScroll.EnsureControlVisible(pack);
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -76,11 +86,7 @@ internal static class ObserverDetailFixture
 
         layout.FieldScroll.EnsureControlVisible(list);
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-        Hover(list.GetChild<Label>(0).GetGlobalRect().GetCenter());
-        Expect(first.Name, first.Id, "层数 2", "剩余 3.5 Tick");
         Hover(list.GetChild<Label>(1).GetGlobalRect().GetCenter());
-        Expect(second.Name, second.Id, "层数 4");
-        await Screenshot(view, directory, "detail-buff");
         actor.Submit(fixture with { Buffs = new[] { first } });
         if (Tip() != null || list.GetChildCount() != 1) throw new InvalidOperationException("被移除的 Buff 仍可命中。");
         // 狼妖等真实修正可能没有实例 ID；相同定义和重复 ID 也要保留各自可悬停的行。

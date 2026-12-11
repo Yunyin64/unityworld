@@ -1,1 +1,32 @@
-[]
+[
+    {
+      "ID": "action_add_stat_buff",
+      "Tca": { "APIType": "Action", "Weight": 1 },
+      "DisplayName": "属性增益",
+      "Desc": "给{Domain}{StatId}增加{Value}点",
+      "Tags": ["Buff", "属性"],
+      "ConflictTags": [],
+      "ParamDefs": [
+        { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+        { "Name": "StatId", "Type": "String", "Value": ["QiXue", "QiGan", "ShenShi", "TiPo"], "Labels": ["气血", "气感", "神识", "体魄"], "Score": [0, 0, 0, 0] },
+        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
+        { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
+      ],
+      "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value}, \"{ModifierType}\", \"\")"
+    },
+    {
+      "ID": "action_add_card_stat_buff",
+      "Tca": { "APIType": "Action", "Weight": 1 },
+      "DisplayName": "卡牌属性增益",
+      "Desc": "给{Domain}目标卡牌{StatId}增加{Value}点",
+      "Tags": ["Buff", "卡牌属性"],
+      "ConflictTags": [],
+      "ParamDefs": [
+        { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Random", "Other", "Adjacent", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "相邻卡", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [1, 2, 2, 3, 4, 5, 4] },
+        { "Name": "StatId", "Type": "String", "Value": ["AmountMaxAdd"], "Score": [0] },
+        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] }
+      ],
+      "LuaTemplate": "AddCardStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value})"
+    }
+  ]
+  

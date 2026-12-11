@@ -3,7 +3,7 @@
     "ID": "action_self_damage_boost",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己持续伤害提高",
-    "Desc": "获得{BuffId}提高{Stacks}{Duration}",
+    "Desc": "获得{BuffId}提高{Stacks}{DurationRounds}",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
     "ParamDefs": [
@@ -21,9 +21,9 @@
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_self_damage_boost_once",
@@ -48,13 +48,13 @@
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1, 0)"
   },
   {
     "ID": "action_target_damage_weaken",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手持续出伤弱化",
-    "Desc": "对手获得{BuffId}降低{Stacks}{Duration}",
+    "Desc": "对手获得{BuffId}降低{Stacks}{DurationRounds}",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
     "ParamDefs": [
@@ -72,9 +72,9 @@
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_target_damage_weaken_once",
@@ -99,13 +99,13 @@
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1, 0)"
   },
   {
     "ID": "action_self_damage_resist",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己持续伤害抗性",
-    "Desc": "获得{BuffId}抗性{Stacks}{Duration}",
+    "Desc": "获得{BuffId}抗性{Stacks}{DurationRounds}",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
     "ParamDefs": [
@@ -123,9 +123,9 @@
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_self_damage_resist_once",
@@ -150,13 +150,13 @@
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, -1, 0)"
   },
   {
     "ID": "action_target_damage_vulnerability",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手持续易伤",
-    "Desc": "对手获得{BuffId}易伤{Stacks}{Duration}",
+    "Desc": "对手获得{BuffId}易伤{Stacks}{DurationRounds}",
     "Tags": ["Buff", "伤害"],
     "ConflictTags": [],
     "ParamDefs": [
@@ -174,9 +174,9 @@
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", {Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", {Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_target_damage_vulnerability_once",
@@ -201,6 +201,6 @@
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", {Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", {Stacks}, -1, 0)"
   }
 ]

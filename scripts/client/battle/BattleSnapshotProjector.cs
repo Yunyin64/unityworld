@@ -77,7 +77,10 @@ internal sealed class BattleSnapshotProjector
         }));
         var buffs = ReadOnly(npc.GetAllModifiers().OrderBy(m => m.Id, StringComparer.Ordinal)
             .Select(m => new BuffSnapshot(m.Id, m.DefineId, m.DisplayName ?? m.DefineId, m.CurrentStack,
-                m.Duration, m.RemainingTime, m.ExpirePolicy.ToString())));
+                m.Duration, m.RemainingTime, m.ExpirePolicy.ToString())
+            {
+                RemainingRounds = m.RemainingRounds
+            }));
         _initialReferences.TryGetValue(npc.Id, out var reference);
         var pending = npc.PendingSlot;
         var snapshot = new NpcSnapshot(npc.Id, npc.GetName(), npc.Team.ToString(), npc.Status.ToString(), npc.GetHp(), npc.GetMp(),

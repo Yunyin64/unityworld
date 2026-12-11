@@ -9,6 +9,7 @@ namespace UnityWorld.Tests
     public static partial class BackpackModelTests
     {
         private static int _assertions;
+        private static int _gongFaSequence;
         private static void Check(bool condition, string message)
         {
             _assertions++;
@@ -21,14 +22,41 @@ namespace UnityWorld.Tests
             throw new InvalidOperationException("应拒绝：" + message);
         }
 
-        /// <summary>显式绑定主功法；不猜选已有修炼槽，也不为普通 NPC 自动补默认主功法。</summary>
-        public static Npc CreateNpc(string mainId = "bp_main_6x5")
+        /// <summary>按测试要求创建背包和主功法，不依赖正式表里的功法记录。</summary>
+        public static Npc CreateNpc(int width = 6, int height = 5, BackpackLevelDefine? nextLevel = null)
         {
             var npc = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "geometry-test", InitStat = new() { ["QiXue"] = 10, ["TiPo"] = 10, ["QiGan"] = 10, ["LingJi"] = 10, ["ShenShi"] = 10, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10 } });
-            var main = npc.GainCard(mainId);
-            GongFaMgr.Instance.InstantiateFromDefine(main.Id, CultivationDefineMgr.Instance.Get(mainId));
+            var main = AddGongFa(npc, width, height, nextLevel);
             npc.SelectMainGongFa(main.Id);
             return npc;
+        }
+
+        private static Card AddGongFa(Npc npc, int width, int height, BackpackLevelDefine? nextLevel = null)
+        {
+            var firstLevel = new BackpackLevelDefine { Level = 1, Width = width, Height = height, MainCardCells = [new(0, 0)] };
+            var gongFa = RegisterGongFa(PracticePath.None, nextLevel == null ? [firstLevel] : [firstLevel, nextLevel]);
+            var instance = npc.GainCard(gongFa.ID);
+            GongFaMgr.Instance.InstantiateFromDefine(instance.Id, gongFa);
+            return instance;
+        }
+
+        internal static CultivationDefine RegisterGongFa(PracticePath path, params BackpackLevelDefine[] levels)
+        {
+            var id = $"backpack-test-gongfa-{++_gongFaSequence}";
+            var layout = levels[0];
+            var card = new CardDefine { ID = id, DisplayName = $"测试功法 {layout.Width}×{layout.Height}", SizeShape = "1", Keywords = ["Passive"] };
+            var gongFa = new CultivationDefine
+            {
+                ID = id,
+                DisplayName = card.DisplayName,
+                PathType = path,
+                BackpackLevels = [.. levels]
+            };
+
+            // 通过正式索引和装配入口建立引用，同时让夹具自己提供卡牌及功法定义。
+            CardDefineMgr.Instance.AddDefine(card, nameof(BackpackModelTests));
+            CultivationDefineMgr.Instance.AddDefine(gongFa, nameof(BackpackModelTests));
+            return gongFa;
         }
         public static Card Place(Npc npc, string definition, int x, int y)
         {
@@ -151,8 +179,8 @@ namespace UnityWorld.Tests
         {
             var missing = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "geometry-test", InitStat = new() { ["QiXue"] = 10, ["TiPo"] = 10, ["QiGan"] = 10, ["LingJi"] = 10, ["ShenShi"] = 10, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10 } });
             Check(CombatNpc.CreateCombatNpc(missing) == null, "没有主功法时不创建战斗角色");
-            var a = CreateNpc();
-            var b = CreateNpc("bp_main_8x3");
+            var a = CreateNpc(nextLevel: new BackpackLevelDefine { Level = 2, Width = 8, Height = 5, MainCardCells = [new(1, 0)] });
+            var b = CreateNpc(8, 3);
             var validation = new NpcBackpackValidation();
             var da = a.GetBackpackSnapshot().ToLevelDefinition();
             var db = b.GetBackpackSnapshot().ToLevelDefinition();
@@ -173,8 +201,7 @@ namespace UnityWorld.Tests
             Check(!a.GetBackpackPlacements().ContainsKey(other.Id) && a.GetReserveIds().Contains(other.Id), "候补移除占格");
             a.PlaceBackpackCardInternal(other.Id, 4, 4);
             Check(!a.GetReserveIds().Contains(other.Id), "放置移回Field");
-            var secondary = a.GainCard("bp_main_8x3");
-            GongFaMgr.Instance.InstantiateFromDefine(secondary.Id, CultivationDefineMgr.Instance.Get("bp_main_8x3"));
+            var secondary = AddGongFa(a, 8, 3);
             a.PlaceBackpackCardInternal(secondary.Id, 5, 4);
             Check(a.ValidateBackpackLayout().Success && a.GetBackpackSnapshot().ValidCells.Count == 30, "副功法不扩包");
             var cloned = a.GetBackpackSnapshot();
@@ -209,7 +236,7 @@ namespace UnityWorld.Tests
             var mainCard = mismatchedMain.GetAllCards().Single(c => c.Id == mismatchedMain.GetCombatCardSnapshot().MainGongFaCardId);
             mainCard.BaseData.Shape = [new(0, 0), new(1, 0)];
             Check(!mismatchedMain.ValidateBackpackLayout().Success, "固定主卡位置与本体形状不符");
-            var highSp = CreateNpc("bp_main_8x3");
+            var highSp = CreateNpc(8, 3);
             highSp.Stats.SetBase("SpMax", 100);
             var scene = new CombatScene();
             var refused = scene.Init(5, [(a, CombatTeam.TeamA), (highSp, CombatTeam.TeamB)]);
@@ -264,7 +291,7 @@ namespace UnityWorld.Tests
             world.AssignToReserve(card.Id);
             beforeInit.InitDeck();
             Check(Find(beforeInit, card).BaseData.Shape.Count == 3 && !Find(beforeInit, card).GetKeywords().Contains("world-later"), "创建时快照不受后续世界变更影响");
-            var clockSource = CreateNpc("bp_main_8x3");
+            var clockSource = CreateNpc(8, 3);
             Check(TryCreateBackpack(clockSource.GetBackpackSnapshot(), clockSource.GetCombatCardSnapshot(), out var shortClock).Success,
                 "短时钟使用合法战斗背包");
             for (var tick = 0; tick < 30; tick++) if (shortClock.AdvanceTick()) shortClock.FinishRow();
@@ -348,7 +375,7 @@ namespace UnityWorld.Tests
         private static CombatScene Scene(int ticks = 3)
         {
             var scene = new CombatScene();
-            scene.Init(12345, [(CreateNpc(), CombatTeam.TeamA), (CreateNpc("bp_main_8x3"), CombatTeam.TeamB)], ticks);
+            scene.Init(12345, [(CreateNpc(), CombatTeam.TeamA), (CreateNpc(8, 3), CombatTeam.TeamB)], ticks);
             return scene;
         }
 
@@ -360,7 +387,7 @@ namespace UnityWorld.Tests
                 world.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "scan-test"));
                 var worldCard = Place(world, definition, 2, 0);
                 var scene = new CombatScene();
-                scene.Init(12345, [(world, CombatTeam.TeamA), (CreateNpc("bp_main_8x3"), CombatTeam.TeamB)], 100);
+                scene.Init(12345, [(world, CombatTeam.TeamA), (CreateNpc(8, 3), CombatTeam.TeamB)], 100);
                 scene.PreStart(); scene.Start();
                 var npc = scene.GetCombatants()[world.Id];
                 var card = Find(npc, worldCard);

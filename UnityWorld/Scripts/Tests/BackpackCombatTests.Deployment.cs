@@ -10,7 +10,7 @@ namespace UnityWorld.Tests
     {
         private static void DeploymentLanding()
         {
-            var npc = Npc("bp_main_8x3");
+            var npc = Npc(8, 3);
             var source = Place(npc, "bp_focus", 5, 1);
             Place(npc, "bp_focus", 4, 1);
             Place(npc, "bp_focus", 6, 1);
@@ -107,7 +107,7 @@ namespace UnityWorld.Tests
 
         private static void RecallThenDeploy(bool canFit)
         {
-            var npc = Npc("bp_main_8x3");
+            var npc = Npc(8, 3);
             var outgoing = Place(npc, canFit ? "card_fabao_jian" : "bp_focus", 2, 1);
             var source = Place(npc, "bp_focus", 4, 1);
             Place(npc, "bp_focus", 0, 1);

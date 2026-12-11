@@ -15,7 +15,11 @@ public sealed record ElementAmount(string Element, int Amount);
 /// <summary>The currently occupied pending slot; absent means currently empty, not no prior action.</summary>
 public sealed record PendingSnapshot(int CardId, string DefineId, string Name, string ContestType, int Value, string Element);
 /// <summary>Already-existing NPC modifier values, without dynamic stat evaluation.</summary>
-public sealed record BuffSnapshot(string Id, string DefineId, string Name, int Stacks, float Duration, float RemainingTime, string ExpirePolicy);
+public sealed record BuffSnapshot(string Id, string DefineId, string Name, int Stacks, float Duration, float RemainingTime, string ExpirePolicy)
+{
+    /// <summary>剩余的持有者轮数，包含当前轮。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? RemainingRounds { get; init; }
+}
 /// <summary>当前战斗装备的只读数值。</summary>
 public sealed record EquipmentSnapshot(int Attack, int Defend, float Speed);
 /// <summary>A single card instance with copied occupancy, resources, and actual activation counters.</summary>

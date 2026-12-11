@@ -162,13 +162,14 @@ public static partial class TcaAlignmentTests
             }
 
             string selected = expectedIds[^1];
-            var template = action.LuaTemplate.Replace("{BuffId}", selected).Replace("{Stacks}", "2").Replace("{Duration}", "30");
+            var template = action.LuaTemplate.Replace("{BuffId}", selected).Replace("{Stacks}", "2")
+                .Replace("{DurationRounds}", "2");
             lua["sampleContext"] = new APIContext { Caster = owner, Scene = owner.Scene };
             lua.DoString("local ctx = sampleContext\n" + template);
             var modifier = target.GetAllModifiers().SingleOrDefault(mod => mod.DefineId == selected);
             var other = target == owner ? opponent : owner;
             Check(modifier?.CurrentStack == 2 * sign && modifier.HasHook("Modify" + stage)
-                && modifier.Duration == (once ? -1 : 30)
+                && modifier.Duration == -1 && modifier.RemainingRounds == (once ? null : (int?)2)
                 && other.GetAllModifiers().All(mod => mod.DefineId != selected),
                 action.ID + " 生成 Lua 的挂载目标、层数和时限正确");
             target.RemoveModifier(selected);
@@ -186,7 +187,7 @@ public static partial class TcaAlignmentTests
             ("action_self_mp_recovery_boost", owner, 1, "MpRecovery"),
             ("action_target_mp_recovery_weaken", opponent, -1, "MpRecovery")
         };
-        int[] sustainedDurations = [-1, 30, 60, 90];
+        int[] sustainedRounds = [1, 2, 3];
         foreach (var (prefix, target, sign, stage) in cases)
         foreach (bool once in new[] { false, true })
         {
@@ -195,29 +196,30 @@ public static partial class TcaAlignmentTests
             Check(CallsApi(action, "AddNpcBuff") && action!.Tca.Weight == 1,
                 id + " 使用通用施加接口和独立权重");
             var amounts = action!.ParamDefs.Single(param => param.Name == "Stacks").Value;
-            var durationParam = action.ParamDefs.SingleOrDefault(param => param.Name == "Duration");
+            var roundsParam = action.ParamDefs.SingleOrDefault(param => param.Name == "DurationRounds");
             var buffId = $"All_{stage}_Changed" + (once ? "_Once" : "");
             Check(amounts.Select(value => value.GetInt32()).SequenceEqual([1, 2, 3])
                 && action.ParamDefs.Count == (once ? 1 : 2)
-                && (once ? durationParam == null : durationParam != null
-                    && durationParam.Value.Select(value => value.GetInt32()).SequenceEqual(sustainedDurations))
+                && (once ? roundsParam == null : roundsParam != null
+                    && roundsParam.Value.Select(value => value.GetInt32()).SequenceEqual(sustainedRounds))
                 && action.LuaTemplate.Contains($"\"{buffId}\"", StringComparison.Ordinal),
                 id + " 只提供点数及持续版的有效期，并绑定对应状态");
 
-            int[] durations = once ? [-1] : sustainedDurations;
+            int[] roundOptions = once ? [0] : sustainedRounds;
             var other = target == owner ? opponent : owner;
             foreach (var amount in amounts)
-            foreach (var duration in durations)
+            foreach (var rounds in roundOptions)
             {
                 var template = action.LuaTemplate
                     .Replace("{Stacks}", amount.GetRawText())
-                    .Replace("{Duration}", duration.ToString());
+                    .Replace("{DurationRounds}", rounds.ToString());
                 lua["sampleContext"] = new APIContext { Caster = owner, Scene = owner.Scene };
                 lua.DoString("local ctx = sampleContext\n" + template);
                 var modifier = target.GetAllModifiers().SingleOrDefault(mod => mod.DefineId == buffId);
-                Check(modifier?.CurrentStack == sign * amount.GetInt32() && modifier.Duration == duration
+                Check(modifier?.CurrentStack == sign * amount.GetInt32() && modifier.Duration == -1
+                    && modifier.RemainingRounds == (once ? null : (int?)rounds)
                     && modifier.HasHook("Modify" + stage) && other.GetAllModifiers().All(mod => mod.DefineId != buffId),
-                    $"{id} {amount} 点 {duration} Tick 实际挂载正确");
+                    $"{id} {amount} 点按轮挂载正确");
                 target.RemoveModifier(buffId);
             }
         }
@@ -263,6 +265,14 @@ public static partial class TcaAlignmentTests
         var args = api != null && arguments.Length > 0 ? arguments.Split(',').Select(arg => arg.Trim()).ToArray() : [];
         if (api != null)
             Check(args.Length >= input.Count(param => !param.IsOptional) && args.Length <= input.Length, id + " 参数个数匹配");
+        if (call.Groups["name"].Value == "AddNpcBuff")
+        {
+            Check(args.Length == 5 && args[3] == "-1" && args[4] is "0" or "{DurationRounds}",
+                id + " 显式使用轮数");
+            if (args[4] == "{DurationRounds}")
+                Check(action.ParamDefs.Single(param => param.Name == "DurationRounds").Value
+                    .Select(value => value.GetInt32()).SequenceEqual([1, 2, 3]), id + " 提供三档轮数");
+        }
         for (int i = 0; i < args.Length; i++)
         {
             var placeholder = Regex.Match(args[i], @"^-?""?\{(\w+)\}""?$");

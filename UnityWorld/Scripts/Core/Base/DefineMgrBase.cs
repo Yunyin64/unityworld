@@ -118,7 +118,8 @@ public abstract class DefineMgrBase<TDefine> : IDataMgrBase<TDefine> where TDefi
         }
     }
 
-    private void AddDefine(TDefine define, string sourceFile)
+    /// <summary>登记定义，并沿用 JSON 加载时的 ID 校验和重复处理。</summary>
+    internal void AddDefine(TDefine define, string sourceFile)
     {
         if (RejectInvalidDefinitions && string.IsNullOrWhiteSpace(define?.ID))
             throw new InvalidOperationException("定义缺少 ID。");

@@ -3,7 +3,7 @@
     "ID": "action_self_defense_contest_boost",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给自己持续防御强化",
-    "Desc": "获得{BuffId}强化{Stacks}{Duration}",
+    "Desc": "获得{BuffId}强化{Stacks}{DurationRounds}",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
     "ParamDefs": [
@@ -18,9 +18,9 @@
         "Score": [0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_self_defense_contest_boost_once",
@@ -42,13 +42,13 @@
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1, 0)"
   },
   {
     "ID": "action_target_defense_contest_weaken",
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "给对手持续防御弱化",
-    "Desc": "对手获得{BuffId}弱化{Stacks}{Duration}",
+    "Desc": "对手获得{BuffId}弱化{Stacks}{DurationRounds}",
     "Tags": ["Buff", "拼点"],
     "ConflictTags": [],
     "ParamDefs": [
@@ -63,9 +63,9 @@
         "Score": [0, 0, 0, 0]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "Duration", "Type": "Float", "Value": [-1, 30, 60, 90], "Labels": ["", ",持续3s", ",持续6s", ",持续9s"], "Score": [3, 1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, {Duration})"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1, {DurationRounds})"
   },
   {
     "ID": "action_target_defense_contest_weaken_once",
@@ -87,6 +87,6 @@
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
-    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1)"
+    "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1, 0)"
   }
 ]
