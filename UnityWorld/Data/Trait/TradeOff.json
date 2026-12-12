@@ -1,0 +1,379 @@
+[
+    {
+        "id": "talent_bruised",
+        "displayName": "耐打",
+        "description": "筋骨寻常，胜在气血充沛。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_red_face",
+        "displayName": "面如重枣",
+        "description": "血旺得双颊通红，静下来却难以引气。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_half_asleep",
+        "displayName": "嗜睡",
+        "description": "睡一觉便精神饱满，只是醒时也容易走神。",
+        "Conflicts": ["talent_dream_eye"],
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 3},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_mortal",
+        "displayName": "少病",
+        "description": "自幼少病，参悟仙法却要多费心思。",
+        "Conflicts": ["talent_poor_reader"],
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 3},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_dry_bones",
+        "displayName": "精瘦",
+        "description": "筋骨结实，气血略显不足。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_stone_gate",
+        "displayName": "横练",
+        "description": "筋骨坚硬，连经脉也有些滞涩。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 3},
+            {"statId": "QiGan", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_iron_head",
+        "displayName": "铁头功",
+        "description": "头骨极硬，运功久了却头昏。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_practice_blade",
+        "displayName": "笨功夫",
+        "description": "一句剑诀琢磨了三年，院里的木人倒换了七个。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 3},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_thin_wick",
+        "displayName": "气盛血虚",
+        "description": "灵气充沛，气血却时常跟不上。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 3},
+            {"statId": "QiXue", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_soft_reed",
+        "displayName": "柔若无骨",
+        "description": "吐纳顺畅，筋骨稍弱。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_wild_river",
+        "displayName": "气盛神散",
+        "description": "一身灵气充盈，偏难收束心神。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 3},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_flute",
+        "displayName": "善吹箫",
+        "description": "能一气吹完长曲，曲中深意却难领会。",
+        "Conflicts": ["talent_copyist"],
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_dream_eye",
+        "displayName": "多梦",
+        "description": "入梦后仍能觉察四周动静，醒来颇耗气血。",
+        "Conflicts": ["talent_night_watch"],
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 3},
+            {"statId": "QiXue", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_porcelain_bell",
+        "displayName": "听雨",
+        "description": "雨打青瓦，滴滴分明。身子却经不起风吹。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_map_without_river",
+        "displayName": "心如明镜",
+        "description": "气海虽浅，心神却澄明如镜。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 3},
+            {"statId": "QiGan", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_copyist",
+        "displayName": "博闻强记",
+        "description": "经文倒背如流，有人请教，只好从头背起。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 3},
+            {"statId": "WuXing", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_poor_reader",
+        "displayName": "病榻读经",
+        "description": "卧病经年，把半卷残经读出了九种解法。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 3},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_paper_master",
+        "displayName": "善论拳",
+        "description": "拳理说得通透，筋骨却受不住几拳。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_closed_channels",
+        "displayName": "坐而论道",
+        "description": "深谙行气之理，自身气感却弱。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 3},
+            {"statId": "QiGan", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_forget_words",
+        "displayName": "得意忘言",
+        "description": "经义一听就懂，原句却记不住。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 3},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_burn_bright",
+        "displayName": "慧极伤身",
+        "description": "穷究义理，屡屡耗伤气血。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 6},
+            {"statId": "QiXue", "type": "flat", "value": -3},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_ten_minds",
+        "displayName": "一心多用",
+        "description": "能分心推演许多事，调息时也难停下来。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 4},
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_hungry_meridians",
+        "displayName": "鲸饮",
+        "description": "引气如鲸吞海水，收功后常要人扶。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 5},
+            {"statId": "TiPo", "type": "flat", "value": -3}
+        ]
+    },
+    {
+        "id": "talent_crooked_tree",
+        "displayName": "身形粗笨",
+        "description": "身形笨重，筋骨却异常结实。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 3},
+            {"statId": "MeiLi", "type": "flat", "value": -2},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": -5}
+        ]
+    },
+    {
+        "id": "talent_the_last_to_laugh",
+        "displayName": "慢热",
+        "description": "初见时有些拘谨，熟络后很得人心。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "LingJi", "type": "flat", "value": -1},
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": -5}
+        ]
+    },
+    {
+        "id": "talent_bright_guest",
+        "displayName": "席上客",
+        "description": "酒席上少了这张嘴就冷清。酒过三巡，却难入定。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lucky_fall",
+        "displayName": "绝处逢生",
+        "description": "坠崖捡回半部秘籍，也落下一身旧伤。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 3},
+            {"statId": "WuXing", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_poor_direction",
+        "displayName": "绕道有缘",
+        "description": "上山常走岔路，倒摸熟了不少偏僻山坳。",
+        "Conflicts": ["talent_wander_off", "talent_immortal_advice"],
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 2},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": -10}
+        ]
+    }
+]

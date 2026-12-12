@@ -40,6 +40,8 @@ namespace UnityWorld.Game.Data
         _datamgrs.Add(new TileModifierDefineMgr(Path.Combine(dataDir, "TileModifierDefines.json")));
         _datamgrs.Add(new SocialRoleMgr(Path.Combine(dataDir, "SocialRoles.json")));
         _datamgrs.Add(new TraitDefineMgr(Path.Combine(dataDir, "Trait")));
+        _datamgrs.Add(new EraDefineMgr(Path.Combine(dataDir, "Era")));
+        _datamgrs.Add(new TalentPoolDefineMgr(Path.Combine(dataDir, "TalentPool")));
         _datamgrs.Add(new NpcDefineMgr(Path.Combine(dataDir, "Npc")));
         _datamgrs.Add(new PlaneDefineMgr(Path.Combine(dataDir, "PlaneDefines.json")));
         // ── 卡牌系统 ──────────────────────────────────────────

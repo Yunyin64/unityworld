@@ -1,0 +1,613 @@
+[
+    {
+        "id": "talent_lean_blood_mind",
+        "displayName": "酣眠",
+        "description": "一觉醒来气色极好，夜里的雷声却全没听见。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_blood_insight",
+        "displayName": "心宽体胖",
+        "description": "吃得好，睡得香，想不通的事很少深究。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_blood_wit",
+        "displayName": "精力过人",
+        "description": "不善应变，凭着充沛的精力也能撑到最后。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 2},
+            {"statId": "LingJi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_blood_charm",
+        "displayName": "粗豪",
+        "description": "气血充沛，说笑起来声大得有些扰人。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 2},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_blood_fate",
+        "displayName": "安康",
+        "description": "一路无病无灾，也少见奇人异事。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 2},
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_frame_breath",
+        "displayName": "外家拳",
+        "description": "长于拳脚，练起吐纳来却难有气感。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_frame_insight",
+        "displayName": "蛮力",
+        "description": "双臂有千斤力，拳理却只懂皮毛。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_frame_wit",
+        "displayName": "势大力沉",
+        "description": "一拳打出力道十足，中途却难变招。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 2},
+            {"statId": "LingJi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_frame_charm",
+        "displayName": "粗犷",
+        "description": "筋骨壮实，生得五大三粗。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 2},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_frame_fate",
+        "displayName": "苦力",
+        "description": "拜师未果，在山脚搬石练出了一身力气。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 2},
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_breath_blood",
+        "displayName": "清瘦",
+        "description": "行气绵长，脸上却少有血色。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_breath_mind",
+        "displayName": "随波逐流",
+        "description": "真气在体内奔流，心神常被牵着走。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_breath_wit",
+        "displayName": "循规蹈矩",
+        "description": "依诀行气极稳，稍换个次序便接不上了。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "LingJi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_breath_charm",
+        "displayName": "闭口禅",
+        "description": "长于调息，久不与人交谈，言语有些生硬。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_breath_fate",
+        "displayName": "苦修",
+        "description": "靠每日吐纳练出深厚内息，少有外缘相助。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_mind_blood",
+        "displayName": "浅眠",
+        "description": "夜里一声叶落便醒，日久难免气血亏虚。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_mind_breath",
+        "displayName": "内视",
+        "description": "经脉中的动静一清二楚，能调动的真气却少。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_mind_insight",
+        "displayName": "过目成诵",
+        "description": "经文读一遍就能背下，含义却要人细讲。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_mind_wit",
+        "displayName": "专注",
+        "description": "做事能入神，临时换个法子就难转过弯来。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 2},
+            {"statId": "LingJi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_mind_charm",
+        "displayName": "苛察",
+        "description": "再小的疏漏也瞒不过这双眼，难免招人厌烦。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 2},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_mind_fate",
+        "displayName": "明哲保身",
+        "description": "每每察觉异样便抽身而退，也错过不少奇遇。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 2},
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_insight_blood",
+        "displayName": "废寝忘食",
+        "description": "读经读到会心处，连饭也忘了吃。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_insight_breath",
+        "displayName": "纸上谈兵",
+        "description": "对行气之理颇有见地，亲自吐纳却难有气感。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_insight_mind",
+        "displayName": "通晓大义",
+        "description": "读书能得其精髓，细枝末节往往过目即忘。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_insight_wit",
+        "displayName": "深思",
+        "description": "熟虑之后见解独到，仓促间却少有好主意。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 2},
+            {"statId": "LingJi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_insight_charm",
+        "displayName": "讷于言",
+        "description": "经义在心中早已透彻，开口却说不分明。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 2},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_insight_fate",
+        "displayName": "无师自通",
+        "description": "苦无良师，凭几卷旧书也能悟出门道。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 2},
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_wit_blood",
+        "displayName": "劳心",
+        "description": "夜里常有新点子，熬得气血亏虚。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_wit_frame",
+        "displayName": "取巧",
+        "description": "力气不够，总能想出省力的巧法子。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_wit_breath",
+        "displayName": "招式多变",
+        "description": "对敌时变招极快，真气却常跟不上。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_wit_mind",
+        "displayName": "思绪纷飞",
+        "description": "刚想出一个办法，又冒出好几个念头，难以专心。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_wit_insight",
+        "displayName": "小聪明",
+        "description": "找窍门极快，却很少去想其中的道理。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_wit_charm",
+        "displayName": "伶牙俐齿",
+        "description": "接话又快又准，偶尔也刺得人下不来台。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_wit_fate",
+        "displayName": "生不逢时",
+        "description": "满腹奇思，偏少有施展的机会。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_charm_blood",
+        "displayName": "楚楚动人",
+        "description": "脸上少了几分血色，更惹人怜惜。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_charm_frame",
+        "displayName": "弱柳扶风",
+        "description": "身姿轻盈动人，腕上却没几分力道。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_charm_breath",
+        "displayName": "轻声细语",
+        "description": "气息虽短，说话却格外动听。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_charm_insight",
+        "displayName": "拾人牙慧",
+        "description": "善把旁人的见解讲得动听，自己却未必懂透。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_charm_wit",
+        "displayName": "憨厚",
+        "description": "应变虽慢，待人诚恳，很得人信赖。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "LingJi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_charm_fate",
+        "displayName": "明珠暗投",
+        "description": "风采出众，偏偏少遇赏识之人。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_fate_blood",
+        "displayName": "因病得师",
+        "description": "幼时久病不愈，因求医拜入一位道人门下。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_fate_frame",
+        "displayName": "因祸得福",
+        "description": "失足摔伤了腿，养伤时遇上了隐居的高人。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_fate_breath",
+        "displayName": "仙山旧客",
+        "description": "幼时曾随仙人入山，可惜对灵气不甚敏锐。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_fate_mind",
+        "displayName": "梦中奇遇",
+        "description": "睡梦中常遇奇人，醒来神思恍惚。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_fate_insight",
+        "displayName": "得书难解",
+        "description": "屡得前人手札，能读懂的却寥寥无几。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_fate_wit",
+        "displayName": "傻人有福",
+        "description": "遇事不大会转弯，偏有好运相伴。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "LingJi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_lean_fate_charm",
+        "displayName": "独行客",
+        "description": "不善与人往来，独行时却多有奇遇。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    }
+]

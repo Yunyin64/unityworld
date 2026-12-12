@@ -1,0 +1,717 @@
+[
+    {
+        "id": "talent_frail_qixue_tipo",
+        "displayName": "瘦骨如铁",
+        "description": "气血亏薄，身上那把骨头倒硬得很。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -2 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qixue_qigan",
+        "displayName": "劳损",
+        "description": "吐纳过勤，渐能感气，却耗了气血。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -2 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qixue_lingji",
+        "displayName": "思虑过度",
+        "description": "心思转得快，常为琐事熬坏身子。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -2 },
+            { "statId": "LingJi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qixue_shenshi",
+        "displayName": "熬夜",
+        "description": "惯在夜里凝神做事，日久伤身。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -2 },
+            { "statId": "ShenShi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qixue_wuxing",
+        "displayName": "久病成医",
+        "description": "卧病多年，倒摸透了几分医理。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -2 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qixue_meili",
+        "displayName": "病中风致",
+        "description": "病容难掩，举止间自有一番风致。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -2 },
+            { "statId": "MeiLi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qixue_jiyuan",
+        "displayName": "幸遇良医",
+        "description": "病痛缠身，几次求医都恰遇良医。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -2 },
+            { "statId": "JiYuan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_tipo_qixue",
+        "displayName": "虚胖",
+        "description": "气血尚足，一身筋骨却撑不起重物。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": -2 },
+            { "statId": "QiXue", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_tipo_qigan",
+        "displayName": "偏修内功",
+        "description": "常年打坐调息，疏于锤炼筋骨。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": -2 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_tipo_lingji",
+        "displayName": "身轻力薄",
+        "description": "力气小，遇事便多想些巧法子。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": -2 },
+            { "statId": "LingJi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_tipo_shenshi",
+        "displayName": "静坐",
+        "description": "久坐能凝神，起身常觉双膝酸软。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": -2 },
+            { "statId": "ShenShi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_tipo_wuxing",
+        "displayName": "文弱",
+        "description": "筋骨单薄，读经倒颇有心得。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": -2 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_tipo_meili",
+        "displayName": "纤秀",
+        "description": "身形纤细秀气，难负重物。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": -2 },
+            { "statId": "MeiLi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_tipo_jiyuan",
+        "displayName": "养伤",
+        "description": "旧日折伤了脚，养伤时恰逢道人借宿。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": -2 },
+            { "statId": "JiYuan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qigan_qixue",
+        "displayName": "血旺气滞",
+        "description": "面色红润，体内灵气却走得艰难。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "QiXue", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qigan_lingji",
+        "displayName": "另辟蹊径",
+        "description": "气感薄弱，只得勤换法子寻找气机。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "LingJi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qigan_shenshi",
+        "displayName": "静观",
+        "description": "引气颇难，静心观照倒是长处。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "ShenShi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qigan_wuxing",
+        "displayName": "知易行难",
+        "description": "行气的道理一点就通，偏偏引不来气。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qigan_meili",
+        "displayName": "细语",
+        "description": "气息微弱，说起话来却温和悦耳。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "MeiLi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_qigan_jiyuan",
+        "displayName": "偶遇灵泉",
+        "description": "寻常地方难以感气，偶然觅得一眼灵泉。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "JiYuan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_lingji_qixue",
+        "displayName": "少思",
+        "description": "临事少有急智，平日却很少劳心伤身。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "LingJi", "type": "flat", "value": -2 },
+            { "statId": "QiXue", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_lingji_tipo",
+        "displayName": "拙力",
+        "description": "不擅变通，遇到难处总靠这身力气。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "LingJi", "type": "flat", "value": -2 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_lingji_qigan",
+        "displayName": "守拙",
+        "description": "只会照旧法吐纳，气息倒练得绵长。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "LingJi", "type": "flat", "value": -2 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_lingji_shenshi",
+        "displayName": "一根筋",
+        "description": "认准一件事便能专心到底，转弯却难。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "LingJi", "type": "flat", "value": -2 },
+            { "statId": "ShenShi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_lingji_wuxing",
+        "displayName": "大智若愚",
+        "description": "当下应对迟缓，静思后常能悟得深意。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "LingJi", "type": "flat", "value": -2 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_lingji_meili",
+        "displayName": "淳朴",
+        "description": "不懂机巧，待人朴实可亲。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "LingJi", "type": "flat", "value": -2 },
+            { "statId": "MeiLi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_lingji_jiyuan",
+        "displayName": "误打误撞",
+        "description": "常会错了意，偶尔竟撞见好机缘。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "LingJi", "type": "flat", "value": -2 },
+            { "statId": "JiYuan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_shenshi_qixue",
+        "displayName": "无忧",
+        "description": "心里搁不住事，吃得下也睡得好。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": -2 },
+            { "statId": "QiXue", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_shenshi_tipo",
+        "displayName": "好动",
+        "description": "静不下心，倒练就了一副好筋骨。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": -2 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_shenshi_qigan",
+        "displayName": "气浮",
+        "description": "对气机颇为敏感，稍有动静便会分心。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": -2 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_shenshi_lingji",
+        "displayName": "心猿意马",
+        "description": "转眼一个新主意，却很难凝神做完一件事。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": -2 },
+            { "statId": "LingJi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_shenshi_wuxing",
+        "displayName": "不拘细节",
+        "description": "常看漏字句，倒能很快领会大意。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": -2 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_shenshi_meili",
+        "displayName": "健谈",
+        "description": "与人谈笑颇讨喜，说着说着便忘了正事。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": -2 },
+            { "statId": "MeiLi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_shenshi_jiyuan",
+        "displayName": "无心插柳",
+        "description": "一时走神错过路口，偶尔反有奇遇。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": -2 },
+            { "statId": "JiYuan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_wuxing_qixue",
+        "displayName": "养尊处优",
+        "description": "自小衣食无忧，读起经书却很吃力。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": -2 },
+            { "statId": "QiXue", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_wuxing_tipo",
+        "displayName": "尚武",
+        "description": "拳理总学不明白，筋骨倒练得结实。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": -2 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_wuxing_qigan",
+        "displayName": "本能",
+        "description": "不解行气之理，凭感觉也能引来一缕灵气。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": -2 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_wuxing_lingji",
+        "displayName": "弄巧成拙",
+        "description": "临时的巧法子不少，功法的根本道理却学得慢。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": -2 },
+            { "statId": "LingJi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_wuxing_shenshi",
+        "displayName": "强记",
+        "description": "经文背得熟，真义却少有领会。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": -2 },
+            { "statId": "ShenShi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_wuxing_meili",
+        "displayName": "巧言",
+        "description": "讲起功法来颇能动人，自己却没悟透几分。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": -2 },
+            { "statId": "MeiLi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_wuxing_jiyuan",
+        "displayName": "福至心灵",
+        "description": "平日参悟迟缓，偶得机缘才有些进境。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": -2 },
+            { "statId": "JiYuan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_meili_qixue",
+        "displayName": "粗相",
+        "description": "面貌粗陋，气血倒足。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "MeiLi", "type": "flat", "value": -2 },
+            { "statId": "QiXue", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_meili_tipo",
+        "displayName": "五大三粗",
+        "description": "生得膀大腰圆，仪态颇为粗笨。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "MeiLi", "type": "flat", "value": -2 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_meili_qigan",
+        "displayName": "声如破锣",
+        "description": "气息绵长，偏生一副沙哑刺耳的嗓子。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "MeiLi", "type": "flat", "value": -2 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_meili_lingji",
+        "displayName": "油滑",
+        "description": "遇事转得快，却常惹人厌烦。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "MeiLi", "type": "flat", "value": -2 },
+            { "statId": "LingJi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_meili_shenshi",
+        "displayName": "冷眼旁观",
+        "description": "旁人的举动看得分明，神情却叫人难以亲近。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "MeiLi", "type": "flat", "value": -2 },
+            { "statId": "ShenShi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_meili_wuxing",
+        "displayName": "孤僻",
+        "description": "寡言难近，独自研读经文却常有所得。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "MeiLi", "type": "flat", "value": -2 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_meili_jiyuan",
+        "displayName": "貌陋多福",
+        "description": "生得其貌不扬，出门倒常有好运。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "MeiLi", "type": "flat", "value": -2 },
+            { "statId": "JiYuan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_jiyuan_qixue",
+        "displayName": "多灾",
+        "description": "小灾不断，幸而气血尚足。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "JiYuan", "type": "flat", "value": -2 },
+            { "statId": "QiXue", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_jiyuan_tipo",
+        "displayName": "历经磨难",
+        "description": "一路颠沛，磨出了一身硬骨头。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "JiYuan", "type": "flat", "value": -2 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_jiyuan_qigan",
+        "displayName": "灵地难求",
+        "description": "能察觉细微灵气，偏总与灵脉失之交臂。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "JiYuan", "type": "flat", "value": -2 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_jiyuan_lingji",
+        "displayName": "事与愿违",
+        "description": "临机应变颇快，谋事却常差一点运气。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "JiYuan", "type": "flat", "value": -2 },
+            { "statId": "LingJi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_jiyuan_shenshi",
+        "displayName": "枯守",
+        "description": "守候多时仍未遇见仙缘，倒磨出了定力。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "JiYuan", "type": "flat", "value": -2 },
+            { "statId": "ShenShi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_jiyuan_wuxing",
+        "displayName": "怀才不遇",
+        "description": "读经颇有悟性，寻访名师却屡屡落空。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "JiYuan", "type": "flat", "value": -2 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "talent_frail_jiyuan_meili",
+        "displayName": "薄命",
+        "description": "容貌出挑，际遇却多有波折。",
+        "Type": "Npc",
+        "Category": "trade_off",
+        "WorldCount": 15,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "JiYuan", "type": "flat", "value": -2 },
+            { "statId": "MeiLi", "type": "flat", "value": 1 }
+        ]
+    }
+]

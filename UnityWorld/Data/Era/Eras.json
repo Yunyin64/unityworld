@@ -1,0 +1,38 @@
+[
+    {
+        "ID": "era_peace",
+        "DisplayName": "云水承平",
+        "Order": 1,
+        "PoolId": "peace",
+        "Description": "各地山门开榜，五行百艺皆有传人。"
+    },
+    {
+        "ID": "era_golden",
+        "DisplayName": "黄金时代",
+        "Order": 2,
+        "PoolId": "golden",
+        "Description": "灵脉齐开，身兼数种禀赋的奇才和罕见命格增多。"
+    },
+    {
+        "ID": "era_flood",
+        "DisplayName": "水泊滔天",
+        "Order": 3,
+        "PoolId": "flood",
+        "Description": "江河漫过古渡，亲水体质和水行秘术在这一代格外常见。"
+    },
+    {
+        "ID": "era_decline",
+        "DisplayName": "末法时代",
+        "Order": 4,
+        "PoolId": "decline",
+        "Description": "灵脉渐枯，仙苗稀少。此榜不落红色命格。"
+    },
+    {
+        "ID": "era_sword",
+        "DisplayName": "剑道盛世",
+        "Order": 5,
+        "PoolId": "sword",
+        "Description": "天下争学剑，携剑招与剑道秘传而生的弟子增多。",
+        "BonusTraits": {"body_forge": 5, "gift_shovel": 10}
+    }
+]

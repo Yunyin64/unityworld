@@ -1,6 +1,8 @@
 using System;
 using Godot;
 using UnityWorld.Game.Domain;
+using Xianxia.Client.Battle;
+using Xianxia.Client.UI;
 
 namespace Xianxia.Client.Exploration;
 
@@ -31,6 +33,7 @@ public partial class ExplorationMap : Control
     private Vector2 _pan;
     private bool _dragging;
     private bool _facesLeft;
+    private ClientAssetPool.Lease<DuelSpineActor>? recruit;
     public float Zoom { get; private set; } = 1f;
     public bool IsTravelAnimating => _previous != null;
     public event Action<TileId>? TileSelected;
@@ -378,10 +381,34 @@ public partial class ExplorationMap : Control
         _surface.DrawCircle(pin, radius * 0.42f, SelectionInk);
     }
 
+    /// <summary>收徒页切来时，地图棋子沿用入世 NPC 的实际装束。</summary>
+    internal void SetRecruit(BattleActorLook? look)
+    {
+        recruit?.Dispose();
+        recruit = look == null ? null : DuelSpineActor.Rent(DuelSpineActor.ResolveRig(look.Rig));
+        if (look != null) recruit?.Instance.Equip(look);
+        RedrawMap();
+    }
+
+    /// <summary>将地图人物归还角色资源池。</summary>
+    public override void _ExitTree()
+    {
+        recruit?.Dispose();
+        recruit = null;
+    }
+
     private void DrawActor(Vector2 foot, float edge, string name)
     {
         var ground = foot + Vector2.Down * StepLift;
         _surface.DrawEllipse(ground, edge * 0.47f, edge * 0.105f, new Color("16292275"));
+        if (recruit != null)
+        {
+            _surface.DrawSetTransform(foot);
+            recruit.Instance.Sample(_previous == null ? "Ready" : "Advance", _travelTime);
+            recruit.Instance.Draw(_surface, edge * 1.6f, _facesLeft, Colors.White);
+            _surface.DrawSetTransform(Vector2.Zero);
+            return;
+        }
         var texture = _art!.Actor;
         if (texture != null)
         {

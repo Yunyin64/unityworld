@@ -1,0 +1,230 @@
+[
+    {
+        "id": "talent_rice_bowl",
+        "displayName": "好饭量",
+        "description": "食量过人，身子结实，饭后总走不快。",
+        "Conflicts": ["temperate"],
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": -5}
+        ]
+    },
+    {
+        "id": "talent_book_rest",
+        "displayName": "枕书而眠",
+        "description": "经书叠到第三本，恰好托住后颈。",
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": -1},
+            {"statId": "HpMax", "type": "flat", "value": 3}
+        ]
+    },
+    {
+        "id": "talent_sent_back",
+        "displayName": "四处求师",
+        "description": "拜师未成，来回几趟，脚力倒练出来了。",
+        "Conflicts": ["temperate"],
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": -1},
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 20}
+        ]
+    },
+    {
+        "id": "talent_run_first",
+        "displayName": "道友先请",
+        "description": "话音刚落，已退到山门外，顺手还替众人探了路。",
+        "Conflicts": ["brave"],
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 15},
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 1},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_debt",
+        "displayName": "欠债",
+        "description": "隔着半座山就能认出债主的背影。",
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 2},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_late_bloomer",
+        "displayName": "大器晚成",
+        "description": "相士说日后必有出息，哪一年却没说准。",
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": -1},
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_chess",
+        "displayName": "棋差一着",
+        "description": "推演到最后一着，才想起开局漏算了一处。",
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "LingJi", "type": "flat", "value": -1},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_pot",
+        "displayName": "丹炉煮面",
+        "description": "掌火稳当，出锅利落。掌门至今没找到那炉还元丹。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "AffinityHuo", "type": "flat", "value": 85},
+            {"statId": "AffinityShui", "type": "flat", "value": 45},
+            {"statId": "QiGan", "type": "flat", "value": 1},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_nap",
+        "displayName": "梦中吐纳",
+        "description": "鼾声一起一落，竟合了周天气数。",
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": 1},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_borrow",
+        "displayName": "顺手牵羊",
+        "description": "腰包一向鼓鼓的。至于东西是谁的，得挨件问。",
+        "Conflicts": ["honest", "just", "talent_empty_bag"],
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "SpMax", "type": "flat", "value": 1},
+            {"statId": "LingJi", "type": "flat", "value": 1},
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_empty_bag",
+        "displayName": "一贫如洗",
+        "description": "连件像样的行李也没有，走南闯北倒是一身轻。",
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 10},
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_taste",
+        "displayName": "以身试丹",
+        "description": "试药多年，挨过几回凶险，也练出一副筋骨。",
+        "Conflicts": ["talent_phoenix", "talent_ashes", "talent_scar", "talent_rise"],
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 3},
+            {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.15},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_wander_off",
+        "displayName": "路痴",
+        "description": "问起哪条是近道，能一口气排除十七条。",
+        "Conflicts": ["talent_immortal_advice"],
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 1},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": -5}
+        ]
+    },
+    {
+        "id": "talent_immortal_advice",
+        "displayName": "仙人指路",
+        "description": "依仙人所指翻过三座山，竟又看见了自家屋顶。",
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 1},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": -15}
+        ]
+    },
+    {
+        "id": "talent_tea_break",
+        "displayName": "回气快",
+        "description": "台下的茶还温着，刚才倒下的那位又站起来了。",
+        "Conflicts": ["talent_phoenix", "talent_ashes", "talent_taste", "talent_rise", "talent_scar"],
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.2},
+            {"statId": "MpMax", "type": "flat", "value": 3}
+        ]
+    },
+    {
+        "id": "talent_salary",
+        "displayName": "知音律",
+        "description": "闻丝竹便能随节拍引气，只是容易听得入神。",
+        "Type": "Npc",
+        "Category": "quirk",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "ManaDrawCost", "type": "flat", "value": 1},
+            {"statId": "ShenShi", "type": "flat", "value": -1},
+            {"statId": "MeiLi", "type": "flat", "value": 1}
+        ]
+    }
+]

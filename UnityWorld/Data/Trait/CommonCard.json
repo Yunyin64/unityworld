@@ -1,0 +1,252 @@
+[
+    {
+        "id": "gift_embroider",
+        "displayName": "穿针引线",
+        "description": "练的是绣花手艺，出手却快如金针。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_jin_needle"]
+    },
+    {
+        "id": "gift_stick",
+        "displayName": "折枝为剑",
+        "description": "随手折一枝桃木，便能使出一式突刺。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_mu_stab"]
+    },
+    {
+        "id": "gift_split",
+        "displayName": "砍柴悟剑",
+        "description": "年年上山砍柴，渐渐悟出一式斩法。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_jin_slash"]
+    },
+    {
+        "id": "gift_pebble",
+        "displayName": "打水漂",
+        "description": "石子打了七个漂，第八下敲在河神脑门上。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_tu_strike"]
+    },
+    {
+        "id": "gift_tea",
+        "displayName": "药茶",
+        "description": "熟悉以水气调养伤势的法子。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_shui_heal"]
+    },
+    {
+        "id": "gift_slippery",
+        "displayName": "身法轻灵",
+        "description": "脚下抢出半步，随后的术法也快了几分。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_mu_haste"]
+    },
+    {
+        "id": "gift_sleeve",
+        "displayName": "袖里藏风",
+        "description": "袖中一道清风，能催动自身术法。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_jin_charge"]
+    },
+    {
+        "id": "gift_mire",
+        "displayName": "善用泥沼",
+        "description": "熟知泥沼深浅，能借土气迟滞对手。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_tu_slow"]
+    },
+    {
+        "id": "gift_scald",
+        "displayName": "引火回灵",
+        "description": "一点炉火引动体内灵气。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_huo_drain"]
+    },
+    {
+        "id": "gift_shield",
+        "displayName": "荷叶遮雨",
+        "description": "见雨珠在荷叶上滚过，悟出以水为盾的法子。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_shui_shield"]
+    },
+    {
+        "id": "gift_powder",
+        "displayName": "明察破绽",
+        "description": "善察对手运气时的疏漏。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_mu_vulnerable"]
+    },
+    {
+        "id": "gift_palm",
+        "displayName": "借力打力",
+        "description": "顺势架开来招，借其余力还击。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_tu_block"]
+    },
+    {
+        "id": "gift_cobbler",
+        "displayName": "破甲巧手",
+        "description": "摸清灵盾的关窍，便知该从何处破开。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_jin_armor_break"]
+    },
+    {
+        "id": "gift_shovel",
+        "displayName": "重剑",
+        "description": "出剑势沉，试剑那日震裂了门槛。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_jin_heavy_slash"]
+    },
+    {
+        "id": "gift_ghost",
+        "displayName": "御火",
+        "description": "屈指一弹，火光便落向远处。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_huo_shot"]
+    },
+    {
+        "id": "gift_salt",
+        "displayName": "急火",
+        "description": "火势一起，连带周围的术法也快了起来。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_huo_burst"]
+    },
+    {
+        "id": "gift_boat",
+        "displayName": "舟子",
+        "description": "撑篙多年，深谙顺水推舟之理。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_shui_displace"]
+    },
+    {
+        "id": "gift_reed",
+        "displayName": "正骨",
+        "description": "在医馆长大，熟悉接骨疗伤的手法。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_mu_heal_wound"]
+    },
+    {
+        "id": "gift_spear",
+        "displayName": "红缨",
+        "description": "枪尖扫过一树寒梅，落花竟烫得沾不得手。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_huo_spear"]
+    },
+    {
+        "id": "gift_wheel",
+        "displayName": "回风剑",
+        "description": "一剑收势，余劲随风折返。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_jin_whirlwind"]
+    },
+    {
+        "id": "gift_cold",
+        "displayName": "滴水成冰",
+        "description": "往茶盏里吹一口气，茶凉得快，就是得敲开喝。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_shui_freeze"]
+    },
+    {
+        "id": "gift_bell",
+        "displayName": "当头一喝",
+        "description": "一声断喝，足以震住对手片刻。",
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_tu_stun"]
+    },
+    {
+        "id": "gift_apothecary",
+        "displayName": "杏林旧徒",
+        "description": "早年随师行医，内伤外伤都略知一二。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_shui_heal", "card_mu_heal_wound"]
+    },
+    {
+        "id": "gift_wall",
+        "displayName": "金城汤池",
+        "description": "金甲护身，水盾卸力。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "common_card",
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_jin_armor", "card_shui_shield"]
+    }
+]

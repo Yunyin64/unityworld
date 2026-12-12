@@ -77,7 +77,7 @@ namespace UnityWorld.Game.Domain
             }
 
             var trait = new Trait(define.ID, id, define.DurationWeeks) { OwnerType = type };
-            ApplyModifiers(owner.Stats, define, trait);
+            ApplyModifiers(owner.Stats, define);
             owner.Traits.Add(trait.Id, trait);
             return true;
         }
@@ -128,7 +128,7 @@ namespace UnityWorld.Game.Domain
             {
                 RevokeModifiers(owner.Stats, trait);
                 if (Find(trait.Id) is { } define && Validate(type, owner.Stats, define))
-                    ApplyModifiers(owner.Stats, define, trait);
+                    ApplyModifiers(owner.Stats, define);
             }
         }
 
@@ -157,7 +157,10 @@ namespace UnityWorld.Game.Domain
 
         internal static bool Conflicts(TraitDefine left, TraitDefine right)
             => left.Conflicts.Contains(right.ID, StringComparer.OrdinalIgnoreCase) ||
-                right.Conflicts.Contains(left.ID, StringComparer.OrdinalIgnoreCase);
+                right.Conflicts.Contains(left.ID, StringComparer.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(left.ExclusiveGroup) &&
+                    string.Equals(left.ExclusiveGroup, right.ExclusiveGroup, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(left.ID, right.ID, StringComparison.OrdinalIgnoreCase));
 
         internal bool Validate(string type, StatBlock? stats, TraitDefine define)
         {
@@ -178,9 +181,10 @@ namespace UnityWorld.Game.Domain
 
         private static bool IsPercent(TraitModifierData item) => string.Equals(item.Type, "percent", StringComparison.OrdinalIgnoreCase);
 
-        private static void ApplyModifiers(StatBlock? stats, TraitDefine define, Trait trait)
+        // 仙苗预览和真实持有共用修正器，保留属性公式、上限和来源语义。
+        internal static void ApplyModifiers(StatBlock? stats, TraitDefine define)
         {
-            var source = $"trait:{trait.Id.Value}";
+            var source = $"trait:{define.ID}";
             foreach (var item in define.StatModifiers)
                 stats!.AddModifier(item.StatId, IsPercent(item) ? StatModifier.Percent(item.Value, source) : StatModifier.Flat(item.Value, source));
         }

@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/presentation/test_ui_theme.tres" id="Theme"]
+[ext_resource type="Script" path="res://scripts/client/ui/InfoTip.cs" id="Script"]
+
+[sub_resource type="SystemFont" id="TitleFont"]
+font_names = PackedStringArray("KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC")
+
+[sub_resource type="StyleBoxFlat" id="Frame"]
+bg_color = Color(0.073, 0.143, 0.132, 0.985)
+border_color = Color(0.69, 0.59, 0.39, 1)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+content_margin_left = 18.0
+content_margin_right = 18.0
+content_margin_top = 14.0
+content_margin_bottom = 15.0
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+shadow_color = Color(0, 0, 0, 0.32)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
+
+[node name="InfoTip" type="PanelContainer"]
+offset_right = 376.0
+grow_horizontal = 1
+mouse_filter = 2
+theme = ExtResource("Theme")
+theme_override_styles/panel = SubResource("Frame")
+script = ExtResource("Script")
+
+[node name="Content" type="VBoxContainer" parent="."]
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Image" type="TextureRect" parent="Content/Header"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(38, 38)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Content/Header"]
+unique_name_in_owner = true
+mouse_filter = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("TitleFont")
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 0.9, 0.69, 1)
+text = "这里显示标题"
+autowrap_mode = 3
+
+[node name="Caption" type="Label" parent="Content/Header"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.9, 0.8, 0.57, 1)
+text = "类别"
+
+[node name="Note" type="Label" parent="Content"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.82, 0.75, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_constants/line_spacing = 4
+text = "补充说明"
+autowrap_mode = 3
+
+[node name="Divider" type="ColorRect" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.69, 0.59, 0.39, 0.45)
+
+[node name="Values" type="HFlowContainer" parent="Content"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 4
+
+[node name="Description" type="Label" parent="Content"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_font_sizes/font_size = 17
+theme_override_constants/line_spacing = 4
+theme_override_colors/font_color = Color(0.94, 0.91, 0.8, 1)
+text = "这里显示具体效果或其他信息。"
+autowrap_mode = 3

@@ -37,6 +37,7 @@ namespace UnityWorld.Game.Domain
         private NameLibrary _nameLibrary = new();
         /// <summary>随机取名的随机源</summary>
         private Rng _rng;
+        internal NameLibrary Names => _nameLibrary;
 
         // ── 构造函数 ─────────────────────────────────────────
 
@@ -126,6 +127,12 @@ namespace UnityWorld.Game.Domain
         /// <summary>生成性别、姓氏、名字和道号并写入出生上下文</summary>
         public BirthContext GeneratorNpc(BirthContext ctx)
         {
+            // 招募时沿用开榜时的身份与命数，仍由 NPC 管理器分配唯一实例编号。
+            if (ctx.Applicant is { } candidate)
+            {
+                candidate.Imprint(ctx);
+                return ctx;
+            }
             var npc = ctx.MainNpc;
             var gender = (NpcTypes.Gender)npc.Soul.Random(0, 2);
             ctx.Set("Gender", gender);

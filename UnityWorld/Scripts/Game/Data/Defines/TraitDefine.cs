@@ -42,8 +42,14 @@ namespace UnityWorld.Game.Data
         /// <summary>配置必填的主分类。</summary>
         public string Category { get; set; } = "";
 
+        /// <summary>天道池内的世界总份数。0 表示不入池，正数按份额分配，与稀有度无关。</summary>
+        public int WorldCount { get; set; }
+
         /// <summary>与本特质不能在同一对象上共存的定义编号。</summary>
         public List<string> Conflicts { get; set; } = [];
+
+        /// <summary>同一对象只能持有非空互斥组中的一个特质。组外冲突仍用 Conflicts 指定。</summary>
+        public string ExclusiveGroup { get; set; } = "";
 
         /// <summary>持续世界周数，-1 代表永久。</summary>
         public int DurationWeeks { get; set; } = -1;

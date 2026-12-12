@@ -1,0 +1,121 @@
+[
+    {
+        "id": "talent_distracted",
+        "displayName": "健忘",
+        "description": "方才还念叨的事，转眼便忘了。",
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": -1},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_knot",
+        "displayName": "不知变通",
+        "description": "思路容易困在一处。",
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": -2},
+            {"statId": "WuXing", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_misread",
+        "displayName": "粗心",
+        "description": "常看串经文，行气也跟着走岔。",
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": -3},
+            {"statId": "QiGan", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_whisper",
+        "displayName": "气弱声微",
+        "description": "说话声音很轻，气息也弱。",
+        "Conflicts": ["talent_lecturer"],
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": -1},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_stoop",
+        "displayName": "含胸驼背",
+        "description": "肩背蜷曲，难以舒展。",
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": -2},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_hollow",
+        "displayName": "形销骨立",
+        "description": "气血虚亏，形容憔悴。",
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": -3},
+            {"statId": "QiXue", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_sprain",
+        "displayName": "时运不济",
+        "description": "十里乱石都走过了，偏在客栈门槛上崴了脚。",
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": -1},
+            {"statId": "TiPo", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_bad_lot",
+        "displayName": "下下签",
+        "description": "求得一支下下签，自此难以安心入定。",
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": -2},
+            {"statId": "ShenShi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_thunder_rod",
+        "displayName": "雷伤",
+        "description": "幼年遭雷击，经脉至今留有暗伤。",
+        "Type": "Npc",
+        "Category": "negative_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": -3},
+            {"statId": "QiXue", "type": "flat", "value": -2},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    }
+]

@@ -42,7 +42,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="Entries" type="VBoxContainer" parent="Menu/Margin"]
 alignment = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 9
 
 [node name="Title" type="Label" parent="Menu/Margin/Entries"]
 theme_override_font_sizes/font_size = 32
@@ -50,6 +50,11 @@ theme_override_colors/font_color = Color(0.96, 0.91, 0.74, 1)
 text = "测试首页"
 
 [node name="Rule" type="HSeparator" parent="Menu/Margin/Entries"]
+
+[node name="Recruitment" type="Button" parent="Menu/Margin/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+text = "山门收徒"
 
 [node name="Map3D" type="Button" parent="Menu/Margin/Entries"]
 unique_name_in_owner = true

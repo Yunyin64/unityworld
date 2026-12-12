@@ -1,0 +1,44 @@
+[
+    {
+        "ID": "peace",
+        "DisplayName": "云水承平小池",
+        "Population": 120,
+        "CountWeights": [6, 22, 38, 24, 8, 2],
+        "ColorShares": [40, 33, 20, 7],
+        "RedCounts": [0, 1, 1, 2]
+    },
+    {
+        "ID": "golden",
+        "DisplayName": "黄金时代小池",
+        "Population": 144,
+        "CountWeights": [2, 10, 30, 29, 17, 9, 3],
+        "ColorShares": [18, 29, 34, 19],
+        "RedCounts": [2, 3, 4]
+    },
+    {
+        "ID": "flood",
+        "DisplayName": "水泊滔天小池",
+        "Population": 120,
+        "CountWeights": [5, 20, 39, 24, 10, 2],
+        "ColorShares": [38, 32, 22, 8],
+        "RedCounts": [0, 1, 1, 2],
+        "TagWeights": {"Water": 1.5}
+    },
+    {
+        "ID": "decline",
+        "DisplayName": "末法时代小池",
+        "Population": 84,
+        "CountWeights": [15, 40, 29, 12, 4],
+        "ColorShares": [62, 27, 9, 2],
+        "RedCounts": [0]
+    },
+    {
+        "ID": "sword",
+        "DisplayName": "剑道盛世小池",
+        "Population": 108,
+        "CountWeights": [5, 24, 30, 20, 13, 6, 2],
+        "ColorShares": [36, 27, 26, 11],
+        "RedCounts": [1, 2],
+        "TagWeights": {"Sword": 2}
+    }
+]

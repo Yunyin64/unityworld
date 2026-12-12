@@ -1,0 +1,236 @@
+[
+    {
+        "id": "talent_wit_p1",
+        "displayName": "机灵",
+        "description": "脑子转得快，常有巧思。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_wit_p2", "talent_wit_p3", "talent_wit_n1", "talent_wit_n2", "talent_wit_n3"],
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_wit_p2",
+        "displayName": "急智",
+        "description": "事到临头，往往能想出好办法。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "Conflicts": ["talent_wit_p1", "talent_wit_p3", "talent_wit_n1", "talent_wit_n2", "talent_wit_n3"],
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_wit_p3",
+        "displayName": "神机妙算",
+        "description": "世事千变，早有应对之策。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_wit_p1", "talent_wit_p2", "talent_wit_n1", "talent_wit_n2", "talent_wit_n3"],
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 3}
+        ]
+    },
+    {
+        "id": "talent_wit_n1",
+        "displayName": "迟缓",
+        "description": "临事总比旁人慢半拍。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_wit_p1", "talent_wit_p2", "talent_wit_p3", "talent_wit_n2", "talent_wit_n3"],
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_wit_n2",
+        "displayName": "呆板",
+        "description": "做事只认旧规矩，少有变通。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "Conflicts": ["talent_wit_p1", "talent_wit_p2", "talent_wit_p3", "talent_wit_n1", "talent_wit_n3"],
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_wit_n3",
+        "displayName": "刻舟求剑",
+        "description": "情势全变了，还守着当初的法子。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_wit_p1", "talent_wit_p2", "talent_wit_p3", "talent_wit_n1", "talent_wit_n2"],
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": -3}
+        ]
+    },
+    {
+        "id": "talent_charm_p1",
+        "displayName": "清秀",
+        "description": "眉目清秀，惹人喜爱。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_charm_p2", "talent_charm_p3", "talent_charm_n1", "talent_charm_n2", "talent_charm_n3"],
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_charm_p2",
+        "displayName": "俊逸",
+        "description": "相貌俊美，风度出众。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "Conflicts": ["talent_charm_p1", "talent_charm_p3", "talent_charm_n1", "talent_charm_n2", "talent_charm_n3"],
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_charm_p3",
+        "displayName": "风华绝代",
+        "description": "人群中只消一眼，便叫人再难忘怀。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_charm_p1", "talent_charm_p2", "talent_charm_n1", "talent_charm_n2", "talent_charm_n3"],
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 3}
+        ]
+    },
+    {
+        "id": "talent_charm_n1",
+        "displayName": "失仪",
+        "description": "言行欠些分寸，初见容易失礼。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_charm_p1", "talent_charm_p2", "talent_charm_p3", "talent_charm_n2", "talent_charm_n3"],
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_charm_n2",
+        "displayName": "粗鄙",
+        "description": "举止粗俗，常惹人反感。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "Conflicts": ["talent_charm_p1", "talent_charm_p2", "talent_charm_p3", "talent_charm_n1", "talent_charm_n3"],
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_charm_n3",
+        "displayName": "面目可憎",
+        "description": "生了一副凶相，旁人见了都想避开。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_charm_p1", "talent_charm_p2", "talent_charm_p3", "talent_charm_n1", "talent_charm_n2"],
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": -3}
+        ]
+    },
+    {
+        "id": "talent_fate_p1",
+        "displayName": "有缘",
+        "description": "萍水相逢，也能结下一段缘分。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_fate_p2", "talent_fate_p3", "talent_fate_n1", "talent_fate_n2", "talent_fate_n3"],
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_fate_p2",
+        "displayName": "奇缘",
+        "description": "出门在外，常有意想不到的际遇。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "Conflicts": ["talent_fate_p1", "talent_fate_p3", "talent_fate_n1", "talent_fate_n2", "talent_fate_n3"],
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_fate_p3",
+        "displayName": "仙缘深厚",
+        "description": "自幼便与仙家有缘，常遇世外高人。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_fate_p1", "talent_fate_p2", "talent_fate_n1", "talent_fate_n2", "talent_fate_n3"],
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 3}
+        ]
+    },
+    {
+        "id": "talent_fate_n1",
+        "displayName": "缘浅",
+        "description": "偶有机缘，往往转瞬即逝。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_fate_p1", "talent_fate_p2", "talent_fate_p3", "talent_fate_n2", "talent_fate_n3"],
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_fate_n2",
+        "displayName": "不遇",
+        "description": "四处寻师访道，屡次扑空。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "Conflicts": ["talent_fate_p1", "talent_fate_p2", "talent_fate_p3", "talent_fate_n1", "talent_fate_n3"],
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_fate_n3",
+        "displayName": "福薄",
+        "description": "走遍千山万水，难逢一桩好机缘。",
+        "Type": "Npc",
+        "Category": "single_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_fate_p1", "talent_fate_p2", "talent_fate_p3", "talent_fate_n1", "talent_fate_n2"],
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": -3}
+        ]
+    }
+]

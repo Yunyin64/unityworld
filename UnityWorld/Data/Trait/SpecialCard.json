@@ -1,0 +1,86 @@
+[
+    {
+        "id": "gift_sweep",
+        "displayName": "聚尘成甲",
+        "description": "经阁积尘扫得久了，也能聚尘成甲。",
+        "Type": "Npc",
+        "Category": "special_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_tu_gift_sweep"]
+    },
+    {
+        "id": "gift_stove",
+        "displayName": "借火",
+        "description": "自家炉冷，借邻炉一点火势便能催动术法。",
+        "Type": "Npc",
+        "Category": "special_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_huo_gift_stove"]
+    },
+    {
+        "id": "gift_blossom",
+        "displayName": "枯木逢春",
+        "description": "伤处生机初复，便有一层灵盾护住周身。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "special_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_mu_gift_blossom", "card_shui_heal"]
+    },
+    {
+        "id": "gift_shed",
+        "displayName": "金蝉遗蜕",
+        "description": "看过蝉蜕壳，悟出了破盾那一瞬的借力之法。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "special_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_shui_gift_shed"]
+    },
+    {
+        "id": "gift_grudge",
+        "displayName": "不服输",
+        "description": "每输一招，下一招便要讨回来。",
+        "Type": "Npc",
+        "Category": "special_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_jin_gift_grudge"]
+    },
+    {
+        "id": "gift_mixed",
+        "displayName": "百衲炉",
+        "description": "炉子补过五回，用料各异。单拿一种火反倒烧不旺。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "special_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_huo_gift_mixed", "card_jin_whirlwind"]
+    },
+    {
+        "id": "gift_dew",
+        "displayName": "浴血",
+        "description": "平日里睡眼惺忪，见了血才算彻底醒过来。",
+        "Type": "Npc",
+        "Category": "special_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_mu_gift_dew"]
+    },
+    {
+        "id": "gift_swordbone",
+        "displayName": "天生剑骨",
+        "description": "幼时跌断一根肋骨。正骨郎中摸了半日，说里头藏着一道剑鸣。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "special_card",
+        "WorldCount": 1,
+        "Numbers": { "Rarity": 5 },
+        "Cards": ["card_jin_gift_bell", "card_jin_whirlwind"]
+    }
+]

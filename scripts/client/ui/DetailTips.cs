@@ -8,6 +8,7 @@ public partial class DetailTips : CanvasLayer
     private const string LayerName = "ClientDetailTips";
     private static readonly PackedScene Card = GD.Load<PackedScene>("res://scenes/ui/CardTip.tscn");
     private static readonly PackedScene Buff = GD.Load<PackedScene>("res://scenes/ui/BuffTip.tscn");
+    private static readonly PackedScene Info = GD.Load<PackedScene>("res://scenes/ui/InfoTip.tscn");
     private Control? _source, _panel;
     private PackedScene? _scene;
     private string? _key;
@@ -29,6 +30,10 @@ public partial class DetailTips : CanvasLayer
     public static void ShowBuff(Control source, string key, string title, string description, Texture2D? art = null)
         => Show(source, Buff, key, title, description, art);
 
+    /// <summary>显示通用信息，共用卡牌和状态提示的窗口定位、避边与回收逻辑。</summary>
+    public static void ShowInfo(Control source, string key, InfoTipData info)
+        => Show(source, Info, key, info.Title, info.Description, info.Art, info: info);
+
     public static void Hide(Control source)
     {
         if (!source.IsInsideTree()) return;
@@ -36,7 +41,8 @@ public partial class DetailTips : CanvasLayer
         if (layer?._source == source) layer.Clear();
     }
 
-    private static void Show(Control source, PackedScene scene, string key, string title, string body, Texture2D? art, CardTipData? card = null)
+    private static void Show(Control source, PackedScene scene, string key, string title, string body, Texture2D? art,
+        CardTipData? card = null, InfoTipData? info = null)
     {
         if (!source.IsVisibleInTree() || source.GetViewport().GuiIsDragging()) return;
         var layer = GetLayer(source, true)!;
@@ -45,7 +51,7 @@ public partial class DetailTips : CanvasLayer
             Hide(source);
             return;
         }
-        layer.Bind(source, scene, key, title, body, art, card);
+        layer.Bind(source, scene, key, title, body, art, card, info);
     }
 
     private static DetailTips? GetLayer(Control control, bool create = false)
@@ -61,7 +67,8 @@ public partial class DetailTips : CanvasLayer
         return layer;
     }
 
-    private void Bind(Control source, PackedScene scene, string key, string title, string body, Texture2D? art, CardTipData? card)
+    private void Bind(Control source, PackedScene scene, string key, string title, string body, Texture2D? art,
+        CardTipData? card, InfoTipData? info)
     {
         if (_panel == null || scene != _scene)
         {
@@ -90,7 +97,12 @@ public partial class DetailTips : CanvasLayer
             source.MouseExited += Clear;
             source.TreeExiting += Clear;
         }
-        if (_panel is CardTip cardPanel && card != null)
+        if (_panel is InfoTip infoPanel && info != null)
+        {
+            if (infoPanel.Bind(info) || _key != key) ResetMeasurement();
+            _key = key;
+        }
+        else if (_panel is CardTip cardPanel && card != null)
         {
             if (cardPanel.Bind(card) || _key != key)
             {
@@ -172,6 +184,9 @@ public partial class DetailTips : CanvasLayer
         _panel.Scale = Vector2.One * scale;
         var size = _panel.Size * scale;
         var mouse = viewport.GetMousePosition();
+        // 虚拟指针触发悬停时系统光标可能仍在窗口外，用触发控件定位。
+        if (_scene == Info && !viewport.GetVisibleRect().HasPoint(mouse))
+            mouse = _source!.GetGlobalTransformWithCanvas() * (_source.Size / 2);
         var at = mouse + new Vector2(16, 18);
         if (at.X + size.X > area.End.X) at.X = mouse.X - size.X - 12;
         if (at.Y + size.Y > area.End.Y) at.Y = mouse.Y - size.Y - 12;

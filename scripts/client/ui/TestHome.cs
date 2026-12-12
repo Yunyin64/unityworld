@@ -28,6 +28,7 @@ public partial class TestHome : Control
         _slider.ValueChanged += value => _settings.SetPercent((int)value);
         _settings.Changed += RefreshScale;
         RefreshScale(_settings.Percent);
+        GetNode<Button>("%Recruitment").Pressed += () => OpenTool(ClientHostMode.Recruitment);
         GetNode<Button>("%MapTest").Pressed += () => OpenTool(ClientHostMode.Exploration);
         GetNode<Button>("%Map3D").Pressed += () => OpenTool(ClientHostMode.Exploration3D);
         GetNode<Button>("%TemplateEditor").Pressed += () => OpenTool(ClientHostMode.TemplateEditor);

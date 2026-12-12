@@ -11,6 +11,12 @@ using UnityWorld.Game.World;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
+if (args.Contains("--talent-tests"))
+{
+    UnityWorld.Tests.TalentPoolTests.Run();
+    return;
+}
+
 // 基准批次先用正式定义加载器解析模板和卡牌显示名，包括 Mod 提供的配置。
 if (args.Length is 2 or 3 && args[0] == "--combat-benchmark-catalog"
     && (args.Length == 2 || args[2] == "--card-names"))

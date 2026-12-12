@@ -1,0 +1,408 @@
+[
+    {
+        "id": "body_cold",
+        "displayName": "寒凉体",
+        "description": "水气偏盛，气血稍弱。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique", "Water"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Conflicts": ["talent_ember", "talent_fire_lung", "talent_phoenix", "gift_cinder"],
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 65 },
+            { "statId": "QiXue", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "body_hot",
+        "displayName": "燥热体",
+        "description": "体内火气旺，难以蓄气。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Conflicts": ["root_ice"],
+        "StatModifiers": [
+            { "statId": "AffinityHuo", "type": "flat", "value": 70 },
+            { "statId": "MpMax", "type": "flat", "value": -3 }
+        ]
+    },
+    {
+        "id": "body_blocked",
+        "displayName": "闭脉之体",
+        "description": "经脉滞涩，筋骨却很结实。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Conflicts": ["talent_marrow", "talent_hear_meridians", "root_celestial"],
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "body_frail",
+        "displayName": "气虚之体",
+        "description": "气血不足，丹田也难以蓄满。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Conflicts": ["talent_mortal", "talent_deep_reserve"],
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -1 },
+            { "statId": "MpMax", "type": "flat", "value": -4 }
+        ]
+    },
+    {
+        "id": "body_heavy",
+        "displayName": "磐石体",
+        "description": "下盘稳固，步履沉重。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": 2 },
+            { "statId": "ExploreActionSpeed", "type": "flat", "value": -10 }
+        ]
+    },
+    {
+        "id": "body_dust",
+        "displayName": "漏灵体",
+        "description": "静室里坐了一宿，隔壁的同门倒先突破了。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Conflicts": ["talent_deep_reserve", "talent_shallow", "talent_silence", "root_broken"],
+        "StatModifiers": [
+            { "statId": "ManaDrawCost", "type": "flat", "value": -1 },
+            { "statId": "QiGan", "type": "flat", "value": -1 },
+            { "statId": "JiYuan", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "body_feather",
+        "displayName": "轻灵体",
+        "description": "身轻步快，筋骨略显单薄。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "StatModifiers": [
+            { "statId": "ExploreActionSpeed", "type": "flat", "value": 25 },
+            { "statId": "LingJi", "type": "flat", "value": 2 },
+            { "statId": "TiPo", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "body_iron",
+        "displayName": "铁骨之体",
+        "description": "筋骨坚实，行气稍有不畅。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Conflicts": ["talent_frame_p3", "gift_thin"],
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": 3 },
+            { "statId": "AffinityTu", "type": "flat", "value": 55 },
+            { "statId": "QiGan", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "body_reed",
+        "displayName": "柔水之体",
+        "description": "身体柔韧，善借水势挪移对手。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique", "Water"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_shui_displace"],
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 80 },
+            { "statId": "TiPo", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "body_heal",
+        "displayName": "回春体",
+        "description": "木气入脉，重伤后恢复得快。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Conflicts": ["talent_bad_scar", "talent_phoenix", "talent_rise", "talent_ashes", "talent_tea_break", "talent_scar", "talent_taste"],
+        "StatModifiers": [
+            { "statId": "AffinityMu", "type": "flat", "value": 70 },
+            { "statId": "HpZeroRecoverRate", "type": "flat", "value": 0.2 }
+        ]
+    },
+    {
+        "id": "body_lure",
+        "displayName": "引灵体",
+        "description": "吐纳时，周遭的灯焰都向这边倾斜。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Conflicts": ["talent_bellows", "talent_gust"],
+        "StatModifiers": [
+            { "statId": "ManaDrawCost", "type": "flat", "value": 1 },
+            { "statId": "MpMax", "type": "flat", "value": -4 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "body_vessel",
+        "displayName": "凝元体",
+        "description": "善蓄真元，行动略显迟缓。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Conflicts": ["talent_map_without_river", "talent_breath_n2", "talent_breath_n3"],
+        "StatModifiers": [
+            { "statId": "MpMax", "type": "flat", "value": 9 },
+            { "statId": "ExploreActionSpeed", "type": "flat", "value": -5 }
+        ]
+    },
+    {
+        "id": "body_yang",
+        "displayName": "纯阳之体",
+        "description": "阳气旺盛，大雪天也只需一件单衣。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Conflicts": ["root_ice", "talent_winter_summer"],
+        "Cards": ["card_huo_drain"],
+        "StatModifiers": [
+            { "statId": "AffinityHuo", "type": "flat", "value": 145 },
+            { "statId": "QiXue", "type": "flat", "value": 2 }
+        ]
+    },
+    {
+        "id": "body_jade",
+        "displayName": "寒玉体",
+        "description": "肌肤如玉，寒意入骨，善聚水成盾。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique", "Water"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Conflicts": ["talent_ember", "talent_fire_lung", "gift_cinder"],
+        "Cards": ["card_shui_shield"],
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 120 },
+            { "statId": "ShenShi", "type": "flat", "value": 2 },
+            { "statId": "QiXue", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "body_sword",
+        "displayName": "通明剑体",
+        "description": "闭目走过剑架，哪一柄在鞘中轻颤都知道。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique", "Sword"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_jin_slash"],
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 95 },
+            { "statId": "ShenShi", "type": "flat", "value": 2 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "body_green",
+        "displayName": "青木灵体",
+        "description": "木气滋养全身，亦可用来疗伤。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_mu_heal_wound"],
+        "StatModifiers": [
+            { "statId": "AffinityMu", "type": "flat", "value": 120 },
+            { "statId": "QiXue", "type": "flat", "value": 2 }
+        ]
+    },
+    {
+        "id": "body_vajra",
+        "displayName": "金刚之体",
+        "description": "体魄强横，擅长以金气护身。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Conflicts": ["gift_thin", "talent_frame_p3"],
+        "Cards": ["card_jin_armor"],
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": 4 },
+            { "statId": "AffinityJin", "type": "flat", "value": 65 },
+            { "statId": "ExploreActionSpeed", "type": "flat", "value": -10 }
+        ]
+    },
+    {
+        "id": "body_yin",
+        "displayName": "九阴之体",
+        "description": "月上中天，连衣上落的一滴水也会凝成冰珠。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique", "Water"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Conflicts": ["root_fire", "talent_ember", "talent_fire_lung", "talent_phoenix", "talent_winter_summer", "gift_cinder"],
+        "Cards": ["card_shui_freeze", "card_shui_gift_shed"],
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 210 },
+            { "statId": "ShenShi", "type": "flat", "value": 3 },
+            { "statId": "QiXue", "type": "flat", "value": -2 }
+        ]
+    },
+    {
+        "id": "body_heart",
+        "displayName": "玲珑道体",
+        "description": "心有七窍，能同时推演数种功法，唯独体质偏弱。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": 4 },
+            { "statId": "WuXing", "type": "flat", "value": 3 },
+            { "statId": "LingJi", "type": "flat", "value": 2 },
+            { "statId": "TiPo", "type": "flat", "value": -2 }
+        ]
+    },
+    {
+        "id": "body_elements",
+        "displayName": "五行道体",
+        "description": "五脏各藏一气，五行合用时更易护身。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique", "Water"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_huo_gift_mixed"],
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 55 },
+            { "statId": "AffinityMu", "type": "flat", "value": 55 },
+            { "statId": "AffinityShui", "type": "flat", "value": 55 },
+            { "statId": "AffinityHuo", "type": "flat", "value": 55 },
+            { "statId": "AffinityTu", "type": "flat", "value": 55 },
+            { "statId": "SpMax", "type": "flat", "value": 2 }
+        ]
+    },
+    {
+        "id": "body_blood",
+        "displayName": "燃血战体",
+        "description": "见了血，周身气脉才真正醒来。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_mu_gift_dew"],
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": 4 },
+            { "statId": "TiPo", "type": "flat", "value": 2 },
+            { "statId": "QiGan", "type": "flat", "value": -2 }
+        ]
+    },
+    {
+        "id": "body_forge",
+        "displayName": "百炼剑体",
+        "description": "经络如铸剑炉，能将百家剑意熔于一身。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique", "Sword"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_jin_gift_forge", "card_jin_charge"],
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 160 },
+            { "statId": "ShenShi", "type": "flat", "value": 3 },
+            { "statId": "QiXue", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "body_dao",
+        "displayName": "先天道体",
+        "description": "无师时便会吐纳。拜师那天，师父倒请教了半日。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 1,
+        "Numbers": { "Rarity": 5 },
+        "Conflicts": ["talent_first_teacher", "talent_stone_gate", "talent_closed_channels", "root_false", "root_broken", "root_mixed"],
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": 6 },
+            { "statId": "ShenShi", "type": "flat", "value": 4 },
+            { "statId": "QiGan", "type": "flat", "value": 4 },
+            { "statId": "SpMax", "type": "flat", "value": 2 }
+        ]
+    },
+    {
+        "id": "body_immortal",
+        "displayName": "不灭金身",
+        "description": "满身旧伤泛起金光，连在一起恰是一篇经文。",
+        "Type": "Npc",
+        "Category": "physique",
+        "ExclusiveGroup": "physique",
+        "Tags": ["Physique"],
+        "WorldCount": 1,
+        "Numbers": { "Rarity": 5 },
+        "Conflicts": ["talent_scar", "talent_bad_scar", "talent_taste", "talent_rise", "talent_phoenix", "talent_borrowed_years", "talent_ashes", "talent_tea_break", "gift_thin", "root_wood"],
+        "Cards": ["card_tu_armor"],
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": 6 },
+            { "statId": "TiPo", "type": "flat", "value": 5 },
+            { "statId": "HpZeroRecoverRate", "type": "flat", "value": 0.35 },
+            { "statId": "ExploreActionSpeed", "type": "flat", "value": -10 }
+        ]
+    }
+]

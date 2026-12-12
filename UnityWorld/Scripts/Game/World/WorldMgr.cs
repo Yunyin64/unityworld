@@ -114,6 +114,8 @@ namespace UnityWorld.Game.World
                 assets.Init();
                 GameDataMgr.Initialize(baseDir, preparedAppearance);
                 _gameplays.Add(new GlyphMgr(seed, baseDir));
+                _gameplays.Add(new EraMgr());
+                _gameplays.Add(new TalentMgr(seed));
                 AuraDaoMgr = new AuraDaoMgr(seed);
                 _gameplays.Add(AuraDaoMgr);
                 _gameplays.Add(new CombatMgr(seed));

@@ -1,0 +1,270 @@
+[
+    {
+        "id": "talent_smith_ear",
+        "displayName": "辨金",
+        "description": "只听炉边的敲击声，就知道剑刃开得如何。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "AffinityJin", "type": "flat", "value": 55}
+        ]
+    },
+    {
+        "id": "talent_new_shoot",
+        "displayName": "草木缘",
+        "description": "随手折根枝条，插在笔筒里也能抽芽。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "AffinityMu", "type": "flat", "value": 55}
+        ]
+    },
+    {
+        "id": "talent_rain",
+        "displayName": "知雨",
+        "description": "江上还挂着太阳，已先一步替船家取出了蓑衣。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "AffinityShui", "type": "flat", "value": 55}
+        ]
+    },
+    {
+        "id": "talent_kitchen_fire",
+        "displayName": "善御火",
+        "description": "自幼亲火，掌握火候格外容易。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "AffinityHuo", "type": "flat", "value": 55}
+        ]
+    },
+    {
+        "id": "talent_soil",
+        "displayName": "识土",
+        "description": "捻一捧土，便知其中藏了几分灵气。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "AffinityTu", "type": "flat", "value": 55}
+        ]
+    },
+    {
+        "id": "talent_bell_born",
+        "displayName": "金声玉振",
+        "description": "落地那声啼哭，引得山里七口古钟一齐应和。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_smith_ear"],
+        "StatModifiers": [
+            {"statId": "AffinityJin", "type": "flat", "value": 155}
+        ]
+    },
+    {
+        "id": "talent_tree_rings",
+        "displayName": "草木通灵",
+        "description": "每到立春，掌心便多一道年轮。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_new_shoot"],
+        "StatModifiers": [
+            {"statId": "AffinityMu", "type": "flat", "value": 155}
+        ]
+    },
+    {
+        "id": "talent_dragon_well",
+        "displayName": "龙泉",
+        "description": "俯身汲水，井底的倒影生着两角。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_rain"],
+        "StatModifiers": [
+            {"statId": "AffinityShui", "type": "flat", "value": 155}
+        ]
+    },
+    {
+        "id": "talent_ember",
+        "displayName": "先天真火",
+        "description": "丹田自生一点真火，终年不熄。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_kitchen_fire"],
+        "StatModifiers": [
+            {"statId": "AffinityHuo", "type": "flat", "value": 155}
+        ]
+    },
+    {
+        "id": "talent_rock_pulse",
+        "displayName": "地脉相通",
+        "description": "赤足立地，便有沉厚的土气顺着足心涌来。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_soil"],
+        "StatModifiers": [
+            {"statId": "AffinityTu", "type": "flat", "value": 155}
+        ]
+    },
+    {
+        "id": "talent_quench",
+        "displayName": "淬锋",
+        "description": "新剑入水，金水二气一齐入脉。",
+        "Tags": ["Water", "Sword"],
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "AffinityJin", "type": "flat", "value": 60},
+            {"statId": "AffinityShui", "type": "flat", "value": 60}
+        ]
+    },
+    {
+        "id": "talent_floating_wood",
+        "displayName": "浮槎",
+        "description": "梦里常乘一截枯木，顺流漂过千山。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "AffinityShui", "type": "flat", "value": 60},
+            {"statId": "AffinityMu", "type": "flat", "value": 60}
+        ]
+    },
+    {
+        "id": "talent_tinder",
+        "displayName": "钻木取火",
+        "description": "两掌相搓，先闻松香，再冒青烟。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "AffinityMu", "type": "flat", "value": 60},
+            {"statId": "AffinityHuo", "type": "flat", "value": 60}
+        ]
+    },
+    {
+        "id": "talent_kiln",
+        "displayName": "窑变",
+        "description": "泥胎一入手，便知火候该添几分。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "AffinityHuo", "type": "flat", "value": 60},
+            {"statId": "AffinityTu", "type": "flat", "value": 60}
+        ]
+    },
+    {
+        "id": "talent_mineral",
+        "displayName": "石中金",
+        "description": "侧耳贴近山壁，能听见地底金石相击。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "AffinityTu", "type": "flat", "value": 60},
+            {"statId": "AffinityJin", "type": "flat", "value": 60}
+        ]
+    },
+    {
+        "id": "talent_winter_summer",
+        "displayName": "寒暑相济",
+        "description": "左手能冰梅子，右手能温黄酒。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "AffinityShui", "type": "flat", "value": 95},
+            {"statId": "AffinityHuo", "type": "flat", "value": 95},
+            {"statId": "QiGan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_living_ore",
+        "displayName": "铁树开花",
+        "description": "生锈的旧剑，春日从剑柄上冒出一片新叶。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "AffinityJin", "type": "flat", "value": 95},
+            {"statId": "AffinityMu", "type": "flat", "value": 95},
+            {"statId": "TiPo", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_duststorm",
+        "displayName": "踏沙",
+        "description": "风起沙动，借着土气赶路分外轻快。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "AffinityTu", "type": "flat", "value": 100},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 10}
+        ]
+    },
+    {
+        "id": "talent_fire_lung",
+        "displayName": "火气攻心",
+        "description": "肺腑积火，虽助行气，也伤气血。",
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "AffinityHuo", "type": "flat", "value": 125},
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_jade_spring",
+        "displayName": "石中泉",
+        "description": "土中生水，涓涓不绝，最宜补气。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "element_affinity",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "AffinityTu", "type": "flat", "value": 100},
+            {"statId": "AffinityShui", "type": "flat", "value": 100},
+            {"statId": "ManaDrawCost", "type": "flat", "value": 1},
+            {"statId": "MpMax", "type": "flat", "value": 5}
+        ]
+    }
+]

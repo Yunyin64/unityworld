@@ -9,7 +9,7 @@ using UnityWorld.Game.World;
 
 namespace Xianxia.Client;
 
-public enum ClientHostMode { World, Observer, TemplateEditor, CoreSmokeTest, Exploration, TestHome, ObserverWorker, Exploration3D, LandmarkEditor, RegionEditor, TcaEditor, MapEditor, AnimationEditor, ArtLibrary }
+public enum ClientHostMode { World, Observer, TemplateEditor, CoreSmokeTest, Exploration, TestHome, ObserverWorker, Exploration3D, LandmarkEditor, RegionEditor, TcaEditor, MapEditor, AnimationEditor, ArtLibrary, Recruitment }
 
 /// <summary>Godot 宿主：加载核心 DLL，驱动世界并在退出时释放资源。</summary>
 public partial class GameBootstrap : Node
@@ -73,9 +73,11 @@ public partial class GameBootstrap : Node
         bool world = userArgs.Contains("--world");
         bool exploration = userArgs.Contains("--exploration");
         bool exploration3D = userArgs.Contains("--exploration-3d");
+        bool recruitment = userArgs.Contains("--recruitment");
         // 显式模式只允许一个世界所有者；原有烟测始终优先处理。
-        if (new[] { editor, landmarks, regions, map, artLibrary, tca, animationEditor, observer, world, exploration, exploration3D }.Count(enabled => enabled) > 1)
+        if (new[] { editor, landmarks, regions, map, artLibrary, tca, animationEditor, observer, world, exploration, exploration3D, recruitment }.Count(enabled => enabled) > 1)
             throw new InvalidOperationException("不能同时指定编辑器、观察器、探索或世界宿主模式。");
+        if (recruitment) return ClientHostMode.Recruitment;
         if (artLibrary) return ClientHostMode.ArtLibrary;
         if (editor) return ClientHostMode.TemplateEditor;
         if (landmarks) return ClientHostMode.LandmarkEditor;
@@ -189,7 +191,7 @@ public partial class GameBootstrap : Node
         string scene = target switch
         {
             ClientHostMode.TestHome => HomeScene,
-            ClientHostMode.Exploration => ExplorationScene,
+            ClientHostMode.Exploration or ClientHostMode.Recruitment => ExplorationScene,
             ClientHostMode.Exploration3D => Exploration3DScene,
             ClientHostMode.TemplateEditor => TemplateScene,
             ClientHostMode.MapEditor or ClientHostMode.LandmarkEditor or ClientHostMode.RegionEditor => MapEditorScene,

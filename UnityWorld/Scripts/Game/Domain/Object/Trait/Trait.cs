@@ -22,6 +22,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>持有此特质的对象类型。</summary>
         public string OwnerType { get; init; } = "";
 
+        // 来源随本次持有实例消亡。移除再授予时会得到新的实例，不沿用旧加赠资格。
+        internal bool IsEraBonus { get; set; }
+
         // ── 运行时状态 ────────────────────────────────────
 
         /// <summary>
@@ -104,6 +107,7 @@ namespace UnityWorld.Game.Domain
             var copy = new Trait(Id, OwnerId, RemainingWeeks)
             {
                 OwnerType = OwnerType,
+                IsEraBonus = IsEraBonus,
                 Stacks = Stacks,
                 ElapsedTime = ElapsedTime,
                 IsExpired = IsExpired

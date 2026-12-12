@@ -1,0 +1,205 @@
+[
+    {
+        "id": "talent_butterfly",
+        "displayName": "庄周旧梦",
+        "description": "醒来指尖沾着蝶粉。昨夜梦里那篇经文，竟还背得出。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 4},
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_red_thread",
+        "displayName": "红鸾星动",
+        "description": "行至陌生处，常有人隔着人群，喊出一个久违的名字。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 4},
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_ashes",
+        "displayName": "劫后余生",
+        "description": "襁褓是在劫火熄后拾到的，裹布上还留着一只焦黑的手印。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "Conflicts": ["talent_bad_scar", "talent_rise", "talent_scar"],
+        "StatModifiers": [
+            {"statId": "AffinityHuo", "type": "flat", "value": 180},
+            {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.25},
+            {"statId": "QiXue", "type": "flat", "value": -2}
+        ]
+    },
+    {
+        "id": "talent_pearl",
+        "displayName": "蚌中珠",
+        "description": "含珠而生。珠子取下那天，江水倒流了三里。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "AffinityShui", "type": "flat", "value": 185},
+            {"statId": "QiGan", "type": "flat", "value": 4},
+            {"statId": "MeiLi", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_white_deer",
+        "displayName": "白鹿衔芝",
+        "description": "满月时一头白鹿在门前卧了一夜，蹄印里长满灵芝。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "AffinityMu", "type": "flat", "value": 165},
+            {"statId": "QiXue", "type": "flat", "value": 3},
+            {"statId": "JiYuan", "type": "flat", "value": 3}
+        ]
+    },
+    {
+        "id": "talent_lost_star",
+        "displayName": "贪狼照命",
+        "description": "有星入怀，贪看人间千般术法，恨一身装不下。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "SpMax", "type": "flat", "value": 4},
+            {"statId": "LingJi", "type": "flat", "value": 3},
+            {"statId": "QiGan", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_borrowed_years",
+        "displayName": "借命人",
+        "description": "生死簿上那一栏涂了又改，最后留了一团墨。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "Conflicts": ["talent_bad_scar", "talent_rise", "talent_scar", "talent_ashes", "talent_phoenix"],
+        "StatModifiers": [
+            {"statId": "HpMax", "type": "flat", "value": 12},
+            {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.15},
+            {"statId": "JiYuan", "type": "flat", "value": -3}
+        ]
+    },
+    {
+        "id": "talent_first_teacher",
+        "displayName": "生而知之",
+        "description": "初学说话时，先替来访的老道改了一句经。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 1,
+        "Numbers": {"Rarity": 5},
+        "Conflicts": ["talent_insight_p1", "talent_insight_p2", "talent_insight_p3", "talent_insight_n1", "talent_insight_n2", "talent_insight_n3"],
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 10}
+        ]
+    },
+    {
+        "id": "talent_thousand_eyes",
+        "displayName": "天眼通",
+        "description": "关山那头有人翻过书页，连折角在哪一边都清楚。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 1,
+        "Numbers": {"Rarity": 5},
+        "Conflicts": ["talent_short_sight", "talent_clear_sight", "talent_far_sight", "talent_misread"],
+        "StatModifiers": [
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 6},
+            {"statId": "ShenShi", "type": "flat", "value": 6},
+            {"statId": "LingJi", "type": "flat", "value": 3}
+        ]
+    },
+    {
+        "id": "talent_moving_mountain",
+        "displayName": "负山而行",
+        "description": "山神歇脚时，把担子往这副肩头搁了一回。至今没来取。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 1,
+        "Numbers": {"Rarity": 5},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 8},
+            {"statId": "QiXue", "type": "flat", "value": 6},
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": -15}
+        ]
+    },
+    {
+        "id": "talent_undersea",
+        "displayName": "海眼",
+        "description": "世间万水都朝海里去。唯独这一处，藏在脐下三寸。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 1,
+        "Numbers": {"Rarity": 5},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 8},
+            {"statId": "AffinityShui", "type": "flat", "value": 200},
+            {"statId": "ManaDrawCost", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_silence",
+        "displayName": "万籁俱寂",
+        "description": "雷鸣、钟响、潮起。三声一齐落下，听见了一粒露水坠地。",
+        "Conflicts": ["talent_shallow"],
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 1,
+        "Numbers": {"Rarity": 5},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 8},
+            {"statId": "QiGan", "type": "flat", "value": 3},
+            {"statId": "ManaDrawCost", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_mile",
+        "displayName": "缩地成寸",
+        "description": "村口送行的人还没放下手，山巅已有人回头作揖。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 1,
+        "Numbers": {"Rarity": 5},
+        "Conflicts": ["talent_drag", "talent_stride", "talent_swift"],
+        "StatModifiers": [
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 100},
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 3},
+            {"statId": "JiYuan", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_phoenix",
+        "displayName": "丹凤朝阳",
+        "description": "出生那夜百鸟噤声。天将明时，炉灰里多了一根朱羽。",
+        "Type": "Npc",
+        "Category": "destiny",
+        "WorldCount": 1,
+        "Numbers": {"Rarity": 5},
+        "Conflicts": ["talent_ashes", "talent_scar", "talent_bad_scar", "talent_rise"],
+        "StatModifiers": [
+            {"statId": "AffinityHuo", "type": "flat", "value": 205},
+            {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.4},
+            {"statId": "MpMax", "type": "flat", "value": 12}
+        ]
+    }
+]

@@ -19,6 +19,9 @@ namespace UnityWorld.Game.Domain
         {
                 /// <summary>正在创建的角色</summary>
                 public Npc MainNpc;
+
+                // 仅由人才管理器在确认招募时传入，普通出生参数不能复制旧榜身份。
+                internal TalentCandidate? Applicant { get; init; }
                 /// <summary>本次角色组装来源</summary>
                 public NpcAssemblySource AssemblySource { get; set; } = NpcAssemblySource.Generated;
 

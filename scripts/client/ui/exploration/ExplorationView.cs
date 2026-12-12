@@ -1,7 +1,9 @@
 using System;
 using Godot;
 using UnityWorld.Game.Domain;
+using Xianxia.Client.Battle;
 using Xianxia.Client.Exploration;
+using Xianxia.Client.UI.Templates;
 
 namespace Xianxia.Client.UI.Exploration;
 
@@ -16,10 +18,12 @@ public partial class ExplorationView : Control
     private ExplorationSnapshot? _scheduledWeek;
     private TileId _selected;
     private bool _submitting, _automatic = true, _autoPaused;
+    private Recruitment? recruitment;
+    private TemplateSpinePreview? recruitPortrait;
 
     public override void _Ready()
     {
-        if (GameBootstrap.CurrentMode != ClientHostMode.Exploration) return;
+        if (GameBootstrap.CurrentMode is not (ClientHostMode.Exploration or ClientHostMode.Recruitment)) return;
         GetNode<Button>("%ReturnHome").Pressed += GameBootstrap.OpenHome;
         try
         {
@@ -36,6 +40,8 @@ public partial class ExplorationView : Control
             var state = _session.Snapshot;
             _selected = state.Position;
             Present(state);
+            GetNode<Button>("%OpenRecruitment").Pressed += OpenRecruitment;
+            if (GameBootstrap.CurrentMode == ClientHostMode.Recruitment) OpenRecruitment();
             GD.Print($"[Exploration] ready npc={state.NpcId} tile={state.Position} radius={state.Radius} visible={state.Tiles.Count} speed={state.Speed} candidates={state.Candidates.Count}");
         }
         catch (Exception ex)
@@ -46,9 +52,86 @@ public partial class ExplorationView : Control
             GetNode<Control>("Hud/PortraitFrame").Hide();
             GetNode<Control>("Hud/Calendar").Hide();
             GetNode<Control>("Hud/Controls").Hide();
+            GetNode<Control>("%OpenRecruitment").Hide();
             var diagnostic = GetNode<Label>("%Diagnostic");
             diagnostic.Text = "探索启动失败：" + ex.Message;
             diagnostic.Show();
+        }
+    }
+
+    private void OpenRecruitment()
+    {
+        if (_session == null || _submitting) return;
+        if (recruitment == null)
+        {
+            recruitment = GD.Load<PackedScene>("res://scenes/recruitment/recruitment.tscn").Instantiate<Recruitment>();
+            recruitment.ReturnToMap += ReturnToMap;
+            recruitment.ResetRequested += ResetRecruitmentWorld;
+            AddChild(recruitment);
+        }
+        // 读册期间暂停自动行走，避免操作中的名单因跨代失效。
+        _weekTimer.Stop();
+        _scheduledWeek = null;
+        GetNode<Control>("Hud").Hide();
+        _map.Hide();
+        recruitment.Open();
+    }
+
+    private void ReturnToMap(Npc? actor)
+    {
+        if (_session == null || recruitment == null) return;
+        var previous = _session.Snapshot;
+        var snapshot = _session.Observe(actor);
+        _selected = snapshot.Position;
+        // 单纯开合名册不会解除受阻、无进度等情形触发的自动暂停。
+        if (previous.NpcId != snapshot.NpcId || previous.Date != snapshot.Date)
+            _autoPaused = snapshot.CanContinueJourney && !(snapshot.Speed > 0);
+        if (actor != null)
+        {
+            var look = BattleActorLook.FromData(actor.AppearanceData);
+            _map.SetRecruit(look);
+            var portrait = GetNode<TextureRect>("%Portrait");
+            if (recruitPortrait == null)
+            {
+                recruitPortrait = new TemplateSpinePreview
+                {
+                    MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(-90, -53), Size = new Vector2(252, 240)
+                };
+                portrait.GetParent().AddChild(recruitPortrait);
+            }
+            portrait.SelfModulate = recruitPortrait.SetLook(look) ? Colors.Transparent : Colors.White;
+        }
+        recruitment.Hide();
+        GetNode<Control>("Hud").Show();
+        _map.Show();
+        Present(snapshot);
+        ScheduleNextWeek(snapshot);
+    }
+
+    private void ResetRecruitmentWorld(int seed)
+    {
+        _session?.Dispose();
+        _session = null;
+        try
+        {
+            _session = ExplorationSession.Open(seed);
+            _autoPaused = false;
+            _map.SetRecruit(null);
+            recruitPortrait?.SetLook(null);
+            GetNode<TextureRect>("%Portrait").SelfModulate = Colors.White;
+            recruitment!.Open(reset: true);
+        }
+        catch (Exception error)
+        {
+            // 老世界已经卸载，防止继续对已经失效的名册执行收徒。
+            recruitment!.Hide();
+            GetNode<Control>("Hud").Show();
+            GetNode<Control>("%OpenRecruitment").Hide();
+            GetNode<Control>("Hud/Controls").Hide();
+            var diagnostic = GetNode<Label>("%Diagnostic");
+            diagnostic.Text = "世界重置失败，请返回首页。 " + error.Message;
+            diagnostic.Show();
+            GD.PushError(error.ToString());
         }
     }
 

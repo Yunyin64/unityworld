@@ -29,6 +29,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>释放 NPC 特质及其登记。</summary>
         public override void Unregister(int id)
         {
+            TalentMgr.Instance?.Forget(id);
             Traits.Unregister(nameof(Npc), id);
             base.Unregister(id);
         }
@@ -63,11 +64,17 @@ namespace UnityWorld.Game.Domain
             => _dataTable.TryGetValue(id, out var data) ? data.InheritedCopies.GetValueOrDefault(traitId) : 0;
 
         /// <summary>授予特质。重复授予时保留已有实例。</summary>
-        public bool AddTrait(Npc npc, TraitId traitId)
+        public bool AddTrait(Npc npc, TraitId traitId) => AddTrait(npc, traitId, false);
+
+        // 只有正式招募的出生上下文可以带入本人的额外份额。脚本和模板始终走常规库存。
+        private bool AddTrait(Npc npc, TraitId traitId, bool isEraBonus)
         {
             var define = Find(traitId);
             if (define != null && !ValidateCards(define)) return false;
+            // 出生、剧情和模板都走此入口，禁止从名册之外复制已被占满的禀赋。
+            if (!isEraBonus && define != null && TalentMgr.Instance?.CanGrant(define) == false) return false;
             if (!Traits.AddTrait(nameof(Npc), npc.Id, traitId)) return false;
+            if (isEraBonus) GetTrait(npc.Id, traitId)!.IsEraBonus = true;
             if (define!.Cards.Count > 0)
             {
                 var cards = new List<int>();
@@ -76,6 +83,10 @@ namespace UnityWorld.Game.Domain
             }
             return true;
         }
+
+        // 试战和模板装配也有临时持有表，只有登记入世的角色计入天道库存。
+        internal int CountHeld(TraitId id, bool? isEraBonus = null) => NpcMgr.Instance.GetAll().Count(npc =>
+            GetTrait(npc.Id, id) is { } held && (isEraBonus == null || held.IsEraBonus == isEraBonus));
 
         /// <summary>撤销特质提供的实例和数值。</summary>
         public bool RemoveTrait(Npc npc, TraitId traitId)

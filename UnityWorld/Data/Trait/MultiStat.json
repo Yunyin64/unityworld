@@ -1,0 +1,294 @@
+[
+    {
+        "id": "talent_porter",
+        "displayName": "挑山工",
+        "description": "常年负重登山，练出了一副好身板。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "TiPo", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_night_watch",
+        "displayName": "善守夜",
+        "description": "长夜守炉，仍能保持清醒。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "ShenShi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_forge",
+        "displayName": "内息温厚",
+        "description": "内息温养周身，气血旺盛。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "QiGan", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_hungry_reader",
+        "displayName": "好读书",
+        "description": "饭后展卷，养成了静心读书的习惯。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "WuXing", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_handstand",
+        "displayName": "气贯周身",
+        "description": "筋骨舒展，运气自如。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 2},
+            {"statId": "QiGan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_tightrope",
+        "displayName": "身手矫健",
+        "description": "足下走索，心神稳如磐石。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "ShenShi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_hand_memory",
+        "displayName": "习武奇才",
+        "description": "拳架只看一遍，便能学得有模有样。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "WuXing", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_lamplight",
+        "displayName": "凝神静气",
+        "description": "静心守一，呼吸匀净。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 1},
+            {"statId": "ShenShi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_hear_meridians",
+        "displayName": "洞察经脉",
+        "description": "能察觉气行路线的细微差别。",
+        "Conflicts": ["talent_closed_channels"],
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_mend_slips",
+        "displayName": "断简成篇",
+        "description": "一摞散简，过目便能缀成完整的剑谱。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 2},
+            {"statId": "WuXing", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_new_verse",
+        "displayName": "机敏",
+        "description": "反应灵敏，善于变通。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 1},
+            {"statId": "WuXing", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_bell_ear",
+        "displayName": "听风辨位",
+        "description": "枝叶一动，便知声从何来。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 2},
+            {"statId": "ShenShi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_move_first",
+        "displayName": "料敌机先",
+        "description": "棋至中盘，已看出对手的后着。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 3},
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "WuXing", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_loud_voice",
+        "displayName": "声如洪钟",
+        "description": "声音清亮，隔岸可闻。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 1},
+            {"statId": "QiGan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_upright",
+        "displayName": "松姿鹤骨",
+        "description": "身姿挺拔，举止从容。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 2},
+            {"statId": "TiPo", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_lecturer",
+        "displayName": "善讲经",
+        "description": "道理讲得通透，窗外也常挤满听众。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 3},
+            {"statId": "WuXing", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_borrowed_book",
+        "displayName": "偶得残卷",
+        "description": "偶得半卷古经，读来颇有心得。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 1},
+            {"statId": "WuXing", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_medicinal_herb",
+        "displayName": "误食灵果",
+        "description": "幼时食过一枚野果，自此气血格外旺盛。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 2},
+            {"statId": "QiXue", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_temple_guest",
+        "displayName": "古观奇遇",
+        "description": "借宿古观一夜，醒来记得一整套行气图。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "JiYuan", "type": "flat", "value": 3},
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "QiGan", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_eight_trigrams",
+        "displayName": "观棋悟道",
+        "description": "入山观弈，悟得数理与阵法相通之处。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 3},
+            {"statId": "WuXing", "type": "flat", "value": 3},
+            {"statId": "LingJi", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_twin_tides",
+        "displayName": "龙虎交泰",
+        "description": "气血与真气相济，筋骨日益强健。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 3},
+            {"statId": "QiGan", "type": "flat", "value": 3},
+            {"statId": "TiPo", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_marrow",
+        "displayName": "金肌玉髓",
+        "description": "筋骨通透，真气循骨节而行。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 3},
+            {"statId": "QiGan", "type": "flat", "value": 2}
+        ]
+    }
+]

@@ -1,0 +1,249 @@
+[
+    {
+        "id": "talent_stride",
+        "displayName": "健步",
+        "description": "步履轻快，赶路较快。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 15}
+        ]
+    },
+    {
+        "id": "talent_swift",
+        "displayName": "草上飞",
+        "description": "足下轻捷，翻山越岭如履平地。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_stride"],
+        "StatModifiers": [
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 50}
+        ]
+    },
+    {
+        "id": "talent_drag",
+        "displayName": "步履迟缓",
+        "description": "脚程较慢，远行多费时日。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_stride", "talent_swift", "gift_slippery"],
+        "StatModifiers": [
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": -15}
+        ]
+    },
+    {
+        "id": "talent_clear_sight",
+        "displayName": "眼尖",
+        "description": "远处的细小动静也看得见。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_far_sight",
+        "displayName": "目力过人",
+        "description": "归帆已远，仍能看清帆上的补丁。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_clear_sight"],
+        "StatModifiers": [
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 3}
+        ]
+    },
+    {
+        "id": "talent_short_sight",
+        "displayName": "目力不佳",
+        "description": "远处景物看不真切。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_clear_sight", "talent_far_sight", "talent_mind_p1", "gift_draper"],
+        "StatModifiers": [
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_scar",
+        "displayName": "善愈",
+        "description": "受伤倒下后，能恢复更多气血。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.15}
+        ]
+    },
+    {
+        "id": "talent_bad_scar",
+        "displayName": "旧伤难愈",
+        "description": "旧伤拖累，倒下后气血恢复较少。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 120,
+        "Numbers": {"Rarity": 1},
+        "Conflicts": ["talent_scar"],
+        "StatModifiers": [
+            {"statId": "HpZeroRecoverRate", "type": "flat", "value": -0.1}
+        ]
+    },
+    {
+        "id": "talent_gust",
+        "displayName": "善纳气",
+        "description": "每轮能多引入一些灵元。",
+        "Conflicts": ["talent_breath_n1"],
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "ManaDrawCost", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_shallow",
+        "displayName": "细水长流",
+        "description": "纳气缓慢，丹田却能多蓄些灵气。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "Conflicts": ["talent_gust", "talent_breath_n2", "talent_breath_n3", "talent_map_without_river"],
+        "StatModifiers": [
+            {"statId": "ManaDrawCost", "type": "flat", "value": -1},
+            {"statId": "MpMax", "type": "flat", "value": 10}
+        ]
+    },
+    {
+        "id": "talent_bellows",
+        "displayName": "鲸吞",
+        "description": "一口气引入大量灵元，也容易耗尽储备。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "Conflicts": ["talent_shallow", "talent_gust"],
+        "StatModifiers": [
+            {"statId": "ManaDrawCost", "type": "flat", "value": 2},
+            {"statId": "MpMax", "type": "flat", "value": -7}
+        ]
+    },
+    {
+        "id": "talent_spare_life",
+        "displayName": "命硬",
+        "description": "常比旁人多撑一阵。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "HpMax", "type": "flat", "value": 5}
+        ]
+    },
+    {
+        "id": "talent_deep_reserve",
+        "displayName": "藏气",
+        "description": "气海之外，另有一处藏气的小窍。",
+        "Conflicts": ["talent_breath_n2", "talent_breath_n3", "talent_map_without_river"],
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "MpMax", "type": "flat", "value": 7}
+        ]
+    },
+    {
+        "id": "talent_reserve_slot",
+        "displayName": "袖里乾坤",
+        "description": "袖内另有余地，可多容纳些法术。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "SpMax", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_thin_skin",
+        "displayName": "皮薄骨硬",
+        "description": "挨打容易见血，筋骨倒不易受损。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 3},
+            {"statId": "HpMax", "type": "flat", "value": -4}
+        ]
+    },
+    {
+        "id": "talent_survey",
+        "displayName": "山行客",
+        "description": "脚程快，目光也看得远。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 24,
+        "Numbers": {"Rarity": 3},
+        "StatModifiers": [
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 20},
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 2}
+        ]
+    },
+    {
+        "id": "talent_blink",
+        "displayName": "急行",
+        "description": "赶路太快，容易看漏远处的动静。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 60,
+        "Numbers": {"Rarity": 2},
+        "StatModifiers": [
+            {"statId": "ExploreActionSpeed", "type": "flat", "value": 35},
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": -1}
+        ]
+    },
+    {
+        "id": "talent_rise",
+        "displayName": "愈挫愈勇",
+        "description": "气血底子薄，倒下后却能迅速缓过来。",
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "Conflicts": ["talent_scar", "talent_bad_scar"],
+        "StatModifiers": [
+            {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.3},
+            {"statId": "HpMax", "type": "flat", "value": -4}
+        ]
+    },
+    {
+        "id": "talent_art_thief",
+        "displayName": "过眼藏招",
+        "description": "论剑台下观摩半日，袖中便多出一套架势。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "extra_stat",
+        "WorldCount": 8,
+        "Numbers": {"Rarity": 4},
+        "StatModifiers": [
+            {"statId": "SpMax", "type": "flat", "value": 3},
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "ExploreDisplayRadius", "type": "flat", "value": 1}
+        ]
+    }
+]

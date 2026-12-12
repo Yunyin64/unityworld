@@ -315,6 +315,25 @@ namespace UnityWorld.Game.Domain
         /// <summary>清理世界角色出生失败留下的组件和索引</summary>
         internal void CleanupFailedWorldBirth(Npc npc) => RemoveCore(npc.Id, npc);
 
+        /// <summary>临时装配不占名额，角色实际登记时再次核对本世界仍可用的先天份额。</summary>
+        public override void Add(int id, Npc npc)
+        {
+            if (id != npc.Id) throw new ArgumentException("角色编号与实例不符。", nameof(id));
+            if (GetById(id) is { } registered)
+            {
+                if (ReferenceEquals(registered, npc)) return;
+                throw new InvalidOperationException($"角色编号 {id} 已由其他实例登记。");
+            }
+            // 已注销或尚未装配的角色缺少持有表，不能当作没有先天特质直接登记。
+            if (!BioSystem.Contains(id) || !TraitSystem.Contains(id))
+                throw new InvalidOperationException($"角色 {id} 缺少生理或特质数据，无法入世。");
+            var pool = TalentMgr.Instance ?? throw new InvalidOperationException("天道库存尚未初始化。");
+            foreach (var trait in TraitSystem.ActiveDefinitions(id))
+                if (!pool.IsBonus(npc, trait) && !pool.CanGrant(trait))
+                    throw new InvalidOperationException($"无法接入角色，{trait.DisplayName} 的天道库存已用尽。");
+            base.Add(id, npc);
+        }
+
         /// <summary>检查世界可修改后注销指定角色</summary>
         public override void Remove(int id)
         {

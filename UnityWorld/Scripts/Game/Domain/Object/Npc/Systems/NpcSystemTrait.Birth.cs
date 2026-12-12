@@ -106,7 +106,7 @@ namespace UnityWorld.Game.Domain
                 throw new InvalidOperationException($"初始 Trait 没有满足分类配额的合法组合：{string.Join(", ", slots.Distinct())}。");
 
             foreach (var define in selected)
-                if (!AddTrait(npc, define.ID))
+                if (!AddTrait(npc, define.ID, context.Applicant?.BonusTraits.Contains(define) == true))
                     throw new InvalidOperationException($"无法授予初始 Trait {define.ID}。");
         }
     }

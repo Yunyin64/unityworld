@@ -373,6 +373,17 @@ offset_right = -20.0
 offset_bottom = 64.0
 text = "返回首页"
 
+[node name="OpenRecruitment" type="Button" parent="Hud"]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -140.0
+offset_top = 76.0
+offset_right = -20.0
+offset_bottom = 116.0
+text = "山门收徒"
+
 [node name="WeekTimer" type="Timer" parent="." unique_id=1988941982]
 unique_name_in_owner = true
 wait_time = 0.65

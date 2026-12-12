@@ -1,0 +1,202 @@
+[
+    {
+        "id": "gift_bark",
+        "displayName": "皮糙肉厚",
+        "description": "相貌粗犷，挨上几记也不打紧。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_tu_armor"],
+        "StatModifiers": [
+            { "statId": "MeiLi", "type": "flat", "value": -1 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "gift_thin",
+        "displayName": "弱质",
+        "description": "自幼经不起磕碰，护身的功夫倒练得极熟。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_shui_shield"],
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "gift_seed",
+        "displayName": "草木感应",
+        "description": "入定时也听得见草木抽芽，常为此分心。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_mu_stab"],
+        "StatModifiers": [
+            { "statId": "AffinityMu", "type": "flat", "value": 35 },
+            { "statId": "ShenShi", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "gift_big",
+        "displayName": "蓄势",
+        "description": "蓄气稍慢，一剑出手却势大力沉。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_jin_heavy_slash"],
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": 2 },
+            { "statId": "LingJi", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "gift_draper",
+        "displayName": "心细如发",
+        "description": "心神细密，最擅运针。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_jin_needle"],
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "gift_block",
+        "displayName": "久经磨炼",
+        "description": "自小习练守势，筋骨也日渐结实。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_jin_armor"],
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "gift_ferry",
+        "displayName": "守渡人",
+        "description": "春汛年年涨，凭一根长篙守住这处渡口。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_shui_gift_ferry"],
+        "StatModifiers": [
+            { "statId": "TiPo", "type": "flat", "value": 1 },
+            { "statId": "AffinityShui", "type": "flat", "value": 35 }
+        ]
+    },
+    {
+        "id": "gift_cinder",
+        "displayName": "火毒入髓",
+        "description": "火毒侵蚀气海，灵气越薄，余火越盛。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_huo_gift_cinder"],
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "AffinityHuo", "type": "flat", "value": 65 }
+        ]
+    },
+    {
+        "id": "gift_wind",
+        "displayName": "乘风",
+        "description": "见风势便懂如何借力，听讲经却常摸不着头绪。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_mu_haste", "card_huo_burst"],
+        "StatModifiers": [
+            { "statId": "LingJi", "type": "flat", "value": 2 },
+            { "statId": "WuXing", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "gift_deep",
+        "displayName": "井底月",
+        "description": "打上来的水里总多一轮月亮，连正午也一样。",
+        "Tags": ["Water"],
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_shui_heal", "card_shui_freeze"],
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 45 },
+            { "statId": "QiGan", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "gift_whet",
+        "displayName": "纸上剑仙",
+        "description": "读遍百家剑谱，最拿手的是把别人的招式拼成一剑。",
+        "Tags": ["Sword"],
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_jin_gift_forge"],
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": 3 },
+            { "statId": "QiXue", "type": "flat", "value": -2 }
+        ]
+    },
+    {
+        "id": "gift_turtle",
+        "displayName": "老龟托梦",
+        "description": "梦里随老龟吐纳百年。醒来，檐上一滴雨还没落地。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_tu_block", "card_tu_slow"],
+        "StatModifiers": [
+            { "statId": "QiXue", "type": "flat", "value": 3 },
+            { "statId": "TiPo", "type": "flat", "value": 2 },
+            { "statId": "LingJi", "type": "flat", "value": -2 }
+        ]
+    },
+    {
+        "id": "gift_hand",
+        "displayName": "左右互搏",
+        "description": "两手各写一部功法，写到半截还会互相批注。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_huo_shot", "card_mu_vulnerable"],
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": 2 },
+            { "statId": "WuXing", "type": "flat", "value": 2 }
+        ]
+    },
+    {
+        "id": "gift_thunder",
+        "displayName": "雷公失鼓",
+        "description": "天上一声旱雷，鼓槌落在襁褓里。自此雷部点卯总少一声响。",
+        "Type": "Npc",
+        "Category": "stat_card",
+        "WorldCount": 1,
+        "Numbers": { "Rarity": 5 },
+        "Cards": ["card_tu_stun", "card_huo_spear", "card_huo_burst"],
+        "StatModifiers": [
+            { "statId": "ShenShi", "type": "flat", "value": 3 },
+            { "statId": "QiGan", "type": "flat", "value": 4 },
+            { "statId": "QiXue", "type": "flat", "value": -2 }
+        ]
+    }
+]

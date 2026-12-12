@@ -1,0 +1,424 @@
+[
+    {
+        "id": "root_metal",
+        "displayName": "金灵根",
+        "description": "天生亲近金气，握剑时心神格外澄明。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Sword"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 165 },
+            { "statId": "ShenShi", "type": "flat", "value": 2 }
+        ]
+    },
+    {
+        "id": "root_wood",
+        "displayName": "木灵根",
+        "description": "常借草木生气温养经脉，伤后恢复较快。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Conflicts": ["talent_bad_scar", "talent_phoenix"],
+        "StatModifiers": [
+            { "statId": "AffinityMu", "type": "flat", "value": 150 },
+            { "statId": "QiXue", "type": "flat", "value": 2 },
+            { "statId": "HpZeroRecoverRate", "type": "flat", "value": 0.1 }
+        ]
+    },
+    {
+        "id": "root_water",
+        "displayName": "水灵根",
+        "description": "水气入体，气息绵长。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Water"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 165 },
+            { "statId": "QiGan", "type": "flat", "value": 2 }
+        ]
+    },
+    {
+        "id": "root_fire",
+        "displayName": "火灵根",
+        "description": "引火迅速，存气却稍逊一筹。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "StatModifiers": [
+            { "statId": "AffinityHuo", "type": "flat", "value": 170 },
+            { "statId": "ManaDrawCost", "type": "flat", "value": 1 },
+            { "statId": "MpMax", "type": "flat", "value": -3 }
+        ]
+    },
+    {
+        "id": "root_earth",
+        "displayName": "土灵根",
+        "description": "土气凝实，筋骨厚重，脚步略沉。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "StatModifiers": [
+            { "statId": "AffinityTu", "type": "flat", "value": 170 },
+            { "statId": "TiPo", "type": "flat", "value": 3 },
+            { "statId": "ExploreActionSpeed", "type": "flat", "value": -5 }
+        ]
+    },
+    {
+        "id": "root_metal_water",
+        "displayName": "金水灵根",
+        "description": "金气为锋，水气引势，运剑如流水。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Sword", "Water"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_jin_slash"],
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 80 },
+            { "statId": "AffinityShui", "type": "flat", "value": 65 }
+        ]
+    },
+    {
+        "id": "root_water_wood",
+        "displayName": "水木灵根",
+        "description": "水木相生，擅长以灵气疗伤。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Water"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "Cards": ["card_shui_heal"],
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 70 },
+            { "statId": "AffinityMu", "type": "flat", "value": 80 }
+        ]
+    },
+    {
+        "id": "root_wood_fire",
+        "displayName": "木火灵根",
+        "description": "对草木和火候都很敏感，善于领会其中的道理。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "StatModifiers": [
+            { "statId": "AffinityMu", "type": "flat", "value": 95 },
+            { "statId": "AffinityHuo", "type": "flat", "value": 65 },
+            { "statId": "WuXing", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "root_fire_earth",
+        "displayName": "火土灵根",
+        "description": "余火归于黄庭，温养一身气血。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "StatModifiers": [
+            { "statId": "AffinityHuo", "type": "flat", "value": 65 },
+            { "statId": "AffinityTu", "type": "flat", "value": 95 },
+            { "statId": "HpMax", "type": "flat", "value": 3 }
+        ]
+    },
+    {
+        "id": "root_earth_metal",
+        "displayName": "土金灵根",
+        "description": "土中蕴金，筋骨尤为结实。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "StatModifiers": [
+            { "statId": "AffinityTu", "type": "flat", "value": 80 },
+            { "statId": "AffinityJin", "type": "flat", "value": 80 },
+            { "statId": "TiPo", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "root_metal_wood",
+        "displayName": "金木灵根",
+        "description": "金木交争，须分神调理，亦常损耗气血。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 90 },
+            { "statId": "AffinityMu", "type": "flat", "value": 90 },
+            { "statId": "ShenShi", "type": "flat", "value": 2 },
+            { "statId": "QiXue", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "root_wood_earth",
+        "displayName": "木土灵根",
+        "description": "根深气厚，行走稍显迟重。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "StatModifiers": [
+            { "statId": "AffinityMu", "type": "flat", "value": 85 },
+            { "statId": "AffinityTu", "type": "flat", "value": 85 },
+            { "statId": "QiXue", "type": "flat", "value": 2 },
+            { "statId": "ExploreActionSpeed", "type": "flat", "value": -10 }
+        ]
+    },
+    {
+        "id": "root_earth_water",
+        "displayName": "土水灵根",
+        "description": "蓄气如筑堰，积得多，放得慢。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Water"],
+        "WorldCount": 60,
+        "Numbers": { "Rarity": 2 },
+        "StatModifiers": [
+            { "statId": "AffinityTu", "type": "flat", "value": 90 },
+            { "statId": "AffinityShui", "type": "flat", "value": 95 },
+            { "statId": "MpMax", "type": "flat", "value": 8 },
+            { "statId": "ManaDrawCost", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "root_water_fire",
+        "displayName": "水火灵根",
+        "description": "调和寒热颇费气力，两气合用正好护身。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Water"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_huo_gift_mixed"],
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 105 },
+            { "statId": "AffinityHuo", "type": "flat", "value": 105 },
+            { "statId": "QiGan", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "root_fire_metal",
+        "displayName": "火金灵根",
+        "description": "以身为炉，淬金成锋，出剑沉重而费神。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Sword"],
+        "WorldCount": 24,
+        "Numbers": { "Rarity": 3 },
+        "Cards": ["card_jin_heavy_slash"],
+        "StatModifiers": [
+            { "statId": "AffinityHuo", "type": "flat", "value": 95 },
+            { "statId": "AffinityJin", "type": "flat", "value": 115 },
+            { "statId": "ShenShi", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "root_ice",
+        "displayName": "冰灵根",
+        "description": "水灵根变异，吐息凝霜，擅长封冻之术。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Water"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Conflicts": ["talent_ember", "talent_fire_lung", "gift_cinder"],
+        "Cards": ["card_shui_freeze"],
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 225 },
+            { "statId": "ShenShi", "type": "flat", "value": 2 },
+            { "statId": "MpMax", "type": "flat", "value": -3 }
+        ]
+    },
+    {
+        "id": "root_wind",
+        "displayName": "风灵根",
+        "description": "动如疾风，登高望远尤为轻快。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_mu_haste"],
+        "StatModifiers": [
+            { "statId": "AffinityMu", "type": "flat", "value": 145 },
+            { "statId": "ExploreActionSpeed", "type": "flat", "value": 35 },
+            { "statId": "ExploreDisplayRadius", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "root_thunder",
+        "displayName": "雷灵根",
+        "description": "金火相激，出手有雷震之势。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Cards": ["card_tu_stun"],
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 110 },
+            { "statId": "AffinityHuo", "type": "flat", "value": 105 },
+            { "statId": "AffinityTu", "type": "flat", "value": 60 },
+            { "statId": "ManaDrawCost", "type": "flat", "value": 1 },
+            { "statId": "MpMax", "type": "flat", "value": -4 }
+        ]
+    },
+    {
+        "id": "root_celestial",
+        "displayName": "天灵根",
+        "description": "尚未学会吐纳，灵气便自行入体。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 8,
+        "Numbers": { "Rarity": 4 },
+        "Conflicts": ["talent_stone_gate", "talent_closed_channels"],
+        "StatModifiers": [
+            { "statId": "WuXing", "type": "flat", "value": 4 },
+            { "statId": "QiGan", "type": "flat", "value": 3 },
+            { "statId": "ManaDrawCost", "type": "flat", "value": 1 }
+        ]
+    },
+    {
+        "id": "root_primordial",
+        "displayName": "混元灵根",
+        "description": "五气同源，杂色灵元也能运用自如。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Water"],
+        "WorldCount": 1,
+        "Numbers": { "Rarity": 5 },
+        "Cards": ["card_huo_gift_mixed"],
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 85 },
+            { "statId": "AffinityMu", "type": "flat", "value": 85 },
+            { "statId": "AffinityShui", "type": "flat", "value": 85 },
+            { "statId": "AffinityHuo", "type": "flat", "value": 85 },
+            { "statId": "AffinityTu", "type": "flat", "value": 85 },
+            { "statId": "QiGan", "type": "flat", "value": 4 },
+            { "statId": "ManaDrawCost", "type": "flat", "value": 2 }
+        ]
+    },
+    {
+        "id": "root_triad",
+        "displayName": "三系灵根",
+        "description": "金、木、火三系共生，聚气稍慢。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 45 },
+            { "statId": "AffinityMu", "type": "flat", "value": 50 },
+            { "statId": "AffinityHuo", "type": "flat", "value": 45 },
+            { "statId": "QiGan", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "root_shoal",
+        "displayName": "三才灵根",
+        "description": "水、木、土三气相依，宜于养身，参悟稍慢。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Water"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "AffinityShui", "type": "flat", "value": 45 },
+            { "statId": "AffinityMu", "type": "flat", "value": 45 },
+            { "statId": "AffinityTu", "type": "flat", "value": 45 },
+            { "statId": "QiXue", "type": "flat", "value": 1 },
+            { "statId": "WuXing", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "root_false",
+        "displayName": "伪灵根",
+        "description": "灵光微弱，引气、悟道都很吃力。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -2 },
+            { "statId": "WuXing", "type": "flat", "value": -1 }
+        ]
+    },
+    {
+        "id": "root_mixed",
+        "displayName": "杂灵根",
+        "description": "五系俱全而根基浅薄，好在懂得回收杂气。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot", "Water"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Cards": ["card_mu_convert"],
+        "StatModifiers": [
+            { "statId": "AffinityJin", "type": "flat", "value": 30 },
+            { "statId": "AffinityMu", "type": "flat", "value": 30 },
+            { "statId": "AffinityShui", "type": "flat", "value": 30 },
+            { "statId": "AffinityHuo", "type": "flat", "value": 30 },
+            { "statId": "AffinityTu", "type": "flat", "value": 30 },
+            { "statId": "WuXing", "type": "flat", "value": -2 }
+        ]
+    },
+    {
+        "id": "root_broken",
+        "displayName": "残灵根",
+        "description": "气到半途便断，只能一缕一缕地攒。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 120,
+        "Numbers": { "Rarity": 1 },
+        "Conflicts": ["talent_gust", "talent_bellows", "talent_silence", "talent_shallow"],
+        "StatModifiers": [
+            { "statId": "QiGan", "type": "flat", "value": -1 },
+            { "statId": "ManaDrawCost", "type": "flat", "value": -1 }
+        ]
+    }
+]

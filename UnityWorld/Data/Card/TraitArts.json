@@ -1,0 +1,119 @@
+[
+    {
+        "ID": "card_tu_gift_sweep",
+        "DisplayName": "积尘成甲",
+        "Desc": "己方每清掉3格软尘，获得2点灵盾。",
+        "Rarity": 0,
+        "SizeShape": "1",
+        "Keywords": ["Passive"],
+        "ManaCost": {},
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_huo_gift_stove",
+        "DisplayName": "借灶火",
+        "Desc": "左边共边的法术发动时，为己方背包充能4 Tick。",
+        "Rarity": 0,
+        "SizeShape": "1",
+        "Keywords": ["Passive"],
+        "ManaCost": {},
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_mu_gift_blossom",
+        "DisplayName": "花谢结实",
+        "Desc": "自己每次实际回复生命，额外获得3点灵盾。满血时无效。",
+        "Rarity": 1,
+        "SizeShape": "1",
+        "Keywords": ["Passive"],
+        "ManaCost": {},
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_shui_gift_shed",
+        "DisplayName": "蜕壳",
+        "Desc": "开战获得2点灵盾。自身灵盾每次耗尽，为己方背包充能8 Tick。",
+        "Rarity": 1,
+        "SizeShape": "1",
+        "Keywords": ["Passive"],
+        "ManaCost": {},
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_jin_gift_grudge",
+        "DisplayName": "记仇簿",
+        "Desc": "每次输掉对拼，己方下一次攻击拼点提高3点。",
+        "Rarity": 1,
+        "SizeShape": "1",
+        "Keywords": ["Passive"],
+        "ManaCost": {},
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_huo_gift_mixed",
+        "DisplayName": "合色炉",
+        "Desc": "己方单次发动实付至少两种五行灵元时，获得4点灵盾。",
+        "Rarity": 1,
+        "SizeShape": "1",
+        "Keywords": ["Passive"],
+        "ManaCost": {},
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_jin_gift_bell",
+        "DisplayName": "三叠剑鸣",
+        "Desc": "己方每发动3次攻击，下一次攻击拼点提高5点。",
+        "Rarity": 3,
+        "SizeShape": "1",
+        "Keywords": ["Passive"],
+        "ManaCost": {},
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_shui_gift_ferry",
+        "DisplayName": "寒汀守渡",
+        "Desc": "发起4点招架。战胜攻击时，胜差加给下次攻击拼点。收招时再得3点灵盾。",
+        "Rarity": 2,
+        "SizeShape": "2",
+        "Keywords": ["Active", "FaShu", "Parry"],
+        "ManaCost": {
+            "Shui": 1
+        },
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_huo_gift_cinder",
+        "DisplayName": "油尽灯明",
+        "Desc": "射出4点火系攻击。出手时自身MP不高于10点，改为射出9点。",
+        "Rarity": 2,
+        "SizeShape": "2",
+        "Keywords": ["Active", "FaShu", "SheJi"],
+        "ManaCost": {
+            "Huo": 1
+        },
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_jin_gift_forge",
+        "DisplayName": "百家磨剑",
+        "Desc": "发起2点金系斩击。每有一张共边的法术卡，拼点再提高2点。",
+        "Rarity": 2,
+        "SizeShape": "1",
+        "Keywords": ["Active", "FaShu", "Zhan"],
+        "ManaCost": {
+            "Jin": 1,
+            "None": 1
+        },
+        "Tags": ["先天秘传"]
+    },
+    {
+        "ID": "card_mu_gift_dew",
+        "DisplayName": "雨打芭蕉",
+        "Desc": "自己实际失去生命时，己方背包以双倍速度扫描5 Tick。",
+        "Rarity": 1,
+        "SizeShape": "1",
+        "Keywords": ["Passive"],
+        "ManaCost": {},
+        "Tags": ["先天秘传"]
+    }
+]

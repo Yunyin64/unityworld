@@ -1,0 +1,262 @@
+[
+    {
+        "id": "talent_pair_blood_breath",
+        "displayName": "善养生",
+        "description": "深谙吐纳养生之法，气色常好。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "QiGan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_blood_wit",
+        "displayName": "活泼",
+        "description": "精力充沛，脑子也转得快。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "LingJi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_blood_charm",
+        "displayName": "容光焕发",
+        "description": "气血充足，脸上常带着光彩。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "MeiLi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_blood_fate",
+        "displayName": "药缘",
+        "description": "幼时得游医赠药，从此少有病痛。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiXue", "type": "flat", "value": 1},
+            {"statId": "JiYuan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_frame_breath",
+        "displayName": "内外兼修",
+        "description": "常将吐纳融入拳法，内息与筋骨同练。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "QiGan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_frame_insight",
+        "displayName": "懂劲",
+        "description": "一搭手就能领会对方发力的窍门。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "WuXing", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_frame_wit",
+        "displayName": "灵巧",
+        "description": "身手轻捷，临场变招也快。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "LingJi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_frame_charm",
+        "displayName": "英武",
+        "description": "身姿挺拔，自有一股英气。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "MeiLi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_frame_fate",
+        "displayName": "名师指点",
+        "description": "幼时得高人指点，练就一副好筋骨。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "TiPo", "type": "flat", "value": 1},
+            {"statId": "JiYuan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_breath_insight",
+        "displayName": "善调息",
+        "description": "深得吐纳要领，几息之间便能理顺真气。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 1},
+            {"statId": "WuXing", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_breath_wit",
+        "displayName": "收放自如",
+        "description": "临时变招，真气也能随心而转。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 1},
+            {"statId": "LingJi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_breath_fate",
+        "displayName": "寻脉",
+        "description": "对灵气流向颇为敏感，常能寻得隐泉。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "QiGan", "type": "flat", "value": 1},
+            {"statId": "JiYuan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_mind_insight",
+        "displayName": "见微知著",
+        "description": "从一点细微的迹象，便能推知事情的原委。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "WuXing", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_mind_wit",
+        "displayName": "眼疾手快",
+        "description": "茶盏才滑到桌沿，手已接在底下。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "LingJi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_mind_charm",
+        "displayName": "善解人意",
+        "description": "能察觉旁人的难处，话也说得体贴。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "MeiLi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_mind_fate",
+        "displayName": "慧眼识珠",
+        "description": "逛旧书摊，常能从杂书里挑出珍本。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "ShenShi", "type": "flat", "value": 1},
+            {"statId": "JiYuan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_insight_charm",
+        "displayName": "谈吐不凡",
+        "description": "胸有见地，开口便能引人入胜。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "WuXing", "type": "flat", "value": 1},
+            {"statId": "MeiLi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_wit_charm",
+        "displayName": "妙语连珠",
+        "description": "应答机巧，常逗得满堂欢笑。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 1},
+            {"statId": "MeiLi", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_wit_fate",
+        "displayName": "见机行事",
+        "description": "偶遇良机，总能及时把握。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "LingJi", "type": "flat", "value": 1},
+            {"statId": "JiYuan", "type": "flat", "value": 1}
+        ]
+    },
+    {
+        "id": "talent_pair_charm_fate",
+        "displayName": "贵人相助",
+        "description": "待人亲切，出门常遇热心人。",
+        "Type": "Npc",
+        "Category": "multi_stat",
+        "WorldCount": 36,
+        "Numbers": {"Rarity": 1},
+        "StatModifiers": [
+            {"statId": "MeiLi", "type": "flat", "value": 1},
+            {"statId": "JiYuan", "type": "flat", "value": 1}
+        ]
+    }
+]

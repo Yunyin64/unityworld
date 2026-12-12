@@ -46,6 +46,32 @@ public sealed class ExplorationSession : IDisposable
         }
     }
 
+    /// <summary>换代后刷新地图，或切到同一世界中已入门的弟子。刷新失败保留原观察对象。</summary>
+    internal ExplorationSnapshot Observe(Npc? actor)
+    {
+        ObjectDisposedException.ThrowIf(!_ownsWorld, this);
+        if (actor != null && !TalentMgr.Instance.Recruits.Contains(actor))
+            throw new InvalidOperationException("这名弟子已经离开本方世界。");
+        int previous = _npcId;
+        try
+        {
+            if (actor != null) _npcId = actor.Id;
+            // 名册内的快速换代也提交真实世界周，故障后地图同样要禁用行程并保留原因。
+            if (WorldMgr.LastWeekResult is { Complete: false } fault)
+            {
+                _weekFaulted = true;
+                return Refresh($"本周已提交，世界结算未完成。{fault.Error.Split('\n', 2)[0].Trim()}");
+            }
+            if (_npcId == previous && Snapshot.Date == WorldTime.CurrentDate) return Snapshot;
+            return Snapshot = ReadSnapshot("");
+        }
+        catch
+        {
+            _npcId = previous;
+            throw;
+        }
+    }
+
     /// <summary>绑定显示时的快照与目标。确认后先启动邻格移动，再提交第一周。</summary>
     public ExplorationSnapshot StartMove(ExplorationSnapshot expected, TileId target) => Execute(expected, target);
 
