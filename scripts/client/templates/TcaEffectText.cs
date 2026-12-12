@@ -11,11 +11,11 @@ namespace Xianxia.Client.Templates;
 /// <summary>为工作台和抽样报告组装卡面文案。</summary>
 internal static class TcaEffectText
 {
-    private static readonly Regex Placeholder = new(@"\{([\p{L}_][\w]*)(\?)?\}", RegexOptions.CultureInvariant);
+    private static readonly Regex Placeholder = new(@"\{([\p{L}_][\w]*)\??\}", RegexOptions.CultureInvariant);
 
+    // 空标签表示省略这段文字，只有缺少标签时才显示参数原值。
     internal static string ParameterText(JsonElement value, string? label) =>
-        !string.IsNullOrEmpty(label) ? label :
-        value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
+        label ?? (value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText());
 
     internal static IEnumerable<(string Text, string? ParameterName)> TextParts(TcaSlot slot, TcaSlotResult result)
     {
@@ -33,8 +33,7 @@ internal static class TcaEffectText
             {
                 var option = result.ParameterChoices.FirstOrDefault(choice => choice.ParameterName == parameter &&
                     JsonNode.DeepEquals(JsonValue.Create(choice.Value), JsonValue.Create(value)));
-                // 带问号的占位符允许显式空标签。
-                text = match.Groups[2].Success && option.Label != null ? option.Label : ParameterText(value, option.Label);
+                text = ParameterText(value, option.Label);
             }
             yield return (text, parameter);
             start = match.Index + match.Length;

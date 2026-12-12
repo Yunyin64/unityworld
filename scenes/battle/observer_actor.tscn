@@ -41,7 +41,7 @@ theme_override_constants/outline_size = 3
 offset_left = -38.0
 offset_top = 258.0
 offset_right = 252.0
-offset_bottom = 296.0
+offset_bottom = 306.0
 mouse_filter = 1
 horizontal_scroll_mode = 1
 vertical_scroll_mode = 0
@@ -49,7 +49,6 @@ vertical_scroll_mode = 0
 [node name="Buffs" type="HBoxContainer" parent="BuffScroll"]
 mouse_filter = 1
 size_flags_horizontal = 3
-size_flags_vertical = 3
 alignment = 1
 theme_override_constants/separation = 8
 

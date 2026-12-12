@@ -26,6 +26,15 @@ internal static partial class PlayerLoadoutHostCheck
         var finished = cards.Single(card => card.DefineId == "wu_stone_body" && card.Id != mainId);
         var sword = cards.Single(card => card.DefineId == "card_fabao_jian");
         var library = overlay.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
+        var marks = overlay.GetNode<CultivationRewardMilestones>("%Milestones");
+        await Frames(tree, 2);
+        Vector2 ReachedNode() => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * 50 / 180, 6);
+        await HoverUntil(tree, ReachedNode, () => marks.TooltipText.EndsWith("已解锁"));
+        Check(marks.TooltipText.StartsWith("50 点 · ") && marks.TooltipText.EndsWith("已解锁") && !marks.IsProcessing(),
+            "模板已过线但无领奖记录的节点保持静止。");
+        int held = actor.GetAllCards().Count;
+        Click(tree.Root, ReachedNode());
+        Check(actor.GetAllCards().Count == held, "模板历史节点点击不能授卡。");
         overlay.ShowDetails(library, method, true);
         overlay.ShowDetails(library, sword, true);
         await Frames(tree, 4);
@@ -34,6 +43,8 @@ internal static partial class PlayerLoadoutHostCheck
         CardTip Tip(string title) => layer.GetChildren().OfType<CardTip>()
             .Single(panel => panel.IsVisibleInTree() && panel.GetNode<Label>("%Title").Text == title);
         var tip = Tip(method.Name);
+        Check(!tip.GetNode<Control>("%RewardMilestones").Visible &&
+            !Tip(sword.Name).GetNode<Control>("%RewardMilestones").Visible, "模板与非功法的固定详情不开放领奖入口。");
         var backpack = tip.GetNode<GridContainer>("%Backpack");
         Check(backpack.Columns == 5 && backpack.GetChildCount() == 25 &&
             backpack.GetChild<ColorRect>(12).Color == new Color("c96f60") &&
@@ -77,7 +88,7 @@ internal static partial class PlayerLoadoutHostCheck
         var stats = overlay.GetNode<PlayerLoadoutAttributes>("%Attributes");
         var method = overlay.GetNode<Label>("%MethodValue");
         var total = overlay.GetNode<Label>("%CultivationValue");
-        var marks = overlay.GetNode<Control>("%Milestones");
+        var marks = overlay.GetNode<CultivationRewardMilestones>("%Milestones");
         var layout = ReadView(overlay);
         Check(overlay.GetNode<Label>("%Realm").Text == "练气期" && overlay.GetNode<Label>("%Path").Text == "灵" &&
             overlay.GetNode<Label>("%Hp").Text == actor.GetHpMax().ToString(),
@@ -91,6 +102,22 @@ internal static partial class PlayerLoadoutHostCheck
         await HoverUntil(tree, () => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .5f, 5),
             () => marks.TooltipText == "50 点 · 金针 · 待解锁");
         Check(marks.TooltipText == "50 点 · 金针 · 待解锁", $"50% 节点提示错误：{marks.TooltipText}");
+        string slashName = CardDefineMgr.Instance.Get("card_jin_slash").DisplayName;
+        int slashes = actor.GetAllCards().Count(card => card.DefineId == "card_jin_slash");
+        Check(slashes == 1 && marks.IsProcessing(), "25 点待领金斩应在主功法进度条上明灭。");
+        Vector2 SlashNode() => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .25f, 6);
+        await HoverUntil(tree, SlashNode, () => marks.TooltipText.EndsWith("待领取"));
+        Check(marks.TooltipText == $"25 点 · {slashName} · 待领取" && marks.MouseDefaultCursorShape == Control.CursorShape.PointingHand,
+            $"应能悬停待领奖励，实际提示 {marks.TooltipText}。");
+        Click(tree.Root, SlashNode());
+        await HoverUntil(tree, SlashNode, () => marks.TooltipText.EndsWith("已领取"));
+        Check(marks.TooltipText == $"25 点 · {slashName} · 已领取" && !marks.IsProcessing() &&
+            actor.GetAllCards().Count(card => card.DefineId == "card_jin_slash") == slashes + 1 &&
+            ReadView(overlay).Cards.Count(card => card.DefineId == "card_jin_slash") == slashes + 1,
+            $"点击主功法节点后应获得一张金斩并停亮，实际提示 {marks.TooltipText}。");
+        Click(tree.Root, SlashNode());
+        Check(actor.GetAllCards().Count(card => card.DefineId == "card_jin_slash") == slashes + 1,
+            "重按已领的主功法节点不会重复授卡。");
         GD.Print("PLAYER_LOADOUT_ATTRIBUTES_OK realm=练气期 main=40/100 total=missing_then_64/100 milestone=金针待解锁");
     }
 
@@ -372,6 +399,73 @@ internal static partial class PlayerLoadoutHostCheck
         GD.Print("PLAYER_LOADOUT_RESIDENT_WOUNDS_OK");
     }
 
+    private static async Task CheckPinnedRewardNodes(PlayerCardLoadout overlay, Npc actor)
+    {
+        var tree = overlay.GetTree();
+        var library = overlay.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
+        var definition = CultivationDefineMgr.Instance.Get("mu_fa");
+        var original = definition.Points;
+        var beforeBooks = actor.GetAllSlots().Select(book => book.Id).ToHashSet();
+        try
+        {
+            // 两个奖励共享阈值，点击位置仍须对应各自的原序号。
+            int threshold = definition.MaxPoint / 2;
+            definition.Points =
+            [
+                new() { Threshold = threshold, RefId = "card_jin_slash" },
+                new() { Threshold = threshold, RefId = "card_jin_needle" }
+            ];
+            CultivationMgr.Instance.AddCultivation(actor, definition.ID, threshold);
+            CultivationMgr.Instance.AddCultivation(actor, definition.ID, threshold);
+            var books = actor.GetAllSlots().Where(book => !beforeBooks.Contains(book.Id)).ToArray();
+            await Frames(tree, 2);
+            int? main = ReadView(overlay).MainCardId;
+            int? practicing = actor.GetNowGongFaData()?.Id;
+            Check(books.Length == 2 && books.All(book => book.Id != main), "准备两册同名非主功法。");
+
+            overlay.ShowDetails(library, overlay.FindCard(books[0].Id)!, false);
+            await Frames(tree, 3);
+            var layer = tree.Root.GetNode<DetailTips>("ClientDetailTips");
+            var hover = layer.GetChildren().OfType<CardTip>().Single(panel => panel.IsVisibleInTree());
+            Check(!hover.GetNode<Control>("%RewardMilestones").Visible, "普通悬浮详情保留只读展示。");
+            overlay.ShowDetails(library, overlay.FindCard(books[0].Id)!, true);
+            await Frames(tree, 3);
+            var first = layer.GetChildren().OfType<CardTip>().Single(panel => panel.IsVisibleInTree());
+            overlay.ShowDetails(library, overlay.FindCard(books[1].Id)!, true);
+            await Frames(tree, 4);
+            var second = layer.GetChildren().OfType<CardTip>().Single(panel => panel.IsVisibleInTree() && panel != first);
+            var marks = second.GetNode<CultivationRewardMilestones>("%RewardMilestones");
+            Vector2 At(float y) => marks.GetGlobalTransformWithCanvas() *
+                new Vector2(marks.Size.X * threshold / definition.MaxPoint, y);
+            Check(first.GetNode<CultivationRewardMilestones>("%RewardMilestones").IsProcessing() &&
+                marks.IsProcessing(), "同名功法分别明灭显示自己的待领节点。");
+            await HoverUntil(tree, () => At(30), () => marks.TooltipText.Contains("金针"));
+            Check(marks.TooltipText == $"{threshold} 点 · 金针 · 待领取", $"同阈值第二节点悬停错误：{marks.TooltipText}。");
+            int count = actor.GetAllCards().Count;
+            Click(tree.Root, At(30));
+            Check(books[1].GetRewards()!.GetSelected(1) == "card_jin_needle" &&
+                books[1].GetRewards()!.GetSelected(0) == null && marks.IsProcessing() &&
+                actor.GetAllCards().Count == count + 1, "点下排节点只领取第二册的第二份奖励。");
+            string slashName = CardDefineMgr.Instance.Get("card_jin_slash").DisplayName;
+            await HoverUntil(tree, () => At(6), () => marks.TooltipText.Contains(slashName));
+            Check(marks.TooltipText == $"{threshold} 点 · {slashName} · 待领取", "同阈值第一节点仍可悬停。");
+            Click(tree.Root, At(6));
+            var firstRewards = books[0].GetRewards()!;
+            Check(books[1].GetRewards()!.GetSelected(0) == "card_jin_slash" && !marks.IsProcessing() &&
+                firstRewards.Nodes.All(index => firstRewards.GetSelected(index) == null) &&
+                actor.GetAllCards().Count == count + 2 && ReadView(overlay).MainCardId == main &&
+                actor.GetNowGongFaData()?.Id == practicing, "领取只改第二册节点与持卡，修炼及出战选择保持原样。");
+            GD.Print("PLAYER_LOADOUT_PINNED_REWARD_NODES_OK same_threshold=two_hit_targets same_name=independent");
+        }
+        finally
+        {
+            DetailTips.ClearPinnedCards(overlay);
+            foreach (var book in actor.GetAllSlots().Where(book => !beforeBooks.Contains(book.Id)))
+                actor.RemoveCard(actor.GetAllCards().Single(card => card.Id == book.Id));
+            definition.Points = original;
+        }
+    }
+
     private static async Task CheckCultivationWeek(PlayerCardLoadout overlay, Npc actor)
     {
         var tree = overlay.GetTree();
@@ -391,14 +485,30 @@ internal static partial class PlayerLoadoutHostCheck
         Check(manager.PositionSystem.TryPlace(actor.Id, plane.Id.Value, tile), "把玩家放进实际世界周。");
         actor.Stats.SetBase("WuXing", 10);
         var before = actor.PracticeData.RealmProgress;
+        int needles = actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle");
         Check(manager.BehaviorSystem.TryStartWork(actor.Id) && WorldMgr.AdvanceWeek().Complete, "通过世界入口结算工作周。");
         Check(actor.GetNowGongFaData()?.CurrentPoint == 50 && actor.PracticeData.RealmProgress == before + 10 &&
-            ReadView(overlay).Cards.Any(card => card.DefineId == "card_jin_needle") &&
+            actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle") == needles &&
             panel.GetNode<Label>("%Cultivation").Text.Contains("50/100"),
-            "世界周刷新已固定的功法进度，并将节点奖励显示在持有卡中。");
+            "世界周刷新已固定的功法进度，金针仍在节点待领。");
+        var marks = panel.GetNode<CultivationRewardMilestones>("%RewardMilestones");
+        await Frames(tree, 2);
+        Vector2 NeedleNode() => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .5f, 6);
+        await HoverUntil(tree, NeedleNode, () => marks.TooltipText == "50 点 · 金针 · 待领取");
+        Check(marks.TooltipText == "50 点 · 金针 · 待领取" && marks.IsProcessing(), "过周后的固定详情应显示待领金针。");
+        Click(tree.Root, NeedleNode());
+        await HoverUntil(tree, NeedleNode, () => marks.TooltipText == "50 点 · 金针 · 已领取");
+        Check(marks.TooltipText == "50 点 · 金针 · 已领取" && !marks.IsProcessing() &&
+            actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle") == needles + 1 &&
+            ReadView(overlay).Cards.Count(card => card.DefineId == "card_jin_needle") == needles + 1,
+            "点击固定详情进度节点后授予金针，已领提示和背包同步刷新。");
+        Click(tree.Root, NeedleNode());
+        Check(actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle") == needles + 1 &&
+            marks.TooltipText == "50 点 · 金针 · 已领取", "重复点击 50 点节点仍只有一张新金针。");
         Click(tree.Root, practice.GetGlobalTransformWithCanvas() * (practice.Size / 2));
         Check(!practice.ButtonPressed && actor.GetNowGongFaData() == null && manager.BehaviorSystem.TryStartWork(actor.Id) &&
             WorldMgr.AdvanceWeek().Complete && actor.PracticeData.RealmProgress == before + 10, "停练后下一周修为不变。");
         GD.Print("PLAYER_LOADOUT_CULTIVATION_WEEK_OK node=50 stopped=true");
+        DetailTips.ClearPinnedCards(overlay);
     }
 }

@@ -46,6 +46,8 @@ public partial class TestHome : Control
             _ = PlayerLoadoutHostCheck.Run(this);
         else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-card-tip-loadout"))
             _ = PlayerLoadoutHostCheck.Run(this, cardTipOnly: true);
+        else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-cultivation-reward-picker"))
+            _ = PlayerLoadoutHostCheck.Run(this, rewardPickerOnly: true);
     }
 
     private void RefreshScale(int percent)

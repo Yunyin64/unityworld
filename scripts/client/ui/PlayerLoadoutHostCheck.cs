@@ -15,7 +15,7 @@ namespace Xianxia.Client.UI;
 /// <summary>通过首页和另一个宿主验证配装窗口的角色、输入和世界边界。</summary>
 internal static partial class PlayerLoadoutHostCheck
 {
-    internal static async Task Run(TestHome home, bool cardTipOnly = false)
+    internal static async Task Run(TestHome home, bool cardTipOnly = false, bool rewardPickerOnly = false)
     {
         var tree = home.GetTree();
         try
@@ -24,14 +24,21 @@ internal static partial class PlayerLoadoutHostCheck
             await Frames(tree, 2);
             Check(tree.Root.GetVisibleRect().Size == new Vector2(1920, 1080), "配装检查需要 1920×1080 的视口。");
             Check(WorldMgr._domains.Count == 0, "首页空闲时已有世界。");
+            if (rewardPickerOnly)
+            {
+                if (DisplayServer.GetName() == "headless") tree.Root.NotifyMouseEntered();
+                await CheckRewardPicker(home);
+                tree.Quit();
+                return;
+            }
             string source = Path.Combine(GameBootstrap.ResolveDataRoot(), "Data", "Npc", "Test.json");
             byte[] before = SHA256.HashData(File.ReadAllBytes(source));
             var entry = home.GetNode<Button>("%CardLoadout");
             Press(entry);
             await Frames(tree, 2);
             var overlay = home.GetChildren().OfType<PlayerCardLoadout>().Single();
-            var actor = NpcMgr.Instance.GetAll().Single(npc =>
-                npc.GetAllCards().Count(card => card.DefineId == "card_jin_slash") == 2);
+            var actor = overlay.ActorId is int id ? NpcMgr.Instance.GetById(id) : null;
+            if (actor == null) throw new InvalidOperationException("背包没有关联到实际角色。");
             int actorId = actor.Id, held = actor.GetAllCards().Count;
             Check(held > 5 && overlay.IsVisibleInTree(), "未打开真实角色配装。");
             if (DisplayServer.GetName() == "headless") tree.Root.NotifyMouseEntered();
@@ -44,6 +51,7 @@ internal static partial class PlayerLoadoutHostCheck
             // 后续检查沿用这里保存的配装，并验证未保存的拖放在重开时丢弃。
             await Capture(tree, "empty-dantian.png");
             var sword = await CheckGrid(overlay, actor);
+            held++; // 主功法进度条领取了一张金斩。
 
             Press(overlay.GetNode<Button>("%CloseButton"));
             await Frames(tree, 2);
@@ -70,6 +78,7 @@ internal static partial class PlayerLoadoutHostCheck
             Check(before.SequenceEqual(SHA256.HashData(File.ReadAllBytes(source))), "配装编辑写入了源模板。");
             GD.Print($"PLAYER_LOADOUT_HOME_OK actor={actorId} cards={held} world=disposed");
             await CheckTemplateRotation(home);
+            await CheckRewardPicker(home);
             Press(home.GetNode<Button>("%MapTest"));
             for (int frame = 0; frame < 12 && tree.CurrentScene?.SceneFilePath != GameBootstrap.ExplorationScene; frame++)
                 await Frames(tree, 1);
@@ -108,6 +117,7 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(game, 1);
         Check(pressed == 0, "配装打开时点击穿透到宿主。");
         await CheckCultivationWeek(overlay, actor);
+        await CheckPinnedRewardNodes(overlay, actor);
         overlay.Close();
         await Frames(game, 2);
         Click(game.Root, eventPosition);

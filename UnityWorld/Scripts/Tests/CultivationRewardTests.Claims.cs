@@ -50,6 +50,13 @@ internal static partial class CultivationRewardTests
         Check(first.TryClaimReward(owner, 1, offered[0]) && !first.TryClaimReward(owner, 1, offered[0]) &&
             first.GetRewards()!.GetSelected(1) == offered[0] && owner.GetAllCards().Count == before + 1,
             "重试仅成功一次");
+        string fixedCard = method.Points[0].RefId;
+        int beforeFixed = owner.GetAllCards().Count;
+        Check(!foreign.TryClaimReward(owner, 0, fixedCard) && owner.GetAllCards().Count == beforeFixed,
+            "固定卡拒绝其他持有人功法实例的提交");
+        Check(first.TryClaimReward(owner, 0, fixedCard) && !first.TryClaimReward(owner, 0, fixedCard) &&
+            first.GetRewards()!.GetSelected(0) == fixedCard && second.GetRewards()!.GetSelected(0) == null &&
+            owner.GetAllCards().Count == beforeFixed + 1, "固定卡只授予一次，同定义的另一册仍可领取");
         CultivationMgr.Instance.RemoveCultivation(owner, method.ID);
         Check(first.GetRewards() == null && !first.TryClaimReward(owner, 1, offered[0]) &&
             second.TryClaimReward(owner, 1, second.GetRewards()!.GetCandidates(1)[0]), "移除一册仍可领取另一册");
@@ -81,22 +88,57 @@ internal static partial class CultivationRewardTests
             var book = Learn(owner, method.ID, 45);
             Check(owner.TrySetPracticeGongFa(book.Id), "按实例开始修炼");
             int before = owner.GetAllCards().Count;
+            Check(CultivationMgr.Instance.AddProgress(owner, 40) == 40 && book.CurrentPoint == 85,
+                "缺少待领卡定义时，玩家仍能修到 85 点");
+            var pending = book.GetRewards()!;
+            Check(owner.GetAllCards().Count == before && pending.Nodes.Count() == 7 &&
+                pending.Nodes.All(node => pending.GetSelected(node) == null),
+                "玩家过线时只登记节点，即使缺少待领卡定义也能推进");
+            var delayedOffer = pending.GetCandidates(4);
             bool failed = false;
-            try { CultivationMgr.Instance.AddProgress(owner, 40); }
+            try { book.TryClaimReward(owner, 4, delayed.RefId); }
             catch (InvalidOperationException ex) when (ex.Message.Contains(delayed.RefId)) { failed = true; }
-            Check(failed && book.CurrentPoint == 45 && owner.GetAllCards().Count == before + 1 && book.GetRewards()!.Nodes.Contains(2), "批内失败保留进度与前一项");
-            var offer = book.GetRewards()!.GetCandidates(2).ToArray();
+            Check(failed && book.CurrentPoint == 85 && owner.GetAllCards().Count == before &&
+                delayedOffer.SequenceEqual([delayed.RefId]) && book.GetRewards()!.GetCandidates(4).SequenceEqual(delayedOffer) &&
+                book.GetRewards()!.GetSelected(4) == null, "玩家领取失败保留进度、原候选与待领状态");
+            var offer = pending.GetCandidates(2);
+
+            // 自动 NPC 在过线时实际发牌，仍需覆盖同一批次失败后的重试。
+            var generated = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "cultivation-test-generated" },
+                NpcAssemblySource.Generated);
+            var generatedBook = Learn(generated, method.ID, 45);
+            Check(generated.TrySetPracticeGongFa(generatedBook.Id), "自动 NPC 开始修炼");
+            int generatedBefore = generated.GetAllCards().Count;
+            failed = false;
+            try { CultivationMgr.Instance.AddProgress(generated, 40); }
+            catch (InvalidOperationException ex) when (ex.Message.Contains(delayed.RefId)) { failed = true; }
+            var failedBatch = generatedBook.GetRewards()!;
+            Check(failed && generatedBook.CurrentPoint == 45 && generated.GetAllCards().Count == generatedBefore + 2 &&
+                failedBatch.GetSelected(2) != null && failedBatch.GetSelected(3) == method.Points[3].RefId &&
+                failedBatch.GetCandidates(4).SequenceEqual(delayedOffer) && failedBatch.GetSelected(4) == null &&
+                !failedBatch.Nodes.Contains(5), "自动 NPC 批次中途失败，保留前两张和待重试节点");
+
             File.WriteAllText(Path.Combine(dataDir, "Card", "retry-card.json"),
                 """[{"ID":"test_reward_retry_card","SizeShape":"1","Keywords":["Passive"]}]""");
             CardDefineMgr.Instance.Load();
-            Check(CultivationMgr.Instance.AddProgress(owner, 40) == 40 && book.CurrentPoint == 85 &&
-                owner.GetAllCards().Count == before + 2 && book.GetRewards()!.Nodes.Count() == 7 &&
-                book.GetRewards()!.GetCandidates(2).SequenceEqual(offer), "恢复后继续后续项，保留原候选");
+            Check(book.TryClaimReward(owner, 4, delayedOffer[0]) && !book.TryClaimReward(owner, 4, delayedOffer[0]) &&
+                book.GetRewards()!.GetSelected(4) == delayedOffer[0] && owner.GetAllCards().Count == before + 1,
+                "恢复后玩家沿用原候选领取，重复提交不再发卡");
+            Check(CultivationMgr.Instance.AddProgress(generated, 40) == 40, "自动 NPC 恢复后可完成原批次");
+            var completedBatch = generatedBook.GetRewards()!;
+            Check(generatedBook.CurrentPoint == 85 && generated.GetAllCards().Count == generatedBefore + 5 &&
+                completedBatch.Nodes.Count() == 7 && completedBatch.Nodes.All(node => completedBatch.GetSelected(node) != null) &&
+                completedBatch.GetSelected(2) == failedBatch.GetSelected(2) &&
+                completedBatch.GetCandidates(2).SequenceEqual(failedBatch.GetCandidates(2)) &&
+                completedBatch.GetSelected(4) == delayedOffer[0], "自动 NPC 继续完成剩余节点，前两张没有重复发放");
             Check(book.TryClaimReward(owner, 2, offer[0]) && book.GetRewards()!.GetSelected(5) == null &&
                 book.GetRewards()!.GetCandidates(6).Count == 2 &&
-                CultivationMgr.Instance.AddProgress(owner, 0) == 0, "同阈值互相独立，加零不再结算");
+                CultivationMgr.Instance.AddProgress(owner, 0) == 0 && owner.GetAllCards().Count == before + 2,
+                "同阈值互相独立，加零不再结算");
             Check(Learn(owner, method.ID).CurrentPoint == method.MaxPoint &&
                 Learn(owner, method.ID, method.MaxPoint).GetRewards()!.Nodes.Count() == 7, "默认与显式满点覆盖全部节点");
+            NpcMgr.Instance.Remove(generated.Id);
+            NpcMgr.Instance.Remove(owner.Id);
         }
         finally { method.Points = original; }
         Console.WriteLine("CULTIVATION_REWARD_PROGRESS_OK");

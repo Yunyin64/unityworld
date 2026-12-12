@@ -2,6 +2,7 @@
 
 [ext_resource type="Theme" path="res://assets/presentation/test_ui_theme.tres" id="1"]
 [ext_resource type="Script" path="res://scripts/client/ui/CardTip.cs" id="2"]
+[ext_resource type="Script" path="res://scripts/client/ui/loadout/CultivationRewardMilestones.cs" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="Frame"]
 bg_color = Color(0.961, 0.906, 0.784, 1)
@@ -349,6 +350,12 @@ value = 55.55
 theme_override_styles/background = SubResource("ProgressTrack")
 theme_override_styles/fill = SubResource("ProgressFill")
 mouse_filter = 2
+
+[node name="RewardMilestones" type="Control" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 24)
+script = ExtResource("3")
 
 [node name="Reward" type="Label" parent="Content/BodyScroll/Body"]
 unique_name_in_owner = true

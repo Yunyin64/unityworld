@@ -24,18 +24,6 @@
     "LuaTemplate": "GainShield(ctx, \"{Domain}\", {Amount})"
   },
   {
-    "ID": "contest_shot_scaled",
-    "Tca": { "APIType": "Contest", "Weight": 2, "ScaleParam": "AttackValue" },
-    "DisplayName": "射击（可缩放）",
-    "Desc": "计{AttackValue}点{Element}射击拼点",
-    "Explain": "发动一次射击。每份缩放贡献增加{AttackValue}点{Element}系射击拼点。",
-    "ParamDefs": [
-      { "Name": "Element", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["🔥", "金", "木", "水", "土"] },
-      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
-    ],
-    "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
-  },
-  {
     "ID": "contest_defend_scaled",
     "Tca": { "APIType": "Contest", "Weight": 2, "ScaleParam": "DefendValue" },
     "DisplayName": "防御（可缩放）",

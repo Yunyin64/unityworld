@@ -20,7 +20,7 @@ internal sealed class ObserverActorPanel
     private readonly Texture2D? malePortrait, femalePortrait, fixturePortrait;
     // 部分真实战斗修正没有实例 ID，同一 ID 也可能出现多条；序号只用于本页命中，不写入快照。
     private readonly record struct BuffKey(string? Id, string? Definition, int Ordinal);
-    private readonly Dictionary<BuffKey, (Label Label, BuffSnapshot Buff)> _buffRows = new();
+    private readonly Dictionary<BuffKey, (TextureRect Icon, Label Stacks, BuffSnapshot Buff)> _buffRows = new();
     private IReadOnlyList<BuffSnapshot> _buffs = System.Array.Empty<BuffSnapshot>();
     public Marker2D HeadAnchor { get; }
     internal TextureRect Image { get; }
@@ -100,10 +100,10 @@ internal sealed class ObserverActorPanel
             .Select(k => (k.Id, k.Definition)).ToHashSet();
         foreach (var key in _buffRows.Keys.Where(k => !current.ContainsKey(k) || shortened.Contains((k.Id, k.Definition))).ToArray())
         {
-            var label = _buffRows[key].Label;
-            DetailTips.Hide(label);
-            _buffList.RemoveChild(label);
-            label.QueueFree();
+            var icon = _buffRows[key].Icon;
+            DetailTips.Hide(icon);
+            _buffList.RemoveChild(icon);
+            icon.QueueFree();
             _buffRows.Remove(key);
         }
         _buffScroll.Visible = _buffs.Count != 0;
@@ -112,17 +112,37 @@ internal sealed class ObserverActorPanel
         {
             if (!_buffRows.TryGetValue(key, out var row))
             {
-                var label = new Label { MouseFilter = Control.MouseFilterEnum.Stop, VerticalAlignment = VerticalAlignment.Center };
-                label.AddThemeFontSizeOverride("font_size", 15);
-                row = (label, buff);
-                label.MouseEntered += () => ShowBuff(key);
-                label.MouseExited += () => DetailTips.Hide(label);
-                _buffList.AddChild(label);
+                var icon = new TextureRect
+                {
+                    CustomMinimumSize = new Vector2(34, 34),
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                    Texture = ObserverArtCatalog.Buff(buff.DefineId),
+                    MouseFilter = Control.MouseFilterEnum.Stop
+                };
+                // 角标只负责显示。指针移到数字上时，仍由同一个图标接收悬停。
+                var stacks = new Label
+                {
+                    AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1,
+                    OffsetLeft = -33, OffsetTop = -22, OffsetRight = -2, OffsetBottom = -2,
+                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                    MouseFilter = Control.MouseFilterEnum.Ignore
+                };
+                stacks.AddThemeFontSizeOverride("font_size", 13);
+                stacks.AddThemeColorOverride("font_color", new Color("fff5df"));
+                stacks.AddThemeColorOverride("font_outline_color", new Color("161317"));
+                stacks.AddThemeConstantOverride("outline_size", 5);
+                icon.AddChild(stacks);
+                row = (icon, stacks, buff);
+                icon.MouseEntered += () => ShowBuff(key);
+                icon.MouseExited += () => DetailTips.Hide(icon);
+                _buffList.AddChild(icon);
             }
-            _buffRows[key] = (row.Label, buff);
-            _buffList.MoveChild(row.Label, index++);
-            row.Label.Text = $"{BuffName(buff)}×{buff.Stacks}";
-            if (row.Label.GetViewport().GuiGetHoveredControl() == row.Label) ShowBuff(key);
+            _buffRows[key] = (row.Icon, row.Stacks, buff);
+            _buffList.MoveChild(row.Icon, index++);
+            row.Stacks.Visible = buff.Stacks > 1;
+            row.Stacks.Text = row.Stacks.Visible ? buff.Stacks.ToString() : "";
+            if (row.Icon.GetViewport().GuiGetHoveredControl() == row.Icon) ShowBuff(key);
         }
     }
 
@@ -142,9 +162,9 @@ internal sealed class ObserverActorPanel
         if (_buffRows.Count == 0) return;
         foreach (var row in _buffRows.Values)
         {
-            DetailTips.Hide(row.Label);
-            _buffList.RemoveChild(row.Label);
-            row.Label.QueueFree();
+            DetailTips.Hide(row.Icon);
+            _buffList.RemoveChild(row.Icon);
+            row.Icon.QueueFree();
         }
         _buffRows.Clear();
         _buffs = System.Array.Empty<BuffSnapshot>();
@@ -168,8 +188,8 @@ internal sealed class ObserverActorPanel
                 : "无持续时间";
         string identity = string.IsNullOrWhiteSpace(buff.Id) ? "实例标识未提供" : $"实例 {buff.Id}";
         string definition = string.IsNullOrWhiteSpace(buff.DefineId) ? "定义未提供" : $"定义 {buff.DefineId}";
-        DetailTips.ShowBuff(row.Label, key.Ordinal.ToString(), BuffName(buff),
-            $"{definition} · {identity}\n层数 {buff.Stacks}\n{duration}\n过期规则 {buff.ExpirePolicy}");
+        DetailTips.ShowBuff(row.Icon, key.Ordinal.ToString(), BuffName(buff),
+            $"{definition} · {identity}\n层数 {buff.Stacks}\n{duration}\n过期规则 {buff.ExpirePolicy}", row.Icon.Texture);
     }
 
     private static string BuffName(BuffSnapshot buff) => !string.IsNullOrWhiteSpace(buff.Name) ? buff.Name

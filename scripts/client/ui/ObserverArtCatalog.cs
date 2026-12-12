@@ -51,6 +51,14 @@ public sealed class ObserverArtCatalog
     /// <summary>映射指定的显示转置仅影响绘制，不改原图。</summary>
     public bool CardTranspose(string id) => _transposed.Contains(id);
 
+    /// <summary>按状态定义读取图标，缺图时使用通用状态图。</summary>
+    internal static Texture2D? Buff(string? defineId)
+    {
+        var assets = GameBootstrap.Assets;
+        return (string.IsNullOrWhiteSpace(defineId) ? null : assets.Texture($"buffs/{defineId}.png"))
+            ?? assets.Texture("buffs/default.png");
+    }
+
     /// <summary>返回灵元图标，未知元素返回空。</summary>
     public Texture2D? Mana(string id) => Find(_mana, "mana", id);
 

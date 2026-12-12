@@ -37,6 +37,7 @@ public partial class PlayerCardLoadout : Control
     private ScrollContainer libraryScroll = null!, bagScroll = null!;
     private TabBar libraryTabs = null!, bagTabs = null!;
     private Label notice = null!;
+    private CultivationRewardPicker rewardPicker = null!;
 
     /// <summary>配装关闭后通知宿主。</summary>
     public event Action? Closed;
@@ -47,6 +48,7 @@ public partial class PlayerCardLoadout : Control
     public void Open(Npc character)
     {
         if (character == null) throw new ArgumentNullException(nameof(character));
+        rewardPicker?.Dismiss();
         ClearDetails();
         actor = character;
         BeginDraft(character);
@@ -82,6 +84,7 @@ public partial class PlayerCardLoadout : Control
     public void Close()
     {
         if (actor == null) return;
+        rewardPicker?.Dismiss();
         ClearDetails();
         splitDialog?.Hide();
         actor = null;
@@ -113,6 +116,13 @@ public partial class PlayerCardLoadout : Control
         GetNode<Button>("%CloseButton").Pressed += Close;
         saveButton = GetNode<Button>("%SaveButton");
         saveButton.Pressed += Save;
+        rewardPicker = GetNode<CultivationRewardPicker>("%RewardPicker");
+        rewardPicker.CardChosen += ClaimRewardCard;
+        VisibilityChanged += () =>
+        {
+            if (!IsVisibleInTree()) rewardPicker.Dismiss();
+        };
+        GetNode<CultivationRewardMilestones>("%Milestones").RewardNodePressed += OpenRewardNode;
         WorldMgr.WeekCompleted += RefreshAfterWeek;
         if (actor != null) Refresh();
         else Hide();
@@ -135,6 +145,7 @@ public partial class PlayerCardLoadout : Control
     public override void _ExitTree()
     {
         WorldMgr.WeekCompleted -= RefreshAfterWeek;
+        rewardPicker?.Dismiss();
         ClearDetails();
     }
 
@@ -188,7 +199,8 @@ public partial class PlayerCardLoadout : Control
     {
         if (IsVisibleInTree() && @event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
-            Close();
+            if (rewardPicker.Visible) rewardPicker.Dismiss();
+            else Close();
             GetViewport().SetInputAsHandled();
         }
     }
@@ -222,7 +234,8 @@ public partial class PlayerCardLoadout : Control
             knownCards.Add(card.Id);
             if (card.IsEquipmentForm && !card.HasEquippedParent) continue;
             DetailTips.UpdatePinnedCard(this, TipKey(card.Id), Describe(card),
-                PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id));
+                PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id),
+                card.IsGongFa ? RewardMethod(card.Id) : null, OpenRewardNode);
         }
 
         var abstractCards = cards.Where(card => !card.IsPhysical && !card.IsEquipmentForm).ToArray();
@@ -290,8 +303,54 @@ public partial class PlayerCardLoadout : Control
         if (actor == null) return;
         if (pin)
             DetailTips.PinCard(this, TipKey(card.Id), Describe(card),
-                PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id));
+                PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id),
+                card.IsGongFa ? RewardMethod(card.Id) : null, OpenRewardNode);
         else DetailTips.ShowCard(source, TipKey(card.Id), Describe(card));
+    }
+
+    private GongFa? RewardMethod(int gongFaId)
+    {
+        var manager = NpcMgr.Instance;
+        if (actor == null || manager?.GetById(actor.Id) != actor ||
+            manager.CultivationSystem.GetCultivation(actor) is not { ChoosesCultivationRewards: true } cultivation ||
+            !cultivation.GongFaData.AllSlotCardIds.Contains(gongFaId) || !actor.GetAllCardIds().Contains(gongFaId))
+            return null;
+        return GongFaMgr.Instance?.GetById(gongFaId);
+    }
+
+    private void OpenRewardNode(int gongFaId, int nodeIndex)
+    {
+        if (rewardPicker.Visible) return;
+        var rewards = RewardMethod(gongFaId)?.GetRewards();
+        if (rewards == null || rewards.GetSelected(nodeIndex) != null) return;
+        var candidates = rewards.GetCandidates(nodeIndex);
+        if (candidates.Count == 1) ClaimRewardCard(gongFaId, nodeIndex, candidates[0]);
+        else if (candidates.Count == 2)
+        {
+            try { rewardPicker.OpenChoices(gongFaId, nodeIndex, candidates, art); }
+            catch (InvalidOperationException error) { notice.Text = error.Message; }
+        }
+    }
+
+    private void ClaimRewardCard(int gongFaId, int nodeIndex, string cardId)
+    {
+        var method = RewardMethod(gongFaId);
+        string? errorMessage = null;
+        try
+        {
+            if (method != null && actor != null && method.TryClaimReward(actor, nodeIndex, cardId))
+            {
+                // 领取进入世界持卡，再补到正在编辑的草稿。
+                SyncWorldLoadout();
+                Refresh();
+                if (rewardPicker.Visible) rewardPicker.ConfirmChoice(cardId);
+                return;
+            }
+        }
+        catch (InvalidOperationException error) { errorMessage = error.Message; }
+        rewardPicker.Dismiss();
+        Refresh();
+        if (errorMessage != null) notice.Text = errorMessage;
     }
 
     private Action? PracticeAction(PlayerLoadoutCardView card)

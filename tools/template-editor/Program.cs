@@ -468,6 +468,15 @@ void VerifyShapes()
 
     // 用真实制卡事务采用一份结构化样本，阻断 NewCard 的提交后再原样重试。
     var effectMgr = new TcaEffectMgr(root);
+    var bleed = new TcaSlot { Kind = APIType.Action, TemplateId = "action_add_jin_debuff" };
+    bleed.Parameters["Count"] = JsonSerializer.SerializeToElement(2);
+    var bleedCard = new TcaTemplate { Effects = [new TcaEffect { Mode = TcaMode.Action, Slots = [bleed] }] };
+    foreach (var (domain, expected) in new[] { ("Self", "获得出血2。"), ("Target", "对手获得出血2。") })
+    {
+        bleed.Parameters["Domain"] = JsonSerializer.SerializeToElement(domain);
+        Check(TcaEffectText.Describe(effectMgr.Evaluate(bleedCard)).Description == expected,
+            $"出血的最终效果应为「{expected}」");
+    }
     var effects = new TcaTemplate
     {
         Effects = [new TcaEffect { Mode = TcaMode.TriggerConditionAction, Slots =

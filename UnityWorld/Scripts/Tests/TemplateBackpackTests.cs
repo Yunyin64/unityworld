@@ -266,7 +266,12 @@ namespace UnityWorld.Tests
             Check(generated.GetAllCards().Count(c => c.DefineId == "jin_fa") == 1 && generated.GetAllCards().Any(c => c.DefineId == "card_jin_slash"), "非模板功法解锁发牌保留");
             var player = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "player-no-template" }, NpcAssemblySource.Player);
             CultivationMgr.Instance.AddCultivation(player, "jin_fa", 25);
-            Check(player.GetAllCards().Any(c => c.DefineId == "card_jin_slash"), "玩家获得功法发牌保留");
+            var book = player.GetAllSlots().Single(s => s.DefineId == "jin_fa");
+            var rewards = book.GetRewards()!;
+            Check(rewards.GetCandidates(0).SequenceEqual(["card_jin_slash"]) && rewards.GetSelected(0) == null &&
+                !player.GetAllCards().Any(c => c.DefineId == "card_jin_slash"), "玩家获得功法时保留固定奖励待领");
+            Check(book.TryClaimReward(player, 0, "card_jin_slash") &&
+                player.GetAllCards().Count(c => c.DefineId == "card_jin_slash") == 1, "玩家领取后获得一张固定卡");
             var equipped = generated.GainEquip("card_fabao_jian", "long_sword"); generated.EquipFaBao(equipped.Id); generated.AssignAllToField();
             generated.EquipFaBao(equipped.Id);
             Check(generated.GetAllCards().Count(c => c.Id != equipped.Id && c.ParentCardId == equipped.Id) == equipped.GetEquip().FormList.Count,

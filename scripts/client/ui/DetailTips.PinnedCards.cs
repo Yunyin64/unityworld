@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using UnityWorld.Game.Data;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI;
 
@@ -14,7 +16,8 @@ public partial class DetailTips
         => PinCard(owner, key, new CardTipData(title, description, art), togglePractice, practicing);
 
     internal static void PinCard(Control owner, string key, CardTipData card,
-        Action? togglePractice = null, bool practicing = false)
+        Action? togglePractice = null, bool practicing = false,
+        GongFa? rewardMethod = null, Action<int, int>? onRewardNode = null)
     {
         if (!owner.IsVisibleInTree() || owner.GetViewport().GuiIsDragging()) return;
         var layer = GetLayer(owner, true)!;
@@ -29,6 +32,7 @@ public partial class DetailTips
         }
         pin.Panel.Bind(card);
         pin.UpdatePractice(togglePractice, practicing);
+        pin.UpdateRewards(rewardMethod, onRewardNode);
         if (layer._source != null && layer._key == key &&
             (layer._source == owner || owner.IsAncestorOf(layer._source)))
             layer.Clear();
@@ -43,13 +47,15 @@ public partial class DetailTips
         => UpdatePinnedCard(owner, key, new CardTipData(title, description, art), togglePractice, practicing);
 
     internal static void UpdatePinnedCard(Control owner, string key, CardTipData card,
-        Action? togglePractice = null, bool practicing = false)
+        Action? togglePractice = null, bool practicing = false,
+        GongFa? rewardMethod = null, Action<int, int>? onRewardNode = null)
     {
         var layer = GetLayer(owner);
         if (layer != null && layer.pinnedCards.TryGetValue((owner, key), out var pin))
         {
             pin.Panel.Bind(card);
             pin.UpdatePractice(togglePractice, practicing);
+            pin.UpdateRewards(rewardMethod, onRewardNode);
         }
     }
 
@@ -93,6 +99,7 @@ public partial class DetailTips
     private void ClosePin(Control owner, string key)
     {
         if (!pinnedCards.Remove((owner, key), out var pin)) return;
+        pin.UpdateRewards(null, null);
         pin.Panel.Hide();
         pin.Panel.QueueFree();
         SetProcess(_panel != null || pinnedCards.Count != 0);
@@ -214,7 +221,9 @@ public partial class DetailTips
         public bool Positioned;
         public Vector2 InitialMouse;
         private readonly CheckButton practice;
+        private readonly CultivationRewardMilestones rewardMilestones;
         private Action? togglePractice;
+        private Action<int, int>? rewardNodePressed;
 
         public PinnedCard(CardTip panel, Vector2 openAt)
         {
@@ -230,6 +239,8 @@ public partial class DetailTips
             Body = panel.GetNode<Control>("%Body");
             practice = panel.GetNode<CheckButton>("%Practice");
             practice.Pressed += () => togglePractice?.Invoke();
+            rewardMilestones = panel.GetNode<CultivationRewardMilestones>("%RewardMilestones");
+            rewardMilestones.RewardNodePressed += (id, index) => rewardNodePressed?.Invoke(id, index);
             Header = panel.GetNode<Control>("%Header");
             Header.MouseFilter = Control.MouseFilterEnum.Stop;
             Header.MouseDefaultCursorShape = Control.CursorShape.Move;
@@ -253,6 +264,14 @@ public partial class DetailTips
             togglePractice = action;
             practice.Visible = action != null;
             practice.SetPressedNoSignal(practicing);
+        }
+
+        /// <summary>替换当前固定详情的功法奖励与点击回调。</summary>
+        public void UpdateRewards(GongFa? method, Action<int, int>? action)
+        {
+            rewardNodePressed = method == null ? null : action;
+            rewardMilestones.Bind(method, method == null ? null : CultivationDefineMgr.Instance?.Get(method.DefineId),
+                rewardNodePressed != null);
         }
     }
 }

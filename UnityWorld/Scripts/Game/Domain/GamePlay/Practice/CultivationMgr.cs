@@ -39,7 +39,7 @@ namespace UnityWorld.Game.Domain
         
         /// <summary>
         /// 为 NPC 添加并激活功法。
-        /// 固定卡立即发放，抽取卡依角色来源生成待选或自动领取。
+        /// 固定卡和抽取卡均按角色来源登记待领或自动发放。
         /// </summary>
         public void AddCultivation(Npc npc, string defineId, int currentPoint = -1)
             => AddCultivation(npc, defineId, currentPoint, duringBirth: false);
@@ -105,7 +105,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>
-        /// 为 NPC 当前修炼功法增加修炼点数，解锁达到阈值的新节点并发牌。
+        /// 为 NPC 当前修炼功法增加修炼点数，并结算达到阈值的新节点奖励。
         /// </summary>
         /// <returns>实际增加的点数（已满则返回 0）</returns>
         public int AddProgress(Npc npc, int amount)

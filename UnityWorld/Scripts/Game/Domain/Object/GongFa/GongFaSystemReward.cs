@@ -50,12 +50,12 @@ namespace UnityWorld.Game.Domain
                             NpcMgr.Instance.CardSystem.GetWorldData(npc).AllCards, soul);
                     data.Candidates.Add(node, ids);
                 }
-                if (ids.Length == 1 || !NpcMgr.Instance.CultivationSystem.GetData(npc.Id).ChoosesCultivationRewards)
-                {
-                    string id = ids.Length == 1 ? ids[0] : ids[soul.Random(0, ids.Length)];
-                    if (!TryClaim(npc, method, node, id))
-                        throw new InvalidOperationException($"功法 {method.Id} 节点 {node + 1} 无法授予 {id}。");
-                }
+                // 玩家的固定卡和抽取卡都在手动领取时入包。
+                if (NpcMgr.Instance.CultivationSystem.GetData(npc.Id).ChoosesCultivationRewards) return;
+
+                string id = ids[soul.Random(0, ids.Length)];
+                if (!TryClaim(npc, method, node, id))
+                    throw new InvalidOperationException($"功法 {method.Id} 节点 {node + 1} 无法授予 {id}。");
             }
         }
 
