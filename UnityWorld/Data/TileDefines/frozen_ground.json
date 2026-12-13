@@ -1,0 +1,15 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "frozen_ground", "DisplayName": "冻土", "Description": "长年冻结的寒地，浅薄的表土上零星生长着苔藓和矮草。",
+    "Tags": ["寒冷"], "Color": "#a4aaa6", "Symbol": "冻", "AssetRef": "",
+    "InitialAura": {"Jin": 1.5, "Mu": 0.4, "Shui": 1.4, "Huo": 0.1, "Tu": 2}, "AllowFill": true, "FillWeight": 3,
+    "Environment": {
+      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 0.26},
+      "PreferredElevation": 0.45, "PreferredMoisture": 0.32, "PreferredTemperature": 0.12, "PreferenceStrength": 6
+    },
+    "AllowedNeighborIds": [], "ForbiddenNeighborIds": [],
+    "NeighborWeights": {"frozen_ground": 8, "cold_forest": 1.6, "snow_mountain": 1.6},
+    "MovementModes": ["walk", "fly"], "MovementCost": 1.8, "WaterKind": "none", "BlocksAllMovement": false,
+    "ResourceRefs": [], "EncounterRefs": []
+  }
+]

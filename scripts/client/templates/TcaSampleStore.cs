@@ -94,12 +94,19 @@ internal sealed class TcaSampleStore(string directory)
     }
 
     /// <summary>将样本的卡牌与功法定义一并写入数据表。已存在相同定义时返回 false。</summary>
-    internal static bool Adopt(TemplateCatalog catalog, TcaCardSample sample)
+    internal static bool Adopt(TemplateCatalog catalog, TcaCardSample sample, IReadOnlyCollection<int>? totals = null, bool equal = false)
     {
         var current = TemplateCatalog.Load(catalog.DataRoot, catalog.Appearance);
         var saved = current.GetCard(sample.Card.ID);
         if (saved == null)
         {
+            // 已保存样本可用于校准，包括超支的案例。只有新写入正式定义时复核最新价格和牌效。
+            var manager = new TcaEffectMgr(current.DataRoot);
+            var budget = manager.CalculateBudget(sample.Card, totals, equal);
+            var checkedEffects = manager.Evaluate(sample.Effects);
+            if (checkedEffects.Score is not double score) throw new InvalidDataException("样本效果缺失或已不相容。");
+            if (score > budget.Total) throw new InvalidDataException($"样本超出当前预算 {score - budget.Total:0.##} 分。");
+            TcaCardProperties.Prepare(sample.Card, sample.Effects, current);
             TemplateCardStore.Save(current, sample.Card, cultivation: sample.Cultivation);
             return true;
         }

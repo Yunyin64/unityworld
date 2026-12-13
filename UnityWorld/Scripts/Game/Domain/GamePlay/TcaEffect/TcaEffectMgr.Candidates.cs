@@ -5,6 +5,81 @@ namespace UnityWorld.Game.Domain
 {
     public sealed partial class TcaEffectMgr
     {
+        // 已填参数视为锁定值。只遍历一个素材的档位，不做整卡参数的笛卡尔积。
+        private static IEnumerable<TcaSlot> Completions(TcaSlotCatalog.Entry entry, APIParamDef? bound, TcaSlot held, bool random)
+        {
+            var values = new Dictionary<string, JsonElement>(held.Parameters);
+            if (values.Keys.Any(name => !entry.ParamDefs.Any(p => p.Name == name))) yield break;
+            foreach (var slot in Visit(0)) yield return slot;
+
+            IEnumerable<TcaSlot> Visit(int position)
+            {
+                if (position == entry.ParamDefs.Count)
+                {
+                    if (CanFillParameters(entry, bound, values, 0, random))
+                        yield return new TcaSlot { Kind = entry.Kind, TemplateId = entry.Id, Parameters = new(values) };
+                    yield break;
+                }
+                var parameter = entry.ParamDefs[position];
+                if (values.ContainsKey(parameter.Name))
+                {
+                    foreach (var result in Visit(position + 1)) yield return result;
+                    yield break;
+                }
+                foreach (int index in AllowedIndices(parameter, bound, random))
+                {
+                    values[parameter.Name] = parameter.Value[index];
+                    foreach (var result in Visit(position + 1)) yield return result;
+                }
+                values.Remove(parameter.Name);
+            }
+        }
+
+        // 同段各节点的实参互斥只发生在节点内部。根据段倍率正负选择和的下界或上界。
+        // 先匹配模板再比较预算，保留后续条件降分、负倍率等可以完成的组合。
+        private static double MinimumScore(TcaSlotCatalog catalog, TcaEffect effect)
+        {
+            double Search(int index, double min, double max, double factor)
+            {
+                if (index == effect.Slots.Count) return (factor < 0 ? max : min) * factor;
+                var held = effect.Slots[index];
+                bool empty = held.TemplateId.Length == 0;
+                double best = double.PositiveInfinity;
+                foreach (var entry in catalog.Available[held.Kind])
+                {
+                    if (empty ? entry.Weight <= 0 : held.TemplateId != entry.Id) continue;
+                    if (ConnectionIssue(catalog, effect, index, entry) != null) continue;
+                    var bound = BoundSelection(catalog, effect, index, entry);
+                    (double Min, double Max) Range()
+                    {
+                        double low = double.PositiveInfinity, high = double.NegativeInfinity;
+                        foreach (var slot in Completions(entry, bound, held, true))
+                        {
+                            double score = NodeScore(slot, entry)!.Value;
+                            low = Math.Min(low, score);
+                            high = Math.Max(high, score);
+                        }
+                        return (low, high);
+                    }
+
+                    var key = (entry.Id, bound != null);
+                    if (held.Parameters.Count > 0 || !catalog.ScoreRanges.TryGetValue(key, out var range))
+                    {
+                        range = Range();
+                        if (held.Parameters.Count == 0) catalog.ScoreRanges.TryAdd(key, range);
+                    }
+                    if (!double.IsFinite(range.Min)) continue;
+                    if (empty) effect.Slots[index] = new TcaSlot { Kind = held.Kind, TemplateId = entry.Id };
+                    best = Math.Min(best, Search(index + 1, min + range.Min, max + range.Max, factor * entry.Multiplier));
+                    effect.Slots[index] = held;
+                }
+                return best;
+            }
+
+            if (effect.Slots.Any(slot => slot.TemplateId.Length != 0)) return Search(0, 0, 0, 1);
+            return catalog.ModeMinimum.GetOrAdd(effect.Mode, _ => Search(0, 0, 0, 1));
+        }
+
         // 替换候选在原槽的位置参与检查；整段及各槽实际参数始终由调用者持有。
         private static IEnumerable<TcaSlotCatalog.Entry> Candidates(TcaSlotCatalog catalog, TcaEffect effect, int slotIndex)
         {

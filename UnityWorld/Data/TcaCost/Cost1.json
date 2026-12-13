@@ -1,0 +1,4 @@
+[
+    {"ID":"cost_1_g1","Specified":[],"Generic":1,"Enabled":true,"Weight":1,"Score":0},
+    {"ID":"cost_1_1_g0","Specified":[1],"Generic":0,"Enabled":true,"Weight":1,"Score":0}
+]

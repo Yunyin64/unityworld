@@ -1,0 +1,14 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "oasis", "DisplayName": "绿洲", "Description": "荒漠中泉水出露的草木繁茂之地。由地区模板安排周围的沙漠或戈壁。",
+    "Tags": ["湿润", "草地"], "Color": "#6eba86", "Symbol": "洲", "AssetRef": "",
+    "InitialAura": {"Jin": 0.5, "Mu": 2, "Shui": 2.5, "Huo": 0.8, "Tu": 0.9}, "AllowFill": false, "FillWeight": 0,
+    "Environment": {
+      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 0.62}, "Temperature": {"Min": 0, "Max": 1},
+      "PreferredElevation": 0.35, "PreferredMoisture": 0.3, "PreferredTemperature": 0.72, "PreferenceStrength": 6
+    },
+    "AllowedNeighborIds": [], "ForbiddenNeighborIds": [], "NeighborWeights": {},
+    "MovementModes": ["walk", "fly"], "MovementCost": 1.1, "WaterKind": "none", "BlocksAllMovement": false,
+    "ResourceRefs": [], "EncounterRefs": []
+  }
+]

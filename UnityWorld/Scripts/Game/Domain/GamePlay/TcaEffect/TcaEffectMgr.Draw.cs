@@ -47,19 +47,43 @@ namespace UnityWorld.Game.Domain
         private static bool PickNextSlot(TcaCompositionDefine composition, TcaEffect effect, List<int> remaining, Rng rng, out int index) =>
             TryPickWeighted(remaining, i => composition.SlotOrder.GetValueOrDefault(effect.Slots[i].Kind), rng, out index);
 
-        private static TcaTemplate DrawOne(CatalogSnapshot catalog, Rng rng, Dictionary<(int, int), string> messages)
+        private static TcaTemplate DrawOne(CatalogSnapshot catalog, Rng rng, Dictionary<(int, int), string> messages,
+            double? budget, string? main)
         {
-            if (!TryPickWeighted(catalog.Composition.Modes, row => row.Value, rng, out var mode))
+            double lowest = double.PositiveInfinity;
+            bool Fits(TcaMode first, TcaMode? second)
+            {
+                if (budget == null) return true;
+                var candidate = CreateTemplate(first, second);
+                if (candidate.Effects.Any(effect => effect.Slots.Any(slot => catalog.Composition.SlotOrder.GetValueOrDefault(slot.Kind) <= 0)))
+                    return false;
+                bool contest = candidate.Effects.Any(e => e.Slots[^1].Kind == APIType.Contest);
+                bool requiresUse = contest || candidate.Effects.Any(e => e.Slots[0].Kind != APIType.Trigger && e.Slots[^1].Kind == APIType.Action);
+                if ((main == "Passive" && requiresUse) || (main == "Active" && !requiresUse) ||
+                    (contest && main != null && main != "Active")) return false;
+                double minimum = candidate.Effects.Sum(effect => MinimumScore(catalog.Slots, effect));
+                lowest = Math.Min(lowest, minimum);
+                return minimum <= budget.Value;
+            }
+            if (!TryPickWeighted(catalog.Composition.Modes.Where(row => row.Value > 0 && Fits(row.Key.First, row.Key.Second)),
+                row => row.Value, rng, out var mode))
+            {
+                if (budget != null) throw new InvalidDataException(double.IsFinite(lowest)
+                    ? $"预算 {budget} 不足，最低可行分为 {lowest}。" : "没有符合主关键词和素材限制的可抽模式。");
                 return new TcaTemplate();
+            }
             var template = CreateTemplate(mode.Key.First, mode.Key.Second);
             for (int row = 0; row < template.Effects.Count; row++)
             {
                 var effect = template.Effects[row];
+                // 两段共用整卡上限，未填的一段先预留其最低可行分。
+                double other = budget.HasValue && template.Effects.Count == 2
+                    ? MinimumScore(catalog.Slots, template.Effects[1 - row]) : 0;
                 var remaining = Enumerable.Range(0, effect.Slots.Count).ToList();
                 while (PickNextSlot(catalog.Composition, effect, remaining, rng, out int index))
                 {
                     remaining.Remove(index);
-                    var slot = DrawTemplate(catalog.Slots, effect, index, rng, null, out string message);
+                    var slot = DrawTemplate(catalog.Slots, effect, index, rng, null, out string message, budget - other);
                     if (slot != null) effect.Slots[index] = slot;
                     if (message.Length > 0) messages[(row, index)] = message;
                 }
@@ -70,10 +94,28 @@ namespace UnityWorld.Game.Domain
         }
 
         private static TcaSlot? DrawTemplate(TcaSlotCatalog catalog, TcaEffect effect, int slotIndex, Rng rng,
-            string? slotTemplateId, out string message)
+            string? slotTemplateId, out string message, double? limit)
         {
             var current = effect.Slots[slotIndex];
             var choices = Candidates(catalog, effect, slotIndex);
+            if (limit.HasValue)
+            {
+                var test = new TcaEffect { Mode = effect.Mode, Slots = [.. effect.Slots] };
+                bool Fits(TcaSlot slot)
+                {
+                    test.Slots[slotIndex] = slot;
+                    return MinimumScore(catalog, test) <= limit.Value;
+                }
+                var compatible = choices.Where(e => slotTemplateId == null
+                    ? e.Weight > 0 && e.Id != current.TemplateId : e.Id == slotTemplateId).ToArray();
+                var affordable = compatible.Where(entry => Fits(new TcaSlot { Kind = current.Kind, TemplateId = entry.Id })).ToArray();
+                if (compatible.Length > 0 && affordable.Length == 0)
+                {
+                    message = "没有预算内可完成的相容档位。";
+                    return null;
+                }
+                choices = affordable;
+            }
             TcaSlotCatalog.Entry? chosen;
             if (slotTemplateId != null)
             {
@@ -93,17 +135,29 @@ namespace UnityWorld.Game.Domain
             }
 
             var slot = new TcaSlot { Kind = current.Kind, TemplateId = chosen.Id };
-            message = FillParameters(catalog, effect, slotIndex, chosen, slot, rng);
+            message = FillParameters(catalog, effect, slotIndex, chosen, slot, rng, limit);
             return slot;
         }
 
         private static string FillParameters(TcaSlotCatalog catalog, TcaEffect effect, int slotIndex,
-            TcaSlotCatalog.Entry chosen, TcaSlot slot, Rng rng)
+            TcaSlotCatalog.Entry chosen, TcaSlot slot, Rng rng, double? limit)
         {
             var bound = BoundSelection(catalog, effect, slotIndex, chosen);
             foreach (var parameter in chosen.ParamDefs)
             {
                 var indices = ParameterChoices(chosen, parameter, bound, slot.Parameters, random: true);
+                if (limit.HasValue)
+                {
+                    var test = new TcaEffect { Mode = effect.Mode, Slots = [.. effect.Slots] };
+                    test.Slots[slotIndex] = slot;
+                    indices = indices.Where(i =>
+                    {
+                        slot.Parameters[parameter.Name] = parameter.Value[i];
+                        double score = MinimumScore(catalog, test);
+                        slot.Parameters.Remove(parameter.Name);
+                        return score <= limit.Value;
+                    });
+                }
                 // 选区绑定直接填入 Selected，即使该档的自由抽取权重为零。
                 if (!TryPickWeighted(indices, i => parameter == bound ? 1 : ParameterWeight(parameter, i), rng, out int index))
                     return $"{chosen.Name} 的 {parameter.Name} 没有可抽的相容档位。";
@@ -113,7 +167,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>按同一份配置连续抽取指定张数，返回各自的复核结果。</summary>
-        public IReadOnlyList<TcaEffectResult> Draw(int count, Rng rng)
+        public IReadOnlyList<TcaEffectResult> Draw(int count, Rng rng, double? budget = null, string? main = null)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(count);
             ArgumentNullException.ThrowIfNull(rng);
@@ -123,14 +177,17 @@ namespace UnityWorld.Game.Domain
             for (int i = 0; i < count; i++)
             {
                 var messages = new Dictionary<(int, int), string>();
-                var template = DrawOne(snapshot, rng, messages);
-                drawn.Add(Evaluate(snapshot, template, messages));
+                var template = DrawOne(snapshot, rng, messages, budget, main);
+                var result = Evaluate(snapshot, template, messages);
+                if (budget.HasValue && !(result.Score <= budget.Value))
+                    throw new InvalidDataException(messages.Values.FirstOrDefault() ?? "整卡未通过预算复核。");
+                drawn.Add(result);
             }
             return drawn.AsReadOnly();
         }
 
         /// <summary>只替换指定效果的一个槽。指定素材 ID 时直选该素材，其自由参数按当前配置填写。</summary>
-        public TcaEffectResult DrawSlot(TcaTemplate template, int effectIndex, int slotIndex, Rng rng, string? slotTemplateId = null)
+        public TcaEffectResult DrawSlot(TcaTemplate template, int effectIndex, int slotIndex, Rng rng, string? slotTemplateId = null, double? budget = null)
         {
             ArgumentNullException.ThrowIfNull(template);
             ArgumentNullException.ThrowIfNull(rng);
@@ -142,12 +199,21 @@ namespace UnityWorld.Game.Domain
             ArgumentOutOfRangeException.ThrowIfNegative(slotIndex);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(slotIndex, effect.Slots.Count);
 
-            var replacement = DrawTemplate(snapshot.Slots, effect, slotIndex, rng, slotTemplateId, out string message);
+            double? limit = budget;
+            if (budget.HasValue && template.Effects.Count == 2)
+            {
+                var other = template.Effects[1 - effectIndex];
+                limit -= MinimumScore(snapshot.Slots, new TcaEffect { Mode = other.Mode, Slots = [.. other.Slots] });
+            }
+            var replacement = DrawTemplate(snapshot.Slots, effect, slotIndex, rng, slotTemplateId, out string message, limit);
             if (replacement == null || message.Length > 0)
                 return Evaluate(snapshot, template, new() { [(effectIndex, slotIndex)] = message });
             var edited = template.Copy();
             edited.Effects[effectIndex].Slots[slotIndex] = replacement;
-            return Evaluate(snapshot, edited);
+            var result = Evaluate(snapshot, edited);
+            return result.Score > budget
+                ? Evaluate(snapshot, template, new() { [(effectIndex, slotIndex)] = "换槽后超出预算。" })
+                : result;
         }
 
         private static string? StructureIssue(TcaTemplate template)

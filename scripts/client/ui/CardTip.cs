@@ -77,11 +77,8 @@ public partial class CardTip : PanelContainer
         GetNode<Control>("%ShapeRow").Visible = data.Shape.Count != 0;
         if (data.Shape.Count > 0)
         {
-            int left = data.Shape.Min(cell => cell.X);
-            int top = data.Shape.Min(cell => cell.Y);
-            PaintGrid(shape, data.Shape.Max(cell => cell.X) - left + 1,
-                data.Shape.Max(cell => cell.Y) - top + 1,
-                data.Shape.Select(cell => new BackpackCell(cell.X - left, cell.Y - top)).ToHashSet(), [], []);
+            var (width, height, cells) = ShapeGrid(data.Shape);
+            PaintGrid(shape, width, height, cells, [], []);
         }
 
         var mana = GetNode<Control>("%Mana");
@@ -127,6 +124,31 @@ public partial class CardTip : PanelContainer
         label.Text = text;
         label.Visible = !string.IsNullOrWhiteSpace(text);
         return label.Visible;
+    }
+
+    private static (int Width, int Height, HashSet<BackpackCell> Cells) ShapeGrid(IReadOnlyList<BackpackCell> shape)
+    {
+        int left = shape.Min(cell => cell.X);
+        int top = shape.Min(cell => cell.Y);
+        return (shape.Max(cell => cell.X) - left + 1, shape.Max(cell => cell.Y) - top + 1,
+            shape.Select(cell => new BackpackCell(cell.X - left, cell.Y - top)).ToHashSet());
+    }
+
+    // 下拉菜单和列表只接受纹理。沿用卡面格图的本体坐标和空洞，用暗边适配浅色纸面。
+    internal static Texture2D ShapeIcon(IReadOnlyList<BackpackCell> shape)
+    {
+        var (width, height, cells) = ShapeGrid(shape);
+        int step = Math.Max(1, Math.Min(16, Math.Min(80 / width, 40 / height)));
+        using var image = Image.CreateEmpty(80, 40, false, Image.Format.Rgba8);
+        int left = (image.GetWidth() - width * step) / 2;
+        int top = (image.GetHeight() - height * step) / 2;
+        foreach (var cell in cells)
+        {
+            var box = new Rect2I(left + cell.X * step, top + cell.Y * step, Math.Max(1, step - 2), Math.Max(1, step - 2));
+            image.FillRect(box, Ink);
+            if (step > 4) image.FillRect(box.Grow(-1), Grid);
+        }
+        return ImageTexture.CreateFromImage(image);
     }
 
     private static void PaintGrid(GridContainer grid, int width, int height, HashSet<BackpackCell> valid,

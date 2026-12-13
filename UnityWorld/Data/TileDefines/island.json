@@ -1,0 +1,14 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "island", "DisplayName": "岛屿", "Description": "四面环水的小片陆地，岸边礁石与沙地交错。由地区模板安排周围水域。",
+    "Tags": ["海岸"], "Color": "#9eb975", "Symbol": "岛", "AssetRef": "",
+    "InitialAura": {"Jin": 0.8, "Mu": 1.5, "Shui": 1.8, "Huo": 0.6, "Tu": 1.2}, "AllowFill": false, "FillWeight": 0,
+    "Environment": {
+      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
+      "PreferredElevation": 0.15, "PreferredMoisture": 0.78, "PreferredTemperature": 0.65, "PreferenceStrength": 6
+    },
+    "AllowedNeighborIds": [], "ForbiddenNeighborIds": [], "NeighborWeights": {},
+    "MovementModes": ["walk", "fly"], "MovementCost": 1.3, "WaterKind": "none", "BlocksAllMovement": false,
+    "ResourceRefs": [], "EncounterRefs": []
+  }
+]

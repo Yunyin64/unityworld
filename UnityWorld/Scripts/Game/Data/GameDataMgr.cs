@@ -21,6 +21,8 @@ namespace UnityWorld.Game.Data
         public MapCatalog MapCatalog { get; private set; }
         /// <summary>当前世界读取的关键词定义。</summary>
         public KeywordDefineMgr Keywords { get; }
+        /// <summary>本世界登记的制卡费用结构，含禁用行。</summary>
+        public TcaCostDefineMgr TcaCosts { get; }
         /// <summary>本世界准备好的 NPC 外观组件目录。</summary>
         public NpcAppearanceCatalog Appearance { get; private set; } = NpcAppearanceCatalog.Default;
         internal ExploreEncounterData ExploreEncounters { get; private set; }
@@ -52,6 +54,8 @@ namespace UnityWorld.Game.Data
         _datamgrs.Add(new ConditionDefineMgr(Path.Combine(dataDir, "Condition")));
         _datamgrs.Add(new EffectDefineMgr(Path.Combine(dataDir, "EffectDefines.json")));
         _datamgrs.Add(new ShapeDefineMgr(Path.Combine(dataDir, "Shape")));
+        TcaCosts = new TcaCostDefineMgr(Path.Combine(dataDir, "TcaCost"));
+        _datamgrs.Add(TcaCosts);
         _datamgrs.Add(new CardDefineMgr(Path.Combine(dataDir, "Card")));
         _datamgrs.Add(new ExtraElementMgr(Path.Combine(dataDir, "ExtraElementDefines.json")));
         _datamgrs.Add(new EventDefineMgr(Path.Combine(dataDir, "EventDefines.json")));

@@ -11,6 +11,12 @@ namespace UnityWorld.Game.Data
         /// <summary>本命物提供的额外有效格，沿用本体锚点并允许负偏移。</summary>
         public List<BackpackCell> ExpansionCells { get; set; } = [];
 
+        /// <summary>制卡时本体占格提供的全部预算，未定价的形状仍可用于布局。</summary>
+        public double? Score { get; set; }
+
+        /// <summary>工作台抽形状的相对权重，零表示只供手选和枚举。</summary>
+        public float Weight { get; set; } = 1f;
+
         internal static bool HasValidBody(List<BackpackCell>? cells) =>
             cells is { Count: > 0 } && cells.Distinct().Count() == cells.Count &&
             cells.All(cell => cell.X >= 0 && cell.Y >= 0) &&

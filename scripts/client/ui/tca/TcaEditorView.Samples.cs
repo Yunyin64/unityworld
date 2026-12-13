@@ -182,7 +182,7 @@ public partial class TcaEditorView
         effects = effectMgr.Evaluate(TemplateJson.Clone(sample.Effects));
         card = TemplateJson.Clone(sample.Card);
         cultivation = sample.Cultivation == null ? null : TemplateJson.Clone(sample.Cultivation);
-        propertiesEdited = true;
+        filterSize = null;
         bool missingCultivation = card.Keywords.Contains("GongFa") && cultivation == null;
         dirty = missingCultivation;
         RenderProperties();
@@ -221,6 +221,7 @@ public partial class TcaEditorView
         store.Save(sample);
         draftRevision++;
         samples.Insert(0, sample);
+        ShowVariants(false);
         selectedId = id;
         dirty = false;
         RenderSamples();
@@ -230,15 +231,16 @@ public partial class TcaEditorView
     private void AdoptSample()
     {
         if (dirty || samples.FirstOrDefault(sample => sample.Id == selectedId) is not { } sample) return;
-        bool saved = TcaSampleStore.Adopt(catalog, sample);
+        CurrentBudget();
+        bool saved = TcaSampleStore.Adopt(catalog, sample, AllowedTotals, equalCost);
         string destination = sample.Cultivation == null ? "NewCard.json" : "NewCard.json 和 NewGongFa.json";
         Notice(saved ? $"已将「{sample.Card.DisplayName}」写入 {destination}。" : $"「{sample.Card.DisplayName}」已采用。");
     }
 
     private void UpdateAdopt()
     {
-        adopt.Disabled = !selectedId.HasValue || dirty;
-        adopt.TooltipText = adopt.Disabled ? "先确定当前草稿，或从列表选中一个已存样本。"
+        adopt.Disabled = !selectedId.HasValue || dirty || !withinBudget;
+        adopt.TooltipText = !withinBudget ? "先补齐效果和成本，并解决超支。" : adopt.Disabled ? "先确定当前草稿，或从列表选中一个已存样本。"
             : "采用所选样本的卡牌定义。功法牌同时写入功法数据。";
     }
 }

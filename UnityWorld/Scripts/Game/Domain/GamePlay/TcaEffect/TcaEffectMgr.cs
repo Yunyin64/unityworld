@@ -9,7 +9,8 @@ namespace UnityWorld.Game.Domain
     {
         private sealed record CatalogFile(string Source, JsonElement Root);
         private sealed record CatalogSnapshot(IReadOnlyDictionary<string, CatalogFile> Files,
-            TcaCompositionDefine Composition, TcaSlotCatalog Slots);
+            TcaCompositionDefine Composition, TcaSlotCatalog Slots, Dictionary<string, ShapeDefine> Shapes,
+            TcaCostCatalog Costs);
 
         private static TcaEffectMgr? instance;
         private readonly string dataRoot;
@@ -92,11 +93,28 @@ namespace UnityWorld.Game.Domain
                 var global = next[Path.Combine(directory, TcaCompositionDefine.SettingsFile)].Root;
                 var composition = TcaCompositionDefine.Read(global, directory);
                 var slots = new TcaSlotCatalog(directory, next.Keys);
+                // 只读取本批次已解析的定义，制卡工具不替换世界的 ShapeDefineMgr.Instance。
+                var shapes = new Dictionary<string, ShapeDefine>(StringComparer.Ordinal);
+                foreach (var (path, file) in next.Where(p => Path.GetDirectoryName(p.Key) == Path.Combine(directory, "Shape")))
+                foreach (var item in file.Root.EnumerateArray())
+                {
+                    var id = item.ValueKind == JsonValueKind.Object && item.TryGetProperty("ID", out var key) ? key.ToString() : "";
+                    ShapeDefine shape;
+                    try { shape = item.Deserialize<ShapeDefine>() ?? throw new JsonException("空形状"); }
+                    catch (JsonException ex) { throw new InvalidDataException($"{path} 形状 {id}：{ex.Message}", ex); }
+                    if (string.IsNullOrWhiteSpace(shape.ID) || !shapes.TryAdd(shape.ID, shape))
+                        throw new InvalidDataException($"{path} 形状 ID 为空或重复：{id}。");
+                    if (!float.IsFinite(shape.Weight) || shape.Weight < 0)
+                        throw new InvalidDataException($"{path} 形状 {id} 的 Weight 必须是有限非负数。");
+                }
+                var costs = new TcaCostDefineMgr(Path.Combine(directory, "TcaCost"));
+                costs.LoadSnapshot(next.Where(p => Path.GetDirectoryName(p.Key) == Path.Combine(directory, "TcaCost"))
+                    .Select(p => (p.Key, p.Value.Root)));
                 // 策划可能正在保存多个文件。仅在文件集合和内容都稳定时发布整份快照。
                 if (!sources.SequenceEqual(ReadCatalogSources()))
                     throw new IOException("读取期间 TCA 素材发生变化，请重新刷新。");
 
-                return catalog = new CatalogSnapshot(next.AsReadOnly(), composition, slots);
+                return catalog = new CatalogSnapshot(next.AsReadOnly(), composition, slots, shapes, new TcaCostCatalog(costs));
             }
         }
 
@@ -107,7 +125,7 @@ namespace UnityWorld.Game.Domain
             yield return (global, File.ReadAllText(global));
 
             // 与正式定义管理器一致，只取各素材目录顶层的 JSON。空目录代表尚无此类素材。
-            foreach (string name in new[] { "Trigger", "Action", "Condition" })
+            foreach (string name in new[] { "Trigger", "Action", "Condition", "Shape", "TcaCost" })
             {
                 string folder = Path.Combine(directory, name);
                 if (!Directory.Exists(folder)) continue;

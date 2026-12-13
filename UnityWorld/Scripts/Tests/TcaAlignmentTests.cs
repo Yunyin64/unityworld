@@ -30,6 +30,7 @@ public static partial class TcaAlignmentTests
         var manager = TcaEffectMgr.Instance!;
         VerifyCatalog(lua, dataDir);
         VerifyComposition(dataRoot, manager);
+        VerifyBudget(dataRoot, manager);
         VerifyShotScheduling(lua);
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();

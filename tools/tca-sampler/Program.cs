@@ -1,16 +1,33 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using UnityWorld.Core;
 using UnityWorld.Game.Domain;
 using Xianxia.Client.Templates;
 
 Console.OutputEncoding = Encoding.UTF8;
-const string usage = "用法：tca-sampler --data-root UnityWorld --count 3 --seed 715";
+const string usage = "用法：tca-sampler --data-root UnityWorld --count 3 --seed 715 或 --generate-cost 3 --output <新目录>";
 if (args.Any(arg => arg is "--help" or "-h")) { Console.WriteLine(usage); return 0; }
 int count = 3, seed = 715;
 string root = Directory.Exists("UnityWorld/Data") ? "UnityWorld" : ".";
 try
 {
+    if (args.Length == 4 && args[0] == "--generate-cost" && args[2] == "--output" &&
+        int.TryParse(args[1], out int costTotal) && costTotal > 0)
+    {
+        var rows = TcaCostCatalog.GeneratePatterns(costTotal).Select(row => JsonSerializer.Serialize(new
+        {
+            row.ID, row.Specified, row.Generic, row.Enabled, row.Weight, row.Score
+        })).ToArray();
+        string target = Path.Combine(Directory.CreateDirectory(args[3]).FullName, $"Cost{costTotal}.json");
+        // 生成器只提供新表，已有文件可能包含手调权重和评分。
+        using var output = new StreamWriter(File.Open(target, FileMode.CreateNew, FileAccess.Write));
+        output.WriteLine("[");
+        output.WriteLine("    " + string.Join(",\n    ", rows));
+        output.WriteLine("]");
+        Console.WriteLine($"{target} · {rows.Length} 行");
+        return 0;
+    }
     for (int i = 0; i < args.Length; i += 2)
     {
         if (i + 1 == args.Length) throw new ArgumentException($"缺少 {args[i]} 的值。{usage}");

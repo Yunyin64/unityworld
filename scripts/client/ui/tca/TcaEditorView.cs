@@ -24,11 +24,10 @@ public partial class TcaEditorView : Control
     private bool ownsEffectMgr;
     private TemplateCatalog catalog = null!;
     private TcaEffectResult? effects;
-    private CardDefine card = new();
+    private CardDefine card = new() { Keywords = ["Active", "FaShu"] };
     private CultivationDefine? cultivation;
     private Guid? selectedId;
     private bool hasUnreadableSamples;
-    private bool propertiesEdited;
     private bool dirty;
     private ScrollContainer sampleScroll = null!;
     private VBoxContainer sampleRows = null!;
@@ -61,7 +60,21 @@ public partial class TcaEditorView : Control
             ReloadCatalog();
             samples.AddRange(store.Load(out var sampleErrors));
             hasUnreadableSamples = sampleErrors.Count > 0;
-            DrawEffects();
+            try
+            {
+                var initial = effectMgr.DrawCost(random);
+                card.SizeShape = initial.ShapeId;
+                card.ManaCost = initial.Cost.ToManaCost();
+                DrawEffects();
+            }
+            catch (System.IO.InvalidDataException error)
+            {
+                // 整个随机池权重为零时，仍允许手选成本、批量制卡和回选已存样本。
+                RenderProperties();
+                RenderSamples();
+                RefreshBudget();
+                Notice(error.Message, true);
+            }
             if (sampleErrors.Count > 0) Notice(string.Join("\n", sampleErrors), true);
         });
     }
@@ -91,6 +104,9 @@ public partial class TcaEditorView : Control
         clearSamples = GetNode<Button>("%ClearSamples");
         slotStyle = GetNode<PanelContainer>("%Description").GetThemeStylebox("panel");
         BindAiControls();
+        GetNode<Button>("%BatchSetup").Pressed += () => Run(OpenBatch);
+        GetNode<Button>("%VariantToggle").Pressed += () => ShowVariants(!GetNode<ItemList>("%VariantList").Visible);
+        GetNode<ItemList>("%VariantList").ItemSelected += index => Run(() => OpenVariant((int)index));
 
         adopt.AddThemeStyleboxOverride("normal", TemplateEditorSkin.Flat(Red, new Color("b7845e"), radius: 5));
         adopt.AddThemeStyleboxOverride("hover", TemplateEditorSkin.Flat(Red.Lightened(0.12f), new Color("daa77e"), radius: 5));
@@ -125,20 +141,15 @@ public partial class TcaEditorView : Control
 
     private void DrawEffects()
     {
-        effects = effectMgr.Draw(1, random)[0];
+        var budget = CurrentBudget();
+        if (!CardKeywordRoles.TryGetMain(card.Keywords, catalog.GetKeyword, out var main, out var error))
+            throw new InvalidOperationException(error);
+        effects = effectMgr.Draw(1, random, budget.Total, main)[0];
         draftRevision++;
         selectedId = null;
         dirty = true;
-        if (!propertiesEdited)
-        {
-            // 默认费用只为方便试玩，可以在右栏直接改。
-            bool active = TcaCardProperties.HasContest(effects.Template) || TcaCardProperties.HasUntriggeredAction(effects.Template);
-            card = new CardDefine { SizeShape = "1", Keywords = [active ? "Active" : "Passive"] };
-            cultivation = null;
-            if (active) card.ManaCost.Add("None", 1);
-            TcaCardProperties.AddFieldAuraKeyword(card, effects.Template);
-            RenderProperties();
-        }
+        TcaCardProperties.AddFieldAuraKeyword(card, effects.Template);
+        RenderProperties();
         RenderEffects();
         RenderSamples();
         Notice("");
@@ -147,12 +158,9 @@ public partial class TcaEditorView : Control
     private void RenderProperties()
     {
         Clear(propertyFields);
-        CardAuthoringFields.AddName(propertyFields, card, MarkPropertiesEdited);
-
-        var shapes = catalog.Shapes.Where(shape => shape.Cells.Count > 0).ToArray();
-        var shapePicker = new OptionButton { Name = "CardShape", FitToLongestItem = false };
-        foreach (var shape in shapes) shapePicker.AddItem($"{DefinitionName(shape)} · {shape.Cells.Count} 格");
-        shapePicker.Select(Array.FindIndex(shapes, shape => shape.ID == card.SizeShape));
+        var syncCost = RenderCostControls();
+        propertyFields.AddChild(new HSeparator());
+        CardAuthoringFields.AddName(propertyFields, card, MarkEdited);
         var cultivationFields = new VBoxContainer { Name = "CultivationFields" };
         void RenderCultivation()
         {
@@ -163,22 +171,15 @@ public partial class TcaEditorView : Control
             cultivationFields.AddChild(new HSeparator());
             CultivationAuthoringFields.Add(cultivationFields, catalog, card, cultivation, null, MarkPropertiesEdited);
         }
-        shapePicker.ItemSelected += index =>
-        {
-            card.SizeShape = shapes[index].ID;
-            MarkPropertiesEdited();
-            RenderCultivation();
-        };
-        CardAuthoringFields.Row(propertyFields, "形状", shapePicker);
-        CardAuthoringFields.AddProperties(propertyFields, catalog, card, MarkPropertiesEdited, RenderCultivation);
+        CardAuthoringFields.AddProperties(propertyFields, catalog, card, () => { syncCost(); MarkPropertiesEdited(); }, RenderCultivation);
         propertyFields.AddChild(cultivationFields);
         RenderCultivation();
     }
 
     private void MarkPropertiesEdited()
     {
-        propertiesEdited = true;
         MarkEdited();
+        RefreshBudget();
     }
 
     private void MarkEdited()
@@ -219,6 +220,7 @@ public partial class TcaEditorView : Control
         total.Text = effects.Score.HasValue ? FormatScore(effects.Score.Value) : "—";
         total.TooltipText = complete ? $"当前总分 {total.Text}" : "有槽位待填";
         confirm.Disabled = !complete;
+        RefreshBudget();
         RefreshAiInput();
     }
 
@@ -363,9 +365,9 @@ public partial class TcaEditorView : Control
 
     private void ReplaceSlot(int stage, int index, string? templateId = null)
     {
-        var before = effects!.Template.Effects[stage].Slots[index].TemplateId;
-        effects = effectMgr.DrawSlot(effects.Template, stage, index, random, templateId);
-        if (effects.Template.Effects[stage].Slots[index].TemplateId != before) MarkEdited();
+        var before = effects!.Template;
+        effects = effectMgr.DrawSlot(effects.Template, stage, index, random, templateId, CurrentBudget().Total);
+        if (effects.Template != before) MarkEdited();
         RenderEffects();
         Notice("");
     }

@@ -162,6 +162,20 @@ tooltip_text = "永久删除组合总览里的全部样本"
 [node name="Rule" type="HSeparator" parent="PageScroll/EditorCanvas/SamplePanel/Content"]
 layout_mode = 2
 
+[node name="VariantToggle" type="Button" parent="PageScroll/EditorCanvas/SamplePanel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+
+[node name="VariantList" type="ItemList" parent="PageScroll/EditorCanvas/SamplePanel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 15
+theme_override_constants/v_separation = 7
+theme_type_variation = &"EditorList"
+
 [node name="SampleScroll" type="ScrollContainer" parent="PageScroll/EditorCanvas/SamplePanel/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -223,11 +237,16 @@ theme_override_font_sizes/font_size = 23
 text = "效果拼装"
 vertical_alignment = 1
 
+[node name="BatchSetup" type="Button" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "批量制卡"
+
 [node name="DrawEffects" type="Button" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Toolbar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(98, 35)
 layout_mode = 2
-text = "重抽组合"
+text = "按预算抽取"
 
 [node name="ConfirmSample" type="Button" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Toolbar"]
 unique_name_in_owner = true
@@ -236,6 +255,13 @@ layout_mode = 2
 theme_type_variation = &"SelectedButton"
 disabled = true
 text = "确定"
+
+[node name="Budget" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+text = "请先选择制卡规格"
 
 [node name="SlotScroll" type="ScrollContainer" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content"]
 layout_mode = 2
@@ -294,7 +320,7 @@ theme_override_constants/separation = 4
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Score/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "总分"
+text = "效果分"
 horizontal_alignment = 1
 
 [node name="TotalScore" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Score/Content"]
@@ -352,6 +378,24 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 
+[node name="BatchPanel" type="Panel" parent="PageScroll/EditorCanvas/CenterColumn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="BatchForm" type="VBoxContainer" parent="PageScroll/EditorCanvas/CenterColumn/BatchPanel"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_right = -18.0
+offset_top = 16.0
+offset_bottom = -16.0
+theme_override_constants/separation = 10
+
 [node name="PropertiesPanel" type="Panel" parent="PageScroll/EditorCanvas"]
 layout_mode = 1
 anchor_left = 0.699
@@ -376,7 +420,7 @@ theme_override_constants/separation = 10
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/PropertiesPanel/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 23
-text = "卡牌属性"
+text = "制卡规格与属性"
 
 [node name="Rule" type="HSeparator" parent="PageScroll/EditorCanvas/PropertiesPanel/Content"]
 layout_mode = 2

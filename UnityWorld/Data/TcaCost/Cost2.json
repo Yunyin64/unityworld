@@ -1,0 +1,6 @@
+[
+    {"ID":"cost_2_g2","Specified":[],"Generic":2,"Enabled":true,"Weight":1,"Score":1},
+    {"ID":"cost_2_1_g1","Specified":[1],"Generic":1,"Enabled":true,"Weight":1,"Score":1},
+    {"ID":"cost_2_2_g0","Specified":[2],"Generic":0,"Enabled":true,"Weight":1,"Score":1},
+    {"ID":"cost_2_1_1_g0","Specified":[1,1],"Generic":0,"Enabled":true,"Weight":1,"Score":1}
+]

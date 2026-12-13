@@ -1,0 +1,15 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "cold_forest", "DisplayName": "寒林", "Description": "寒冷湿润地带的针叶林，林下积雪消融较迟。",
+    "Tags": ["林木", "寒冷"], "Color": "#456e68", "Symbol": "寒", "AssetRef": "",
+    "InitialAura": {"Jin": 1, "Mu": 2.4, "Shui": 1.6, "Huo": 0.2, "Tu": 0.8}, "AllowFill": true, "FillWeight": 4,
+    "Environment": {
+      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0.35, "Max": 1}, "Temperature": {"Min": 0.1, "Max": 0.38},
+      "PreferredElevation": 0.48, "PreferredMoisture": 0.64, "PreferredTemperature": 0.25, "PreferenceStrength": 6
+    },
+    "AllowedNeighborIds": [], "ForbiddenNeighborIds": [],
+    "NeighborWeights": {"cold_forest": 8, "forest": 1.6, "forest_mountain": 1.6, "frozen_ground": 1.6},
+    "MovementModes": ["walk", "fly"], "MovementCost": 2, "WaterKind": "none", "BlocksAllMovement": false,
+    "ResourceRefs": [], "EncounterRefs": []
+  }
+]

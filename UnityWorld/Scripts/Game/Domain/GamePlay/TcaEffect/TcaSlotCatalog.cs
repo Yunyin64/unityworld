@@ -53,6 +53,9 @@ namespace UnityWorld.Game.Domain
             return reader.GetAll();
         }
 
+        // 只缓存当前素材快照下不带手选参数的范围，选区绑定和自由选取分开计算。
+        internal readonly System.Collections.Concurrent.ConcurrentDictionary<(string Id, bool Bound), (double Min, double Max)> ScoreRanges = new();
+        internal readonly System.Collections.Concurrent.ConcurrentDictionary<TcaMode, double> ModeMinimum = new();
         internal IReadOnlyDictionary<string, Entry> Entries { get; }
         internal ILookup<APIType, Entry> Available { get; }
         internal IReadOnlyDictionary<string, string> UnavailableReasons { get; }

@@ -1,0 +1,9 @@
+[
+    {"ID":"cost_3_g3","Specified":[],"Generic":3,"Enabled":true,"Weight":1,"Score":2},
+    {"ID":"cost_3_1_g2","Specified":[1],"Generic":2,"Enabled":true,"Weight":1,"Score":2},
+    {"ID":"cost_3_2_g1","Specified":[2],"Generic":1,"Enabled":true,"Weight":1,"Score":2},
+    {"ID":"cost_3_1_1_g1","Specified":[1,1],"Generic":1,"Enabled":true,"Weight":1,"Score":2},
+    {"ID":"cost_3_3_g0","Specified":[3],"Generic":0,"Enabled":true,"Weight":1,"Score":2},
+    {"ID":"cost_3_2_1_g0","Specified":[2,1],"Generic":0,"Enabled":true,"Weight":1,"Score":2},
+    {"ID":"cost_3_1_1_1_g0","Specified":[1,1,1],"Generic":0,"Enabled":true,"Weight":1,"Score":2}
+]

@@ -12,6 +12,8 @@ void Check(bool condition, string message) { checks++; if (!condition) throw new
 void MustFail(Action action, string message) { bool failed = false; try { action(); } catch (InvalidDataException) { failed = true; } Check(failed, message); }
 
 var catalog = TemplateCatalog.Load(root);
+VerifyTcaBudget();
+if (args.Contains("--tca-budget-only")) return;
 TemplateEditorValidationChecks.Run(catalog);
 Check(catalog.GetNpc("test_npc_a") != null && catalog.GetNpc("test_npc_b") != null, "原有对战模板缺失。");
 Check(catalog.GetNpc("monster_wolf_0") != null, "灰狼目录丢失。");
@@ -117,6 +119,69 @@ Check(dantian.TryMoveCard(catalog, dantian.Entries.Single(entry => entry.CardDef
     "将新功法直接拖到有主功法的丹田时，原主功法退出装配");
 VerifyShapes();
 Console.WriteLine($"TEMPLATE_EDITOR_DATA_OK checks={checks} templates={catalog.Npcs.Count} cards={catalog.Cards.Count} output={output}");
+
+void CopyTcaDefinitions(string data)
+{
+    // 采用时会从隔离目录重新读评分，不用主目录价格替代样本所在地的数据。
+    foreach (string folder in new[] { "TcaCost", "Action", "Trigger", "Condition" })
+    {
+        Directory.CreateDirectory(Path.Combine(data, folder));
+        foreach (string path in Directory.GetFiles(Path.Combine(root, "Data", folder), "*.json"))
+            File.Copy(path, Path.Combine(data, folder, Path.GetFileName(path)));
+    }
+    File.Copy(Path.Combine(root, "Data", "GlobalSetting.json"), Path.Combine(data, "GlobalSetting.json"));
+}
+
+void VerifyTcaBudget()
+{
+    var dataRoot = Path.Combine(output, "tca-budget");
+    var data = Path.Combine(dataRoot, "Data");
+    foreach (var folder in new[] { "Npc", "Card", "Practice/GongFa", "Equip", "Stat", "Shape" })
+        Directory.CreateDirectory(Path.Combine(data, folder));
+    CopyTcaDefinitions(data);
+    File.Copy(Path.Combine(root, "Data", "KeywordDefines.json"), Path.Combine(data, "KeywordDefines.json"));
+    File.Copy(Path.Combine(root, "Data", "Shape", "Basic.json"), Path.Combine(data, "Shape", "Basic.json"));
+    var effectMgr = new TcaEffectMgr(dataRoot);
+    var afterEdit = TemplateCatalog.Load(dataRoot);
+    var newCards = Path.Combine(data, "Card", "NewCard.json");
+    File.WriteAllText(newCards, "[]");
+    var slash = new TcaSlot { Kind = APIType.Contest, TemplateId = "action_atk",
+        Parameters = new() { ["Element"] = JsonSerializer.SerializeToElement("Jin"),
+            ["PhysicalType"] = JsonSerializer.SerializeToElement("Zhan") } };
+    var versions = effectMgr.DrawVariants(slash, ["2"], [new(2, 0, 0, 0, 0, 0), new(1, 0, 0, 1, 0, 0)]);
+    var versionStore = new TcaSampleStore(Path.Combine(dataRoot, "variant-checks"));
+    Check(versions.Count == 2 && versions.All(v => v.Result?.Score == 6), "两份同文案斩击");
+    foreach (var row in versions)
+    {
+        var result = row.Result!;
+        var def = new CardDefine { ID = "tca_variant_" + row.Cost.Jin, DisplayName = "金系斩击", SizeShape = row.ShapeId,
+            ManaCost = row.Cost.ToManaCost(), Keywords = ["Active", "FaShu", "Contest"], Desc = TcaEffectText.Describe(result).Description };
+        versionStore.Save(new TcaCardSample(Guid.NewGuid(), DateTimeOffset.UtcNow, def, result.Template, 6, null));
+    }
+    var previews = versionStore.Load(out var previewErrors);
+    var over = TemplateJson.Clone(previews[0]);
+    over.Card.SizeShape = "1";
+    over.Card.ID = "tca_variant_over";
+    versionStore.Save(over with { Id = Guid.NewGuid(), SuggestedScore = 1 });
+    string untouched = File.ReadAllText(newCards);
+    MustFail(() => TcaSampleStore.Adopt(afterEdit, over with { CurrentScore = 0 }), "不能通过保存分绕过超支");
+    Check(untouched == File.ReadAllText(newCards) && versionStore.Load(out _).Count == 3, "超支校准样本保留，正式表不变");
+    var shapeFile = Path.Combine(data, "Shape", "Basic.json");
+    string originalShapes = File.ReadAllText(shapeFile);
+    var repriced = JsonSerializer.Deserialize<ShapeDefine[]>(originalShapes, TemplateJson.Options)!;
+    repriced.Single(s => s.ID == "2").Score = 2;
+    File.WriteAllText(shapeFile, JsonSerializer.Serialize(repriced, TemplateJson.Options));
+    MustFail(() => TcaSampleStore.Adopt(afterEdit, previews[0]), "采用必须按最新形状分复核");
+    File.WriteAllText(shapeFile, originalShapes);
+    Check(previewErrors.Count == 0 && previews.Count == 2 && previews.All(preview =>
+        TcaSampleStore.Adopt(afterEdit, preview) && !TcaSampleStore.Adopt(afterEdit, preview)), "两份同文案样本独立采用且不可重复插入");
+    var opened = TemplateCatalog.Load(dataRoot);
+    Check(previews.All(preview => opened.GetCard(preview.Card.ID)?.ManaCost["Jin"] == preview.Card.ManaCost["Jin"] &&
+        !File.Exists(Path.Combine(data, "Card", "Lua", preview.Card.ID + ".lua"))) &&
+        !File.ReadAllText(newCards).Contains("\"Budget\""), "保留每份实际费用，不写预算或 Lua");
+
+    Console.WriteLine($"TCA_BUDGET_EDITOR_OK checks={checks}");
+}
 
 void VerifyShapes()
 {
@@ -467,7 +532,8 @@ void VerifyShapes()
         "过期功法表单不能覆盖已更新的定义");
 
     // 用真实制卡事务采用一份结构化样本，阻断 NewCard 的提交后再原样重试。
-    var effectMgr = new TcaEffectMgr(root);
+    CopyTcaDefinitions(data);
+    var effectMgr = new TcaEffectMgr(dataRoot);
     var bleed = new TcaSlot { Kind = APIType.Action, TemplateId = "action_add_jin_debuff" };
     bleed.Parameters["Count"] = JsonSerializer.SerializeToElement(2);
     var bleedCard = new TcaTemplate { Effects = [new TcaEffect { Mode = TcaMode.Action, Slots = [bleed] }] };
