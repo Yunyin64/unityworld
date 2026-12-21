@@ -13,13 +13,14 @@
         "Type": "CardDomain",
         "Value": ["Self", "Other", "Adjacent", "Selected", "All", "TargetRandom"], "Labels": ["自身", "己方其他卡", "共边卡", "所选目标", "己方全场", "敌方随机一卡"],
         "Score": [0, 0, 0, 0, 0, 0],
-        "Weight": [10, 0, 0, 100, 10, 0]
+        "Weight": [10, 0, 0, 100, 10, 0],
+        "Multiplier": [1, 2, 2, 1, 2, -1]
       },
       {
         "Name": "Amount",
         "Type": "Int",
         "Value": [1, 2, 3],
-        "Score": [0, 0, 0]
+        "Score": [2, 4, 6]
       }
     ],
     "LuaTemplate": "RefillAmmo(ctx, \"{Domain}\", {Amount})"

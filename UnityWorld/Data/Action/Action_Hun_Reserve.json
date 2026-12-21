@@ -1,7 +1,7 @@
 [
   {
     "ID": "action_deploy",
-    "Tca": { "APIType": "Action" },
+    "Tca": { "APIType": "Action", "Score": 2 },
     "DisplayName": "随机部署",
     "Desc": "从己方候补随机选一张能落位的{Keyword}牌，{Landing}部署",
     "Tags": ["卡组", "部署"],
@@ -13,7 +13,7 @@
   },
   {
     "ID": "action_deploy_specific",
-    "Tca": { "APIType": "Action" },
+    "Tca": { "APIType": "Action", "Score": 3 },
     "DisplayName": "指定部署",
     "Desc": "从己方候补选一张{CardDefineId}（{Keyword}），{Landing}部署",
     "Explain": "从己方候补选一张符合{Keyword}的{CardDefineId}，{Landing}部署",
@@ -38,7 +38,7 @@
         "Type": "String",
         "Value": ["Self", "EventSource", "Up", "Down", "Left", "Right", "Random"],
         "Labels": ["召回这张", "召回触发事件的", "召回本卡上邻的一张", "召回本卡下邻的一张", "召回本卡左邻的一张", "召回本卡右邻的一张", "从己方场上随机召回一张"],
-        "Score": [0, 0, 0, 0, 0, 0, 0]
+        "Score": [1, 1, 1, 1, 1, 1, 0.5]
       },
       { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "FaBao", "Pill"], "Labels": ["牌", "法术牌", "法宝牌", "丹药牌"], "Score": [0, 0, 0, 0] }
     ],

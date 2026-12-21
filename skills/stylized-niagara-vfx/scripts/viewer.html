@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept and motion</title><style>
+*{box-sizing:border-box}body{color:#ecf2f6;background:#0a0e13;font:15px system-ui;margin:auto;max-width:1540px;padding:2vw}header,section,label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:22px;font-weight:620}small,p{color:#b5c4d0}canvas{display:block;max-width:100%;height:auto;margin:auto}main{background:#040608;margin:12px 0}button,select{background:#1b2732;color:inherit;border:1px solid #455362;border-radius:7px;padding:9px;cursor:pointer}input{accent-color:#72dec7}#head{width:100%}output{font-variant-numeric:tabular-nums;color:#8af2d5}button:hover{background:#243c46}
+</style><header><h1>Concept and motion</h1><small>Rapid flashes possible · Starts paused</small></header>
+<section><select id="mode" aria-label="View"><option>Side by side</option><option>Blend</option><option>Wipe</option><option>Motion</option><option>Concept</option></select><label id="mixlabel" hidden>Concept share <input id="mix" type="range" value="50"></label><output id="label">Loading frames…</output></section>
+<main><canvas id="screen"></canvas></main><input type="range" id="head" min="0" value="0" aria-label="Frame">
+<section><button id="play" disabled>Play</button><button id="prev">−1</button><button id="next">+1</button><button id="key">Key pose</button><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></section>
+<p>Art on the left, capture on the right. Registration stays fixed throughout the take. Arrow keys step through the action.</p>
+<script>
+const d=__PAYLOAD__, by=id=>document.getElementById(id), cv=by('screen'),ctx=cv.getContext('2d'), w=d.width,h=d.height;
+const imgs=[d.ref,...d.frames].map(s=>{let im=new Image();im.src=s;return im});
+const n=d.frames.length,head=by('head'),mode=by('mode'),mix=by('mix'),speed=by('speed'),play=by('play');
+let i=d.key,live=false,ready=false,base=0,at=0;
+head.max=n-1;
+function draw(){
+ if(!ready)return;
+ const m=mode.selectedIndex,k=m===0?2:1,amt=+mix.value/100;
+ by('mixlabel').style.display=m===1||m===2?'flex':'none';
+ if(cv.width!==k*w||cv.height!==h){cv.width=k*w;cv.height=h}
+ ctx.clearRect(0,0,cv.width,h);ctx.drawImage(imgs[i+1],m===0?w:0,0);
+ if(m!==3){ctx.save();if(m===1)ctx.globalAlpha=amt;
+ if(m===2){ctx.beginPath();ctx.rect(0,0,w*amt,h);ctx.clip()}
+ ctx.drawImage(imgs[0],0,0);ctx.restore()}
+ head.value=i;by('label').value='Frame '+(i+d.start)+'   ·   '+((i+d.start)/d.fps).toFixed(3)+' s   ·   '+d.fps.toFixed(2)+' fps';
+}
+function pause(){live=false;play.textContent='Play'}
+function jump(j){pause();i=(j+n)%n;draw()}
+function tick(t){if(!live)return;const j=(base+Math.floor(Math.max(t-at,0)*d.fps*Number(speed.value)/1000))%n;
+if(i!==j){i=j;draw()}requestAnimationFrame(tick)}
+function reset(){at=performance.now();base=i}
+play.onclick=()=>{if(live){pause();return}live=true;play.textContent='Pause';reset();requestAnimationFrame(tick)};
+head.oninput=()=>jump(+head.value);mode.onchange=mix.oninput=draw;speed.onchange=reset;
+by('prev').onclick=()=>jump(i-1);by('next').onclick=()=>jump(i+1);by('key').onclick=()=>jump(d.key);
+document.onkeydown=e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(i+(e.key==='ArrowLeft'?-1:1))}};
+Promise.all(imgs.map(img=>img.decode())).then(()=>{ready=true;draw();play.disabled=false}).catch(()=>by('label').value='Could not decode a WebP frame.');
+</script></html>

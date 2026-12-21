@@ -15,10 +15,11 @@
           "Parry_Changed", "Dodge_Changed"
         ],
         "Labels": ["防御", "格挡", "招架", "闪避"],
-        "Score": [0, 0, 0, 0]
+        "Score": [0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.88, 0.63]
       },
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [0.6, 1, 1.2] },
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1, {DurationRounds})"
   },
@@ -38,9 +39,10 @@
           "Parry_Changed_Once", "Dodge_Changed_Once"
         ],
         "Labels": ["防御", "格挡", "招架", "闪避"],
-        "Score": [0, 0, 0, 0]
+        "Score": [0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.88, 0.63]
       },
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [0.6, 1, 1.2] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1, 0)"
   },
@@ -60,10 +62,11 @@
           "Parry_Changed", "Dodge_Changed"
         ],
         "Labels": ["防御", "格挡", "招架", "闪避"],
-        "Score": [0, 0, 0, 0]
+        "Score": [0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.88, 0.63]
       },
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [0.8, 1.8, 2.5] },
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1, {DurationRounds})"
   },
@@ -83,9 +86,10 @@
           "Parry_Changed_Once", "Dodge_Changed_Once"
         ],
         "Labels": ["防御", "格挡", "招架", "闪避"],
-        "Score": [0, 0, 0, 0]
+        "Score": [0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.88, 0.63]
       },
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [0.8, 1.8, 2.5] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1, 0)"
   }

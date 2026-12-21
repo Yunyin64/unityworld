@@ -8,10 +8,10 @@
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "All", "TargetAll", "Adjacent", "Selected"], "Labels": ["自身", "己方全场", "敌方全场", "相邻卡", "所选目标"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "All", "TargetAll", "Adjacent", "Selected"], "Labels": ["自身", "己方全场", "敌方全场", "相邻卡", "所选目标"], "Score": [0, 0, 0, 0, 0], "Multiplier": [1, 2, -2, 2, 1] },
       { "Name": "Stat", "Type": "String", "Value": ["Attack", "Defend"], "Labels": ["攻击", "防御"], "Score": [0, 0] },
-      { "Name": "Delta", "Type": "Float", "Value": [-2, -1, 1, 2], "Score": [0, 0, 0, 0] },
-      { "Name": "Rounds", "Type": "Int", "Value": [0, 1, 2, 3], "Score": [0, 0, 0, 0], "Labels": ["至战斗结束", "1轮", "2轮", "3轮"] }
+      { "Name": "Delta", "Type": "Float", "Value": [-2, -1, 1, 2], "Score": [-2, -1, 1, 2] },
+      { "Name": "Rounds", "Type": "Int", "Value": [0, 1, 2, 3], "Score": [0, 0, 0, 0], "Labels": ["至战斗结束", "1轮", "2轮", "3轮"], "Multiplier": [4, 1, 2, 3] }
     ],
     "LuaTemplate": "ChangeEquipmentStat(ctx, \"{Domain}\", \"{Stat}\", {Delta}, {Rounds})"
   }

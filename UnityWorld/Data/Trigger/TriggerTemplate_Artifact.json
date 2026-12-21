@@ -4,7 +4,7 @@
     "DisplayName": "法宝激活时",
     "desc": "{Subject}法宝激活时",
     "Explain": "{Subject}的法宝在战斗中从未激活变为激活时",
-    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 0.5 },
     "ParamDefs": [
       {
         "Name": "Subject",
@@ -21,7 +21,7 @@
     "DisplayName": "法宝续期时",
     "desc": "{Subject}法宝续期时",
     "Explain": "{Subject}的已激活法宝成功再次发动并续期时",
-    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 1 },
     "ParamDefs": [
       {
         "Name": "Subject",
@@ -38,7 +38,7 @@
     "DisplayName": "法宝失活时",
     "desc": "{Subject}法宝失活时",
     "Explain": "{Subject}的法宝在战斗中从激活变为未激活时",
-    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0 },
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 0.5 },
     "ParamDefs": [
       {
         "Name": "Subject",

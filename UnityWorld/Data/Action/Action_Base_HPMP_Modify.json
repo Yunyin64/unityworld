@@ -7,8 +7,8 @@
     "Tags": ["Buff", "MP"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [4, 7, 9] },
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_MpRecovery_Changed\", {Stacks}, -1, {DurationRounds})"
   },
@@ -20,7 +20,7 @@
     "Tags": ["Buff", "MP"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [4, 7, 9] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_MpRecovery_Changed_Once\", {Stacks}, -1, 0)"
   },
@@ -34,7 +34,7 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
+      { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [2, 4, 6, 10] },
       { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
     ],
     "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"MpMax\", {Value}, \"{ModifierType}\", \"\")"
@@ -47,8 +47,8 @@
     "Tags": ["Buff", "MP"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [4, 7, 9] },
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_MpRecovery_Changed\", -{Stacks}, -1, {DurationRounds})"
   },
@@ -60,7 +60,7 @@
     "Tags": ["Buff", "MP"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [4, 7, 9] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_MpRecovery_Changed_Once\", -{Stacks}, -1, 0)"
   }

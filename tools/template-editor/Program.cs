@@ -561,7 +561,8 @@ void VerifyShapes()
     effects.Effects[0].Slots[2].Parameters["Amount"] = JsonSerializer.SerializeToElement(3);
     var editedEffects = effectMgr.Evaluate(effects);
     var (description, outcomes) = TcaEffectText.Describe(editedEffects);
-    Check(beforeEffects.Complete && editedEffects.Complete && editedEffects.Score == beforeEffects.Score - 1 &&
+    // 轮首检查格上灵元的条件倍率为 0.75，给对手多一盾会再减 0.75 分。
+    Check(beforeEffects.Complete && editedEffects.Complete && beforeEffects.Score == -1.5 && editedEffects.Score == -2.25 &&
         beforeDescription.Contains("对手获得🛡️2") && description.Contains("至少有2火灵元") &&
         description.Contains("对手获得🛡️3") && description.Contains("自己轮次开始时") &&
         editedEffects.Template.Effects[0].Slots[1].Parameters["ManaElement"].GetString() == "Huo" &&

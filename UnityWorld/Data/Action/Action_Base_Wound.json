@@ -1,7 +1,7 @@
 [
   {
     "ID": "action_remove_wound",
-    "Tca": { "APIType": "Action", "Weight": 1, "Score": 1 },
+    "Tca": { "APIType": "Action", "Weight": 1, "Score": 0 },
     "DisplayName": "疗伤",
     "Desc": "{Domain}疗伤{Size}",
     "Explain": "随机移除目标场上一张至多占指定格数的伤势卡。",
@@ -9,7 +9,7 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Size", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
+      { "Name": "Size", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 5, 5] }
     ],
     "LuaTemplate": "RemoveRandomWound(ctx, \"{Domain}\", {Size}, false)"
   },

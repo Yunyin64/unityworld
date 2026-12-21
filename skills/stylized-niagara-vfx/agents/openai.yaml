@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stylized Niagara VFX"
+  short_description: "Build and review animated 3D effects from concept art"
+  default_prompt: "Use $stylized-niagara-vfx to build one original 3D effect from my concept in Niagara and compare the motion against it."

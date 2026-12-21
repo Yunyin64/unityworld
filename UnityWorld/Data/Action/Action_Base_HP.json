@@ -7,7 +7,7 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
+      { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [0.5, 1, 1.5, 2.5] },
       { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
     ],
     "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"HpMax\", {Value}, \"{ModifierType}\", \"\")"

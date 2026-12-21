@@ -9,7 +9,7 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0] , "Multiplier": [1, -1]},
-      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Jin\", false, {Count})"
   },
@@ -22,8 +22,8 @@
     "Tags": ["灵元", "Debuff", "金"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [-1, 1] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Jin\", true, {Count})"
   }

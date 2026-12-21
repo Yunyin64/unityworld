@@ -22,8 +22,8 @@
     "Tags": ["Buff", "治疗"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.8, 2.3] },
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_HealOut_Changed\", {Stacks}, -1, {DurationRounds})"
   },
@@ -35,7 +35,7 @@
     "Tags": ["Buff", "治疗"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.8, 2.3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"All_HealOut_Changed_Once\", {Stacks}, -1, 0)"
   },
@@ -47,8 +47,8 @@
     "Tags": ["Buff", "治疗"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.8, 2.3] },
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1, 2, 3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed\", -{Stacks}, -1, {DurationRounds})"
   },
@@ -60,7 +60,7 @@
     "Tags": ["Buff", "治疗"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.8, 2.3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed_Once\", -{Stacks}, -1, 0)"
   }

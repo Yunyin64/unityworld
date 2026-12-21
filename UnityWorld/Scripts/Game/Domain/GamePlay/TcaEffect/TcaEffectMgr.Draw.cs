@@ -69,7 +69,7 @@ namespace UnityWorld.Game.Domain
                 row => row.Value, rng, out var mode))
             {
                 if (budget != null) throw new InvalidDataException(double.IsFinite(lowest)
-                    ? $"预算 {budget} 不足，最低可行分为 {lowest}。" : "没有符合主关键词和素材限制的可抽模式。");
+                    ? $"预算 {budget:0.##} 不足，最低可行分为 {lowest:0.##}。" : "没有符合主关键词和素材限制的可抽模式。");
                 return new TcaTemplate();
             }
             var template = CreateTemplate(mode.Key.First, mode.Key.Second);

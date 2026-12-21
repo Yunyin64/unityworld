@@ -10,8 +10,8 @@
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "使对手"], "Score": [0, 0], "Multiplier": [1, -1]  },
       { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["随机", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
-      { "Name": "IsDebuff", "Type": "Bool", "Value": [false, true], "Labels": ["增益", "减益"], "Multiplier": [-1, 1] },
-      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "IsDebuff", "Type": "Bool", "Value": [false, true], "Labels": ["增益", "减益"], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"{Element}\", {IsDebuff}, {Count})"
   },

@@ -177,14 +177,18 @@ public static partial class TcaAlignmentTests
         var slash = Material(APIType.Contest, "action_atk", ("Element", "Jin"), ("PhysicalType", "Zhan"));
         TcaCost[] variants = [new(3, 0, 0, 0, 0, 0), new(2, 0, 0, 1, 0, 0), new(2, 0, 1, 0, 0, 0)];
         var batch = manager.DrawVariants(slash, ["3", "Vertical3"], variants);
-        Check(batch.Count == 6 && batch.All(v => v.Budget == 11 && v.Result?.Score == 10 &&
-            v.Result.Template.Effects[0].Slots[0].Parameters["Element"].GetString() == "Jin"), "六份独立金系斩击，最高十点余一");
+        // 攻击点数与评分分开核对。9 攻花 11 分，下一档 10 攻要 13 分。
+        Check(batch.Count == 6 && batch.All(v => v.Budget == 11 && v.Result?.Score == 11 &&
+            v.Result.Template.Effects[0].Slots[0].Parameters["AttackValue"].GetInt32() == 9 &&
+            v.Result.Template.Effects[0].Slots[0].Parameters["Element"].GetString() == "Jin"), "六份独立金系斩击，11 分恰好选到 9 攻");
         batch[0].Result.Template.Effects[0].Slots[0].Parameters.Clear();
         Check(batch[1].Result.Template.Effects[0].Slots[0].Parameters.Count == 3, "变体草稿互不共享参数");
         slash.Parameters["AttackValue"] = JsonSerializer.SerializeToElement(7);
-        var partial = manager.DrawVariants(slash, ["1", "2", "3"], [variants[0]]);
-        Check(partial.Count == 3 && partial[0].Result == null && partial[0].Error.Contains("还缺") &&
-            partial.Skip(1).All(r => r.Result?.Score == 7), "一行无解保留其他行");
+        var partial = manager.DrawVariants(slash, ["2", "3", "Vertical3"], [variants[0]]);
+        Check(partial.Count == 3 && partial[0].Budget == 7 && partial[0].Result == null && partial[0].Error.Contains("还缺") &&
+            partial.Skip(1).All(r => r.Result?.Score == 7.5 &&
+                r.Result.Template.Effects[0].Slots[0].Parameters["AttackValue"].GetInt32() == 7),
+            "锁定 7 攻需要 7.5 分，二格差半分时仍保留两份三格结果");
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var random = manager.Draw(32, new Rng(61), 5, "Active");
         Check(random.All(r => r.Score <= 5 && r.Complete), "预算随机抽取");

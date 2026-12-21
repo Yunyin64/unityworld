@@ -1,7 +1,7 @@
 [
   {
     "ID": "cond_check_mana_charged",
-    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "Any", "AllowedTriggers": ["OnManaCharged"] },
+    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "Any", "AllowedTriggers": ["OnManaCharged"], "Multiplier": 0.75 },
     "DisplayName": "灵元充入筛选",
     "Desc": "若本次给{Keyword}充入{WantedElement}灵元{OnlyFull?}",
     "Explain": "筛选充入五行、卡种及是否只在充满时匹配",
@@ -66,7 +66,7 @@
   },
   {
     "ID": "cond_check_wound_event",
-    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "Any", "AllowedTriggers": ["OnWoundGained", "OnWoundHealed"] },
+    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "Any", "AllowedTriggers": ["OnWoundGained", "OnWoundHealed"], "Multiplier": 0.75 },
     "DisplayName": "伤势筛选",
     "Desc": "若伤势属于{Side}且至少占{AtLeastSize}格",
     "Explain": "筛选伤势所属阵营与最小体量",
@@ -104,7 +104,7 @@
   },
   {
     "ID": "cond_check_mana_used",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnManaUsed"] },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnManaUsed"], "Multiplier": 0.75 },
     "DisplayName": "实付灵元比较",
     "Desc": "若本次支付的{Measure}至少为{AtLeast}",
     "Explain": "实际使用的{Measure}至少为{AtLeast}。进阶内容，有调整可能",
@@ -154,7 +154,7 @@
   },
   {
     "ID": "cond_check_element_stack_change",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnElementStackChanged"] },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnElementStackChanged"], "Multiplier": 0.5 },
     "DisplayName": "五行层数筛选",
     "Desc": "若{StatusId}的层数{Change}",
     "Explain": "{StatusId}的层数发生指定的{Change}变化。进阶内容，有调整可能",
@@ -211,7 +211,7 @@
   },
   {
     "ID": "cond_card_moved_into_side",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnCardDisplaced"] },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnCardDisplaced"], "Multiplier": 0.5 },
     "DisplayName": "入阵时",
     "Desc": "若{Keyword}因滑移新进入本卡{Direction}处",
     "Explain": "{Keyword}卡因滑移新进入本卡的{Direction}侧。进阶内容，有调整可能",
@@ -263,7 +263,7 @@
   },
   {
     "ID": "cond_check_shield_exhaustion",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnShieldExhausted"] },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnShieldExhausted"], "Multiplier": 0.75 },
     "DisplayName": "灵盾耗尽原因",
     "Desc": "若灵盾因{Cause}耗尽",
     "Explain": "灵盾以{Cause}方式耗尽。进阶内容，有调整可能",

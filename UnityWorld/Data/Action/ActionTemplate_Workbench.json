@@ -7,7 +7,7 @@
     "Explain": "给{Domain}施加{Count}层灼烧",
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Target"], "Labels": ["对手"] },
-      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [1] }
+      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [2] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Huo\", true, {Count})"
   },
@@ -30,8 +30,8 @@
     "Desc": "计{DefendValue}点{DefendType}防御",
     "Explain": "进行一次{DefendType}防御。每份缩放贡献增加{DefendValue}点。",
     "ParamDefs": [
-      { "Name": "DefendType", "Type": "String", "Value": ["Block", "Parry", "Dodge"], "Labels": ["格挡", "招架", "闪避"] },
-      { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "DefendType", "Type": "String", "Value": ["Block", "Parry", "Dodge"], "Labels": ["格挡", "招架", "闪避"], "Multiplier": [1, 1.25, 1] },
+      { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2.2, 4] }
     ],
     "LuaTemplate": "Defend(ctx, \"{DefendType}\", {DefendValue})"
   },
@@ -41,7 +41,7 @@
     "DisplayName": "体魄光环",
     "Desc": "自身体魄 +{Amount}",
     "ParamDefs": [
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [1, 2] }
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [2, 4] }
     ],
     "LuaTemplate": "(caller == self.m_Owner and {Amount} or 0)"
   },
@@ -51,7 +51,7 @@
     "DisplayName": "体魄光环（可缩放）",
     "Desc": "自身体魄 +{Amount}",
     "ParamDefs": [
-      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [1] }
+      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [2] }
     ],
     "LuaTemplate": "(caller == self.m_Owner and {Amount} or 0)"
   },
@@ -61,8 +61,8 @@
     "DisplayName": "武器攻击光环",
     "Desc": "{Domain}武器攻击 +{Amount}",
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "Selected"], "Labels": ["己方全场", "所选目标"] },
-      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [1] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "Selected"], "Labels": ["己方全场", "所选目标"], "Multiplier": [2, 1] },
+      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [3.5] }
     ],
     "LuaTemplate": "(caller.definition.Tags:Contains('武器') and caller:matchesCards(API:GetTargetCard(\"{Domain}\", ctx)) and {Amount} or 0)"
   }

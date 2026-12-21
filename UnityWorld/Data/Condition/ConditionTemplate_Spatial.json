@@ -1,7 +1,7 @@
 [
   {
     "ID": "cond_select_directional_cards",
-    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 2 },
+    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 2, "Multiplier": 1.25 },
     "DisplayName": "选取方位匹配卡",
     "Desc": "选取{Direction}的{Keyword}",
     "Explain": "选取来源卡{Direction}方位共边且关键词匹配{Keyword}的卡",
@@ -15,7 +15,7 @@
   },
   {
     "ID": "cond_has_directional_card",
-    "Tca": { "APIType": "Condition", "Weight": 3 },
+    "Tca": { "APIType": "Condition", "Weight": 3, "Multiplier": 0.75 },
     "DisplayName": "某方位有匹配卡",
     "Desc": "若{Direction}有{Keyword}",
     "Explain": "来源卡{Direction}方位有共边且关键词匹配{Keyword}的卡",
@@ -29,7 +29,7 @@
   },
   {
     "ID": "cond_count_directional_cards",
-    "Tca": { "APIType": "Scale", "Weight": 1 },
+    "Tca": { "APIType": "Scale", "Weight": 1, "Multiplier": 1.25 },
     "DisplayName": "计算方位匹配卡数",
     "Desc": "本卡{Direction}处每有一张{Keyword}",
     "Explain": "本卡{Direction}方位每有一张共边的{Keyword}卡",
@@ -43,7 +43,7 @@
   },
   {
     "ID": "cond_was_card_used_on_side",
-    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnUse"] },
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnUse"], "Multiplier": 0.5 },
     "DisplayName": "某方位匹配卡发动时",
     "Desc": "若发动卡是与本卡{Direction}的{Keyword}",
     "Explain": "使用事件的来源在本卡{Direction}方位且关键词匹配{Keyword}",
@@ -57,7 +57,7 @@
   },
   {
     "ID": "cond_was_card_displaced",
-    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnCardDisplaced"] },
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnCardDisplaced"], "Multiplier": 0.5 },
     "DisplayName": "本卡被位移时",
     "Desc": "若发生位移的是本卡",
     "Explain": "位移事件中被移动的卡是本卡",

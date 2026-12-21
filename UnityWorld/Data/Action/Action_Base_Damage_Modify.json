@@ -18,10 +18,11 @@
           "Huo_DamageOut_Changed", "Tu_DamageOut_Changed"
         ],
         "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1.5, 3, 4.5] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", {Stacks}, -1, {DurationRounds})"
   },
@@ -44,7 +45,8 @@
           "Huo_DamageOut_Changed_Once", "Tu_DamageOut_Changed_Once"
         ],
         "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],
@@ -69,10 +71,11 @@
           "Huo_DamageOut_Changed", "Tu_DamageOut_Changed"
         ],
         "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
       },
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.5, 2] },
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1.5, 3, 4.5] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1, {DurationRounds})"
   },
@@ -95,9 +98,10 @@
           "Huo_DamageOut_Changed_Once", "Tu_DamageOut_Changed_Once"
         ],
         "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
       },
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.5, 2] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", -{Stacks}, -1, 0)"
   },
@@ -120,10 +124,11 @@
           "Huo_DamageIn_Changed", "Tu_DamageIn_Changed"
         ],
         "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
       },
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.5, 2] },
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1.5, 3, 4.5] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, -1, {DurationRounds})"
   },
@@ -146,9 +151,10 @@
           "Huo_DamageIn_Changed_Once", "Tu_DamageIn_Changed_Once"
         ],
         "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
       },
-      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.5, 2] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Self\", \"{BuffId}\", -{Stacks}, -1, 0)"
   },
@@ -171,10 +177,11 @@
           "Huo_DamageIn_Changed", "Tu_DamageIn_Changed"
         ],
         "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] },
-      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [1, 2, 3] }
+      { "Name": "DurationRounds", "Type": "Int", "Value": [1, 2, 3], "Labels": ["，持续1轮", "，持续2轮", "，持续3轮"], "Score": [0, 0, 0], "Multiplier": [1.5, 3, 4.5] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"{BuffId}\", {Stacks}, -1, {DurationRounds})"
   },
@@ -197,7 +204,8 @@
           "Huo_DamageIn_Changed_Once", "Tu_DamageIn_Changed_Once"
         ],
         "Labels": ["伤害", "斩击伤害", "刺击伤害", "钝击伤害", "射击伤害", "金系伤害", "木系伤害", "水系伤害", "火系伤害", "土系伤害"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
       },
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
     ],

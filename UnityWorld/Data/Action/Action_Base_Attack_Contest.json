@@ -9,7 +9,7 @@
     "ParamDefs": [
       { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Score": [0, 0, 0, 0, 0] },
       { "Name": "PhysicalType", "Type": "String", "Value": ["Zhan", "Ci", "Da"], "Labels": ["斩击", "刺击", "打击"], "Score": [0, 0, 0] },
-      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [2, 2.5, 3, 4, 5, 6, 7.5, 9, 11, 13] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"{PhysicalType}\", {AttackValue})"
   },
@@ -24,7 +24,7 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [2, 2.5, 3, 4, 5, 6, 7.5, 9, 11, 13] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
   },{
@@ -35,7 +35,7 @@
     "Explain": "发动一次射击。每份缩放贡献增加{AttackValue}点{Element}系射击拼点。",
     "ParamDefs": [
       { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"] },
-      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3.7] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
   }

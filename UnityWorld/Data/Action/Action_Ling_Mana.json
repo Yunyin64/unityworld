@@ -10,7 +10,7 @@
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
       { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["任意五行的", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
-      { "Name": "MaxAmount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [1, 2, 3, 4, 5] }
+      { "Name": "MaxAmount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [0.5, 1, 1.5, 2, 2.5] }
     ],
     "LuaTemplate": "Convert(ctx, \"{Domain}\", \"{Element}\", {MaxAmount})"
   },

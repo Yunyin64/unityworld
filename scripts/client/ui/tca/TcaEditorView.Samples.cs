@@ -64,12 +64,21 @@ public partial class TcaEditorView
             {
                 Name = "SuggestedScore", PlaceholderText = "—", CustomMinimumSize = new Vector2(52, 28),
                 Alignment = HorizontalAlignment.Center, SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                Text = sample.SuggestedScore?.ToString("G", CultureInfo.CurrentCulture) ?? ""
+                Text = sample.SuggestedScore is double suggested ? FormatScore(suggested) : ""
             };
             suggestion.AddThemeFontSizeOverride("font_size", 14);
             suggestion.AddThemeConstantOverride("minimum_character_width", 2);
             row.AddChild(suggestion);
-            void SaveSuggestion() => Run(() => SetSuggestion(sample.Id, suggestion.Text));
+            // 焦点离开也会触发保存。没有编辑时保留样本里的原始精度。
+            string displayed = suggestion.Text;
+            void SaveSuggestion() => Run(() =>
+            {
+                if (suggestion.Text == displayed) return;
+                SetSuggestion(sample.Id, suggestion.Text);
+                var saved = samples.FirstOrDefault(s => s.Id == sample.Id)?.SuggestedScore;
+                displayed = saved.HasValue ? FormatScore(saved.Value) : "";
+                suggestion.Text = displayed;
+            });
             suggestion.TextSubmitted += _ => SaveSuggestion();
             suggestion.FocusExited += SaveSuggestion;
 

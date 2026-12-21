@@ -78,7 +78,7 @@ namespace UnityWorld.Game.Domain
                     var choice = options.FirstOrDefault(item => item.Score <= budget);
                     if (choice.Slot == null)
                     {
-                        results.Add((shape, fee, budget, null, $"最低 {options[^1].Score} 分，还缺 {options[^1].Score - budget} 分。"));
+                        results.Add((shape, fee, budget, null, $"最低 {options[^1].Score:0.##} 分，还缺 {options[^1].Score - budget:0.##} 分。"));
                         continue;
                     }
                     template.Effects[0].Slots[0] = choice.Slot;

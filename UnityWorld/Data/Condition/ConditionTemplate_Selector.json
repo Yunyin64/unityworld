@@ -1,17 +1,7 @@
 [
   {
-    "ID": "cond_none",
-    "DisplayName": "无条件",
-    "Desc": "无条件，始终生效",
-    "Tags": [],
-    "ConflictTags": [],
-    "Tca": { "Weight": 36 },
-    "ParamDefs": [],
-    "LuaTemplate": ""
-  },
-  {
     "ID": "cond_all_cards_in_domain",
-    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 1 },
+    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 1, "Multiplier": 2 },
     "DisplayName": "所有卡牌",
     "Desc": "选取{Domain}场上的全部卡",
     "Tags": ["选取", "全体"],
@@ -23,7 +13,7 @@
   },
   {
     "ID": "cond_random_card",
-    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 1 },
+    "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 1, "Multiplier": 1 },
     "DisplayName": "随机场上卡牌",
     "Desc": "随机选取{Domain}场上的一张卡",
     "Tags": ["选取", "随机"],

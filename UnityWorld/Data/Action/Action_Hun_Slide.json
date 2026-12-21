@@ -7,8 +7,8 @@
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Up", "Down", "Left", "Right", "Adjacent", "Selected", "TargetRandom"], "Labels": ["自身", "上方卡", "下方卡", "左侧卡", "右侧卡", "相邻卡", "所选目标", "敌方随机卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0] },
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Random"], "Labels": ["上", "下", "左", "右", "随机方向"], "Score": [0, 0, 0, 0, 0] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Up", "Down", "Left", "Right", "Adjacent", "Selected", "TargetRandom"], "Labels": ["自身", "上方卡", "下方卡", "左侧卡", "右侧卡", "相邻卡", "所选目标", "敌方随机卡"], "Score": [1, 1, 1, 1, 1, 2, 1, 1] },
+      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Random"], "Labels": ["上", "下", "左", "右", "随机方向"], "Score": [0, 0, 0, 0, 0], "Multiplier": [1, 1, 1, 1, 0.75] }
     ],
     "LuaTemplate": "SlideCard(ctx, \"{Domain}\", \"{Direction}\")"
   }

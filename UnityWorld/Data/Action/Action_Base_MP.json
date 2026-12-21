@@ -9,7 +9,7 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [1, 2, 3, 4, 5] }
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [4, 8, 12, 16, 20] }
     ],
     "LuaTemplate": "RecoverMP(ctx, \"{Domain}\", {Amount})"
   },
@@ -23,7 +23,7 @@
     "ConflictTags": [],
     "ParamDefs": [
       { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [-1, 1] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [1, 2, 3, 4, 5] }
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [4, 8, 12, 16, 20] }
     ],
     "LuaTemplate": "ReduceMP(ctx, \"{Domain}\", {Amount})"
   }
