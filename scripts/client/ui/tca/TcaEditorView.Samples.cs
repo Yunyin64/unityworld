@@ -190,15 +190,29 @@ public partial class TcaEditorView
         selectedId = sample.Id;
         effects = effectMgr.Evaluate(TemplateJson.Clone(sample.Effects));
         card = TemplateJson.Clone(sample.Card);
-        cultivation = sample.Cultivation == null ? null : TemplateJson.Clone(sample.Cultivation);
+        bool gongFa = card.Keywords.Contains("GongFa");
+        cultivation = gongFa && sample.Cultivation != null ? TemplateJson.Clone(sample.Cultivation) : null;
         filterSize = null;
-        bool missingCultivation = card.Keywords.Contains("GongFa") && cultivation == null;
-        dirty = missingCultivation;
+        // 样本保留原稿。当前卡形已不同或缺少扫法时，允许打开修正，但不可直接采用。
+        string? problem = null;
+        if (gongFa)
+        {
+            try
+            {
+                if (cultivation == null) throw new InvalidDataException("该样本缺少功法数据。");
+                TemplateCardStore.PrepareNewCultivation(card, cultivation, catalog);
+            }
+            catch (Exception error) when (error is InvalidOperationException or InvalidDataException)
+            {
+                problem = error.Message;
+            }
+        }
+        dirty = problem != null;
         RenderProperties();
         RenderEffects();
         RenderSamples();
-        Notice(missingCultivation ? "该样本缺少功法数据，请在右侧填写后点「确定」。"
-            : effects.Complete ? $"已打开「{card.DisplayName}」。" : "模板或档位有改动，补齐槽位后可另存。");
+        Notice(problem != null ? $"{problem} 请在右侧修正后点「确定」。"
+            : effects.Complete ? $"已打开「{card.DisplayName}」。" : "模板或档位有改动，补齐槽位后可另存。", dirty);
     }
 
     private void ConfirmSample()

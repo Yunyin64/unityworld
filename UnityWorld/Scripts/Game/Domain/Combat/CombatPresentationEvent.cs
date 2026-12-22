@@ -45,11 +45,13 @@ public sealed record PresentationManaCell(PresentationCell Cell, string Element,
 /// <param name="ManaCost">按元素列出的灵元需求</param>
 /// <param name="AssignedElements">已分配给卡牌的灵元元素</param>
 /// <param name="Cells">卡牌在背包中的绝对占格</param>
-/// <param name="Shape">相对锚点的形状格</param>
+/// <param name="Shape">按当时朝向旋转过的局部轴坐标，未落位时为原始形状</param>
 public sealed record CombatPresentationCard(int Id, string DefineId, string Name, int Size,
     IReadOnlyList<string> Keywords, IReadOnlyList<PresentationManaCost> ManaCost,
     IReadOnlyList<string> AssignedElements, IReadOnlyList<PresentationCell> Cells, IReadOnlyList<PresentationCell> Shape)
 {
+    /// <summary>本场摆放的实际朝向。未落位的候补没有战斗朝向。</summary>
+    public BackpackRotation? Rotation { get; init; }
     /// <summary>记录当时的阶段，入场回放可直接显示已激活的被动卡。</summary>
     public CombatCardPhase Phase { get; init; } = CombatCardPhase.Waiting;
     /// <summary>记录本次战斗所载入的卡牌说明，供拼点近景与回放展示。</summary>

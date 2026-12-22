@@ -94,8 +94,8 @@ public sealed record BattleCase
     public int CombatSeed { get; init; }
     /// <summary>Core termination cap; not a display-frame cap.</summary>
     public int MaxTicks { get; init; } = 5000;
-    /// <summary>Normal-speed scan progress consumed per row.</summary>
-    public int TicksPerRow { get; init; } = 10;
+    /// <summary>每个实际扫描批次消耗的常速 Tick 数。扫法由各自主功法决定。</summary>
+    public int TicksPerBatch { get; init; } = 10;
     /// <summary>Template assembly order, preserved on replay.</summary>
     public IReadOnlyList<BattleParticipant> Participants { get; init; } = Array.Empty<BattleParticipant>();
     /// <summary>冻结试战使用的外观资源版本。旧案例没有该字段。</summary>
@@ -151,7 +151,7 @@ public static class BattleCaseInput
         }
         else if (encoded != null)
             result = BattleCase.FromJson(Encoding.UTF8.GetString(Convert.FromBase64String(encoded)));
-        else result = BattleCaseCatalog.Load(catalogPath, Value(args, "--observer-case-id=") ?? "console-basic-template");
+        else result = BattleCaseCatalog.Load(catalogPath, Value(args, "--observer-case-id=") ?? BattleCaseCatalog.DefaultId);
         BattleCaseFactory.Validate(result);
         return result;
     }
@@ -167,12 +167,15 @@ public static class BattleCaseInput
 /// <summary>Reads only explicitly listed playable cases from the client manifest.</summary>
 public static class BattleCaseCatalog
 {
+    /// <summary>只供未指定输入的战斗测试使用，自选试战与重开始终按原输入装配。</summary>
+    public const string DefaultId = "row-ring";
+
     /// <summary>Load the current case list without creating any core objects.</summary>
     public static IReadOnlyList<BattleCase> LoadAll(string path) => Array.AsReadOnly(
         (JsonSerializer.Deserialize<BattleCase[]>(File.ReadAllText(path), BattleJson.Options)
          ?? throw new InvalidDataException("案例清单为空。")).Select(c => c.Copy()).ToArray());
     /// <summary>Resolve one supported case; unknown IDs fail instead of creating approximate test data.</summary>
-    public static BattleCase Load(string path, string id = "console-basic-template") =>
+    public static BattleCase Load(string path, string id = DefaultId) =>
         LoadAll(path).SingleOrDefault(c => c.Id == id) ?? throw new InvalidDataException($"未支持案例：{id}。");
 }
 
@@ -220,7 +223,7 @@ public static class BattleCaseFactory
     /// <summary>Reject unsupported input before initializing the global core host.</summary>
     public static void Validate(BattleCase input)
     {
-        if (string.IsNullOrWhiteSpace(input.Id) || input.MaxTicks < 1 || input.TicksPerRow < 1 || input.Participants == null || input.Participants.Count < 2)
+        if (string.IsNullOrWhiteSpace(input.Id) || input.MaxTicks < 1 || input.TicksPerBatch < 1 || input.Participants == null || input.Participants.Count < 2)
             throw new InvalidDataException("案例需要 ID、正步数参数和至少两位有序参战者。");
         if (input.Operations == null || input.Operations.Count != 0)
             throw new NotSupportedException("本版尚未适配带中途操作序列的案例；不能忽略操作继续播放。");
@@ -276,7 +279,7 @@ public static class BattleCaseFactory
             participant.MainPlayer == true ? (int?)index : null).FirstOrDefault(index => index.HasValue) ?? 0;
         mainPlayerId = participants[playerIndex].Item1.Id;
         participantOrder = Array.AsReadOnly(participants.Select(participant => participant.Item1.Id).ToArray());
-        var scene = new CombatScene { TicksPerRow = input.TicksPerRow };
+        var scene = new CombatScene { TicksPerRow = input.TicksPerBatch };
         var initialization = scene.Init(input.CombatSeed, participants, input.MaxTicks);
         if (!initialization.Success)
         {

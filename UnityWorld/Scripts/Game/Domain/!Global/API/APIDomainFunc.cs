@@ -20,10 +20,11 @@ namespace UnityWorld.Game.Domain
             _cardFuncs["All"] = GetAllCard;
             _cardFuncs["TargetAll"] = GetTargetAllCard;
             _cardFuncs["TargetRandom"] = GetTargetRandomCard;
-            _cardFuncs["Up"] = ctx => GetDirectionalCards(ctx.SourceCard, "Up", "Any");
-            _cardFuncs["Down"] = ctx => GetDirectionalCards(ctx.SourceCard, "Down", "Any");
-            _cardFuncs["Left"] = ctx => GetDirectionalCards(ctx.SourceCard, "Left", "Any");
-            _cardFuncs["Right"] = ctx => GetDirectionalCards(ctx.SourceCard, "Right", "Any");
+            foreach (var side in CombatBackpack.FixedDirections)
+            {
+                var name = side.ToString();
+                _cardFuncs[name] = ctx => GetDirectionalCards(ctx.SourceCard, name, "Any");
+            }
             _cardFuncs["Adjacent"] = ctx => GetDirectionalCards(ctx.SourceCard, "Adjacent", "Any");
             _cardFuncs["Selected"] = ctx => ctx.CardTargets.Where(card => card.Owner != null &&
                 ReferenceEquals(card.Scene, ctx.Scene) && card.Owner.Backpack.Placements.ContainsKey(card.Id)).Distinct().ToList();
@@ -41,7 +42,7 @@ namespace UnityWorld.Game.Domain
             var owner = source?.Owner;
             if (owner == null || !owner.Backpack.Placements.TryGetValue(source.Id, out var reference)) return new();
             return owner.GetField().Where(card => card != source && (keyword == "Any" || card.GetKeywords().Contains(keyword)))
-                .Where(card => CombatBackpack.HasSharedEdge(reference, owner.Backpack.GetCardCells(card.Id), direction))
+                .Where(card => owner.Backpack.HasSharedEdge(reference, owner.Backpack.GetCardCells(card.Id), direction))
                 .OrderBy(card => owner.Backpack.GetCardPosition(card.Id)?.Y)
                 .ThenBy(card => owner.Backpack.GetCardPosition(card.Id)?.X).ThenBy(card => card.Id).ToList();
         }

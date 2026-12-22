@@ -35,7 +35,7 @@ public static partial class TcaAlignmentTests
         {
             ID = "tca_extension_observer", SizeShape = "2", Keywords = ["Passive"]
         }, 2, 2);
-        Place(new CardDefine { ID = "tca_extension_stop", SizeShape = "1", Keywords = ["Passive"] }, 1, 3);
+        Place(new CardDefine { ID = "tca_extension_stop", SizeShape = "1", Keywords = ["Passive"] }, 4, 3);
         var opponentCard = BackpackModelTests.Place(b, "bp_attack", 1, 0);
 
         var scene = new CombatScene();
@@ -227,10 +227,10 @@ public static partial class TcaAlignmentTests
             root.Call(sliderCtx, "Self");
             Check(!slider.IsRooted, "免疫阻止新定身");
             slide.Call(sliderCtx, "Self", "Up");
-            slide.Call(sliderCtx, "Self", "Left");
-            Check(moves.Count == 2 && (bool)entered.Call(moves[0], observer, "Down", "FaShu")[0] &&
-                !(bool)entered.Call(moves[1], observer, "Down", "FaShu")[0],
-                "解除定身后，滑入下邻时匹配，沿相同方位滑动继续共边时不匹配");
+            slide.Call(sliderCtx, "Self", "Right");
+            Check(moves.Count == 2 && (bool)entered.Call(moves[0], observer, "DownRight", "FaShu")[0] &&
+                !(bool)entered.Call(moves[1], observer, "DownRight", "FaShu")[0],
+                "解除定身后，滑入右下邻时匹配，沿相同方位滑动继续共边时不匹配");
 
             // 活跃法宝离场走同一个状态边沿，即使已离开 Field 也会广播给其他卡。
             Fill(watchedCell, ElementType.Mu);

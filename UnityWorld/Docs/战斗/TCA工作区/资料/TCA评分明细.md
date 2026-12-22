@@ -45,7 +45,7 @@
 
 ## 时序与控场
 
-冻结目标依次为本卡、己方随机、己方其他、己方全场、敌方全场、敌方随机。四向位移的目标依次为本卡、上、下、左、右、四邻、所选、敌方随机。位移方向末档为随机。
+冻结目标依次为本卡、己方随机、己方其他、己方全场、敌方全场、敌方随机。整牌滑移的目标依次为本卡、左、左上、右上、右、右下、左下、任意共边、所选、敌方随机。滑移方向依次为这六向、上、下、随机。
 
 | 名称 | 调整前 | 已配规则 | 已配字段 | 判断依据 |
 | --- | --- | --- | --- | --- |
@@ -54,7 +54,7 @@
 | [减速](../../../../Data/Action/Action_Base_Speed.json)<br>`action_slow` | 目标 ×1、−1，时间分 1、2、3 | 敌方每 10 Tick +1，己方 −1 | Domain ×−1、1，DurationTicks 分 1、2、3 | 常速下半速 10 Tick 少走 5。 |
 | [眩晕](../../../../Data/Action/Action_Base_Speed.json)<br>`action_stun` | 目标 ×1、−1，时间分 1 | 敌方停 5 Tick +1，己方 −1 | Domain ×−1、1，DurationTicks 分 1 | 停止自然推进，仍可充能。同类眩晕取更长的剩余时长。 |
 | [冻结](../../../../Data/Action/Action_Base_Speed.json)<br>`action_freeze` | 目标分 1、2、2、4、5、4 | 本卡／己随／其他／己全／敌全／敌随为 −2／−2／−4／−6／6／2 | Domain 分 −2、−2、−4、−6、6、2 | 冻结使下一次完整扫描跳过。随机算一张，其他算两张，全场按三张可冻结的主动卡估。 |
-| [四向位移](../../../../Data/Action/Action_Hun_Slide.json)<br>`action_slide_card` | 0 分 | 单张 1，四邻 2，随机方向 ×0.75 | Domain 分 1、1、1、1、1、2、1、1，Direction ×1、1、1、1、0.75 | 移自己可整阵，移敌方可打乱节奏，两边都有主动利用价值。Selected 只计一份，范围由选区给。 |
+| [整牌滑移](../../../../Data/Action/Action_Hun_Slide.json)<br>`action_slide_card` | 0 分 | 单侧 1，任意共边 2，随机方向 ×0.75 | Domain 分 1、1、1、1、1、1、1、2、1、1，Direction ×1、1、1、1、1、1、1、1、0.75 | 移自己可整阵，移敌方可打乱节奏，两边都有主动利用价值。Selected 只计一份，范围由选区给。 |
 
 ## 灵元与属性
 
@@ -77,19 +77,19 @@
 
 | 模板 | 按原配置排列的目标或选择档 |
 | --- | --- |
-| 补充弹药 | 本卡、己方其他、四邻、所选、己方全场、敌方随机 |
-| 卡牌属性增益 | 本卡、己方随机、己方其他、四邻、己方全场、敌方全场、敌方随机 |
-| 改变装备数值 | 本卡、己方全场、敌方全场、四邻、所选。Delta 为 −2、−1、1、2，Rounds 为 0、1、2、3 |
-| 召回 | 本卡、事件来源、上、下、左、右、己方随机 |
+| 补充弹药 | 本卡、己方其他、任意共边、所选、己方全场、敌方随机 |
+| 卡牌属性增益 | 本卡、己方随机、己方其他、任意共边、己方全场、敌方全场、敌方随机 |
+| 改变装备数值 | 本卡、己方全场、敌方全场、任意共边、所选。Delta 为 −2、−1、1、2，Rounds 为 0、1、2、3 |
+| 召回 | 本卡、事件来源、左、左上、右上、右、右下、左下、己方随机 |
 
 | 名称 | 调整前 | 已配规则 | 已配字段 | 判断依据 |
 | --- | --- | --- | --- | --- |
-| [补充弹药](../../../../Data/Action/Action_Base_Ammo.json)<br>`action_refill_ammo` | 0 分 | 每发 2 分，按有效目标数乘 | Domain ×1、2、2、1、2、−1，Amount 分 2、4、6 | 恢复一发能让耗尽的关键卡再获得一次发动机会，仍需满足费用和扫描。其他、全场、四邻各估两张。 |
-| [卡牌属性增益](../../../../Data/Action/Action_Base_Stat_Modify.json)<br>`action_add_card_stat_buff` | 目标分 1、2、2、3、4、5、4，数值等值 | 每点弹药容量 1 分，按目标数乘 | Domain ×1、1、2、2、2、−2、−1，Value 分 1、2、3、5 | 提高容量不会填充余弹。己方随机一张，己方其他、四邻或全场两张。给敌方加容量为负。 |
-| [改变装备数值](../../../../Data/Action/Action_Wu_Equipment.json)<br>`action_change_equipment_stat` | 0 分 | 攻防每点 1 分，乘生效轮数与装备数 | Domain ×1、2、−2、2、1，Delta 分 −2、−1、1、2，Rounds ×4、1、2、3 | 按独立父装备估，同源招式不重复累加。全场、四邻两件，0 轮按全场 4 轮估。减敌方数值会再次反号。 |
-| [随机部署](../../../../Data/Action/Action_Hun_Reserve.json)<br>`action_deploy` | 0 分 | 随机部署 2 分 | 基础 2 | 按多得到一张可运转的牌估，仍受候补、落位和 SP 约束。 |
-| [指定部署](../../../../Data/Action/Action_Hun_Reserve.json)<br>`action_deploy_specific` | 0 分 | 指定部署 3 分 | 基础 3 | 比随机多一分确定性。当前仅金锋斩，卡种需匹配，法宝和丹药筛选不适用。 |
-| [召回](../../../../Data/Action/Action_Hun_Reserve.json)<br>`action_recall` | 0 分 | 主动指定 1 分，随机 0.5 分 | Selection 分 1、1、1、1、1、1、0.5 | 按释放位置与重组阵型的价值计。事件来源档需有可召回的己方事件来源。 |
+| [补充弹药](../../../../Data/Action/Action_Base_Ammo.json)<br>`action_refill_ammo` | 0 分 | 每发 2 分，按有效目标数乘 | Domain ×1、2、2、1、2、−1，Amount 分 2、4、6 | 恢复一发能让耗尽的关键卡再获得一次发动机会，仍需满足费用和扫描。其他、全场、任意共边各估两张。 |
+| [卡牌属性增益](../../../../Data/Action/Action_Base_Stat_Modify.json)<br>`action_add_card_stat_buff` | 目标分 1、2、2、3、4、5、4，数值等值 | 每点弹药容量 1 分，按目标数乘 | Domain ×1、1、2、2、2、−2、−1，Value 分 1、2、3、5 | 提高容量不会填充余弹。己方随机一张，己方其他、任意共边或全场两张。给敌方加容量为负。 |
+| [改变装备数值](../../../../Data/Action/Action_Wu_Equipment.json)<br>`action_change_equipment_stat` | 0 分 | 攻防每点 1 分，乘生效轮数与装备数 | Domain ×1、2、−2、2、1，Delta 分 −2、−1、1、2，Rounds ×4、1、2、3 | 按独立父装备估，同源招式不重复累加。全场、任意共边两件，0 轮按全场 4 轮估。减敌方数值会再次反号。 |
+| [随机部署](../../../../Data/Action/Action_Hun_Reserve.json)<br>`action_deploy` | 0 分 | 随机部署 2 分 | 基础 2，随机与六向落点均不加分 | 按多得到一张可运转的牌估，仍受候补、落位和 SP 约束。 |
+| [指定部署](../../../../Data/Action/Action_Hun_Reserve.json)<br>`action_deploy_specific` | 0 分 | 指定部署 3 分 | 基础 3，随机与六向落点均不加分 | 比随机多一分确定性。当前仅金锋斩，卡种需匹配，法宝和丹药筛选不适用。 |
+| [召回](../../../../Data/Action/Action_Hun_Reserve.json)<br>`action_recall` | 0 分 | 主动指定 1 分，随机 0.5 分 | Selection 分 1、1、1、1、1、1、1、1、0.5 | 按释放位置与重组阵型的价值计。事件来源档需有可召回的己方事件来源。 |
 
 ## 五行状态
 
@@ -219,10 +219,10 @@ IsDebuff 按 false、true 排。普通灼烧目标含第三档 Selected。当前
 | [弹药已耗尽](../../../../Data/Condition/ConditionTemplate_Consume.json)<br>`cond_ammo_exhausted` | 0 分 ×1 | ×0.5 | 余弹归零 ×0.5 | 有弹药机制且余弹为零。若触发逻辑已保证本卡耗尽则 ×1。 |
 | [还有消耗存量](../../../../Data/Condition/ConditionTemplate_Consume.json)<br>`cond_has_consume_stock` | 0 分 ×1 | ×0.75 | 至少 1 份 ×0.75 | 和消耗次数至少为 1 同价。 |
 | [本方对拼结果](../../../../Data/Condition/ConditionTemplate_Contest.json)<br>`cond_check_contest_outcome`<br>限 OnContestOverflow | 0 分 ×1 | ×0.5 | Win ×0.5，Lose ×0.5，Draw ×0.25。 | 只在 OnContestOverflow 后筛，再次筛出胜负只计一次。系数是设计价，三项不作为一组抽样概率。 |
-| [某方位有匹配卡](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_has_directional_card` | 0 分 ×1 | ×0.75 | 四向或四邻只判断有无。Keyword 选 Any ×1，指定词 ×0.75，摆位锁定后 ×1。 | 有就够，靠摆位可稳定满足。卡种也能锁定时按 ×1。 |
-| [某方位匹配卡发动时](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_was_card_used_on_side`<br>限 OnUse | 0 分 ×1 | ×0.5 | Up、Down、Left、Right 各 ×0.5，Adjacent ×0.75。Keyword 为 Any ×1，其余 ×0.75，两项相乘。 | 筛选已经发动的同主卡，单边比四邻窄。不能用对手发动去拼己方共边。 |
+| [某方位有匹配卡](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_has_directional_card` | 0 分 ×1 | ×0.75 | 固定六向或任意共边只判断有无。Keyword 选 Any ×1，指定词 ×0.75，摆位锁定后 ×1。 | 有就够，靠摆位可稳定满足。卡种也能锁定时按 ×1。 |
+| [某方位匹配卡发动时](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_was_card_used_on_side`<br>限 OnUse | 0 分 ×1 | ×0.5 | 固定六向各 ×0.5，Adjacent ×0.75。Keyword 为 Any ×1，其余 ×0.75，两项相乘。 | 筛选已经发动的同主卡，单边比任意共边窄。不能用对手发动去拼己方共边。 |
 | [本卡被位移时](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_was_card_displaced`<br>限 OnCardDisplaced | 0 分 ×1 | ×0.5 | 移动的是本卡 ×0.5 | 只接受本卡实例，事件主语应是己方。 |
-| [入阵时](../../../../Data/Condition/ConditionTemplate_TcaExtension.json)<br>`cond_card_moved_into_side`<br>零权重<br>限 OnCardDisplaced | 0 分 ×1 | ×0.5 | Up、Down、Left、Right 各 ×0.5，Adjacent ×0.75。Keyword 为 Any ×1，其余 ×0.75，两项相乘。 | 检查从不共边变为共边，比单纯发生位移更窄。 |
+| [入阵时](../../../../Data/Condition/ConditionTemplate_TcaExtension.json)<br>`cond_card_moved_into_side`<br>零权重<br>限 OnCardDisplaced | 0 分 ×1 | ×0.5 | 固定六向各 ×0.5，Adjacent ×0.75。Keyword 为 Any ×1，其余 ×0.75，两项相乘。 | 检查从不共边变为共边，比单纯发生位移更窄。 |
 | [灵元充入筛选](../../../../Data/Condition/ConditionTemplate_TcaExtension.json)<br>`cond_check_mana_charged`<br>限 OnManaCharged | 0 分 ×1 | ×0.75 | WantedElement 选 Any ×1，其余 ×0.5。Keyword 选 Any ×1，其余 ×0.75。OnlyFull 为 false ×1，true ×0.75。三项相乘。 | 从每枚实充开始筛，按偏色构筑估。任意五行且任意牌且不要求满灵时没有门槛。 |
 | [伤势筛选](../../../../Data/Condition/ConditionTemplate_TcaExtension.json)<br>`cond_check_wound_event`<br>限 OnWoundGained、OnWoundHealed | 0 分 ×1 | ×0.75 | Side 与事件主语匹配或 Any ×1，AtLeastSize 为 1／2 格 ×1／0.5。阵营矛盾无效。 | 事件主语已分阵营，只扣体量门槛。相互矛盾的阵营无有效结算。 |
 | [实付灵元比较](../../../../Data/Condition/ConditionTemplate_TcaExtension.json)<br>`cond_check_mana_used`<br>零权重<br>限 OnManaUsed | 0 分 ×1 | ×0.75 | 门槛 1／2／3。Total ×1／0.75／0.5，Kinds ×1／0.5／0.25，指定色 ×0.75／0.5／0.25。 | 付费事件至少付一枚。种类至少一种等同总数至少一枚，不能白拿折扣。 |
@@ -248,9 +248,9 @@ IsDebuff 按 false、true 排。普通灼烧目标含第三档 Selected。当前
 | --- | --- | ---: | --- | --- |
 | [所有卡牌](../../../../Data/Condition/ConditionTemplate_Selector.json)<br>`cond_all_cards_in_domain` | 0 分 ×1 | ×2 | 全场按 2 个有效对象 | 只数能吃到效果的对象。敌我由此槽决定，后面不重复计范围。 |
 | [随机场上卡牌](../../../../Data/Condition/ConditionTemplate_Selector.json)<br>`cond_random_card` | 0 分 ×1 | ×1 | 随机一张 ×1 | 随机目标仍只吃一份，方向交给动作判断。 |
-| [选取方位匹配卡](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_select_directional_cards` | 0 分 ×1 | ×1.25 | Up、Down、Left、Right 各 ×1，Adjacent ×2。Keyword 各档 ×1。 | 有效匹配卡按实例计，同一张大牌共用多条边也只算一次。限定词默认已按构筑摆好。 |
+| [选取方位匹配卡](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_select_directional_cards` | 0 分 ×1 | ×1.25 | 固定六向各 ×1，Adjacent ×2。Keyword 各档 ×1。 | 有效匹配卡按实例计，同一张大牌共用多条边也只算一次。限定词默认已按构筑摆好。 |
 | [选角色](../../../../Data/Condition/ConditionTemplate_Workbench.json)<br>`scope_select_npcs` | 0 分 ×1 | ×1 | 一个角色 ×1 | Self、Target 只决定作用方向。选对手灼烧等价于直接给对手灼烧。 |
-| [计算方位匹配卡数](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_count_directional_cards` | 0 分 ×1 | ×1.25 | Up、Down、Left、Right 各 ×1，Adjacent ×2。Keyword 各档 ×1。若缩放的是射击，查合成攻值。 | 按能摆出的一张或两张有效卡估。由动作接收计数，不再收一次选区分。 |
+| [计算方位匹配卡数](../../../../Data/Condition/ConditionTemplate_Spatial.json)<br>`cond_count_directional_cards` | 0 分 ×1 | ×1.25 | 固定六向各 ×1，Adjacent ×2。Keyword 各档 ×1。若缩放的是射击，查合成攻值。 | 按能摆出的一张或两张有效卡估。由动作接收计数，不再收一次选区分。 |
 | [每个格上灵元](../../../../Data/Condition/ConditionTemplate_Workbench.json)<br>`scale_backpack_mana` | 0 分 ×1 | ×3 | 每有一枚指定色灵元 ×3 | 金木水火土同价，按格上尚未分配的同色灵元算，低配 1、常态 3、顺风 5。 |
 
 ## 需要结合前后槽判断的价格
@@ -259,7 +259,7 @@ IsDebuff 按 false、true 排。普通灼烧目标含第三档 Selected。当前
 
 **缩放射击。** 这是一次拼点。按常态 3 枚同色灵元折回每份的试算值为 1、2、3.7。第三档乘 3 得 11.1 分。下表按一发的实际点数查价，作为人工对照。工作台使用方向计数 ×1.25、格上灵元 ×3，两者不会自动重查攻表。
 
-| 每份攻击 | 单边一份 | 四邻两份 | 同色灵元三份 |
+| 每份攻击 | 单边一份 | 任意共边两份 | 同色灵元三份 |
 | --- | ---: | ---: | ---: |
 | 1 | 1 攻，2 分 | 2 攻，2.5 分 | 3 攻，3 分 |
 | 2 | 2 攻，2.5 分 | 4 攻，4 分 | 6 攻，6 分 |

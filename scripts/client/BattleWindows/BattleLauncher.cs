@@ -15,6 +15,7 @@ public sealed record BattleLaunchResult(int ProcessId, string InputPath);
 public static class BattleLauncher
 {
     public const string ObserverScene = "res://scenes/battle/battle_observer.tscn";
+    internal static string CatalogPath => ProjectSettings.GlobalizePath("res://assets/testing/battle_cases.json");
 
     public static BattleLaunchResult OpenBattle(BattleCase input, BattleWindowMode mode) =>
         Open(input, mode, GameBootstrap.ResolveDataRoot(), true);

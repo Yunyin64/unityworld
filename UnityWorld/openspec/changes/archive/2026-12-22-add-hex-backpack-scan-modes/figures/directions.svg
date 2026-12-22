@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1236" height="705" viewBox="0 0 1236 705" role="img" aria-labelledby="title desc">
+  <title id="title">固定六向和显式上滑</title>
+  <desc id="desc">固定六向提供共边关系。显式上滑按相对于起点的红格带前进。两路都通选左，左堵走右，下一层回中线。</desc>
+  <style>
+    svg{--rose:#ffe4e7;--rose-edge:#b93251;--arrow:#125789;--bg:#fbfbfa;--ink:#193237;--faint:#566770;--rule:#d2dcdb;--other:#edf1ef;--jade:#096854;--jade-text:#ffffff;--clay:#ffe1aa;--clay-text:#603908;--clay-edge:#c4832f;--sea:#cbe8f8;--sea-text:#184d75;--purple:#e2def9;--violet:#503f92}
+    @media(prefers-color-scheme:dark){svg{--rose:#46292f;--rose-edge:#ff90a5;--arrow:#8ed6ff;--bg:#172124;--ink:#eff5f4;--faint:#b5c8c8;--rule:#405459;--other:#243539;--jade:#73ddbe;--jade-text:#073d31;--clay:#694419;--clay-text:#ffe8bb;--clay-edge:#d7a25b;--sea:#254662;--sea-text:#c2e5ff;--purple:#403662;--violet:#e8daff}}
+    text{font-family:'Microsoft YaHei','PingFang SC',sans-serif;fill:var(--ink);text-anchor:middle}
+    .label{font-size:21px;fill:var(--faint)}.header{font-size:27px;font-weight:700}
+    .num{font-size:24px;font-weight:700}.muted{fill:var(--faint);font-size:22px}
+    .sub{font-size:22px}.hr{stroke:var(--rule);stroke-width:1}
+  </style>
+  <rect width="100%" height="100%" fill="var(--bg)" rx="14"/>
+  <text class="header" x="618" y="48">六个共边方向与显式上滑</text>
+  <text class="label" x="618" y="85">红格构成上方窄带　·　黑格为起点　·　蓝色箭头表示实际路线</text>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--arrow)"/></marker></defs>
+  <text class="header" x="209" y="149">六个固定方向</text>
+  <polygon points="102.0,296.7 152.5,325.8 152.5,384.2 102.0,413.3 51.5,384.2 51.5,325.8" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text x="102" y="364" class="num" style="fill:var(--sea-text)">左</text>
+  <polygon points="316.0,296.7 366.5,325.8 366.5,384.2 316.0,413.3 265.5,384.2 265.5,325.8" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text x="316" y="364" class="num" style="fill:var(--sea-text)">右</text>
+  <polygon points="155.5,204.0 206.0,233.2 206.0,291.5 155.5,320.6 105.0,291.5 105.0,233.2" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text x="155.5" y="271.33528179506504" class="num" style="fill:var(--sea-text)">左上</text>
+  <polygon points="262.5,204.0 313.0,233.2 313.0,291.5 262.5,320.6 212.0,291.5 212.0,233.2" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text x="262.5" y="271.33528179506504" class="num" style="fill:var(--sea-text)">右上</text>
+  <polygon points="155.5,389.4 206.0,418.5 206.0,476.8 155.5,506.0 105.0,476.8 105.0,418.5" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text x="155.5" y="456.66471820493496" class="num" style="fill:var(--sea-text)">左下</text>
+  <polygon points="262.5,389.4 313.0,418.5 313.0,476.8 262.5,506.0 212.0,476.8 212.0,418.5" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text x="262.5" y="456.66471820493496" class="num" style="fill:var(--sea-text)">右下</text>
+  <polygon points="209.0,296.7 259.5,325.8 259.5,384.2 209.0,413.3 158.5,384.2 158.5,325.8" fill="var(--ink)" stroke="var(--ink)" stroke-linejoin="round" stroke-width="1.2"/><circle cx="209" cy="355" r="9" fill="var(--bg)"/>
+  <text x="209" y="583" class="label">随机滑移只在可走的六向中抽</text>
+  <line x1="414" x2="414" y1="120" y2="596" class="hr"/>
+  <text class="header" x="619" y="149">两侧都通，先左</text>
+  <g id="s1-l0-x2"><polygon points="619.0,430.2 663.0,455.6 663.0,506.4 619.0,531.8 575.0,506.4 575.0,455.6" fill="var(--ink)" stroke="var(--ink)" stroke-linejoin="round" stroke-width="1.5"/><circle r="8" cx="619" cy="481" fill="var(--bg)"/></g>
+  <g id="s1-l1-x1"><polygon points="572.0,348.8 616.0,374.2 616.0,425.0 572.0,450.4 528.0,425.0 528.0,374.2" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><text class="num" x="572" y="407.5936120442628" style="fill:var(--arrow)">1</text></g>
+  <g id="s1-l1-x3"><polygon points="666.0,348.8 710.0,374.2 710.0,425.0 666.0,450.4 622.0,425.0 622.0,374.2" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><circle r="8" cx="666" cy="399.5936120442628" fill="var(--rose-edge)"/></g>
+  <g id="s1-l2-x0"><polygon points="525.0,267.4 569.0,292.8 569.0,343.6 525.0,369.0 481.0,343.6 481.0,292.8" fill="var(--other)" stroke="var(--rule)" stroke-linejoin="round" stroke-width="1.5"/></g>
+  <g id="s1-l2-x2"><polygon points="619.0,267.4 663.0,292.8 663.0,343.6 619.0,369.0 575.0,343.6 575.0,292.8" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><text class="num" x="619" y="326.18722408852557" style="fill:var(--arrow)">2</text></g>
+  <g id="s1-l2-x4"><polygon points="713.0,267.4 757.0,292.8 757.0,343.6 713.0,369.0 669.0,343.6 669.0,292.8" fill="var(--other)" stroke="var(--rule)" stroke-linejoin="round" stroke-width="1.5"/></g>
+  <g id="s1-l3-x1"><polygon points="572.0,186.0 616.0,211.4 616.0,262.2 572.0,287.6 528.0,262.2 528.0,211.4" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><text class="num" x="572" y="244.7808361327883" style="fill:var(--arrow)">3</text></g>
+  <g id="s1-l3-x3"><polygon points="666.0,186.0 710.0,211.4 710.0,262.2 666.0,287.6 622.0,262.2 622.0,211.4" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><circle r="8" cx="666" cy="236.7808361327883" fill="var(--rose-edge)"/></g>
+  <path d="M608.66 463.0905946497378L583.28 419.1311451536397" fill="none" stroke="var(--arrow)" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M582.34 381.6842066940006L607.72 337.7247571979025" fill="none" stroke="var(--arrow)" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M608.66 300.27781873826336L583.28 256.31836924216526" fill="none" stroke="var(--arrow)" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="619" y="583" class="label">第二步回到原中线</text>
+  <line x1="824" x2="824" y1="120" y2="596" class="hr"/>
+  <text class="header" x="1029" y="149">左侧受阻，走右</text>
+  <g id="s2-l0-x2"><polygon points="1029.0,430.2 1073.0,455.6 1073.0,506.4 1029.0,531.8 985.0,506.4 985.0,455.6" fill="var(--ink)" stroke="var(--ink)" stroke-linejoin="round" stroke-width="1.5"/><circle r="8" cx="1029" cy="481" fill="var(--bg)"/></g>
+  <g id="s2-l1-x1"><polygon points="982.0,348.8 1026.0,374.2 1026.0,425.0 982.0,450.4 938.0,425.0 938.0,374.2" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><path d="M969 386.5936120442628 l26 26 m-26 0 l26 -26" stroke="var(--rose-edge)" stroke-width="6" stroke-linecap="round"/></g>
+  <g id="s2-l1-x3"><polygon points="1076.0,348.8 1120.0,374.2 1120.0,425.0 1076.0,450.4 1032.0,425.0 1032.0,374.2" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><text class="num" x="1076" y="407.5936120442628" style="fill:var(--arrow)">1</text></g>
+  <g id="s2-l2-x0"><polygon points="935.0,267.4 979.0,292.8 979.0,343.6 935.0,369.0 891.0,343.6 891.0,292.8" fill="var(--other)" stroke="var(--rule)" stroke-linejoin="round" stroke-width="1.5"/></g>
+  <g id="s2-l2-x2"><polygon points="1029.0,267.4 1073.0,292.8 1073.0,343.6 1029.0,369.0 985.0,343.6 985.0,292.8" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><text class="num" x="1029" y="326.18722408852557" style="fill:var(--arrow)">2</text></g>
+  <g id="s2-l2-x4"><polygon points="1123.0,267.4 1167.0,292.8 1167.0,343.6 1123.0,369.0 1079.0,343.6 1079.0,292.8" fill="var(--other)" stroke="var(--rule)" stroke-linejoin="round" stroke-width="1.5"/></g>
+  <g id="s2-l3-x1"><polygon points="982.0,186.0 1026.0,211.4 1026.0,262.2 982.0,287.6 938.0,262.2 938.0,211.4" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><text class="num" x="982" y="244.7808361327883" style="fill:var(--arrow)">3</text></g>
+  <g id="s2-l3-x3"><polygon points="1076.0,186.0 1120.0,211.4 1120.0,262.2 1076.0,287.6 1032.0,262.2 1032.0,211.4" fill="var(--rose)" stroke="var(--rose-edge)" stroke-linejoin="round" stroke-width="1.5"/><circle r="8" cx="1076" cy="236.7808361327883" fill="var(--rose-edge)"/></g>
+  <path d="M1039.34 463.0905946497378L1064.72 419.1311451536397" fill="none" stroke="var(--arrow)" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M1065.66 381.6842066940006L1040.28 337.7247571979025" fill="none" stroke="var(--arrow)" stroke-width="4" marker-end="url(#arrow)"/>
+  <path d="M1018.66 300.27781873826336L993.28 256.31836924216526" fill="none" stroke="var(--arrow)" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="1029" y="583" class="label">回中线后，第三步重新选左</text>
+  <line x1="39" x2="1197" y1="620" y2="620" class="hr"/><text class="sub" x="618" y="667">显式下滑按相同规则向下走。下一层整张牌放不下就停，不能跳层。</text>
+</svg>

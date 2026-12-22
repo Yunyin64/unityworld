@@ -229,7 +229,7 @@ public static partial class PresentationPlayerChecks
         player.Submit(Frame(Snapshot(1), 0, new[] { name, Damage(2) with { Card = Card(101), ActionId = 55, EffectId = 77 } }));
         checks.Check(player.ActiveCues.Count == 2, "name and related damage appear together instead of serial full fades");
         player.Update(.05);
-        var next = Change(Snapshot(2), 10, n => n with { Mp = 9, Backpack = n.Backpack with { Row = 2, ScanProgress = 7 } });
+        var next = Change(Snapshot(2), 10, n => n with { Mp = 9, Backpack = n.Backpack with { BatchIndex = 2, ScanProgress = 7 } });
         player.Submit(Frame(next, 2, new[]
         {
             Mana(3, Card(101), 10, 3, Array.Empty<string>(), new[] { "Shui" }) with { Tick = 2 },
@@ -240,7 +240,7 @@ public static partial class PresentationPlayerChecks
         checks.Check(player.ActiveCues.Count(c => c.Event.ManaAssigned != null) == 2 &&
               player.ActiveCues.Count(c => c.Event.Applied != null || c.Event.Damage != null) == 2,
             "next Tick both actors absorb while prior name and damage are still fading");
-        checks.Check(player.DisplaySnapshot.Tick == 2 && player.DisplaySnapshot.Participants[0].Backpack.Row == 2 &&
+        checks.Check(player.DisplaySnapshot.Tick == 2 && player.DisplaySnapshot.Participants[0].Backpack.BatchIndex == 2 &&
               player.DisplaySnapshot.Participants[0].Backpack.ScanProgress == 7 && player.DisplaySnapshot.Participants[0].Mp == 9,
             "new Tick and scan progress are visible before old animations finish");
         player.Update(.19);

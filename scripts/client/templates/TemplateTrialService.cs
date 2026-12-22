@@ -9,7 +9,7 @@ using Xianxia.Client.Battle;
 namespace Xianxia.Client.Templates;
 
 public sealed record TemplateTrialSettings(int WorldSeed = 12345, int CombatSeed = 12345,
-    int MaxTicks = 5000, int TicksPerRow = 10);
+    int MaxTicks = 5000, int TicksPerBatch = 10);
 
 /// <summary>Preserves structured editor issues for an editor to locate the participant and card.</summary>
 public sealed class TemplateTrialValidationException : InvalidOperationException
@@ -43,7 +43,7 @@ public static class TemplateTrialService
             Name = $"{DisplayName(self)} · 模板试战",
             SourceMethod = "TemplateTrialService.Freeze",
             WorldSeed = settings.WorldSeed, CombatSeed = settings.CombatSeed,
-            MaxTicks = settings.MaxTicks, TicksPerRow = settings.TicksPerRow,
+            MaxTicks = settings.MaxTicks, TicksPerBatch = settings.TicksPerBatch,
             Participants = Array.AsReadOnly(new[] { selfParticipant, opponent.Copy() }),
             DataFingerprint = catalog.DataFingerprint,
             CoreVersion = BattleCaseFactory.CoreVersion

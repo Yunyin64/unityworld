@@ -12,7 +12,6 @@ public partial class ObserverPresentationLayer : Control
 {
     private ObserverBattleLayout? _layout;
     private IReadOnlyList<PresentationCue> _cues = Array.Empty<PresentationCue>();
-    private IReadOnlyList<NpcSnapshot> _participants = Array.Empty<NpcSnapshot>();
     private readonly Dictionary<(int Generation, long Sequence), int> _textLanes = new();
 
     internal void Configure(ObserverBattleLayout layout)
@@ -20,9 +19,8 @@ public partial class ObserverPresentationLayer : Control
         _layout = layout;
     }
 
-    public void Submit(IReadOnlyList<NpcSnapshot> participants, IReadOnlyList<PresentationCue> cues)
+    public void Submit(IReadOnlyList<PresentationCue> cues)
     {
-        _participants = participants;
         _cues = cues;
         AssignTextLanes(cues);
         for (int i = 0; i < _layout!.Packs.Length; i++)
@@ -70,12 +68,14 @@ public partial class ObserverPresentationLayer : Control
         var pack = layout.Packs[side];
         var stage = layout.Stage;
         var toLayer = GetGlobalTransform().AffineInverse();
-        var cells = cue.Event.Card!.Cells.Select(cell => new CellSnapshot(cell.X, cell.Y)).ToArray();
-        var from = (toLayer * pack.GetGlobalTransform()) * pack.CardBounds(cells);
+        if (cue.Event.Card is not { Cells.Count: > 0 } source) return;
+        var packToLayer = toLayer * pack.GetGlobalTransform();
+        var from = packToLayer * pack.CardBounds(source.Cells.Select(cell => new CellSnapshot(cell.X, cell.Y)).ToArray());
+        var origin = packToLayer * ObserverCardSurface.Anchor(pack.Grid, source.Cells);
         var to = (toLayer * stage.GetGlobalTransform()) * stage.ReadyCardBounds(side);
         float progress = Ease(cue.Progress);
-        var center = from.GetCenter().Lerp(to.GetCenter(), progress);
-        center.Y -= MathF.Sin(progress * Mathf.Pi) * Math.Min(72, from.GetCenter().DistanceTo(to.GetCenter()) * .21f);
+        var center = origin.Lerp(to.GetCenter(), progress);
+        center.Y -= MathF.Sin(progress * Mathf.Pi) * Math.Min(72, origin.DistanceTo(to.GetCenter()) * .21f);
         var size = from.Size.Lerp(to.Size, progress);
         stage.DrawPreparedCard(this, prepared, new Rect2(center - size / 2, size), opacity);
     }
@@ -85,11 +85,10 @@ public partial class ObserverPresentationLayer : Control
         var fact = cue.Event;
         var mana = fact.ManaAssigned!;
         var pack = Pack(fact.NpcId);
-        if (pack == null || fact.Card == null) return;
+        if (pack == null || fact.Card is not { Cells.Count: > 0 } card) return;
         float p = (float)cue.Progress;
-        var cells = fact.Card.Cells.Select(c => new CellSnapshot(c.X, c.Y)).ToArray();
         var start = From(pack, pack.CellCenter(mana.SourceCell.X, mana.SourceCell.Y));
-        var end = From(pack, pack.CardBounds(cells).GetCenter());
+        var end = From(pack, ObserverCardSurface.Anchor(pack.Grid, card.Cells));
         float t = Ease(Mathf.Clamp((p - 0.12f) / 0.78f, 0, 1));
         var at = start.Lerp(end, t) + new Vector2(0, -MathF.Sin(t * MathF.PI) * Math.Min(36, start.DistanceTo(end) * 0.2f));
         var color = _layout!.Art.ManaColor(mana.Element);
@@ -108,10 +107,7 @@ public partial class ObserverPresentationLayer : Control
         var fact = cue.Event;
         var pack = Pack(fact.NpcId);
         int side = _layout!.Stage.IndexOf(fact.NpcId);
-        if (pack == null || fact.Card == null || side < 0) return;
-        var card = _participants.SelectMany(n => n.Cards).FirstOrDefault(c => c.Id == fact.Card.Id)
-            ?? cue.AfterSnapshot.Participants.SelectMany(n => n.Cards).FirstOrDefault(c => c.Id == fact.Card.Id);
-        if (card == null) return;
+        if (pack == null || cue.AddedCard is not { } card || side < 0) return;
         var packToLayer = GetGlobalTransform().AffineInverse() * pack.GetGlobalTransform();
         var targetBounds = packToLayer * pack.CardBounds(card.Cells);
         var targetCenter = targetBounds.GetCenter();
@@ -131,7 +127,7 @@ public partial class ObserverPresentationLayer : Control
         // 入包时也换算实际格子的大小；设计者缩放整块背包后，飞行卡与最终卡面连续衔接。
         var cells = pack.CardCells(card.Cells).Select(c => packToLayer * c)
             .Select(c => new Rect2(center + (c.Position - targetCenter) * scale, c.Size * scale)).ToArray();
-        ObserverCardPainter.Draw(this, _layout.Art, card, bounds, cells, alpha, p > 0.88f ? (1 - p) / 0.12f : 0);
+        ObserverCardPainter.Draw(this, _layout.Art, card, bounds, cells, pack.Grid.MainRow, alpha, p > 0.88f ? (1 - p) / 0.12f : 0);
     }
 
     private void DrawDamage(PresentationCue cue)

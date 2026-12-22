@@ -17,6 +17,8 @@ public static class CombatManaRuleTests
         foreach (int mp in new[] { 0, 2, 3 }) OpeningDraw(mp, 3);
         OpeningDraw(0, 0);
         OpeningDraw(5, 0);
+        HexManaTargets();
+        ScanModeDraws();
         FeesAndPriority();
         DustTriggers();
         RandomDustRemoval();
@@ -37,16 +39,16 @@ public static class CombatManaRuleTests
             CardDefineMgr.Instance.Get(Exhausted).Keywords.SequenceEqual(["Passive", "Wound", "Temp"]),
             "重伤固定，普通伤口常驻，灵力耗尽临时");
 
-        var npc = Character();
+        // 用主功法提供真实的 21 格，保留原位一对空格和一个孤立空格。
+        var npc = BackpackModelTests.CreateNpc(7, 3);
+        npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "费用验收"));
         npc.Stats.SetBase("ShenShi", 20);
         var manager = NpcMgr.Instance;
         var layout = manager.BackpackSystem.GetData(npc.Id);
-        foreach (var cell in layout.Cells.Keys.Where(cell => cell.Y > 3 || cell.Y == 3 && cell.X > 2).ToArray())
-            layout.Cells.Remove(cell);
         var first = new BackpackCell(1, 0);
         var second = new BackpackCell(2, 0);
         var blockerOrigin = new BackpackCell(5, 2);
-        var empty = new HashSet<BackpackCell> { first, second, new(0, 3) };
+        var empty = new HashSet<BackpackCell> { first, second, new(0, 2) };
         Card blocker = null;
         foreach (var cell in layout.Cells.Values.Where(cell => !cell.IsMainCard && !empty.Contains(cell)))
         {
@@ -108,11 +110,10 @@ public static class CombatManaRuleTests
         }
         finally { next.Cleanup(); }
 
-        // 扩展成有完整空位的布局后，结算可以把 SP 由 19 推到 21。
+        // 挪开孤立空格旁边的卡，空出横两格，结算可以把 SP 由 19 推到 21。
         npc.UnassignCard(blocker.Id);
-        layout = manager.BackpackSystem.GetData(npc.Id);
-        layout.Cells.Add((1, 4), new(1, 4));
-        layout.Cells.Add((2, 4), new(2, 4));
+        var neighbor = npc.GetBackpackSnapshot().PlacedCards.Single(entry => entry.Position == new BackpackPosition(2, 3));
+        npc.PlaceBackpackCardInternal(neighbor.CardId, blockerOrigin.X, blockerOrigin.Y);
         var oversp = new DelegateEventListener((_, _, args) =>
         {
             var ctx = (APIContext)args;
@@ -145,12 +146,27 @@ public static class CombatManaRuleTests
         layout.PendingWounds.Add(light.Id, new(0, -1));
         layout.PendingWounds.Add(heavy.Id, new(1, -1));
         layout.PendingWounds.Add(twin.Id, new(3, -1));
-        Check(manager.BackpackSystem.SaveDraft(npc, manager.CardSystem.GetData(npc.Id), layout, [], replenishWounds: true).Success,
+        // 此处人为移动原点和裁格，直接检查回填算法。合法配装的保存由 ResidentWoundPlacement 验证。
+        Check(NpcSystemBackpack.PlacePendingWounds(manager.CardSystem.GetData(npc.Id), layout, count => npc.Soul.Random(0, count)),
             "原位冲突时可以自动补放");
         Check(npc.GetBackpackCardPosition(heavy.Id) == new BackpackPosition(3, 1) &&
             npc.GetBackpackCardPosition(twin.Id) == new BackpackPosition(5, 1) &&
             npc.GetBackpackCardPosition(blocker.Id) == new BackpackPosition(2, 1) &&
             npc.GetBackpackCardPosition(light.Id) != null, "随机补位使用剩余空间，优先保住其他伤口的原位");
+
+        // 内部行 2 相对原主包是行 1，L3 底边要向右多错一格。
+        var irregular = CardMgr.Instance.InstantiateFromDefine(new CardDefine
+        {
+            ID = "wound-hex-restore", SizeShape = "L3", Keywords = ["Passive", "Wound"]
+        });
+        var shifted = Character();
+        shifted.GainCard(irregular);
+        layout = manager.BackpackSystem.GetData(shifted.Id);
+        layout.MainOrigin = new(1, 1);
+        layout.PendingWounds.Add(irregular.Id, new(0, 1));
+        Check(NpcSystemBackpack.PlacePendingWounds(manager.CardSystem.GetData(shifted.Id), layout, count => shifted.Soul.Random(0, count)) &&
+            layout.PlacedCards.Single(p => p.CardId == irregular.Id).OccupiedCells.SequenceEqual([new(1, 2), new(2, 3), new(3, 3)]),
+            "主包向右下平移后按原锚点完整回填异形伤口");
 
         var crowded = Character();
         var first = crowded.GainCard("bp_wound_wide");
@@ -160,7 +176,7 @@ public static class CombatManaRuleTests
             layout.Cells.Remove(cell);
         layout.PendingWounds.Add(first.Id, null);
         layout.PendingWounds.Add(second.Id, null);
-        Check(manager.BackpackSystem.SaveDraft(crowded, manager.CardSystem.GetData(crowded.Id), layout, [], replenishWounds: true).Success &&
+        Check(NpcSystemBackpack.PlacePendingWounds(manager.CardSystem.GetData(crowded.Id), layout, count => crowded.Soul.Random(0, count)) &&
             crowded.GetBackpackCardPosition(first.Id) == new BackpackPosition(2, 1) &&
             manager.BackpackSystem.GetData(crowded.Id).PendingWounds.ContainsKey(second.Id),
             "唯一合法位置只补放一张，另一张继续待装配");
@@ -443,6 +459,63 @@ public static class CombatManaRuleTests
             finally { scene.Cleanup(); }
         }
         finally { EventMgr.Instance.RemoveEvent("OnBaseManaDraw", ScopeKey.Global, before); }
+    }
+
+    private static void HexManaTargets()
+    {
+        var npc = Character();
+        var edge = BackpackModelTests.Place(npc, "bp_soul_reserve_pair", 0, 1);
+        var far = BackpackModelTests.Place(npc, "bp_focus", 3, 3);
+        var left = BackpackModelTests.Place(npc, "bp_focus", 1, 3);
+        var right = BackpackModelTests.Place(npc, "bp_focus", 2, 3);
+        var scene = Start(npc, Character());
+        try
+        {
+            var actor = scene.GetCombatants()[npc.Id];
+            var bag = actor.Backpack;
+            var source = new BackpackCell(2, 2);
+            CombatCard Find(Card card) => actor.GetField().Single(c => c.Id == card.Id);
+            Check(bag.ManaTargetDistance(source, bag.GetCardCells(edge.Id)) == 1 &&
+                bag.ManaTargetDistance(source, bag.GetCardCells(far.Id)) == 2 &&
+                bag.SelectManaTarget(source, ElementType.Jin, [Find(far), Find(edge)]).Id == edge.Id,
+                "六边格距选横牌最近的斜邻格，锚点和另一张牌都远两步");
+            bag.PlaceMana(source, ElementType.Jin);
+            Check(bag.AssignManaAt(source, actor.GetField()).Id == left.Id && bag.HasManaDust(source) &&
+                Find(right).LitCount == 0, "三个同距候选先下方再左方，源格留尘");
+        }
+        finally { scene.Cleanup(); }
+    }
+
+    private static void ScanModeDraws()
+    {
+        // 同一对角色和同一个种子，只改主功法扫法，排除亲和与角色顺序的影响。
+        var npc = BackpackModelTests.CreateNpc(5, 5, mainCell: new(2, 2));
+        var other = Character();
+        npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(3, "扫法补灵"));
+        var method = NpcSystemBackpack.GetMainDefinition(npc.GetCombatCardSnapshot());
+        string Draw(BackpackScanMode mode)
+        {
+            method.ScanMode = mode;
+            var scene = Start(npc, other);
+            try
+            {
+                var owner = scene.GetCombatants()[npc.Id];
+                var bag = owner.Backpack;
+                int mp = owner.GetMp();
+                var first = string.Join(" ", bag.Mana);
+                int ticks = mode == BackpackScanMode.Outward ? 40 : 50;
+                while (scene.CurrentTick < ticks - 1) scene.Tick();
+                Check(owner.GetMp() == mp && bag.Round == 1, "首轮结束前不提前补灵");
+                scene.Tick();
+                Check(bag.Round == 2 && owner.GetMp() == mp - 3 && bag.Mana.Count == 6, "各扫法按本方实际轮长补灵");
+                return first + " / " + string.Join(" ", bag.Mana) + " / " + string.Join(" ", bag.RemoveMana(3, null, scene.Soul));
+            }
+            finally { scene.Cleanup(); }
+        }
+        var rows = Draw(BackpackScanMode.TopDown);
+        var columns = Draw(BackpackScanMode.LeftToRight);
+        var rings = Draw(BackpackScanMode.Outward);
+        Check(columns == rows && rings == rows, $"同盘随机落格与移除顺序应一致。行 {rows} 列 {columns} 圈 {rings}");
     }
 
     private static void FeesAndPriority()

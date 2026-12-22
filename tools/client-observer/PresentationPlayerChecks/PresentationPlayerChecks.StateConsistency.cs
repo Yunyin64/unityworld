@@ -66,6 +66,29 @@ public static partial class PresentationPlayerChecks
         checks.Check(failed.StartedCueCount == 0, "failed insertion with no success fact invents no animation");
     }
 
+    // 同一帧先用后撤，上一帧与最终快照都不能代替事件发生时的摆放。
+    private static void RotatedUseBeforeRemoval(CheckContext checks)
+    {
+        foreach (var angle in new[] { BackpackRotation.None, BackpackRotation.Clockwise180 })
+        {
+            var player = Start();
+            var card = Card(101) with
+            {
+                Cells = [new(1, 1), new(2, 1)], Rotation = angle,
+                Shape = angle == BackpackRotation.None ? [new(0, 0), new(1, 0)] : [new(1, 0), new(0, 0)]
+            };
+            var use = Fact(CombatPresentationKind.CardUsed, 1, 10, card) with { CardUsed = new(["Shui", "Shui"], []) };
+            var recall = Fact(CombatPresentationKind.CardRecalledFromBackpack, 2, 10, card);
+            var final = Change(Snapshot(1), 10, n => n with { Cards = [], Sp = 0 });
+            player.Submit(Frame(final, 0, [use, recall]));
+            var shown = Visible(player, card.Id);
+            checks.Check(shown.Rotation == (int)angle && shown.Cells.SequenceEqual([new CellSnapshot(1, 1), new(2, 1)]) &&
+                shown.Shape[0].X == card.Shape[0].X && shown.AssignedElements.Count == 2, "使用时按事件恢复旋转、形状和落点");
+            checks.Drain(player);
+            checks.Same(final, player.DisplaySnapshot, "同 Tick 召回或消失后不复活旧卡");
+        }
+    }
+
     private static void RecallFreesSpaceBeforeDeployment(CheckContext checks)
     {
         var player = Start();

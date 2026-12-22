@@ -15,6 +15,7 @@ public partial class TemplateCardTile : Control
     private Texture2D? _texture;
     private CardTipData? tip;
     private int? occupiedSize;
+    private Rect2 ShapeArea => new(6, Size.Y - 25, Size.X * .42f, 22);
     private bool _transpose, _canDrag, _hovered, _unavailable;
     private readonly StyleBoxFlat _normal = TemplateEditorSkin.Flat(new Color("D5C59E"), new Color("9D8D65"), 1, 5);
     private readonly StyleBoxFlat _hover = TemplateEditorSkin.Flat(new Color("E2D4AE"), new Color("668A68"), 2, 5);
@@ -62,8 +63,16 @@ public partial class TemplateCardTile : Control
         if (!_canDrag || _unavailable || _card == null) return default;
         DetailTips.Hide(this);
         var shape = catalog == null ? _card.GetShape(out var expansion) : _card.GetShape(catalog.GetShape, out expansion);
+        BackpackCell? grab = null;
+        if (ShapeArea.HasPoint(atPosition))
+        {
+            var grid = BackpackHexGrid.FitCells(ShapeArea, shape.Select(BackpackHexGrid.Local), 14);
+            var (q, r) = BackpackCoordinates.ToAxial(grid.Hit(atPosition));
+            grab = new(q, r);
+            if (!shape.Contains(grab.Value)) return default;
+        }
         return BackpackDragPreview.Start(this, new() { ["kind"] = "card", ["id"] = _card.ID },
-            shape, expansion, BackpackRotation.None);
+            shape, expansion, BackpackRotation.None, grab);
     }
 
     public override void _ExitTree() => DetailTips.Hide(this);
@@ -108,8 +117,14 @@ public partial class TemplateCardTile : Control
         }
         string size = occupiedSize is { } cellCount ? $"{cellCount} 格" : "";
         string status = _unavailable ? (size.Length > 0 ? $"{size} · 不可用" : "不可用") : size;
+        if (tip?.Shape is { Count: > 0 } shape)
+        {
+            var body = shape.Select(BackpackHexGrid.Local).ToArray();
+            var grid = BackpackHexGrid.FitCells(ShapeArea, body, 14);
+            foreach (var cell in body) grid.Draw(this, cell, new Color("597968"), new Color("385c50"), .8f, .6f);
+        }
         DrawString(font, new Vector2(5, Size.Y - 7), status,
-            HorizontalAlignment.Center, Size.X - 10, 13, new Color("4B4C35"));
+            _unavailable ? HorizontalAlignment.Center : HorizontalAlignment.Right, Size.X - 15, 13, new Color("4B4C35"));
         if (!_canDrag) DrawRect(new Rect2(Vector2.Zero, Size), new Color("6F716B28"));
     }
 

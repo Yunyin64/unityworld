@@ -15,7 +15,8 @@ internal static class TcaCardAutofillChecks
           "Keywords": ["Active", "GongFa"],
           "Cultivation": {
             "PathType": "Wu", "RealmLevel": 2, "MaxPoint": 120,
-            "Completeness": 0.8, "BackpackWidth": 6, "BackpackHeight": 4
+            "Completeness": 0.8, "BackpackWidth": 6, "BackpackHeight": 4,
+            "ScanMode": "Outward", "ScanCenter": null
           }
         }
         """;
@@ -40,6 +41,12 @@ internal static class TcaCardAutofillChecks
         var exampleMethod = catalog.GetCultivation(exampleCard.ID)!;
         var exampleLayout = exampleMethod.BackpackLevels.FirstOrDefault(level => level.Level == 1);
         var exampleFields = example.GetProperty("Cultivation");
+        var draftFields = context.GetProperty("Draft").GetProperty("Cultivation");
+        check(context.GetProperty("Options").GetProperty("ScanMode").EnumerateArray().Select(item => item.GetString())
+                .SequenceEqual(new[] { "TopDown", "LeftToRight", "Outward" }) &&
+            draftFields.GetProperty("ScanMode").GetString() == "Outward" &&
+            draftFields.GetProperty("ScanCenter").Deserialize<BackpackCell>() == new BackpackCell(3, 1) &&
+            draftFields.GetProperty("MainCardCells").GetArrayLength() == 2, "草稿带三种扫法选项、实际本体与右格圆心");
         check(examples.GetArrayLength() <= 4 &&
             example.GetProperty("Keywords").EnumerateArray().Select(value => value.GetString()).SequenceEqual(exampleCard.Keywords) &&
             JsonSerializer.Deserialize<Dictionary<string, int>>(example.GetProperty("ManaCost"))!.SequenceEqual(exampleCard.ManaCost) &&
@@ -47,9 +54,11 @@ internal static class TcaCardAutofillChecks
             exampleFields.GetProperty("RealmLevel").GetInt32() == exampleMethod.RealmLevel &&
             exampleFields.GetProperty("MaxPoint").GetInt32() == exampleMethod.MaxPoint &&
             exampleFields.GetProperty("Completeness").GetSingle() == exampleMethod.Completeness &&
+            exampleFields.GetProperty("ScanMode").GetString() == exampleMethod.ScanMode.ToString() &&
+            exampleFields.GetProperty("ScanCenter").Deserialize<BackpackCell?>() == exampleMethod.GetBackpackDefinition(1).ScanCenter &&
             exampleFields.GetProperty("BackpackWidth").GetInt32() == (exampleLayout?.Width ?? exampleMethod.BackpackWidth) &&
             exampleFields.GetProperty("BackpackHeight").GetInt32() == (exampleLayout?.Height ?? exampleMethod.BackpackHeight),
-            "TCA AI 的功法样例按实卡 ID 读取费用、关键词和六项配套数值");
+            "TCA AI 的功法样例按实卡 ID 读取费用、关键词、扫法和圆心");
 
         var emptyData = Path.Combine(catalog.DataRoot, "ai-empty-catalog", "Data");
         foreach (string dir in new[] { "Card", "Npc", "Practice/GongFa", "Equip", "Stat" })
@@ -67,11 +76,35 @@ internal static class TcaCardAutofillChecks
             check(filled.Card.DisplayName == "天海锻体决" && filled.Card.ID == draft.ID && filled.Card.Desc == draft.Desc &&
                 filled.Card.Keywords.SequenceEqual(new[] { "Active", "GongFa" }) && filled.Card.ManaCost["None"] == 1 &&
                 filled.Cultivation is { PathType: PracticePath.Wu, RealmLevel: 2, MaxPoint: 120, Completeness: 0.8f,
-                    BackpackWidth: 6, BackpackHeight: 4 } &&
+                    BackpackWidth: 6, BackpackHeight: 4, ScanMode: BackpackScanMode.Outward } &&
                 filled.Cultivation.Points.Single() is { RefId: "tca_sample_check", Threshold: 40 } &&
-                filled.Cultivation.BackpackLevels.Single().MainCardCells.Count == 1,
-                "纯 JSON 与围栏回复均保留原名，填写功法六项数据，与已有奖励一同生成布局");
+                filled.Cultivation.BackpackLevels.Single().ScanCenter == new BackpackCell(2, 1),
+                "纯 JSON 与围栏回复均保留原名和奖励，单格扩圈取唯一本体格");
         }
+
+        var pair = JsonNode.Parse(Reply)!.AsObject();
+        pair["SizeShape"] = "2";
+        Reject(pair.ToJsonString(), "ScanCenter");
+        pair["Cultivation"]!["ScanCenter"] = new JsonObject { ["X"] = 3, ["Y"] = 1 };
+        string valid = pair.ToJsonString();
+        var right = TcaCardAutofill.Prepare(valid, "天海锻体决", result.Template, draft, method, catalog);
+        var store = new TcaSampleStore(Path.Combine(catalog.DataRoot, "scan-samples"));
+        store.Save(sample with { Card = right.Card, Cultivation = right.Cultivation });
+        var reopened = store.Load(out var errors).Single();
+        check(errors.Count == 0 && reopened.Cultivation?.ScanMode == BackpackScanMode.Outward &&
+            reopened.Cultivation.GetBackpackDefinition(1).ScanCenter == new BackpackCell(3, 1) &&
+            reopened.Cultivation.Points.Single().RefId == "tca_sample_check", "重新打开两格样本仍为右格圆心，奖励未变");
+        Reject(valid.Replace("Outward", "LeftToRight"), "ScanCenter");
+        pair["SizeShape"] = "L3";
+        Reject(pair.ToJsonString(), "ScanCenter");
+        Reject(Reply.Replace("Outward", "Down"), "ScanMode");
+        Reject(Reply.Replace("\"ScanMode\": \"Outward\",", ""), "ScanMode");
+        Reject(Reply.Replace("\"ScanCenter\": null", "\"ScanCenter\": null, \"ScanCenter\": null"), "ScanCenter");
+        Reject(valid, "草稿已变化", draftChanged: true);
+        bool cancelled = false;
+        try { TcaCardAutofill.Prepare(valid, "", result.Template, draft, method, catalog, cancellationToken: new(true)); }
+        catch (OperationCanceledException) { cancelled = true; }
+        check(cancelled, "已取消请求不回填");
 
         var ordinaryReply = JsonNode.Parse(Reply)!.AsObject();
         ordinaryReply["DisplayName"] = "潮生拳";
@@ -100,10 +133,10 @@ internal static class TcaCardAutofillChecks
         check(JsonSerializer.Serialize(draft, TemplateJson.Options) == draftBefore &&
             JsonSerializer.Serialize(method, TemplateJson.Options) == methodBefore, "回填校验只操作副本，未改动原卡牌及功法");
 
-        void Reject(string reply, string expected)
+        void Reject(string reply, string expected, bool draftChanged = false)
         {
             string? reason = null;
-            try { TcaCardAutofill.Prepare(reply, "天海锻体决", result.Template, draft, method, catalog); }
+            try { TcaCardAutofill.Prepare(reply, "天海锻体决", result.Template, draft, method, catalog, draftChanged); }
             catch (InvalidDataException failure) { reason = failure.Message; }
             check(reason?.Contains(expected, StringComparison.Ordinal) == true, $"非法 TCA AI 回包报告对应问题 {expected}");
         }

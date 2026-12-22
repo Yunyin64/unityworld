@@ -35,7 +35,7 @@ public partial class BattleWindowCheck : Control
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             string? caseId = ObserverSessionOutput.Argument("--battle-window-case-id=");
             bool checkSpeed = OS.GetCmdlineUserArgs().Contains("--battle-window-speed-check");
-            string catalog = ProjectSettings.GlobalizePath("res://assets/testing/battle_cases.json");
+            string catalog = BattleLauncher.CatalogPath;
             _case = caseId == null ? BattleCaseCatalog.Load(catalog) with
             {
                 Id = "window-nondefault", Name = "双窗口验收", WorldSeed = 4521,
@@ -194,7 +194,7 @@ public partial class BattleWindowCheck : Control
     {
         string target = Path.Combine(_results, label);
         Directory.CreateDirectory(target);
-        foreach (string file in new[] { "presentation-v1.jsonl", "records.jsonl", "input.json" })
+        foreach (string file in new[] { "presentation-v2.jsonl", "records.jsonl", "input.json" })
             File.Copy(Path.Combine(View.WorkerLogPath!, file), Path.Combine(target, file), true);
         File.WriteAllText(Path.Combine(target, "mode.txt"), "CurrentWindow");
     }
@@ -247,8 +247,8 @@ public partial class BattleWindowCheck : Control
             if (!child.HasExited && !child.CloseMainWindow()) child.Kill();
             await Wait(() => child.HasExited);
         }
-        var first = JsonNode.Parse(File.ReadLines(Path.Combine(directory!, "presentation-v1.jsonl")).First())!;
-        var other = JsonNode.Parse(File.ReadLines(Path.Combine(_results, "current-step", "presentation-v1.jsonl")).First())!;
+        var first = JsonNode.Parse(File.ReadLines(Path.Combine(directory!, "presentation-v2.jsonl")).First())!;
+        var other = JsonNode.Parse(File.ReadLines(Path.Combine(_results, "current-step", "presentation-v2.jsonl")).First())!;
         first.AsObject().Remove("sessionId");
         other.AsObject().Remove("sessionId");
         Check(JsonNode.DeepEquals(first, other), "两种窗口模式初始状态不同。");
@@ -268,8 +268,8 @@ public partial class BattleWindowCheck : Control
 
     private static void CompareRuns(string left, string right)
     {
-        var lines = File.ReadAllLines(Path.Combine(left, "presentation-v1.jsonl"));
-        var other = File.ReadAllLines(Path.Combine(right, "presentation-v1.jsonl"));
+        var lines = File.ReadAllLines(Path.Combine(left, "presentation-v2.jsonl"));
+        var other = File.ReadAllLines(Path.Combine(right, "presentation-v2.jsonl"));
         Check(lines.Length == other.Length, "两次模拟帧数不同。");
         for (int i = 0; i < lines.Length; i++)
         {

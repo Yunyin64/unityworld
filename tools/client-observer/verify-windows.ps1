@@ -34,7 +34,7 @@ function Wait-File([string]$File) {
     }
 }
 function Compare-Observation([string]$Left, [string]$Right) {
-    foreach ($name in @('input.json', 'records.jsonl', 'presentation-v1.jsonl')) {
+    foreach ($name in @('input.json', 'records.jsonl', 'presentation-v2.jsonl')) {
         $a = [IO.File]::ReadAllLines((Join-Path $Left $name))
         $b = [IO.File]::ReadAllLines((Join-Path $Right $name))
         if ($a.Count -ne $b.Count) { throw "$name 行数不同" }
@@ -91,7 +91,7 @@ if ($CaseId) {
     & dotnet $observer compare $baseline $step
     if ($LASTEXITCODE -ne 0) { throw '独立观察器与 Godot 的快照或 Trace 不一致。' }
     $standaloneEvents = [IO.File]::ReadAllLines("$baseline.presentation.jsonl")
-    $workerEvents = [IO.File]::ReadAllLines((Join-Path $run 'current-step/presentation-v1.jsonl'))
+    $workerEvents = [IO.File]::ReadAllLines((Join-Path $run 'current-step/presentation-v2.jsonl'))
     if ($standaloneEvents.Count -ne $workerEvents.Count) { throw '独立观察器与 Godot 的事件帧数不同。' }
     for ($i = 0; $i -lt $standaloneEvents.Count; $i++) {
         $standaloneLine = $standaloneEvents[$i] -creplace '"sessionId":"[0-9a-f]{32}"', '"sessionId":"session"'
@@ -111,5 +111,5 @@ $workerInstance = Get-Process -Id ([int][IO.File]::ReadAllText((Join-Path $abrup
 # 使用这次启动后落盘的单独进程号。只结束父进程，检验子进程真的能检测 EOF。
 $hostInstance.Kill()
 if (!$workerInstance.WaitForExit(15000)) { $workerInstance.Kill(); throw '父进程退出后 worker 残留。' }
-$frameCount = [IO.File]::ReadAllLines((Join-Path $run 'current-step/presentation-v1.jsonl')).Count
+$frameCount = [IO.File]::ReadAllLines((Join-Path $run 'current-step/presentation-v2.jsonl')).Count
 "WINDOW_REPLAY_MATCH modes=2 ticks=0..$($frameCount - 1) restarts=2+1 records=equal parent-exit=clean results=$run"

@@ -19,9 +19,9 @@ namespace UnityWorld.Game.Domain
         public int Size => Shape.Count;
         /// <summary>用于装配诊断和比较配卡数据的原始形状引用。</summary>
         public string SizeShape { get; set; } = "";
-        /// <summary>卡牌相对锚点的占格形状</summary>
+        /// <summary>初始本体的局部轴坐标副本，实例转向只更新摆放记录。</summary>
         public List<BackpackCell> Shape { get; set; } = [];
-        /// <summary>与本体共用锚点的本命扩展格。</summary>
+        /// <summary>初始扩展格副本，始终与本体共用局部原点。</summary>
         public List<BackpackCell> ExpansionCells { get; set; } = [];
         // Main 由 Keywords 得出，卡实例持久化时也不单独写一份。
         /// <summary>按关键词列表确定的唯一主词</summary>

@@ -53,7 +53,7 @@
     "ID": "OnCardDisplaced",
     "DisplayName": "卡牌被位移时",
     "desc": "{Subject}卡牌位移后",
-    "Explain": "{Subject}的卡牌四向位移实际提交后",
+    "Explain": "{Subject}的卡牌沿固定六向或显式上、下滑移成功后，每次滑移只触发一次",
     "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 1 },
     "ParamDefs": [
       {

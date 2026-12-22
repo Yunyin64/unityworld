@@ -3,9 +3,58 @@ using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain.Combat
 {
+    /// <summary>一批的有序有效格。Number 为从 0 起的实际行号、列号或圈号，扩圈的 0 表示功法本体。</summary>
+    public readonly record struct BackpackScanBatch(BackpackScanMode Mode, int Number, IReadOnlyList<BackpackCell> Cells);
+
     public sealed partial class CombatBackpack
     {
-        // 扫描时钟与行轮推进；保留原有加减速和充能规则。
+        /// <summary>预览与进战共用。只按合成盘排格，order 为从 0 起的整轮格序，不受场上卡牌变化影响。</summary>
+        public static IReadOnlyList<BackpackScanBatch> BuildScanBatches(NpcBackpackData layout,
+            CultivationDefine main, int level, out IReadOnlyDictionary<BackpackCell, int> order)
+        {
+            var mode = main.ScanMode;
+            var origin = layout.MainOrigin;
+            var center = mode == BackpackScanMode.Outward ? layout.ToLevelDefinition(level, main).ScanCenter.Value : default;
+            var batches = new List<BackpackScanBatch>();
+            var indices = new Dictionary<BackpackCell, int>(layout.Cells.Count);
+
+            int BatchNumber(BackpackCell cell)
+            {
+                if (mode == BackpackScanMode.TopDown) return cell.Y;
+                if (mode == BackpackScanMode.LeftToRight) return cell.X;
+                return cell.IsMainCard ? 0 : BackpackCoordinates.Distance(center, cell, origin);
+            }
+
+            // 从左上角沿六条边顺时针编号。只给现有格排序，空洞和整圈缺失都不占时间。
+            int RingIndex(BackpackCell cell, int radius)
+            {
+                var (q, r) = BackpackCoordinates.ToAxial(cell, origin);
+                var (cq, cr) = BackpackCoordinates.ToAxial(center, origin);
+                q -= cq;
+                r -= cr;
+                if (r == -radius) return q;
+                if (r == radius) return 3 * radius - q;
+                return q > 0 ? 2 * radius + r : 5 * radius - r;
+            }
+
+            foreach (var group in layout.Cells.Values.GroupBy(BatchNumber).OrderBy(g => g.Key))
+            {
+                BackpackCell[] cells;
+                if (mode == BackpackScanMode.Outward && group.Key > 0)
+                {
+                    int first = RingIndex(group.MinBy(c => (c.X + c.Y, c.X)), group.Key);
+                    int perimeter = 6 * group.Key;
+                    cells = group.OrderBy(c => (RingIndex(c, group.Key) - first + perimeter) % perimeter).ToArray();
+                }
+                else cells = group.OrderBy(c => c.X + c.Y).ThenBy(c => c.X).ToArray();
+                foreach (var cell in cells) indices.Add(cell, indices.Count);
+                batches.Add(new(mode, group.Key, Array.AsReadOnly(cells)));
+            }
+            order = indices.AsReadOnly();
+            return batches.AsReadOnly();
+        }
+
+        // 扫描时钟与轮次推进；保留原有加减速和充能规则。
         /// <summary>加速按真实 Tick 延时，不叠加倍率。</summary>
         public void AddHaste(int ticks)
         {
@@ -42,7 +91,7 @@ namespace UnityWorld.Game.Domain.Combat
             if (SlowTicks > 0) SlowTicks--;
         }
 
-        /// <summary>消费一行进度，保留充能和自然推进的所有余量。</summary>
+        /// <summary>消费一批进度，保留充能和自然推进的所有余量。</summary>
         public bool TryTakeRow(int ticksPerRow = 10)
         {
             if (ticksPerRow < 1) throw new ArgumentOutOfRangeException(nameof(ticksPerRow));
@@ -51,7 +100,7 @@ namespace UnityWorld.Game.Domain.Combat
             return true;
         }
 
-        /// <summary>单步时钟测试适配；实际场景使用自然 Tick 与逐批消费行分离的入口。</summary>
+        /// <summary>单步推进并尝试消费一批。实际场景独立推进时钟，再逐批消费。</summary>
         public bool AdvanceTick(int ticksPerRow = 10)
         {
             if (ticksPerRow < 1) throw new ArgumentOutOfRangeException(nameof(ticksPerRow));
@@ -59,15 +108,13 @@ namespace UnityWorld.Game.Domain.Combat
             return TryTakeRow(ticksPerRow);
         }
 
-        /// <summary>完成当前行后调用；返回是否完成了本方一轮。</summary>
+        /// <summary>完成一批后调用，返回是否完成了本方一轮。</summary>
         public bool FinishRow()
         {
-            ScannedColumn = -1;
-            Row++;
-            if (Row < Height) return false;
-            Row = 0;
+            if (++BatchIndex < BatchCount) return false;
+            BatchIndex = 0;
             Round++;
-            _movedPastScan.Clear();
+            ScannedIndex = -1;
             return true;
         }
     }

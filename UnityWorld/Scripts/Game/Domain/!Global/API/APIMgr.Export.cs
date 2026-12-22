@@ -171,7 +171,9 @@ namespace UnityWorld.Game.Domain
             {
                 // APIType 决定模块名。签名中的 Result 声明本次调用返回给 Lua 的值。
                 var inputParams = new List<Param>();
-                string? resultType = null;
+                // 候补动作有各自的结果键，失败也必须返回 false。
+                string resultKey = api.FuncName switch { "Deploy" => "Deployed", "Recall" => "Recalled", _ => "Result" };
+                string? resultType = resultKey == "Result" ? null : "Bool";
                 foreach (var parameter in api.ParamsList)
                 {
                     if (parameter.Name.Equals("Result", StringComparison.OrdinalIgnoreCase))
@@ -200,10 +202,17 @@ namespace UnityWorld.Game.Domain
 
                 sb.AppendLine($"{api.FuncName} = function({signature})");
 
+                // 位移事件的 Direction 是已提交的实际方向。查询共边或触发下一次滑移不能覆盖它。
+                bool hasDirection = inputParams.Any(p => p.Name == "Direction");
+                if (hasDirection)
+                    sb.AppendLine("    local movedDirection = ctx:GetObject(\"MovedCard\") and ctx:GetObject(\"Direction\")");
+
                 // 必填参数
                 foreach (var p in requiredParams)
                 {
                     string val = WrapParamValue(p.Name, p.Type);
+                    if (api.FuncName is "Deploy" or "Recall")
+                        val += p.Name switch { "Keyword" => " or \"Any\"", "Landing" => " or \"Random\"", _ => "" };
                     sb.AppendLine($"    ctx:Set(\"{p.Name}\", {val})");
                 }
 
@@ -211,13 +220,19 @@ namespace UnityWorld.Game.Domain
                 foreach (var p in optionalParams)
                 {
                     string val = WrapParamValue(p.Name, p.Type);
-                    sb.AppendLine($"    if {p.Name} ~= nil then ctx:Set(\"{p.Name}\", {val}) end");
+                    // 同一个上下文可连续召回、部署，省略的指定卡不能沿用上一次选择。
+                    if (api.FuncName is "Deploy" or "Recall")
+                        sb.AppendLine($"    ctx:Set(\"{p.Name}\", {val} or {(p.Type == "String" ? "\"\"" : "false")})");
+                    else
+                        sb.AppendLine($"    if {p.Name} ~= nil then ctx:Set(\"{p.Name}\", {val}) end");
                 }
 
                 sb.AppendLine($"    API:Execute(\"{api.FuncName}\", ctx)");
 
+                if (hasDirection)
+                    sb.AppendLine("    if movedDirection then ctx:Set(\"Direction\", movedDirection) end");
                 if (resultType != null)
-                    sb.AppendLine("    return ctx:GetObject(\"Result\")");
+                    sb.AppendLine($"    return ctx:GetObject(\"{resultKey}\")");
 
                 sb.AppendLine("end");
                 sb.AppendLine();

@@ -110,6 +110,45 @@ internal sealed class ObserverVerificationDriver
                 return;
             }
             int tick = _session.CurrentSnapshot.Tick;
+            if (_verifyMode == "scan")
+            {
+                // 真实按钮逐步走到选定的批中与轮界，暂停时等光线抵达已提交进度。
+                if (tick is 5 or 10 or 15 or 19 or 20 or 21 or 25 or 29 or 30 or 35 or 40 or 45 or 55 or 60)
+                {
+                    _captureBusy = true;
+                    var frozen = _session.CurrentSnapshot;
+                    await ToSignal(GetTree().CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
+                    while (!_player.IsIdle)
+                    {
+                        if (_player.IsHoldingImpact && _captured.Add(tick))
+                        {
+                            await Capture($"action-{tick}");
+                            _captureBusy = true;
+                        }
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    }
+                    if (_session.CurrentSnapshot != frozen || _session.IsPlaying)
+                        throw new InvalidOperationException("暂停期间逻辑时钟发生变化。");
+                    foreach (var pack in _packs.Where(p => p.NpcId.HasValue))
+                    {
+                        var clock = frozen.Participants.Single(p => p.Id == pack.NpcId).Backpack;
+                        float expected = (clock.BatchIndex + (float)(clock.ScanProgress / frozen.TicksPerBatch)) / clock.BatchCount;
+                        if (Math.Abs(pack.ScanLineFraction - expected) > .0001f)
+                            throw new InvalidOperationException($"Tick {tick} 的扫光偏离已提交批次。");
+                    }
+                    await Capture($"tick-{tick:D4}");
+                }
+                if (tick >= 60 || _session.CurrentSnapshot.IsFinished)
+                {
+                    _finishedVerification = true;
+                    _output.Flush();
+                    GD.Print($"OBSERVER_SCAN_OK ticks={tick} viewport={GetViewport().GetVisibleRect().Size}");
+                    _view.StopForVerification();
+                    GetTree().Quit();
+                }
+                else Click(_step);
+                return;
+            }
             if (_session.CurrentSnapshot.IsFinished && _player.IsIdle)
             {
                 _finishedVerification = true;
@@ -295,7 +334,6 @@ internal sealed class ObserverVerificationDriver
         // 使用 Godot 真实 GUI 命中路径，避免直接发 Pressed 绕过遮挡与坐标检查。
         var viewport = button.GetViewport();
         var point = button.GetGlobalRect().GetCenter();
-        if (viewport.GuiGetHoveredControl() == null) viewport.NotifyMouseEntered();
         viewport.PushInput(new InputEventMouseMotion { Position = point, GlobalPosition = point }, true);
         viewport.PushInput(new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left, Pressed = true }, true);
         viewport.PushInput(new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left, Pressed = false }, true);

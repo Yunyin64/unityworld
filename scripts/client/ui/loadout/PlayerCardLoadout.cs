@@ -134,7 +134,7 @@ public partial class PlayerCardLoadout : Control
         float shelfCap = Math.Max(36, Size.Y * .93f - 250);
         foreach (var shelf in new[] { libraryScroll, bagScroll })
         {
-            var minimum = new Vector2(0, Math.Min(shelf.Size.X * (6f / ShelfWidth), shelfCap));
+            var minimum = new Vector2(0, Math.Min(shelf.Size.X * BackpackHexGrid.Extent(ShelfWidth, 6).Y / (ShelfWidth + .5f), shelfCap));
             if (!shelf.CustomMinimumSize.IsEqualApprox(minimum)) shelf.CustomMinimumSize = minimum;
         }
         var stats = GetNode<VBoxContainer>("%StatsBlock");
@@ -243,11 +243,14 @@ public partial class PlayerCardLoadout : Control
         library.SetShelf(abstractCards, LibraryFilters[libraryTabs.CurrentTab]);
         bag.SetShelf(physicalCards, BagFilters[bagTabs.CurrentTab]);
         board.SetBoard(snapshot);
+        GetNode<Label>("%ScanSummary").Text = snapshot.Scan?.Summary ?? "拖入功法开启背包";
         GetNode<Label>("%CharacterName").Text = actor.GetName();
         GetNode<PlayerLoadoutAttributes>("%Attributes").ShowCharacter(actor, snapshot);
     }
 
     internal Texture2D? TextureFor(PlayerLoadoutCardView card) => art.Card(card.DefineId);
+
+    internal bool TransposeArt(PlayerLoadoutCardView card) => art.CardTranspose(card.DefineId);
 
     internal bool CanUsePayload(int actorId, int cardId, string zone)
     {
@@ -262,12 +265,12 @@ public partial class PlayerCardLoadout : Control
         ? "备战卡须整张在背包外，且至少一格与背包共边。"
         : "卡牌占格重叠或超出有效范围。";
 
-    internal void Place(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation = null)
+    internal void Place(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation = null, bool main = false)
     {
         if (actor == null) return;
         try
         {
-            var returning = ApplyPlacement(cardId, position, zone, rotation, out var issues);
+            var returning = ApplyPlacement(cardId, position, zone, rotation, main, out var issues);
             if (issues.Count > 0)
             {
                 notice.Text = string.Join(System.Environment.NewLine, issues);
@@ -376,6 +379,10 @@ public partial class PlayerCardLoadout : Control
         var tip = definition == null ? new CardTipData(card.Name, "", TextureFor(card))
             : CardTipData.Definition(definition, TextureFor(card), art, card.Shape, cultivation, PlayerLoadoutAttributes.RewardName,
                 card.Id == draftCards.MainGongFaCardId ? draftCards.MainGongFaLevel : 1, method?.CurrentPoint);
+        bool main = card.Id == draftCards.MainGongFaCardId;
+        if (main && cultivation != null)
+            tip = tip with { Layout = draftLayout.ToLevelDefinition(draftCards.MainGongFaLevel, cultivation),
+                MainRow = draftLayout.MainOrigin.Y };
         var lines = new List<string>();
         if (tip.State.Length > 0) lines.Add(tip.State);
         if (card.Card?.IsResident == true) lines.Add("常驻 · 必须随身出战");
@@ -394,6 +401,7 @@ public partial class PlayerCardLoadout : Control
             if (forms.Length > 0) lines.Add($"装备招式  {string.Join("、", forms)}");
         }
         if (card.IsVital) lines.Add("本命物");
+        if (card.LastCell is { } last && snapshot?.Scan is { } scan) lines.Add(scan.Describe(last));
         lines.Add(card.Id == snapshot?.MainCardId ? "丹田 · 主功法"
             : card.IsField ? card.IsGongFa ? "功法区 · 副功法" : "功法区"
             : card.BoardPosition.HasValue ? "备战区"
@@ -402,7 +410,8 @@ public partial class PlayerCardLoadout : Control
         var equip = EquipMgr.Instance?.GetById(card.Id);
         return tip with
         {
-            Title = card.Name, Shape = card.Shape, Assets = art,
+            Title = card.Name, Shape = card.Shape, Assets = art, Rotation = card.Rotation,
+            IsMain = main, CurrentMode = snapshot?.Scan?.Batches[0].Mode,
             Keywords = card.Card?.GetKeywords() ?? tip.Keywords,
             Mana = card.ManaCost.Select(cost => new KeyValuePair<string, int>(cost.Key.ToString(), cost.Value)).ToArray(),
             State = string.Join("\n", lines),

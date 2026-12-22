@@ -77,7 +77,7 @@
   {
     "ID": "card_shui_displace",
     "DisplayName": "流动",
-    "Desc": "随机选一张能下滑的敌方卡牌，使其向下滑至障碍或边界前",
+    "Desc": "随机选一张能下滑的敌方卡牌，沿原中线向下滑至受阻。两侧都能走时先走左侧。",
     "Rarity": 0,
     "SizeShape": "2",
     "Keywords": [

@@ -1,6 +1,7 @@
 [
   {
     "ID": "Ling_HouZhong",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "厚重诀",
@@ -20,6 +21,7 @@
   },
   {
     "ID": "Ling_DiZai",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "地载诀",
@@ -39,6 +41,7 @@
   },
   {
     "ID": "Ling_TuYuan",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "土元诀",
@@ -58,6 +61,7 @@
   },
   {
     "ID": "Ling_TuLing",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "土灵诀",

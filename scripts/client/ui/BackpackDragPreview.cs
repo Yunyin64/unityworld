@@ -11,6 +11,7 @@ internal sealed partial class BackpackDragPreview : Control
     private Godot.Collections.Dictionary payload = null!;
     private IReadOnlyList<BackpackCell> initial = null!;
     private IReadOnlyList<BackpackCell> expansion = null!;
+    internal IReadOnlyList<BackpackCell> Body { get; private set; } = [];
     private int grabbedIndex;
     private float step;
     private Control? target;
@@ -34,16 +35,30 @@ internal sealed partial class BackpackDragPreview : Control
     internal static BackpackRotation RotationOf(Variant data, BackpackRotation fallback = BackpackRotation.None) =>
         data.AsGodotDictionary().TryGetValue("rotation", out var value) ? (BackpackRotation)value.AsInt32() : fallback;
 
-    internal static void TrackTarget(Variant data, Control current)
+    internal static void TrackTarget(Variant data, Control current, float width)
     {
         var payload = data.AsGodotDictionary();
         if (payload.TryGetValue("preview", out var value) && value.AsGodotObject() is BackpackDragPreview drag)
+        {
             drag.target = current;
+            drag.step = width;
+            drag.QueueRedraw();
+        }
+    }
+
+    // 先对齐抓住的本体格，再从实际占格反推公开锚点。该角本身可能没有本体格。
+    internal static BackpackPosition GrabAnchor(BackpackCell hit, IReadOnlyList<BackpackCell> shape,
+        BackpackCell origin, Variant data)
+    {
+        var grab = data.AsGodotDictionary()["grab"].AsVector2I();
+        var cells = BackpackCoordinates.GetCells(hit, shape, shape, origin, new(grab.X, grab.Y));
+        return new(cells.Min(c => c.X) + 1, cells.Min(c => c.Y) + 1);
     }
 
     private void SetRotation(BackpackRotation rotation)
     {
-        var grab = BackpackCoordinates.Rotate(initial, initial, rotation)[grabbedIndex];
+        Body = BackpackCoordinates.Rotate(initial, initial, rotation);
+        var grab = Body[grabbedIndex];
         payload["rotation"] = (int)rotation;
         payload["grab"] = new Vector2I(grab.X, grab.Y);
         payload["preview"] = this;
@@ -57,7 +72,7 @@ internal sealed partial class BackpackDragPreview : Control
         // 在原生 GUI 处理右键前消费输入，避免取下卡牌或结束正在进行的拖动。
         GetViewport().SetInputAsHandled();
         if (!button.Pressed) return;
-        SetRotation(RotationOf(payload) == BackpackRotation.Clockwise270 ? BackpackRotation.None : RotationOf(payload) + 1);
+        SetRotation((BackpackRotation)(((int)RotationOf(payload) + 1) % 6));
         if (IsInstanceValid(target) && new Rect2(Vector2.Zero, target!.Size).HasPoint(target.GetLocalMousePosition()))
             target._CanDropData(target.GetLocalMousePosition(), payload);
     }
@@ -65,13 +80,13 @@ internal sealed partial class BackpackDragPreview : Control
     public override void _Draw()
     {
         BackpackRotation rotation = RotationOf(payload);
-        var body = BackpackCoordinates.Rotate(initial, initial, rotation);
+        var body = Body;
         var grab = body[grabbedIndex];
+        var grid = new BackpackHexGrid(-new Vector2(step / 2, step / Mathf.Sqrt(3)), step);
         foreach (var cell in body.Concat(BackpackCoordinates.Rotate(initial, expansion, rotation)))
         {
-            var rect = new Rect2(new Vector2(cell.X - grab.X - .5f, cell.Y - grab.Y - .5f) * step, Vector2.One * step);
-            DrawRect(rect.Grow(-1), new Color(body.Contains(cell) ? "80A993B8" : "B8CAB06B"));
-            DrawRect(rect.Grow(-1), new Color("3D6554"), false);
+            var local = BackpackHexGrid.Local(new(cell.X - grab.X, cell.Y - grab.Y));
+            grid.Draw(this, local, new Color(body.Contains(cell) ? "80A99385" : "B8CAB052"), new Color("3D6554"), 1, 1);
         }
     }
 }

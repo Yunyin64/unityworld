@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.Battle;
@@ -41,7 +42,12 @@ internal static class BattlePresentationState
                 {
                     var current = next.Cards.FirstOrDefault(n => n.Id == c.Id);
                     if (current == null || placements.Contains(c.Id)) return c;
-                    var bound = current with { AssignedElements = c.AssignedElements, UseCount = c.UseCount };
+                    // 过渡期间按事件落点播放，收尾后再切到最新快照的实际摆放。
+                    var bound = current with
+                    {
+                        Cells = c.Cells, Shape = c.Shape, Rotation = c.Rotation,
+                        AssignedElements = c.AssignedElements, UseCount = c.UseCount
+                    };
                     return pendingUses.Contains((next.Id, c.Id)) ? bound with
                     {
                         AmmoRemaining = c.AmmoRemaining, AmmoCapacity = c.AmmoCapacity, Phase = c.Phase
@@ -78,6 +84,14 @@ internal static class BattlePresentationState
         int target = fact.Damage?.TargetNpcId ?? fact.NpcId;
         return Change(snapshot, target, npc =>
         {
+            if (!finish && (fact.ManaAssigned != null || fact.CardUsed != null) && fact.Card is { Cells.Count: > 0 } source)
+            {
+                var original = Copy(source, npc.Backpack.MainCardId);
+                npc = Card(npc, source, c => c with
+                {
+                    Cells = original.Cells, Shape = original.Shape, Rotation = original.Rotation
+                });
+            }
             if (fact.ManaAssigned is { } mana)
             {
                 if (!finish) return npc with { Backpack = npc.Backpack with
@@ -97,9 +111,8 @@ internal static class BattlePresentationState
                 return npc with { Pending = pending.Entered && fact.Card != null
                     ? new PendingSnapshot(fact.Card.Id, fact.Card.DefineId, fact.Card.Name, pending.ContestType, pending.Value, pending.Element) : null };
 
-            if (fact.CardAdded != null && fact.Card != null && !finish)
+            if (fact.CardAdded != null && cue.AddedCard is { } card && !finish)
             {
-                var card = Copy(fact.Card, npc.Backpack.MainCardId);
                 return npc with
                 {
                     Cards = Array.AsReadOnly(npc.Cards.Where(c => c.Id != card.Id).Append(card).ToArray()),
@@ -128,6 +141,8 @@ internal static class BattlePresentationState
         Array.AsReadOnly(card.Cells.Select(c => new CellSnapshot(c.X, c.Y)).ToArray()), card.AssignedElements,
         Array.AsReadOnly(card.ManaCost.Select(m => new ElementAmount(m.Element, m.Count)).ToArray()))
         {
+            Rotation = (int)card.Rotation!.Value,
+            Shape = Array.AsReadOnly(card.Shape.Select(c => new BackpackCell(c.X, c.Y)).ToArray()),
             Keywords = card.Keywords, AmmoRemaining = card.AmmoRemaining, AmmoCapacity = card.AmmoCapacity
         };
 }

@@ -36,8 +36,8 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>本场战斗内共行动的回合数</summary>
         public int TurnsActed { get; set; }
 
-        /// <summary>本场仍在场的新伤实例、定义及相对主包原点的战末坐标。</summary>
-        internal IReadOnlyList<(int CardId, string DefineId, BackpackCell? Origin)> GainedWounds { get; set; } = [];
+        /// <summary>本场保留的新伤实例、定义和相对原主包的战末锚点。无占格时留空。</summary>
+        internal IReadOnlyList<(int CardId, string DefineId, BackpackCell? RelativeAnchor)> GainedWounds { get; set; } = [];
 
         /// <summary>参战消耗卡的次数结算，含已离场卡。</summary>
         public IReadOnlyList<CombatConsumptionResult> Consumption { get; init; } = Array.Empty<CombatConsumptionResult>();
@@ -107,7 +107,7 @@ namespace UnityWorld.Game.Domain.Combat
                             created.Add(card.Id);
                             NpcSystemCard.ValidateCard(card);
                             npcManager.CardSystem.GainCard(cards, card);
-                            layout.PendingWounds.Add(card.Id, wound.Origin);
+                            layout.PendingWounds.Add(card.Id, wound.RelativeAnchor);
                         }
                         candidates.Add((npc, cards, layout));
                     }

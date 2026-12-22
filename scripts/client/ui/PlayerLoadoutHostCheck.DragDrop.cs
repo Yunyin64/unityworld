@@ -74,22 +74,22 @@ internal static partial class PlayerLoadoutHostCheck
         var swordTip = new BackpackPosition(5, 3);
         var verticalTip = new BackpackPosition(6, 3);
         await Drag(tree, Position(board, swordTip), Position(board, verticalTip), rotations: 1, afterTurn: _ =>
-            Check(LoadoutPreview(board).SequenceEqual([new Vector2I(5, 1), new(5, 2)]), "鼠标静止时立即刷新竖剑的预览。"));
+            Check(LoadoutPreview(board).SequenceEqual([new Vector2I(5, 1), new(5, 2)]), "鼠标静止时立即刷新斜放长剑的预览。"));
         var turned = ReadView(overlay).Cards.Single(card => card.Id == sword.Id);
-        Check(turned.Rotation == BackpackRotation.Clockwise90 && turned.BoardPosition == new BackpackPosition(6, 2) &&
+        Check(turned.Rotation == BackpackRotation.Clockwise60 && turned.BoardPosition == new BackpackPosition(6, 2) &&
             turned.Shape.SequenceEqual([new(0, 0), new(0, 1)]), "抓住剑尖右击后，剑尖继续贴着鼠标。");
         SaveLoadout(overlay);
         var prepared = actor.GetBackpackSnapshot().PlacedCards.Single(entry => entry.CardId == sword.Id);
-        Check(actor.GetReserveIds().Contains(sword.Id) && prepared.Rotation == BackpackRotation.Clockwise90 &&
+        Check(actor.GetReserveIds().Contains(sword.Id) && prepared.Rotation == BackpackRotation.Clockwise60 &&
             prepared.OccupiedCells.Count == 2, "保存备战剑的分组、朝向和占格。");
-        await Drag(tree, Position(board, verticalTip), Position(board, swordTip), rotations: 3);
+        await Drag(tree, Position(board, verticalTip), Position(board, swordTip), rotations: 5);
         Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id) is { Rotation: BackpackRotation.None } restored &&
-            restored.BoardPosition == outside, "四次旋转后恢复横剑。");
+            restored.BoardPosition == outside, "六次旋转后恢复横剑。");
         SaveLoadout(overlay);
-        await Drag(tree, Position(board, swordTip), Position(board, verticalTip), rotations: 4, cancel: true, afterTurn: turn =>
+        await Drag(tree, Position(board, swordTip), Position(board, verticalTip), rotations: 6, cancel: true, afterTurn: turn =>
         {
-            if (turn == 4)
-                Check(LoadoutPreview(board).SequenceEqual([new Vector2I(4, 2), new(5, 2)]), "一次拖动中四次右键回到横形。");
+            if (turn == 6)
+                Check(LoadoutPreview(board).SequenceEqual([new Vector2I(4, 2), new(5, 2)]), "一次拖动中六次右键回到横形。");
         });
         Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id).BoardPosition == outside &&
             LoadoutPreview(board).Length == 0, "取消旋转后保留原摆放并清空预览。");
@@ -241,7 +241,7 @@ internal static partial class PlayerLoadoutHostCheck
         var forms = ReadView(overlay).Cards.Where(card => card.IsEquipmentForm && card.ParentCardId == swordId).ToArray();
         Check(Card(swordId).IsEquipped && forms.Length == 3 && forms.All(card => card.BoardPosition.HasValue), "装备长剑后没有自动摆上三招。");
         var open = ReadView(overlay).FieldCells.First(cell => ReadView(overlay).Cards.All(card =>
-            card.BoardPosition is not { } at || !BackpackCoordinates.GetCells(at, card.Shape).Contains(cell)));
+            card.BoardPosition is not { } at || !BackpackCoordinates.GetCells(at, card.Shape, ReadView(overlay).MainOrigin).Contains(cell)));
         var formAt = BackpackCoordinates.ToPosition(open);
         await Drag(tree, At(board, forms[0].BoardPosition), At(board, formAt));
         Check(Card(forms[0].Id).BoardPosition == formAt, "装备招式未能单独换位。");
@@ -378,12 +378,13 @@ internal static partial class PlayerLoadoutHostCheck
             var held = view.Cards.Single(card => card.Id == spell.Id);
             Check(view.FieldCells.Count == 24, "狭长配装应显示 8×3 个有效格。");
             await Drag(tree, At(library, held.ShelfPosition!.Value), At(board, outside), rotations: 1, afterTurn: _ =>
-                Check(LoadoutPreview(board).SequenceEqual([new Vector2I(edge.X, edge.Y + 1), new(edge.X, edge.Y + 2)]),
-                    "竖转两格牌只用一格贴边，另一格能伸到外沿第二格。"));
+                Check(LoadoutPreview(board).SequenceEqual([new Vector2I(edge.X, edge.Y + 1),
+                        new(edge.X + ((edge.Y + 1 - view.MainOrigin.Y) & 1), edge.Y + 2)]),
+                    "斜放两格牌只用一格贴边，另一格能伸到外沿第二格。"));
             SaveLoadout(overlay);
             var saved = actor.GetBackpackSnapshot().PlacedCards.Single(entry => entry.CardId == spell.Id);
             Check(actor.GetReserveIds().Contains(spell.Id) && saved.Position == view.ToBackpackPosition(outside) &&
-                saved.Rotation == BackpackRotation.Clockwise90, "保存应保留备战分组、背包坐标和竖放朝向。");
+                saved.Rotation == BackpackRotation.Clockwise60, "保存应保留备战分组、背包坐标和斜放朝向。");
 
             await Drag(tree, At(board, outside), At(board, new BackpackPosition(outside.X - 1, outside.Y)));
             Check(ReadView(overlay).Cards.Single(card => card.Id == spell.Id).BoardPosition != outside,
@@ -512,11 +513,11 @@ internal static partial class PlayerLoadoutHostCheck
             File.Copy(path, destination);
         }
 
-        var catalog = TemplateCatalog.Load(sandbox);
+        var catalog = PrepareHexPaths(sandbox);
         var draft = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "rotation_test_actor");
         draft.NpcFields.DisplayName = "旋转验收人物";
         draft.NpcFields.InitStat["ShenShi"] = 8;
-        Check(draft.TryPlaceMainCard(catalog, "jin_fa", true, out var error), error);
+        Check(draft.TryPlaceMainCard(catalog, "Ling_ZeYuan", true, out var error), error);
         var store = new TemplateDraftStore(personal, data);
         store.Save(draft);
 
@@ -584,21 +585,28 @@ internal static partial class PlayerLoadoutHostCheck
         var tile = cardLibrary.GetNode<HFlowContainer>("%CardList").GetChildren().OfType<TemplateCardTile>().Single();
         await Drag(tree, tile.GetGlobalRect().GetCenter(), At(new(4, 1)));
         await Drag(tree, At(new(5, 1)), At(new(5, 3)), rotations: 1);
-        await Drag(tree, At(new(5, 3)), At(new(5, 1)), rotations: 3);
+        await Drag(tree, At(new(5, 3)), At(new(5, 1)), rotations: 5);
+        await Drag(tree, At(new(5, 1)), At(new(3, 3)), rotations: 1);
+        Check(EditorDraft(editor)!.Entries.Last().Rotation == BackpackRotation.None &&
+            EditorDraft(editor)!.Entries.Last().Position == new BackpackPosition(4, 1), "模板冲突不改变原位置和朝向。");
+        await Capture(tree, "template-hex.png");
         Press(editor.GetNode<Button>("%SaveDraft"));
         await Frames(tree, 2);
         var reloaded = store.LoadAll().Drafts.Single();
         Check(reloaded.Entries.Where(entry => entry.CardDefineId == cardId)
             .Select(entry => (entry.Position, entry.Rotation))
-            .SequenceEqual([(new BackpackPosition(1, 1), BackpackRotation.Clockwise90), (new BackpackPosition(4, 1), BackpackRotation.None)]),
-            "编辑器重开后还原第一张的竖放和第二张的原始横放。");
+            .SequenceEqual([(new BackpackPosition(1, 1), BackpackRotation.Clockwise60), (new BackpackPosition(4, 1), BackpackRotation.None)]),
+            "编辑器重开后还原第一张的斜放和第二张的原始横放。");
         var exported = TemplateDocumentConverter.ToDefinition(reloaded);
+        var imported = TemplateDocumentConverter.FromDefinition(exported);
+        Check(imported.Entries.Select(e => (e.CardDefineId, e.Position, e.Rotation)).SequenceEqual(
+            reloaded.Entries.Select(e => (e.CardDefineId, e.Position, e.Rotation))), "同名异向卡在导出导入后保持独立。");
         var current = EditorDraft(editor)!;
-        PendingCardPlacement(editor) = (current, "rotation_conflict_card", new(1, 4), BackpackRotation.Clockwise270);
+        PendingCardPlacement(editor) = (current, "rotation_conflict_card", new(1, 4), BackpackRotation.Clockwise300);
         var refresh = cardLibrary.GetNode<Button>("%RefreshLibrary");
         Press(refresh);
         Press(refresh);
-        Check(current.Entries.Where(entry => entry.CardDefineId == "rotation_conflict_card").Single().Rotation == BackpackRotation.Clockwise270,
+        Check(current.Entries.Where(entry => entry.CardDefineId == "rotation_conflict_card").Single().Rotation == BackpackRotation.Clockwise300,
             "成功刷新后按待装配的最终朝向加入一次。");
         editor.QueueFree();
         await Frames(tree, 2);
@@ -625,24 +633,30 @@ internal static partial class PlayerLoadoutHostCheck
             await Drag(tree, board.GetGlobalTransformWithCanvas() * board.GetCellCenter(tip),
                 board.GetGlobalTransformWithCanvas() * board.GetCellCenter(destination), rotations: 1);
             SaveLoadout(overlay);
-            Check(actor.GetBackpackSnapshot().GetRotation(instances[1].Id) == BackpackRotation.Clockwise90 &&
+            Check(actor.GetBackpackSnapshot().GetRotation(instances[1].Id) == BackpackRotation.Clockwise60 &&
                 actor.GetBackpackPlacements()[instances[0].Id].SequenceEqual([new(0, 0), new(0, 1)]),
                 "玩家转动第二张同名卡，不影响第一张。");
+            await CheckHexPaths(overlay, catalog);
             overlay.QueueFree();
             await Frames(tree, 2);
 
             var combat = CombatNpc.CreateCombatNpc(actor);
             combat.InitDeck();
             var cells = combat.Backpack.GetCardCells(instances[1].Id);
-            Check(cells.SequenceEqual([new(4, 1), new(4, 2)]) &&
+            Check(cells.SequenceEqual([new(3, 1), new(4, 2)]) &&
                 !combat.Backpack.IsCardCompleteAt(instances[1].Id, cells[0]) &&
                 combat.Backpack.IsCardCompleteAt(instances[1].Id, cells[1]), "战斗扫描以转后的下一行末格为准。");
         }
         finally { WorldMgr.End(); }
 
         using var trial = new BattleObserverSession();
+        var opponent = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "hex_trial_opponent");
+        opponent.NpcFields.DisplayName = "逐列对手";
+        opponent.NpcFields.InitStat["ShenShi"] = 8;
+        Check(opponent.TryPlaceMainCard(catalog, "Ling_YuQi", true, out error), error);
         trial.Initialize(TemplateTrialService.Freeze(catalog, exported,
-            BattleParticipant.FromSnapshot(catalog.GetNpc("test_npc_b")!, "TeamB"), new TemplateTrialSettings(MaxTicks: 25)), sandbox);
+            BattleParticipant.FromSnapshot(TemplateDocumentConverter.ToDefinition(opponent), "TeamB"),
+            new TemplateTrialSettings(MaxTicks: 25)), sandbox);
         Check(trial.CurrentSnapshot.Error == null, trial.CurrentSnapshot.Error ?? "");
         var trialCards = trial.CurrentSnapshot.Participants.Single(npc => npc.Id == trial.CurrentSnapshot.MainPlayerId)
             .Cards.Where(card => card.DefineId == cardId).ToArray();

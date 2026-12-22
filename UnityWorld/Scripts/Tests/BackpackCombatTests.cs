@@ -14,9 +14,10 @@ namespace UnityWorld.Tests
             _count++;
             if (!condition) throw new InvalidOperationException("扫描战斗断言失败：" + message);
         }
-        private static Npc Npc(int width = 6, int height = 5, int draw = 0)
+        private static Npc Npc(int width = 6, int height = 5, int draw = 0,
+            BackpackScanMode mode = BackpackScanMode.TopDown, BackpackCell mainCell = default)
         {
-            var npc = BackpackModelTests.CreateNpc(width, height);
+            var npc = BackpackModelTests.CreateNpc(width, height, mode: mode, mainCell: mainCell);
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(draw, "scan-test"));
             npc.Stats.SetBase("AffinityJin", 100);
             foreach (var name in new[] { "Mu", "Shui", "Huo", "Tu" }) npc.Stats.SetBase("Affinity" + name, 0);
@@ -53,6 +54,8 @@ namespace UnityWorld.Tests
             _count = 0;
             PassiveLifecycle();
             RowOrder();
+            ColumnOrder();
+            RingQuota();
             DrawAndCarry();
             DustSupply(3, [3, 0, 3]);
             DustSupply(4, [3, 1, 3]);
@@ -157,7 +160,7 @@ namespace UnityWorld.Tests
             scene.Cleanup();
 
             // 跨行卡最后一格才可用；旧关键词/Ready/CD 不能提前发动。
-            a = Npc(); b = Npc(8, 3); ca = Place(a, "bp_charge", 2, 0);
+            a = Npc(); b = Npc(8, 3); ca = BackpackModelTests.Place(a, "bp_charge", 2, 0, BackpackRotation.Clockwise60);
             scene = Scene(a, b); npc = scene.GetCombatants()[a.Id]; var active = Card(scene, a, ca);
             Light(npc, active);
             To(scene, 29); Check(active.UseCount == 0 && npc.PendingSlot == null, "点亮后等待扫描最后一格才发动");
@@ -177,6 +180,110 @@ namespace UnityWorld.Tests
             Check(active.UseCount == 1 && npc.PendingSlot?.SourceCard == active, "同一行多格卡只在末格判断，先处理中间灵元");
             Check(!active.CanAcceptMana(ElementType.Jin), "待发期间不接收下一次点亮资源");
             scene.Cleanup();
+        }
+
+        private static void ColumnOrder()
+        {
+            var a = Npc(mode: BackpackScanMode.LeftToRight);
+            var spell = Place(a, "bp_focus", 1, 2);
+            foreach (bool earlier in new[] { true, false })
+            {
+                var scene = Scene(a, Npc());
+                try
+                {
+                    var owner = scene.GetCombatants()[a.Id];
+                    var source = new BackpackCell(1, earlier ? 1 : 3);
+                    owner.Backpack.PlaceMana(source, ElementType.Jin);
+                    To(scene, 20);
+                    var card = Card(scene, a, spell);
+                    Check(owner.Backpack.HasManaDust(source) && card.UseCount == (earlier ? 1 : 0) &&
+                        card.LitCount == (earlier ? 0 : 1), "同一列中，先扫灵元可发动，后扫不追补");
+                }
+                finally { scene.Cleanup(); }
+            }
+
+            var stone = a.GainCard("card_item_lingshi", 3);
+            a.PlaceBackpackCardInternal(stone.Id, 1, 0);
+            var fight = Scene(a, Npc());
+            try
+            {
+                var owner = fight.GetCombatants()[a.Id];
+                var crystal = Card(fight, a, stone);
+                var later = Card(fight, a, spell);
+                owner.ReduceMP(10);
+                int mp = owner.GetMp();
+                crystal.TryChargeMana(ElementType.Jin);
+                later.TryChargeMana(ElementType.Jin);
+                To(fight, 20);
+                Check(crystal.GetStack() == 2 && crystal.UseCount == 1 && owner.GetMp() == mp + 5 &&
+                    later.UseCount == 0 && later.LitCount == 1, "同列先扫灵石仅支付一份，法术保留点亮");
+                crystal.TryChargeMana(ElementType.Jin);
+                crystal.Freeze();
+                To(fight, 80);
+                Check(!crystal.IsFrozen && crystal.GetStack() == 2 && crystal.LitCount == 1 && later.UseCount == 1,
+                    "下一轮灵石冻结，保留份数并让同列法术发动");
+            }
+            finally { fight.Cleanup(); }
+        }
+
+        private static void RingQuota()
+        {
+            // 资格、支付和末格结果在同一份测试 Lua 生命周期中计数。
+            using var lua = new NLua.Lua();
+            var hooks = (NLua.LuaTable)lua.DoString("""
+                local state = { allow=false, checks=0, paid=0, results="" }
+                state.Lifecycle = {
+                    CanCommitScan=function() state.checks=state.checks+1; return state.allow end,
+                    OnScanCommitted=function() state.paid=state.paid+1 end,
+                    OnScanEnd=function(card,ctx,ok) state.results=state.results..(ok and "Y" or "N") end
+                }
+                return state
+                """)[0];
+            var keyword = new KeywordDefine { ID = "ScanQuotaTest", IsMain = true, Script = "Active.lua" };
+            GameDataMgr.Instance.Keywords.AddDefine(keyword, nameof(BackpackCombatTests));
+            KeywordMgr.Instance.RegisterKeyword(keyword, hooks);
+            var a = Npc(5, 5, mode: BackpackScanMode.Outward, mainCell: new(2, 2));
+            var first = Place(a, "bp_focus", 1, 1);
+            first.BaseData.Keywords = [keyword.ID];
+            var second = Place(a, "bp_focus", 2, 1);
+            second.BaseData.Keywords = ["FaBao"];
+            var last = Place(a, "bp_focus", 1, 2);
+            var scene = Scene(a, Npc());
+            var probe = Card(scene, a, first);
+            var artifact = Card(scene, a, second);
+            var frozen = Card(scene, a, last);
+            var events = new List<string>();
+            var listener = new DelegateEventListener((name, _, payload) =>
+            {
+                if (((APIContext)payload).SourceCard == probe) events.Add(name);
+            });
+            foreach (string name in new[] { "OnManaUsed", "OnUse" })
+                EventMgr.Instance.RegisterEvent("ring-quota", name, ScopeKey.Global, listener);
+            try
+            {
+                probe.TryChargeMana(ElementType.Jin);
+                artifact.TryChargeMana(ElementType.Jin);
+                To(scene, 20);
+                Check(probe.LitCount == 1 && probe.UseCount == 0 && events.Count == 0 &&
+                    artifact.UseCount == 1 && artifact.Phase == CombatCardPhase.Active, "资格失败不扣费，同圈法宝接着激活");
+                hooks["allow"] = true;
+                artifact.TryChargeMana(ElementType.Jin);
+                frozen.TryChargeMana(ElementType.Jin);
+                frozen.Freeze();
+                To(scene, 60);
+                Check(probe.UseCount == 1 && probe.LitCount == 0 && Convert.ToInt32(hooks["checks"]) == 2 &&
+                    Convert.ToInt32(hooks["paid"]) == 1 && Equals(hooks["results"], "NY") &&
+                    events.SequenceEqual(["OnManaUsed", "OnUse"]), "自定义主词一败一成，只扣费和派发用卡事件各一次");
+                Check(artifact.UseCount == 1 && artifact.Phase != CombatCardPhase.Active && artifact.LitCount == 1 &&
+                    !frozen.IsFrozen && frozen.UseCount == 0 && frozen.LitCount == 1, "同圈额度已用仍处理法宝到期和后续解冻");
+            }
+            finally
+            {
+                foreach (string name in new[] { "OnManaUsed", "OnUse" })
+                    EventMgr.Instance.RemoveEvent(name, ScopeKey.Global, listener);
+                scene.Cleanup();
+                KeywordMgr.Instance.RegisterKeyword(keyword, KeywordMgr.Instance.GetKeyword("Active"));
+            }
         }
 
         private static void DustSupply(int free, int[] expected)
@@ -209,7 +316,7 @@ namespace UnityWorld.Tests
         {
             var a = Npc();
             var moving = Place(a, "bp_focus", 1, 1);
-            var receiver = Place(a, "bp_charge", 4, 2);
+            var receiver = BackpackModelTests.Place(a, "bp_charge", 4, 2, BackpackRotation.Clockwise60);
             var scene = Scene(a, Npc());
             try
             {
@@ -257,7 +364,7 @@ namespace UnityWorld.Tests
             var replay = Scene(a, b, reverse: true); To(replay, 50);
             Check(trace.SequenceEqual(replay.TraceLog), "相同种子布局可重放且交换注册顺序结果不变"); replay.Cleanup();
 
-            a = Npc(); b = Npc(8, 3); var c = Place(a, "bp_charge", 2, 0); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
+            a = Npc(); b = Npc(8, 3); var c = BackpackModelTests.Place(a, "bp_charge", 2, 0, BackpackRotation.Clockwise60); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             var card = Card(scene, a, c); Light(npc, card, 2);
             npc.Backpack.PlaceMana(new(3, 4), ElementType.Huo);
             To(scene, 50); Check(card.LitCount == 2 && npc.Backpack.Mana.ContainsKey(new(3, 4)) && card.UseCount == 0, "2/3与无目标灵元跨轮保留");

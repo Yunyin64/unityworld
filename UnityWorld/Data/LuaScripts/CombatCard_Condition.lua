@@ -63,53 +63,61 @@ CheckConsumeCount = function(ctx, Reference, Comparison, Amount)
     return ctx:GetObject("Result")
 end
 
---- 选取指定方向共边的卡
+--- 按固定六向或 Adjacent 选取共边卡，同一张牌只选一次
 --- @param ctx APIContext
 --- @param Direction string
 --- @param Keyword string
 --- @return List<CombatCard>
 SelectDirectionalCards = function(ctx, Direction, Keyword)
+    local movedDirection = ctx:GetObject("MovedCard") and ctx:GetObject("Direction")
     ctx:Set("Direction", Direction)
     ctx:Set("Keyword", Keyword)
     API:Execute("SelectDirectionalCards", ctx)
+    if movedDirection then ctx:Set("Direction", movedDirection) end
     return ctx:GetObject("Result")
 end
 
---- 判断指定方向是否有匹配卡
+--- 判断固定六向或 Adjacent 是否有匹配的共边卡
 --- @param ctx APIContext
 --- @param Direction string
 --- @param Keyword string
 --- @return boolean
 HasDirectionalCard = function(ctx, Direction, Keyword)
+    local movedDirection = ctx:GetObject("MovedCard") and ctx:GetObject("Direction")
     ctx:Set("Direction", Direction)
     ctx:Set("Keyword", Keyword)
     API:Execute("HasDirectionalCard", ctx)
+    if movedDirection then ctx:Set("Direction", movedDirection) end
     return ctx:GetObject("Result")
 end
 
---- 计算指定方向的匹配卡数
+--- 按固定六向或 Adjacent 计算匹配的共边卡数
 --- @param ctx APIContext
 --- @param Direction string
 --- @param Keyword string
 --- @return number
 CountDirectionalCards = function(ctx, Direction, Keyword)
+    local movedDirection = ctx:GetObject("MovedCard") and ctx:GetObject("Direction")
     ctx:Set("Direction", Direction)
     ctx:Set("Keyword", Keyword)
     API:Execute("CountDirectionalCards", ctx)
+    if movedDirection then ctx:Set("Direction", movedDirection) end
     return ctx:GetObject("Result")
 end
 
---- 判断指定方向的卡是否实际发动
+--- 按发动时的占格判断固定六向或 Adjacent 的共边卡是否发动
 --- @param ctx APIContext
 --- @param Reference CombatCard
 --- @param Direction string
 --- @param Keyword string
 --- @return boolean
 WasCardUsedOnSide = function(ctx, Reference, Direction, Keyword)
+    local movedDirection = ctx:GetObject("MovedCard") and ctx:GetObject("Direction")
     ctx:Set("Reference", Reference)
     ctx:Set("Direction", Direction)
     ctx:Set("Keyword", Keyword)
     API:Execute("WasCardUsedOnSide", ctx)
+    if movedDirection then ctx:Set("Direction", movedDirection) end
     return ctx:GetObject("Result")
 end
 
@@ -255,17 +263,19 @@ CheckShieldExhaustion = function(ctx, Cause)
     return ctx:GetObject("Result")
 end
 
---- 指定方位由不共边变为共边
+--- 按位移前后的实际占格判断是否新进入固定六向或 Adjacent 的共边位置
 --- @param ctx APIContext
 --- @param Reference CombatCard
 --- @param Direction string
 --- @param Keyword string
 --- @return boolean
 WasCardMovedIntoSide = function(ctx, Reference, Direction, Keyword)
+    local movedDirection = ctx:GetObject("MovedCard") and ctx:GetObject("Direction")
     ctx:Set("Reference", Reference)
     ctx:Set("Direction", Direction)
     ctx:Set("Keyword", Keyword)
     API:Execute("WasCardMovedIntoSide", ctx)
+    if movedDirection then ctx:Set("Direction", movedDirection) end
     return ctx:GetObject("Result")
 end
 

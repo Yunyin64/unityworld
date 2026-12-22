@@ -11,7 +11,7 @@ namespace UnityWorld.Tests
             out CombatBackpack backpack)
         {
             var result = ValidationMgr.Instance!.Backpack.ValidatePlacements(layout, cards);
-            backpack = result.Success ? new CombatBackpack(layout, cards) : null;
+            backpack = result.Success ? new CombatBackpack(layout, cards, NpcSystemBackpack.GetMainDefinition(cards)) : null;
             return result;
         }
 
@@ -22,9 +22,14 @@ namespace UnityWorld.Tests
                 [([new(1, 0)], [new(2, 0)])]);
             var field = composed.Cells.Values.ToHashSet();
             var validation = new NpcBackpackValidation();
-            Check(validation.ValidatePreparationPlacement(field, [new(3, 0), new(4, 0)]).Success, "两格牌可以正交贴着本命扩展格");
+            var single = new HashSet<BackpackCell> { new(2, 2) };
+            Check(Enumerable.Range(0, 6).All(i => validation.ValidatePreparationPlacement(single,
+                [BackpackCoordinates.Neighbor(new(2, 2), i)]).Success), "六侧均可贴边备战");
+            Check(validation.ValidatePreparationPlacement(new HashSet<BackpackCell> { new(2, 3) }, [new(1, 2)], new(0, 1)).Success,
+                "向上扩包后按原主包判断左上共边");
+            Check(validation.ValidatePreparationPlacement(field, [new(3, 0), new(4, 0)]).Success, "两格牌可以贴着本命扩展格");
             Check(validation.ValidatePreparationPlacement(field, [new(1, 1)]).Success, "本命物本体也计入真实背包");
-            Check(!validation.ValidatePreparationPlacement(field, [new(3, 1)]).Success, "只碰到扩展格斜角不能备战");
+            Check(!validation.ValidatePreparationPlacement(field, [new(3, 1)]).Success, "与最近扩展格相隔两步不能备战");
             Check(!validation.ValidatePreparationPlacement(field, [new(4, 0), new(5, 0)]).Success, "隔一格不能备战");
             Check(!validation.ValidatePreparationPlacement(field, [new(2, 0), new(3, 0)]).Success, "压住本命扩展格不能备战");
             BackpackCell[] corner = [new(0, 0), new(1, 0), new(1, 1)];
@@ -33,7 +38,7 @@ namespace UnityWorld.Tests
                 .Select(cell => new BackpackCell(cell.X + 3, cell.Y - 1));
             Check(!validation.ValidatePreparationPlacement(field, unrotated).Success &&
                 validation.ValidatePreparationPlacement(field, rotated).Success,
-                "异形卡在同一锚点转过 180 度后才有一格正交共边");
+                "异形卡在同一锚点转过 180 度后才有一格共边");
 
             var npc = CreateNpc();
             var reserve = npc.GainCard("bp_attack");
@@ -44,6 +49,17 @@ namespace UnityWorld.Tests
             cards.Reserve.Add(reserve.Id);
             NpcSystemBackpack.SetPosition(layout, reserve, outside);
             Check(NpcMgr.Instance.BackpackSystem.SaveDraft(npc, cards, layout, []).Success, "可保存完整贴边的备战卡");
+            var changed = layout.Clone();
+            var method = NpcSystemBackpack.GetMainDefinition(cards);
+            method.ScanMode = BackpackScanMode.LeftToRight;
+            Check(NpcSystemBackpack.GetMainDefinition(npc.GetCombatCardSnapshot()).ScanMode == BackpackScanMode.LeftToRight,
+                "扫法直接读取出战主功法定义");
+            method.ScanMode = BackpackScanMode.Outward;
+            Check(changed.ToLevelDefinition(main: method).ScanCenter == changed.MainCardCells.Single(), "切到扩圈时直接采用单格主功法的位置");
+            method.ScanMode = BackpackScanMode.TopDown;
+            changed.Cells[(0, 1)] = changed.Cells[(0, 1)] with { IsEquipCell = true };
+            Check(!NpcMgr.Instance.BackpackSystem.SaveDraft(npc, cards, changed, []).Success &&
+                !npc.GetBackpackSnapshot().EquipmentCells.Any(), "拒绝伪造装备格并保留原布局");
             cards.Reserve.Add(other.Id);
             NpcSystemBackpack.SetPosition(layout, other, new(-1, 1));
             Check(!NpcMgr.Instance.BackpackSystem.SaveDraft(npc, cards, layout, []).Success, "只贴另一张备战卡也不能保存");
@@ -60,21 +76,24 @@ namespace UnityWorld.Tests
         {
             PreparationPlacement();
             var npc = CreateNpc();
-            var charge = Place(npc, "bp_charge", 2, 1);
+            var charge = npc.GainCard("bp_charge");
+            npc.PlaceBackpackCard(charge.Id, 3, 2, BackpackRotation.Clockwise60);
             var attack = Place(npc, "bp_attack", 1, 1);
             var reserve = npc.GainCard("bp_attack");
             var other = npc.GainCard("bp_attack");
             var preparedLayout = npc.GetBackpackSnapshot();
             var preparedCards = NpcMgr.Instance.CardSystem.GetData(npc.Id).CloneSelection();
             preparedCards.Reserve.Add(reserve.Id);
-            NpcSystemBackpack.SetPosition(preparedLayout, reserve, new(0, 1), BackpackRotation.Clockwise90);
+            NpcSystemBackpack.SetPosition(preparedLayout, reserve, new(0, 1), BackpackRotation.Clockwise60);
             Check(NpcMgr.Instance.BackpackSystem.SaveDraft(npc, preparedCards, preparedLayout, []).Success, "可保存完整贴边的备战卡");
             var cards = npc.GetCombatCardSnapshot();
             var layout = npc.GetBackpackSnapshot();
             Check(layout.GetPosition(reserve.Id) == new BackpackPosition(0, 1) &&
-                layout.GetRotation(reserve.Id) == BackpackRotation.Clockwise90, "原配装保留备战卡的位置和朝向");
+                layout.GetRotation(reserve.Id) == BackpackRotation.Clockwise60, "原配装保留备战卡的位置和朝向");
             Check(TryCreateBackpack(layout, cards, out var combat).Success, "有效快照能建立战斗背包");
-            Check(combat.GetCardCells(charge.Id).SequenceEqual([new BackpackCell(2, 1), new(2, 2), new(2, 3)]) &&
+            Check(combat.ScanOrder.Count == layout.Cells.Count && !combat.ScanOrder.ContainsKey(new(-1, 0)),
+                "备战区不进入本轮扫描表");
+            Check(combat.GetCardCells(charge.Id).SequenceEqual([new BackpackCell(2, 1), new(3, 2), new(3, 3)]) &&
                 combat.GetCardPosition(reserve.Id) == null && combat.GetCardCells(reserve.Id).Count == 0,
                 "战斗按原生坐标还原场上卡，贴边候补没有锚点或占格");
             Check(cards.Reserve.SequenceEqual([reserve.Id]) && cards.Field.Contains(attack.Id) &&

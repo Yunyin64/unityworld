@@ -7,7 +7,7 @@ namespace UnityWorld.Game.Domain
     public static partial class CombatBaseFunc
     {
         /// <summary>从己方候补挑选可部署的卡，并按指定方式落位。</summary>
-        [APIFunc("Deploy", APIType.Action, "从己方候补部署一张可落位的卡", Scope.CombatCard,
+        [APIFunc("Deploy", APIType.Action, "从可部署的己方候补中选一张，随机落位或沿来源卡固定六向找最近整牌落点", Scope.CombatCard,
             "Selection:String", "Keyword:String", "Landing:String", "?CardDefineId:String", "?ReserveCard:CombatCard")]
         public static APIContext Deploy(APIContext ctx)
         {
@@ -15,7 +15,6 @@ namespace UnityWorld.Game.Domain
             if (ctx.Caster is not { } owner) return ctx;
 
             var direction = CombatBackpack.ReadSlideDirection(ctx.GetObject("Landing") ?? CombatCardSlideType.Random);
-            if (direction is not (CombatCardSlideType.Random or CombatCardSlideType.Left or CombatCardSlideType.Right)) return ctx;
 
             var specified = ctx.GetObject("ReserveCard");
             var defineId = ctx.GetStringValue("CardDefineId");
@@ -49,7 +48,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>从己方场上选择一张符合条件的牌并召回候补。</summary>
-        [APIFunc("Recall", APIType.Action, "将一张符合条件的己方场上牌召回候补", Scope.CombatCard,
+        [APIFunc("Recall", APIType.Action, "按本卡、事件来源、六向共边或随机召回一张符合条件的己方场上牌", Scope.CombatCard,
             "Selection:String", "Keyword:String", "?RecallSourceCard:CombatCard")]
         public static APIContext Recall(APIContext ctx)
         {
@@ -69,8 +68,7 @@ namespace UnityWorld.Game.Domain
                 "EventSource" when ctx.EventSourceCard is { } eventCard => [eventCard],
                 "Random" => owner.GetField(),
                 _ when ReferenceEquals(sourceCard?.Owner, owner) &&
-                    CombatBackpack.ReadSlideDirection(selection) is CombatCardSlideType.Up or CombatCardSlideType.Down
-                        or CombatCardSlideType.Left or CombatCardSlideType.Right =>
+                    CombatBackpack.FixedDirections.Contains(CombatBackpack.ReadSlideDirection(selection)) =>
                     APIDomainFunc.GetDirectionalCards(sourceCard, selection, "Any"),
                 _ => []
             };

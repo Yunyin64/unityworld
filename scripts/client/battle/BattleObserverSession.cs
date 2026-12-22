@@ -170,7 +170,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
         var player = combatants[mainPlayerId];
         var target = player.IsActive ? player.GetTarget() : null;
         int? targetId = target is { IsActive: true } && combatants.ContainsKey(target.Id) ? target.Id : null;
-        return new(_scene.CurrentTick, WorldTime.CurrentTick, _scene.TicksPerRow, _scene.IsFinished,
+        return new(_scene.CurrentTick, WorldTime.CurrentTick, TicksPerBatch: _scene.TicksPerRow, _scene.IsFinished,
             Array.AsReadOnly(combatants.Values.OrderBy(n => n.Id).Select(_projector.CopyNpc).ToArray()), _result, Diagnostic)
         {
             MainPlayerId = mainPlayerId,

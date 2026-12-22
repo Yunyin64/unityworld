@@ -1,4 +1,10 @@
-## ADDED Requirements
+# action-card Specification
+
+## Purpose
+
+描述行为卡如何从静态定义生成角色持有的实例，使用时如何按指定事件或标签触发叙事，以及使用后是否消耗该实例。
+
+## Requirements
 
 ### Requirement: BehaviorCardDefine 行为卡定义
 系统 SHALL 提供 `BehaviorCardDefine`，继承 `DefineBase`，包含 Tags、`StoryIds`（直接指定触发的 StoryId 列表）、`StoryTags`（TagBag 动态匹配用）、`IsConsumable`（使用后是否消耗）字段。

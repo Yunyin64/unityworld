@@ -15,8 +15,11 @@ namespace Xianxia.Client.Battle;
 internal sealed class BattleSnapshotProjector
 {
     private readonly Dictionary<int, (float? Hp, float? Mp, float? Sp, BattleActorLook? Appearance)> _initialReferences = new();
+    private readonly Dictionary<int, BackpackSnapshot> layouts = new();
+
     public void CaptureInitial(CombatScene scene)
     {
+        layouts.Clear();
         foreach (var npc in scene.GetCombatants().Values)
         {
             var cache = npc.Stats.GetFinalCache();
@@ -24,32 +27,44 @@ internal sealed class BattleSnapshotProjector
                 BattleActorLook.FromData(npc.Owner.AppearanceData));
         }
     }
+    // 布局整场不变。只复制一次纯值和只读集合，刷新时不再查询功法或重排格序。
+    private static BackpackSnapshot CopyLayout(CombatNpc npc)
+    {
+        var pack = npc.Backpack;
+        var batches = ReadOnly(pack.ScanBatches.Select(batch => batch with { Cells = ReadOnly(batch.Cells) }));
+        var cells = batches.SelectMany(b => b.Cells).OrderBy(c => c.Y).ThenBy(c => c.X).ToArray();
+        var valid = ReadOnly(cells.Select(c => new CellSnapshot(c.X, c.Y)));
+        var equipment = ReadOnly(valid.Where((_, i) => cells[i].IsEquipCell));
+        var expansion = ReadOnly(valid.Where((_, i) => cells[i].IsExpansionCell));
+        CellSnapshot? center = null;
+        if (batches[0].Mode == BackpackScanMode.Outward)
+        {
+            var main = npc.GetField().Single(card => card.Id == pack.MainCardId);
+            var point = CultivationDefineMgr.Instance.Get(main.DefineId).GetBackpackDefinition(pack.MainGongFaLevel).ScanCenter!.Value;
+            center = new(point.X + pack.MainOrigin.X, point.Y + pack.MainOrigin.Y);
+        }
+        return new(pack.Width, pack.Height, pack.Capacity, pack.MainCardId, 0, 1, 0, 0, 0, valid, [])
+        {
+            MainOrigin = new(pack.MainOrigin.X, pack.MainOrigin.Y),
+            MainGongFaLevel = pack.MainGongFaLevel,
+            ScanBatches = batches,
+            ScanCenter = center,
+            EquipmentCells = equipment.Count == 0 ? null : equipment,
+            ExpansionCells = expansion.Count == 0 ? null : expansion
+        };
+    }
+
     public NpcSnapshot CopyNpc(CombatNpc npc)
     {
         var pack = npc.Backpack;
-        var valid = new List<CellSnapshot>();
-        var dust = new List<CellSnapshot>();
-        var equipment = new List<CellSnapshot>();
-        var expansion = new List<CellSnapshot>();
-        for (var y = 0; y < pack.Height; y++)
-        for (var x = 0; x < pack.Width; x++)
+        if (!layouts.TryGetValue(npc.Id, out var layout)) layouts[npc.Id] = layout = CopyLayout(npc);
+        var backpack = layout with
         {
-            var cell = new BackpackCell(x, y);
-            if (!pack.TryGetCell(cell, out var tile)) continue;
-            var position = new CellSnapshot(x, y);
-            valid.Add(position);
-            if (tile.IsEquipCell) equipment.Add(position);
-            if (tile.IsExpansionCell) expansion.Add(position);
-            if (pack.HasManaDust(cell)) dust.Add(position);
-        }
-        var backpack = new BackpackSnapshot(pack.Width, pack.Height, pack.Capacity, pack.MainCardId,
-            pack.Row, pack.Round, pack.ScanProgress, pack.HasteTicks, pack.SlowTicks, valid.AsReadOnly(),
-            ReadOnly(pack.Mana.Where(p => !p.Value.Equals(ElementType.Dust)).OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X)
-                .Select(p => new ManaSnapshot(p.Key.X, p.Key.Y, p.Value.ToString()))))
-        {
-            ManaDust = dust.AsReadOnly(),
-            EquipmentCells = equipment.Count == 0 ? null : equipment.AsReadOnly(),
-            ExpansionCells = expansion.Count == 0 ? null : expansion.AsReadOnly()
+            BatchIndex = pack.BatchIndex, Round = pack.Round, ScanProgress = pack.ScanProgress,
+            HasteTicks = pack.HasteTicks, SlowTicks = pack.SlowTicks, StunTicks = pack.StunTicks,
+            ManaDust = ReadOnly(layout.ValidCells.Where(c => pack.HasManaDust(new(c.X, c.Y)))),
+            Mana = ReadOnly(pack.Mana.Where(p => !p.Value.Equals(ElementType.Dust)).OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X)
+                .Select(p => new ManaSnapshot(p.Key.X, p.Key.Y, p.Value.ToString())))
         };
         var cards = ReadOnly(npc.GetField().OrderBy(c => c.Id).Select(card =>
         {
@@ -57,6 +72,7 @@ internal sealed class BattleSnapshotProjector
                 throw new InvalidOperationException($"战斗卡实例 {card.Id}:{card.DefineId} 缺少背包布局，观察器不能补造位置。");
             // 坐标始终取自本场背包，不从世界卡或卡属性中推导位置。
             var cells = ReadOnly(pack.GetCardCells(card.Id).Select(c => new CellSnapshot(c.X, c.Y)));
+            var rotation = pack.GetCardRotation(card.Id)!.Value;
             var phase = card.Phase.ToString();
             var equip = card.GetEquip();
             return new CardSnapshot(card.Id, card.DefineId, card.DisplayName, card.BaseData.Size, phase,
@@ -65,7 +81,8 @@ internal sealed class BattleSnapshotProjector
                 ReadOnly(card.BaseData.ManaCost.OrderBy(p => p.Key.ToString(), StringComparer.Ordinal)
                     .Select(p => new ElementAmount(p.Key.ToString(), p.Value))))
             {
-                Rotation = (int)(pack.GetCardRotation(card.Id) ?? BackpackRotation.None),
+                Rotation = (int)rotation,
+                Shape = ReadOnly(BackpackCoordinates.Rotate(card.BaseData.Shape, card.BaseData.Shape, rotation)),
                 IsEquipped = pack.IsEquipped(card.Id),
                 IsVital = card.IsVitalCard(),
                 Keywords = ReadOnly(card.GetKeywords()),

@@ -217,7 +217,7 @@ internal static class BattleStageFootworkChecks
 
     private static NpcSnapshot[] Roster(int partySize) => Enumerable.Range(1, partySize * 2).Select(id =>
         new NpcSnapshot(id, id.ToString(), id <= partySize ? "TeamA" : "TeamB", "Active",
-            100, 0, 0, 0, null, null, null, new(0, 0, 0, 0, 0, 0, 0, 0, 0, [], []), [], [], null)).ToArray();
+            100, 0, 0, 0, null, null, null, new(1, 1, 1, 0, 0, 1, 0, 0, 0, [new(0, 0)], []) { ScanBatches = [new(BackpackScanMode.TopDown, 0, [new(0, 0)])] }, [], [], null)).ToArray();
 
     private static CombatPresentationEvent Contest(string a, string b, int first = 1, int second = 2,
         int pointsA = 5, int pointsB = 5, int sequence = 1) =>

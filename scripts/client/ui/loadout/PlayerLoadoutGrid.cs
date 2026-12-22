@@ -36,21 +36,22 @@ public partial class PlayerLoadoutGrid : Control
     internal int Rows { get; private set; } = 6;
     private bool IsBoard => zone == "board";
     private float Unit => IsBoard
-        ? Math.Min(Size.X * .70f / columns, Math.Max(0, Size.Y - 48) / Rows)
-        : Size.X / columns;
-    private Vector2 Start
+        ? Math.Max(1, Math.Min(Size.X * .78f / Extent.X, (Size.Y - 62) / Extent.Y))
+        : Math.Max(1, Size.X / Extent.X);
+    private Vector2 Extent => BackpackHexGrid.Extent(columns, Rows);
+    private BackpackHexGrid Grid
     {
         get
         {
-            if (!IsBoard) return Vector2.Zero;
-            float height = Rows * Unit;
-            float stageTop = GlobalPosition.Y - owner.GlobalPosition.Y;
-            float centered = owner.Size.Y * .45f - stageTop - height / 2;
-            return new((Size.X - columns * Unit) / 2, Mathf.Clamp(centered, 0, Math.Max(0, Size.Y - height - 44)));
+            if (!IsBoard) return new(Vector2.Zero, Unit);
+            var extent = Extent * Unit;
+            float centered = owner.Size.Y * .45f - (GlobalPosition.Y - owner.GlobalPosition.Y) - extent.Y / 2;
+            var start = new Vector2((Size.X - extent.X) / 2, Mathf.Clamp(centered, 0, Math.Max(0, Size.Y - extent.Y - 60)));
+            return new(start, Unit, layout?.MainOrigin.Y ?? 0);
         }
     }
     private Vector2I Dantian => layout == null ? Vector2I.Zero : Point(layout.Dantian);
-    private Vector2 Socket => Start + (new Vector2(Dantian.X, Dantian.Y) + Vector2.One / 2) * Unit;
+    private Vector2 Socket => Grid.Center(new(Dantian.X, Dantian.Y));
 
     internal void Configure(PlayerCardLoadout window, string area)
     {
@@ -70,6 +71,7 @@ public partial class PlayerLoadoutGrid : Control
     internal void SetBoard(PlayerLoadoutView value)
     {
         layout = value;
+        hoverCell = null;
         columns = value.BoardWidth;
         Rows = value.BoardHeight;
         field = value.FieldCells.Select(cell => new Vector2I(cell.X, cell.Y)).ToHashSet();
@@ -95,10 +97,10 @@ public partial class PlayerLoadoutGrid : Control
         if (IsBoard)
         {
             var notes = GetNode<Control>("%BoardNotes");
-            notes.Position = new Vector2(0, Start.Y + Rows * Unit + 8);
+            notes.Position = new Vector2(0, Grid.Start.Y + Extent.Y * Unit + 5);
             notes.Size = new Vector2(Size.X, 0);
         }
-        else CustomMinimumSize = new(0, Math.Max(1, Unit) * Rows);
+        else CustomMinimumSize = new(0, Unit * Extent.Y);
         QueueRedraw();
     }
 
@@ -119,11 +121,18 @@ public partial class PlayerLoadoutGrid : Control
     }
 
     private static Vector2I Point(BackpackPosition position) => new(position.X - 1, position.Y - 1);
-    private static IEnumerable<Vector2I> Cells(PlayerLoadoutCardView card, Vector2I anchor) =>
-        card.Shape.Select(cell => anchor + new Vector2I(cell.X, cell.Y));
+    private IEnumerable<Vector2I> Cells(PlayerLoadoutCardView card, Vector2I anchor)
+    {
+        var body = card.Shape;
+        return body.Count == 0 ? [] : BackpackCoordinates.GetCells(new(anchor.X, anchor.Y), body, body, layout?.MainOrigin ?? default)
+            .Select(cell => new Vector2I(cell.X, cell.Y));
+    }
 
-    private Vector2I Hit(Vector2 point) =>
-        new(Mathf.FloorToInt((point.X - Start.X) / Unit), Mathf.FloorToInt((point.Y - Start.Y) / Unit));
+    private Vector2I Hit(Vector2 point)
+    {
+        var cell = Grid.Hit(point);
+        return new(cell.X, cell.Y);
+    }
 
     private PlayerLoadoutCardView? CardAt(Vector2 position)
     {
@@ -141,7 +150,7 @@ public partial class PlayerLoadoutGrid : Control
             QueueRedraw();
         }
 
-        if (@event is not InputEventMouseButton button) return;
+        if (GetViewport().GuiIsDragging() || @event is not InputEventMouseButton button) return;
         var hit = CardAt(button.Position);
         if (button.ButtonIndex == MouseButton.Left)
         {
@@ -176,13 +185,15 @@ public partial class PlayerLoadoutGrid : Control
         DetailTips.Hide(this);
         var anchor = IsBoard ? card.BoardPosition : card.ShelfPosition;
         if (anchor == null) return default;
-        var grab = Hit(atPosition) - Point(anchor.Value);
+        // 投影保留格子顺序，按索引找回局部抓取格，跨奇偶行时不能直接减行列。
+        int index = Array.IndexOf(Cells(card, Point(anchor.Value)).ToArray(), Hit(atPosition));
+        if (index < 0) return default;
         return BackpackDragPreview.Start(this, new()
         {
             ["player_loadout_actor"] = actorId,
             ["player_loadout_card"] = card.Id,
             ["source"] = zone
-        }, card.InitialShape, card.InitialExpansion, card.Rotation, new BackpackCell(grab.X, grab.Y), Unit);
+        }, card.InitialShape, card.InitialExpansion, card.Rotation, card.Shape[index], Unit);
     }
 
     private bool ReadDrop(Vector2 point, Variant data, out int id, out Vector2I anchor)
@@ -201,11 +212,22 @@ public partial class PlayerLoadoutGrid : Control
         var card = owner.FindCard(id);
         if (IsBoard && layout?.MainCardId == null &&
             (point.DistanceTo(Socket) > Unit * .95f || card?.IsGongFa != true)) return false;
-        anchor = IsBoard && hit == Dantian && card?.IsGongFa == true
-            ? Dantian : hit - payload["grab"].AsVector2I();
-        if (IsBoard && layout?.MainCardId == null) anchor = Dantian;
+        if (card == null) return false;
+        if (TargetsMain(hit, card))
+        {
+            anchor = Dantian;
+            return true;
+        }
+        var grab = payload["grab"].AsVector2I();
+        var shape = (card with { Rotation = BackpackDragPreview.RotationOf(data, card.Rotation) }).Shape;
+        if (!shape.Contains(new(grab.X, grab.Y))) return false;
+        anchor = Point(BackpackDragPreview.GrabAnchor(new(hit.X, hit.Y), shape, layout?.MainOrigin ?? default, data));
         return true;
     }
+
+    // 多格功法的外接框角可能是空的，换主功法只能命中其真实本体或空丹田。
+    private bool TargetsMain(Vector2I hit, PlayerLoadoutCardView card) => IsBoard && card.IsGongFa &&
+        (layout?.MainCardId == null || occupied.TryGetValue(hit, out var placed) && placed.Id == layout.MainCardId);
 
     public override bool _CanDropData(Vector2 atPosition, Variant data) =>
         PreviewDrop(atPosition, data, out _, out _, out _);
@@ -216,14 +238,14 @@ public partial class PlayerLoadoutGrid : Control
         bool accepts = ReadDrop(atPosition, data, out id, out var dropAnchor);
         anchor = dropAnchor;
         preparation = null;
-        if (accepts) BackpackDragPreview.TrackTarget(data, this);
+        if (accepts) BackpackDragPreview.TrackTarget(data, this, Unit);
         previewValid = false;
         preview = [];
         expansionPreview = [];
         expansionAttached = false;
         if (accepts && owner.FindCard(id) is { } card)
         {
-            bool atDantian = IsBoard && dropAnchor == Dantian && card.IsGongFa;
+            bool atDantian = TargetsMain(Hit(atPosition), card);
             var rotation = atDantian
                 ? BackpackRotation.None
                 : BackpackDragPreview.RotationOf(data, card.Rotation);
@@ -234,7 +256,8 @@ public partial class PlayerLoadoutGrid : Control
             if (attachment is { } joined)
                 expansionPreview = joined.Expansion.Select(cell => new Vector2I(cell.X, cell.Y)).ToArray();
             else if (layout?.CanPreviewVital(card) == true)
-                expansionPreview = card.ExpansionCells.Select(cell => dropAnchor + new Vector2I(cell.X, cell.Y)).ToArray();
+                expansionPreview = BackpackCoordinates.GetCells(new(dropAnchor.X, dropAnchor.Y), card.Shape, card.ExpansionCells, layout.MainOrigin)
+                    .Select(cell => new Vector2I(cell.X, cell.Y)).ToArray();
             // 拿掉旧本命再加上本次接合，普通上场和贴边备战都按候选格判断。
             bool fitsBoard = !IsBoard;
             if (IsBoard && !atDantian && layout != null && layout.CanChangeVitalSpace(card, attachment, out var candidateField))
@@ -243,7 +266,7 @@ public partial class PlayerLoadoutGrid : Control
                 fitsBoard = cells.All(candidateField.Contains);
                 if (!fitsBoard && !card.IsEquipmentForm && !cells.Any(candidateField.Contains))
                 {
-                    preparation = ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(candidateField, cells);
+                    preparation = ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(candidateField, cells, layout.MainOrigin);
                     fitsBoard = preparation.Value.Success;
                 }
             }
@@ -261,7 +284,8 @@ public partial class PlayerLoadoutGrid : Control
         if (PreviewDrop(atPosition, data, out int id, out var anchor, out var preparation))
         {
             if (previewValid)
-                owner.Place(id, new BackpackPosition(anchor.X + 1, anchor.Y + 1), zone, BackpackDragPreview.RotationOf(data));
+                owner.Place(id, new BackpackPosition(anchor.X + 1, anchor.Y + 1), zone, BackpackDragPreview.RotationOf(data),
+                    TargetsMain(Hit(atPosition), owner.FindCard(id)!));
             else if (preparation.HasValue && !preparation.Value.Success)
             {
                 ValidationMgr.Instance!.Validate("摆放备战卡", () => preparation.Value);
@@ -282,17 +306,19 @@ public partial class PlayerLoadoutGrid : Control
         QueueRedraw();
     }
 
-    private Rect2 Box(Vector2I cell) => new(Start + new Vector2(cell.X, cell.Y) * Unit, new Vector2(Unit, Unit));
+    private Rect2 Box(Vector2I cell) => Grid.Box(new(cell.X, cell.Y));
 
     internal Vector2 GetCellCenter(BackpackPosition position) => Box(Point(position)).GetCenter();
 
     public override void _Draw()
     {
-        if (owner == null || Unit <= 0) return;
+        if (owner == null || Size.X <= 0 || Size.Y <= 0) return;
+        var grid = Grid;
         if (IsBoard && layout != null)
         {
             // 丹田固定在同一点，剪影比格盘略宽。
-            float side = Math.Max(columns, Rows) * Unit * 1.18f;
+            float fit = Math.Min(Socket.Y / .57f, (Size.Y - 60 - Socket.Y) / .43f);
+            float side = Math.Max(0, Math.Min(Math.Max(columns, Rows) * Unit * 1.18f, fit));
             Vector2 topLeft = Socket - new Vector2(side * .5f, side * .57f);
             DrawTextureRect(Portrait, new Rect2(topLeft, new Vector2(side, side)), false,
                 new Color(1, 1, 1, layout.MainCardId.HasValue ? .28f : .94f));
@@ -306,36 +332,32 @@ public partial class PlayerLoadoutGrid : Control
         for (int y = 0; y < Rows; y++)
         for (int x = 0; x < columns; x++)
         {
-            var cell = new Vector2I(x, y);
-            var box = Box(cell);
-            bool active = field.Contains(cell);
-            if (IsBoard && !active) continue;
-            var tile = layout?.SpecialCells.GetValueOrDefault(new BackpackCell(x, y)) ?? default;
-            if (active) DrawRect(box, tile.IsExpansionCell ? new Color("#dbeae0") :
-                tile.IsEquipCell ? new Color("#ecddba") : new Color(Paper, .77f));
-            DrawRect(active ? box : box.Grow(-.5f), active ? Jade : ShelfLines, false, active ? 1.4f : 1);
+            var cell = new BackpackCell(x, y);
+            if (IsBoard && !field.Contains(new(x, y))) continue;
+            var tile = layout?.SpecialCells.GetValueOrDefault(cell) ?? default;
+            var fill = tile.IsExpansionCell ? new Color("#dbeae0") :
+                tile.IsEquipCell ? new Color("#ecddba") : new Color(Paper, .77f);
+            grid.Draw(this, cell, IsBoard ? fill : default, IsBoard ? Jade : ShelfLines, IsBoard ? 1.2f : .8f);
             if (tile.IsEquipCell || tile.IsExpansionCell)
-            {
-                var mark = box.Position + new Vector2(4, 4);
-                var color = tile.IsEquipCell ? Brass : Soul;
-                DrawPolyline([mark + new Vector2(0, 7), mark, mark + new Vector2(7, 0)], color, 1.5f, true);
-                if (tile.IsEquipCell) DrawRect(box.Grow(-3), color, false, 1);
-            }
+                grid.Draw(this, cell, default, tile.IsEquipCell ? Brass : Soul, 1.6f, 3);
         }
         foreach (var (card, anchor) in placements) DrawCard(card, anchor);
-        foreach (var cell in expansionPreview)
+        if (layout?.Scan is { } scan)
         {
-            var box = Box(cell).Grow(-2);
-            if (expansionAttached)
-            {
-                DrawRect(box, previewValid ? new Color(Soul, .2f) : new Color("#bc594c55"));
-                DrawRect(box, previewValid ? Soul : new Color("#a34f45"), false, 1.5f);
-            }
-            else DrawRect(box, new Color(Soul, .42f), false, 1);
+            BackpackCell? last = null;
+            if (preview.Length > 0)
+                last = scan.Last(preview.Select(c => new BackpackCell(c.X - layout.FieldOffset.X, c.Y - layout.FieldOffset.Y)));
+            else if (hoverCell is { } hit && occupied.TryGetValue(hit, out var focused) && focused.IsField)
+                last = focused.LastCell;
+            scan.Draw(this, grid, layout.FieldOffset, last);
         }
+        foreach (var cell in expansionPreview)
+            grid.Draw(this, new(cell.X, cell.Y), expansionAttached ? (previewValid ? new Color(Soul, .24f) : new Color("#bc594c55")) : default,
+                previewValid || !expansionAttached ? Soul : new Color("#a34f45"), 1.5f, 2);
         foreach (var cell in preview)
-            if (cell.X >= 0 && cell.X < columns && cell.Y >= 0 && cell.Y < Rows)
-                DrawRect(Box(cell).Grow(-2), previewValid ? new Color(Jade, .47f) : new Color("#bc594c88"));
+            if (cell.X >= 0 && cell.Y >= 0 && cell.X < columns && cell.Y < Rows)
+                grid.Draw(this, new(cell.X, cell.Y), previewValid ? new Color(Jade, .47f) : new Color("#bc594c88"),
+                    previewValid ? Jade : new Color("#903f32"), 2, 1);
     }
 
     private void DrawSocket()
@@ -365,55 +387,25 @@ public partial class PlayerLoadoutGrid : Control
         bool vital = IsBoard && card.IsVital;
         Color tone = equipped ? Brass : vital ? Soul : IsBoard && !card.IsField || main ? Gold : Jade;
         Color fill = main ? Gold : Paper.Lerp(tone, focused ? .43f : equipped || vital ? .28f : .15f);
-        float gap = Mathf.Clamp(Unit * .07f, 1.5f, 3.5f);
-        foreach (var cell in cells)
+        var grid = Grid;
+        var body = cells.Select(p => new BackpackCell(p.X, p.Y)).ToHashSet();
+        foreach (var cell in body)
         {
-            var box = Box(cell);
-            bool left = !cells.Contains(cell + Vector2I.Left), right = !cells.Contains(cell + Vector2I.Right);
-            bool up = !cells.Contains(cell + Vector2I.Up), down = !cells.Contains(cell + Vector2I.Down);
-            // 只内缩一张卡的外缘，长剑和 L 形本体内部保持连贯。
-            var start = box.Position + new Vector2(left ? gap : 0, up ? gap : 0);
-            var end = box.End - new Vector2(right ? gap : 0, down ? gap : 0);
-            DrawRect(new Rect2(start, end - start), new Color(fill, opacity));
-            float width = equipped || vital ? 2 : 1.25f;
-            void Edge(Vector2 from, Vector2 to, Vector2 inward)
-            {
-                DrawLine(from, to, new Color(tone, opacity), width, true);
-                if (equipped) DrawLine(from + inward * 3, to + inward * 3, new Color(tone, .55f), 1, true);
-            }
-            if (up) Edge(start, new(end.X, start.Y), Vector2.Down);
-            if (left) Edge(start, new(start.X, end.Y), Vector2.Right);
-            if (right) Edge(new(end.X, start.Y), end, Vector2.Left);
-            if (down) Edge(new(start.X, end.Y), end, Vector2.Up);
-            if (vital && up && left)
-            {
-                var corner = start + Vector2.One * 8;
-                DrawArc(corner, 4, Mathf.Pi, Mathf.Pi * 1.5f, 8, Soul, 1.3f, true);
-            }
+            grid.Draw(this, cell, new Color(fill, opacity), new Color(tone, opacity), equipped || vital ? 2.5f : 1.6f, joined: body);
+            if (equipped) grid.Draw(this, cell, default, new Color(tone, .65f), 1, 3, body);
         }
 
-        var runs = cells.Where(cell => !cells.Contains(cell + Vector2I.Left))
-            .Select(start =>
-            {
-                int length = 1;
-                while (cells.Contains(start + new Vector2I(length, 0))) length++;
-                return (start, length);
-            });
-        var (labelCell, span) = runs.OrderByDescending(run => run.length).ThenBy(run => run.start.Y).ThenBy(run => run.start.X).First();
-        var first = Box(labelCell);
+        var (labelCell, span) = BackpackHexGrid.LabelRow(body);
+        var first = grid.Box(labelCell);
         float labelWidth = Unit * span;
         int fontSize = Math.Clamp((int)(Unit * .42f), 11, 21);
         var font = GetThemeDefaultFont();
         var texture = owner.TextureFor(card);
         if (texture != null && !main)
         {
-            var textureSize = texture.GetSize();
-            float scale = (Unit - 6) / Math.Max(textureSize.X, textureSize.Y);
-            var size = textureSize * Math.Max(.01f, scale);
-            var center = first.Position + new Vector2(labelWidth / 2, Unit / 2);
-            DrawSetTransform(center, (int)card.Rotation * Mathf.Pi / 2);
-            DrawTextureRect(texture, new Rect2(-size / 2, size), false, new Color(1, 1, 1, opacity));
-            DrawSetTransform(Vector2.Zero);
+            var boxes = body.Select(grid.Box).ToArray();
+            var area = boxes.Aggregate((a, b) => a.Merge(b)).Grow(-3);
+            BackpackHexGrid.DrawArt(this, texture, area, boxes, (int)card.Rotation, owner.TransposeArt(card), opacity);
         }
         else
         {
@@ -421,13 +413,13 @@ public partial class PlayerLoadoutGrid : Control
             while (fontSize > 10 && font.GetStringSize(label, fontSize: fontSize).X > labelWidth - 5) fontSize--;
             while (label.Length > 1 && font.GetStringSize(label, fontSize: fontSize).X > labelWidth - 5)
                 label = label[..^1];
-            DrawString(font, first.Position + new Vector2(2, Unit * .66f), label,
+            DrawString(font, first.Position + new Vector2(2, grid.Radius + fontSize * .38f), label,
                 HorizontalAlignment.Center, labelWidth - 4, fontSize, new Color(main ? Paper : Ink, opacity));
         }
         if (placedInBoard)
-            DrawString(font, first.Position + new Vector2(2, 8), "◆", fontSize: 9, modulate: Gold);
+            DrawString(font, first.Position + new Vector2(Unit * .35f, Unit * .24f), "◆", fontSize: 9, modulate: Gold);
         if (card.Stack > 1)
-            DrawString(font, first.Position + new Vector2(1, Unit - 2), $"×{card.Stack}", HorizontalAlignment.Right, Unit - 3, 10, new Color(Ink, opacity));
+            DrawString(font, first.Position + new Vector2(-2, Unit * .92f), $"×{card.Stack}", HorizontalAlignment.Right, Unit - 3, 10, new Color(Ink, opacity));
     }
 }
 

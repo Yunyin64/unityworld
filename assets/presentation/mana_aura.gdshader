@@ -6,6 +6,7 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float aura_seed = 0.0;
 // 只由观察器的播放时钟驱动，暂停时保持原值。
 uniform float playback_seconds = 0.0;
+uniform float scan_light = 0.0;
 
 varying vec4 shifts;
 varying vec4 motion;
@@ -45,7 +46,10 @@ void fragment() {
     float mist = 0.62 * cloud(p + bend, vec2(-0.16, -0.09) + 0.22 * motion.w * flow, vec2(0.54, 0.37));
     mist += 0.51 * cloud(p - bend, vec2(0.20, 0.13) - 0.19 * flow.yx, vec2(0.49, 0.39));
     float inner = cloud(p, vec2(0.0), vec2(0.51));
-    float rim = 1.0 - smoothstep(0.72, 1.0, length(local));
+    // 尖顶六边格的斜边限制雾光，避免照到相邻的错行格。
+    float edge = max(abs(local.x), abs(local.y) + 0.5 * abs(local.x));
+    float rim = 1.0 - smoothstep(0.72, 1.0, edge);
     float light = (0.33 * inner + 0.93 * mist) * (0.81 + 0.19 * sin(breath));
-    COLOR = vec4(tint.rgb, light * rim * motion.z);
+    COLOR = vec4(mix(tint.rgb, vec3(0.54, 0.88, 1.0), 0.45 * scan_light),
+                 light * rim * motion.z * (1.0 + 0.5 * scan_light));
 }

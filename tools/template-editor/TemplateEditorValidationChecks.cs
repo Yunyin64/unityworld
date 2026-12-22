@@ -9,6 +9,65 @@ namespace Xianxia.Client.TemplateEditorChecks;
 /// <summary>编辑器配置检查与预览回归；只加载定义目录，不启动世界或创建运行时实体。</summary>
 public static class TemplateEditorValidationChecks
 {
+    // 使用当前源表和编辑器的只读预检。列出全部问题，便于分清表间缺失与实际模板阻塞。
+    internal static int Audit(TemplateCatalog catalog)
+    {
+        var issues = new List<string>();
+        void Report(string kind, string id, string message)
+        {
+            var source = catalog.GetSource(kind, id);
+            issues.Add($"{source?.File} 第 {source?.Index} 条 {id}  {message}");
+        }
+
+        var cards = catalog.Cards;
+        var methods = catalog.Cultivations;
+        var templates = catalog.Npcs;
+        foreach (var shape in catalog.Shapes)
+        {
+            try { new CardDefine { ID = shape.ID, SizeShape = shape.ID }.GetShape(catalog.GetShape); }
+            catch (InvalidOperationException error) { Report("Shape", shape.ID, error.Message); }
+        }
+        foreach (var card in cards)
+        {
+            foreach (var issue in TemplateEditorValidator.ValidateCard(card, catalog).Where(i => i.Severity == TemplateIssueSeverity.Error))
+                Report("Card", card.ID, issue.Message);
+            if (card.Keywords?.Contains("GongFa") == true && catalog.GetCultivation(card.ID) == null)
+                Report("Card", card.ID, "缺同 ID 的功法定义");
+        }
+        foreach (var method in methods)
+        {
+            var card = catalog.GetCard(method.ID);
+            if (card?.Keywords?.Contains("GongFa") != true)
+                Report("Practice/GongFa", method.ID, "缺同 ID 的功法卡");
+            foreach (int level in method.BackpackLevels.Select(l => l.Level).Append(1).Distinct())
+            {
+                try
+                {
+                    var layout = method.GetBackpackDefinition(level);
+                    if (card == null) continue;
+                    var anchor = new BackpackPosition(layout.MainCardCells.Min(c => c.X) + 1, layout.MainCardCells.Min(c => c.Y) + 1);
+                    if (!BackpackCoordinates.GetCells(anchor, card.GetShape(catalog.GetShape)).ToHashSet().SetEquals(layout.MainCardCells))
+                        Report("Practice/GongFa", method.ID, $"第 {level} 级固定格与卡形 {card.SizeShape} 不符");
+                }
+                catch (InvalidOperationException error) { Report("Practice/GongFa", method.ID, error.Message); }
+            }
+            foreach (var point in method.Points.Where(p => p.Type == CultivationPointType.Card && catalog.GetCard(p.RefId) == null))
+                Report("Practice/GongFa", method.ID, $"奖励缺卡 {point.RefId}");
+        }
+        foreach (var npc in templates)
+        {
+            var errors = TemplateEditorValidator.Validate(npc, catalog).Issues.Where(i => i.Severity == TemplateIssueSeverity.Error);
+            if (errors.Any()) Report("Npc", npc.ID, string.Join("；", errors.Select(i => $"{i.FieldPath} {i.Message}")));
+        }
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            cards = cards.Count, methods = methods.Count, templates = templates.Count,
+            modes = methods.GroupBy(m => m.ScanMode).ToDictionary(g => g.Key.ToString(), g => g.Count()),
+            errorCount = issues.Count, issues
+        }, TemplateJson.Options));
+        return issues.Count == 0 ? 0 : 1;
+    }
+
     public static void Run(TemplateCatalog catalog)
     {
         int assertions = 0;

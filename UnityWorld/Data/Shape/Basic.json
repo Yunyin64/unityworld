@@ -4,8 +4,7 @@
   { "ID": "3", "DisplayName": "横三格", "Score": 9, "Weight": 6, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }] },
   { "ID": "4", "DisplayName": "横4格", "Score": 14, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }, { "X": 3, "Y": 0 }] },
   { "ID": "5", "DisplayName": "横5格", "Score": 20, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }, { "X": 3, "Y": 0 }, { "X": 4, "Y": 0 }] },
-  { "ID": "Vertical3", "DisplayName": "竖三格", "Score": 9, "Weight": 3, "Cells": [{ "X": 0, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 0, "Y": 2 }] },
-  { "ID": "L3", "Score": 9, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 1, "Y": 1 }] ,"ExpansionCells": [{ "X": 0, "Y": -1 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 1 }]},
-  { "ID": "Square4", "Score": 14, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 1, "Y": 1 }] },
-  { "ID": "L5", "Score": 20, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 0, "Y": 2 }, { "X": 1, "Y": 2 }, { "X": 2, "Y": 2 }] }
+  { "ID": "L3", "DisplayName": "L型3格", "Score": 9, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 1, "Y": 1 }], "ExpansionCells": [{ "X": 0, "Y": -1 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 1 }] },
+  { "ID": "Square4", "DisplayName": "菱形4格", "Score": 14, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 1, "Y": 1 }] },
+  { "ID": "L5", "DisplayName": "L型5格", "Score": 20, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 0, "Y": 2 }, { "X": 1, "Y": 2 }, { "X": 2, "Y": 2 }] }
 ]

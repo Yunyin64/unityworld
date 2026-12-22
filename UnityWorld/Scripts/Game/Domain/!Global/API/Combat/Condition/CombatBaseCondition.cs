@@ -69,7 +69,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>选择背包指定方向共边的卡，可供动作使用 Selected 作为目标范围。</summary>
-        [APIFunc("SelectDirectionalCards", APIType.Condition, "选取指定方向共边的卡", Scope.CombatCard,
+        [APIFunc("SelectDirectionalCards", APIType.Condition, "按固定六向或 Adjacent 选取共边卡，同一张牌只选一次", Scope.CombatCard,
             "Direction:String", "Keyword:String", "Result:List<CombatCard>")]
         public static APIContext SelectDirectionalCards(APIContext ctx)
         {
@@ -81,7 +81,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>判断指定方向是否有一张符合关键词的共边卡。</summary>
-        [APIFunc("HasDirectionalCard", APIType.Condition, "判断指定方向是否有匹配卡", Scope.CombatCard,
+        [APIFunc("HasDirectionalCard", APIType.Condition, "判断固定六向或 Adjacent 是否有匹配的共边卡", Scope.CombatCard,
             "Direction:String", "Keyword:String", "Result:Bool")]
         public static APIContext HasDirectionalCard(APIContext ctx)
         {
@@ -92,7 +92,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>计算指定方向符合关键词的共边卡数，每张实例计一次。</summary>
-        [APIFunc("CountDirectionalCards", APIType.Condition, "计算指定方向的匹配卡数", Scope.CombatCard,
+        [APIFunc("CountDirectionalCards", APIType.Condition, "按固定六向或 Adjacent 计算匹配的共边卡数", Scope.CombatCard,
             "Direction:String", "Keyword:String", "Result:Int")]
         public static APIContext CountDirectionalCards(APIContext ctx)
         {
@@ -195,7 +195,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>按发动瞬间的占格判断事件来源是否在指定参考卡的某一方向。</summary>
-        [APIFunc("WasCardUsedOnSide", APIType.Condition, "判断指定方向的卡是否实际发动", Scope.CombatCard,
+        [APIFunc("WasCardUsedOnSide", APIType.Condition, "按发动时的占格判断固定六向或 Adjacent 的共边卡是否发动", Scope.CombatCard,
             "Reference:CombatCard", "Direction:String", "Keyword:String", "Result:Bool")]
         public static APIContext WasCardUsedOnSide(APIContext ctx)
         {
@@ -207,14 +207,14 @@ namespace UnityWorld.Game.Domain
                 ReferenceEquals(reference.Owner, source.Owner) && (keyword == "Any" || source.GetKeywords().Contains(keyword)) &&
                 placements != null && placements.TryGetValue(reference.Id, out var referenceCells) &&
                 placements.TryGetValue(source.Id, out var sourceCells) &&
-                CombatBackpack.HasSharedEdge(referenceCells, sourceCells, ctx.GetStringValue("Direction"));
+                reference.Owner.Backpack.HasSharedEdge(referenceCells, sourceCells, ctx.GetStringValue("Direction"));
             ctx.Set("Result", matches);
             ctx.Set("Ret", matches);
             return ctx;
         }
 
         /// <summary>判断被移动卡是否新进入参照卡的指定方位。</summary>
-        [APIFunc("WasCardMovedIntoSide", APIType.Condition, "指定方位由不共边变为共边", Scope.CombatCard,
+        [APIFunc("WasCardMovedIntoSide", APIType.Condition, "按位移前后的实际占格判断是否新进入固定六向或 Adjacent 的共边位置", Scope.CombatCard,
             "Reference:CombatCard", "Direction:String", "Keyword:String", "Result:Bool")]
         public static APIContext WasCardMovedIntoSide(APIContext ctx)
         {
@@ -223,17 +223,12 @@ namespace UnityWorld.Game.Domain
             var keyword = ctx.GetStringValue("Keyword", "Any");
             var direction = ctx.GetStringValue("Direction");
             var placements = ctx.EventPlacements;
-            bool matches = false;
-            if (ctx.EventName == "OnCardDisplaced" && moved?.Owner != null && reference != null && moved != reference &&
+            bool matches = ctx.EventName == "OnCardDisplaced" && moved?.Owner != null && reference != null && moved != reference &&
                 ReferenceEquals(moved.Owner, reference.Owner) && (keyword == "Any" || moved.GetKeywords().Contains(keyword)) &&
                 placements != null && placements.TryGetValue(reference.Id, out var referenceCells) &&
-                placements.TryGetValue(moved.Id, out var newCells) && CombatBackpack.HasSharedEdge(referenceCells, newCells, direction))
-            {
-                int dx = ctx.GetValue("OldX", 0) - ctx.GetValue("NewX", 0);
-                int dy = ctx.GetValue("OldY", 0) - ctx.GetValue("NewY", 0);
-                var oldCells = newCells.Select(cell => new BackpackCell(cell.X + dx, cell.Y + dy)).ToArray();
-                matches = !CombatBackpack.HasSharedEdge(referenceCells, oldCells, direction);
-            }
+                placements.TryGetValue(moved.Id, out var newCells) && ctx.PreviousCells.Count > 0 &&
+                moved.Owner.Backpack.HasSharedEdge(referenceCells, newCells, direction) &&
+                !moved.Owner.Backpack.HasSharedEdge(referenceCells, ctx.PreviousCells, direction);
             ctx.Set("Result", matches);
             ctx.Set("Ret", matches);
             return ctx;

@@ -36,6 +36,83 @@ internal static class PresentationCoreChecks
         }
         finally { WorldMgr.End(); }
     }
+    // 和首页、模板编辑器共用项目案例与角色，避免检查另造一副牌。
+    internal static void CheckHex(string root, string dataRoot, string directory)
+    {
+        // 非方盘中七格功法占满第一圈，批号 1 对应几何第二圈。
+        var center = new BackpackCell(2, 1);
+        var layout = new NpcBackpackData { Width = 5, Height = 3 };
+        for (int y = 0; y < layout.Height; y++)
+        for (int x = 0; x < layout.Width; x++)
+            layout.Cells[(x, y)] = new(x, y) { IsMainCard = BackpackCoordinates.Distance(center, new(x, y)) <= 1 };
+        var method = new CultivationDefine { ScanMode = BackpackScanMode.Outward, BackpackLevels =
+            [new() { Width = 5, Height = 3, MainCardCells = layout.MainCardCells, ScanCenter = center }] };
+        var batches = CombatBackpack.BuildScanBatches(layout, method, 1, out _);
+        Check(batches[0].Cells.Count == 7 && batches[1].Number == 2 && batches.SelectMany(b => b.Cells).Count() == 15,
+            "非方盘跳过空圈，保留每个本体格");
+        method.ScanMode = BackpackScanMode.LeftToRight;
+        Check(CombatBackpack.BuildScanBatches(layout, method, 1, out _).Count == 5, "五列三行的逐列轮长为五批");
+
+        string manifest = Path.Combine(root, "assets/testing/battle_cases.json");
+        var sample = BattleCaseCatalog.Load(manifest);
+        var fingerprint = BattleCaseFactory.Fingerprint(dataRoot).Sha256;
+        foreach (var battle in new[] { sample, BattleCaseCatalog.Load(manifest, "row-column") })
+            File.WriteAllText(Path.Combine(directory, battle.Id + ".json"),
+                BattleCaseFactory.VerifyVersion(battle, fingerprint).ToJson());
+
+        WorldMgr.Initialize(sample.WorldSeed, dataRoot);
+        try
+        {
+            WorldMgr.Start();
+            var a = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get(sample.Participants[0].TemplateId));
+            var b = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get(sample.Participants[1].TemplateId));
+            var scene = Scene(a, b);
+            var actor = scene.GetCombatants()[a.Id];
+            var target = scene.GetCombatants()[b.Id];
+            var projector = new BattleSnapshotProjector();
+            projector.CaptureInitial(scene);
+            var before = projector.CopyNpc(target).Backpack;
+            Check(before.ScanCenter == new CellSnapshot(2, 2) && before.BatchCount == 4, "扩圈中心与四个非空批次");
+            Check(before.ScanBatches.SelectMany(batch => batch.Cells).SequenceEqual(target.Backpack.ScanBatches.SelectMany(batch => batch.Cells)),
+                "快照保留每批的真实起点和顺序");
+            target.Backpack.Charge(49.5);
+            actor.Backpack.AddStun(2);
+            scene.Tick();
+            var after = projector.CopyNpc(target).Backpack;
+            Check(scene.CurrentTick == 1 && after.CompletedBatches == 5 && after.Round == 2 && after.BatchIndex == 1 && after.ScanProgress == .5m,
+                "单步跨轮完成下一轮功法并保留余量");
+            Check(projector.CopyNpc(actor).Backpack is { StunTicks: 1, ScanProgress: 0, Round: 1, BatchIndex: 0 },
+                "对手独立停留在首批");
+            Check(ReferenceEquals(before.ScanBatches, after.ScanBatches) && before.Round == 1 && before.ScanProgress == 0,
+                "只读表复用，历史时钟不变");
+            // 两名角色同一位置的横二格朝向相反。先触发实际分配，再在同 Tick 召回。
+            scene.DrainPresentationEvents();
+            var pair = new[] { actor, target }.Select(n => n.GetField().Single(c => c.DefineId == "card_shui_freeze")).ToArray();
+            foreach (var card in pair)
+            {
+                Light(card);
+                Check(card.Owner.TryRecall(card) && !card.Owner.Backpack.GetCardRotation(card.Id).HasValue,
+                    "召回后战斗位置和朝向同时释放");
+            }
+            var events = scene.DrainPresentationEvents();
+            var recalled = events.Where(e => e.Kind == CombatPresentationKind.CardRecalledFromBackpack).Select(e => e.Card!).ToArray();
+            Check(recalled.Length == 2 && recalled[0].Cells.ToHashSet().SetEquals(recalled[1].Cells) &&
+                recalled[0].Rotation == BackpackRotation.None && recalled[1].Rotation == BackpackRotation.Clockwise180,
+                "同占格的相反朝向未丢失");
+            foreach (var card in recalled)
+            {
+                var assigned = events.First(e => e.Card?.Id == card.Id && e.ManaAssigned != null);
+                Check(assigned.Tick == scene.CurrentTick && assigned.Card!.Cells.SequenceEqual(card.Cells) &&
+                    assigned.Card.Shape.SequenceEqual(card.Shape) && assigned.Card.Rotation == card.Rotation,
+                    "同 Tick 早先的灵元事件仍可独立定位该卡");
+            }
+            Check(projector.CopyNpc(target).Cards.All(c => c.Id != pair[1].Id), "终态不借用备战位置");
+            scene.Cleanup();
+            Console.WriteLine($"HEX_PRESENTATION_CORE_OK assertions={_assertions}");
+        }
+        finally { WorldMgr.End(); }
+    }
+
     private static Npc NewNpc()
     {
         var npc = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "presentation-test", InitStat = new()

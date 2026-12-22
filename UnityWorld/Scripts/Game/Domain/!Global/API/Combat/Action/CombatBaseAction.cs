@@ -40,7 +40,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>选择目标并尝试沿指定方向滑移，统计成功移动的卡牌。</summary>
-        [APIFunc("SlideCard", APIType.Action, "将目标卡沿四向滑动至阻碍前", Scope.CombatCard,
+        [APIFunc("SlideCard", APIType.Action, "整牌沿固定六向或显式上、下滑到受阻，随机只抽可走的固定方向", Scope.CombatCard,
             "Domain:CardDomain", "Direction:String")]
         public static APIContext SlideCard(APIContext ctx)
         {

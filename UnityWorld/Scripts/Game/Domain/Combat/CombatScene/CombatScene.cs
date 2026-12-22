@@ -20,7 +20,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>本场战斗已经推进的 Tick 数。</summary>
         public int CurrentTick { get; private set; }
 
-        /// <summary>背包扫描一行所需的进度，普通速度每 Tick 增加一点。</summary>
+        /// <summary>背包扫描一批所需的进度，普通速度每 Tick 增加一点。</summary>
         public int TicksPerRow { get; init; } = 10;
 
         /// <summary>本场战斗是否已结束。</summary>
@@ -90,7 +90,7 @@ namespace UnityWorld.Game.Domain.Combat
             FlushCombatChanges(defeated);
         }
 
-        /// <summary>推进一个 Tick，处理到行的背包、战斗结束条件和存活角色的刷新。</summary>
+        /// <summary>推进一个 Tick，处理到期批次、战斗结束条件和存活角色的刷新。</summary>
         public void Tick()
         {
             mainScene = this;

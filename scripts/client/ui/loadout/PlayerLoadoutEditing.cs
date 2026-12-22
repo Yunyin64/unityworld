@@ -11,7 +11,7 @@ namespace Xianxia.Client.UI;
 public partial class PlayerCardLoadout
 {
     private IReadOnlySet<int>? ApplyPlacement(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation,
-        out List<string> issues)
+        bool main, out List<string> issues)
     {
         issues = [];
         if (actor == null || snapshot == null) return null;
@@ -36,7 +36,7 @@ public partial class PlayerCardLoadout
         var cards = draftCards.CloneSelection();
         var layout = draftLayout.Clone();
         var returning = new HashSet<int>();
-        if (position == snapshot.Dantian && card.IsGongFa)
+        if (main && card.IsGongFa)
         {
             if (snapshot.MainCardId == cardId) return null;
             if (cards.MainGongFaCardId is int previous)
@@ -62,7 +62,7 @@ public partial class PlayerCardLoadout
         {
             if (!snapshot.MainCardId.HasValue) throw new InvalidOperationException("请先将功法放入丹田。");
             if (snapshot.MainCardId == cardId) throw new InvalidOperationException("主功法固定在丹田。");
-            var cells = BackpackCoordinates.GetCells(position, card.Shape);
+            var cells = BackpackCoordinates.GetCells(position, card.Shape, snapshot.MainOrigin);
             var attachment = snapshot.GetVitalPreview(card, position);
             if (!snapshot.CanChangeVitalSpace(card, attachment, out var candidateField))
             {
@@ -158,7 +158,7 @@ public partial class PlayerCardLoadout
         }
         entry.Position = position;
         entry.Rotation = card.Rotation;
-        entry.OccupiedCells = DraftCells(position, card.Shape).OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ToList();
+        entry.OccupiedCells = DraftCells(position, card.Shape, layout.MainOrigin).OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ToList();
     }
 
     private static (bool Success, List<string> Issues) ValidateDraftPlacement(NpcCardData cards, NpcBackpackData layout, int movedCardId)
@@ -174,7 +174,7 @@ public partial class PlayerCardLoadout
                     issues.Add("此摆放会让卡牌超出有效空间或失去落点。");
             }
             else if (entry.CardId == movedCardId)
-                issues.AddRange(ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(field, entry.OccupiedCells).Issues);
+                issues.AddRange(ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(field, entry.OccupiedCells, layout.MainOrigin).Issues);
             else if (entry.OccupiedCells.Any(field.Contains))
                 issues.Add("此摆放会与外围备战卡重叠。");
             if (occupied.Overlaps(entry.OccupiedCells)) issues.Add("卡牌实际占格重叠。");
@@ -272,18 +272,18 @@ public partial class PlayerCardLoadout
 
                 // 自动找位只服务预览。招式放不下时保留待摆项，点保存再报错。
                 var at = layout.Cells.Values.Select(BackpackCoordinates.ToPosition).FirstOrDefault(position =>
-                    DraftCells(position, shape).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)));
+                    DraftCells(position, shape, layout.MainOrigin).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)));
                 cards.Reserve.Remove(id);
                 if (!cards.Field.Contains(id)) cards.Field.Add(id);
                 if (at == default) continue;
                 SetDraftPosition(cards, layout, card, at);
-                occupied.UnionWith(DraftCells(at, shape));
+                occupied.UnionWith(DraftCells(at, shape, layout.MainOrigin));
             }
         }
     }
 
-    private static IEnumerable<BackpackCell> DraftCells(BackpackPosition position, IReadOnlyList<BackpackCell> shape)
-        => shape.Select(cell => new BackpackCell(position.X - 1 + cell.X, position.Y - 1 + cell.Y));
+    private static IEnumerable<BackpackCell> DraftCells(BackpackPosition position, IReadOnlyList<BackpackCell> shape, BackpackCell origin)
+        => BackpackCoordinates.GetCells(new(position.X - 1, position.Y - 1), shape, shape, origin);
 
     private void Save() => Save(replenishWounds: false);
 

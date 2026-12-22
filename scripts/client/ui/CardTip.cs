@@ -10,7 +10,7 @@ namespace Xianxia.Client.UI;
 public partial class CardTip : PanelContainer
 {
     private static readonly Color Ink = new("514935");
-    private static readonly Color Paper = new("efe1c0");
+    private static readonly Color Paper = new("ddcba7");
     private static readonly Color Grid = new("baa480");
     private static readonly Color Dantian = new("c96f60");
     private static readonly Color Equipment = new("cfa66a");
@@ -30,13 +30,15 @@ public partial class CardTip : PanelContainer
         bool sameLayout = ReferenceEquals(prior?.Layout, data.Layout) ||
             prior?.Layout is { } oldLayout && data.Layout is { } newLayout &&
             oldLayout.Width == newLayout.Width && oldLayout.Height == newLayout.Height &&
+            oldLayout.Level == newLayout.Level && oldLayout.ScanCenter == newLayout.ScanCenter &&
             oldLayout.ValidCells.SequenceEqual(newLayout.ValidCells) && oldLayout.MainCardCells.SequenceEqual(newLayout.MainCardCells) &&
             oldLayout.EquipmentCells.SequenceEqual(newLayout.EquipmentCells);
         if (prior != null && sameLayout &&
             prior with { Shape = data.Shape, Keywords = data.Keywords, Mana = data.Mana, Layout = data.Layout } == data &&
             prior.Shape.SequenceEqual(data.Shape) && prior.Keywords.SequenceEqual(data.Keywords) && prior.Mana.SequenceEqual(data.Mana))
             return false;
-        current = data;
+        // 制卡窗口可以就地改圆心。留一份上次绘制的布局，避免同一引用掩盖变化。
+        current = data with { Layout = data.Layout?.Clone() };
 
         var title = GetNode<Label>("%Title");
         title.Text = data.Title;
@@ -73,12 +75,11 @@ public partial class CardTip : PanelContainer
             heading.AddChild(chip);
         }
 
-        var shape = GetNode<GridContainer>("%Shape");
         GetNode<Control>("%ShapeRow").Visible = data.Shape.Count != 0;
         if (data.Shape.Count > 0)
         {
-            var (width, height, cells) = ShapeGrid(data.Shape);
-            PaintGrid(shape, width, height, cells, [], []);
+            GetNode<Label>("%ShapeLabel").Text = data.Rotation is { } rotation ? $"形状  {(int)rotation * 60}°" : "形状";
+            PaintGrid(GetNode<Control>("%Shape"), data.Shape.Select(BackpackHexGrid.Local).ToArray());
         }
 
         var mana = GetNode<Control>("%Mana");
@@ -101,12 +102,23 @@ public partial class CardTip : PanelContainer
         GetNode<Control>("%BackpackRow").Visible = data.Layout != null;
         if (data.Layout is { } layout)
         {
-            PaintGrid(GetNode<GridContainer>("%Backpack"), layout.Width, layout.Height, layout.GetValidCells(),
-                layout.MainCardCells.ToHashSet(), layout.EquipmentCells.ToHashSet());
+            PaintGrid(GetNode<Control>("%Backpack"), layout.GetValidCells(), layout, data.MainRow);
             GetNode<Label>("%BackpackLabel").Text = $"背包布局\n{layout.Width} × {layout.Height}";
-            GetNode<Label>("%EquipmentLegend").Visible = layout.EquipmentCells.Any();
+            var legend = new List<string> { "丹田" };
+            if (layout.ScanCenter.HasValue) legend.Add("◆ 圆心");
+            if (layout.EquipmentCells.Any()) legend.Add("装备格");
+            GetNode<Label>("%EquipmentLegend").Text = string.Join("\n", legend);
         }
 
+        string scan = "";
+        if (data.ScanMode is { } mode && data.Layout != null)
+        {
+            scan = (data.IsMain ? "出战扫法　" : "任主功法时　") + BackpackScanPreview.ModeName(mode);
+            if (data.Layout.ScanCenter is { } center) scan += $" · 圆心 {BackpackCoordinates.ToPosition(center)}";
+            if (!data.IsMain && data.CurrentMode is { } active)
+                scan += $"\n当前背包　{BackpackScanPreview.ModeName(active)}";
+        }
+        SetText("%ScanMode", scan);
         GetNode<Control>("%EffectPanel").Visible = SetText("%Description", data.Description);
         SetText("%State", data.State);
         SetText("%Equipment", data.Equipment);
@@ -126,48 +138,55 @@ public partial class CardTip : PanelContainer
         return label.Visible;
     }
 
-    private static (int Width, int Height, HashSet<BackpackCell> Cells) ShapeGrid(IReadOnlyList<BackpackCell> shape)
+    // TCA 的菜单与列表只能接受纹理。与卡库共用形状投影，浅色表示扩展格。
+    internal static Texture2D ShapeIcon(ShapeDefine shape)
     {
-        int left = shape.Min(cell => cell.X);
-        int top = shape.Min(cell => cell.Y);
-        return (shape.Max(cell => cell.X) - left + 1, shape.Max(cell => cell.Y) - top + 1,
-            shape.Select(cell => new BackpackCell(cell.X - left, cell.Y - top)).ToHashSet());
-    }
-
-    // 下拉菜单和列表只接受纹理。沿用卡面格图的本体坐标和空洞，用暗边适配浅色纸面。
-    internal static Texture2D ShapeIcon(IReadOnlyList<BackpackCell> shape)
-    {
-        var (width, height, cells) = ShapeGrid(shape);
-        int step = Math.Max(1, Math.Min(16, Math.Min(80 / width, 40 / height)));
+        var body = shape.Cells.Select(BackpackHexGrid.Local).ToHashSet();
+        var extra = shape.ExpansionCells.Select(BackpackHexGrid.Local).ToHashSet();
+        var grid = BackpackHexGrid.FitCells(new Rect2(1, 1, 78, 38), body.Concat(extra), 18);
         using var image = Image.CreateEmpty(80, 40, false, Image.Format.Rgba8);
-        int left = (image.GetWidth() - width * step) / 2;
-        int top = (image.GetHeight() - height * step) / 2;
-        foreach (var cell in cells)
+        for (int y = 0; y < 40; y++)
+        for (int x = 0; x < 80; x++)
         {
-            var box = new Rect2I(left + cell.X * step, top + cell.Y * step, Math.Max(1, step - 2), Math.Max(1, step - 2));
-            image.FillRect(box, Ink);
-            if (step > 4) image.FillRect(box.Grow(-1), Grid);
+            var pixel = new Vector2(x + .5f, y + .5f);
+            var cell = grid.Hit(pixel);
+            bool solid = body.Contains(cell);
+            if (!solid && !extra.Contains(cell)) continue;
+            var delta = (pixel - grid.Center(cell)).Abs();
+            float inset = grid.Width / 2 - Math.Max(delta.X, delta.X / 2 + delta.Y * .8660254f);
+            if (inset > .3f) image.SetPixel(x, y, inset < 1.3f ? Ink : solid ? Grid : new Color("91b8a48a"));
         }
         return ImageTexture.CreateFromImage(image);
     }
 
-    private static void PaintGrid(GridContainer grid, int width, int height, HashSet<BackpackCell> valid,
-        HashSet<BackpackCell> main, HashSet<BackpackCell> equipment)
+    private static void PaintGrid(Control host, IReadOnlyCollection<BackpackCell> cells,
+        BackpackLevelDefine? layout = null, int mainRow = 0)
     {
-        ClearChildren(grid);
-        grid.Columns = width;
-        int side = Math.Clamp(112 / Math.Max(width, height), 4, 16);
-        for (int y = 0; y < height; y++)
-        for (int x = 0; x < width; x++)
+        ClearChildren(host);
+        var grid = BackpackHexGrid.FitCells(new Rect2(0, 0, 116, 98), cells, layout == null ? 18 : 16, mainRow);
+        var bounds = cells.Select(grid.Box).Aggregate((a, b) => a.Merge(b));
+        host.CustomMinimumSize = bounds.Size.Ceil();
+        var equipment = layout?.EquipmentCells.ToHashSet();
+        foreach (var cell in cells.OrderBy(c => c.Y).ThenBy(c => c.X))
         {
-            BackpackCell cell = new(x, y);
-            Color color = main.Contains(cell) ? Dantian : equipment.Contains(cell) ? Equipment :
-                valid.Contains(cell) ? Grid : Colors.Transparent;
-            grid.AddChild(new ColorRect
+            var color = layout == null ? Grid : layout.MainCardCells.Contains(cell) ? Dantian :
+                equipment!.Contains(cell) ? Equipment : Paper;
+            var tile = new Polygon2D
             {
-                Color = main.Count > 0 && color == Grid ? Paper : color,
-                CustomMinimumSize = new Vector2(side, side), MouseFilter = MouseFilterEnum.Ignore
-            });
+                Name = $"Cell_{cell.X}_{cell.Y}",
+                Polygon = BackpackHexGrid.Corners(grid.Box(cell).Grow(-Math.Min(.8f, grid.Width * .08f))),
+                Color = color, Position = -bounds.Position, Antialiased = true
+            };
+            host.AddChild(tile);
+            if (layout?.ScanCenter == cell)
+            {
+                float r = grid.Width * .31f;
+                tile.AddChild(new Polygon2D
+                {
+                    Name = "Center", Color = new Color("fff2a7"), Position = grid.Center(cell),
+                    Polygon = [new(0, -r), new(r, 0), new(0, r), new(-r, 0)], Antialiased = true
+                });
+            }
         }
     }
 
@@ -197,6 +216,11 @@ internal sealed record CardTipData(string Title, string Description, Texture2D? 
     internal IReadOnlyList<KeyValuePair<string, int>> Mana { get; init; } = [];
     internal ObserverArtCatalog? Assets { get; init; }
     internal BackpackLevelDefine? Layout { get; init; }
+    internal BackpackRotation? Rotation { get; init; }
+    internal BackpackScanMode? ScanMode { get; init; }
+    internal BackpackScanMode? CurrentMode { get; init; }
+    internal bool IsMain { get; init; }
+    internal int MainRow { get; init; }
     internal string State { get; init; } = "";
     internal string Equipment { get; init; } = "";
     internal string Cultivation { get; init; } = "";
@@ -228,7 +252,7 @@ internal sealed record CardTipData(string Title, string Description, Texture2D? 
         return new CardTipData(ObserverArtCatalog.CardName(card.DisplayName, card.ID), card.Desc, art)
         {
             Keywords = card.Keywords, Shape = shape, Mana = card.ManaCost.ToArray(),
-            Assets = assets, Layout = layout,
+            Assets = assets, Layout = layout, ScanMode = method?.ScanMode,
             State = card.Keywords.Contains("Amount") ? $"弹药上限　{card.AmountMax}" : "",
             Cultivation = method == null || points == null ? "" : points >= method.MaxPoint
                 ? $"修行进度　{points}/{method.MaxPoint}　已修满" : $"修行进度　{points}/{method.MaxPoint}",

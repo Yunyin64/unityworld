@@ -29,7 +29,7 @@ namespace UnityWorld.Tests
                 var rightCard = fighter.GetReserve().Single(card => card.Id == right.Id);
                 var randomCard = fighter.GetReserve().Single(card => card.Id == random.Id);
                 Check(!fighter.TryDeploy(leftCard, CombatCardSlideType.Left, null) && fighter.GetReserve().Contains(leftCard),
-                    "左右部署没有来源占格时保留候补");
+                    "定向部署没有来源占格时保留候补");
                 Check(fighter.TryDeploy(leftCard, CombatCardSlideType.Left, sourceCard) &&
                     fighter.Backpack.GetCardCells(pair.Id).SequenceEqual([new BackpackCell(2, 1), new(3, 1)]),
                     "向左跳过相邻的挡牌，在同一行找最近的两格");
@@ -43,6 +43,32 @@ namespace UnityWorld.Tests
                     fighter.TryDeploy(randomCard, CombatCardSlideType.Random, null) &&
                     fighter.Backpack.GetCardPosition(random.Id) is { } position && legal.Contains(position),
                     "随机部署在整包的合法位置取一个，部署后有本场坐标");
+            }
+            finally { scene.Cleanup(); }
+
+            npc = Npc();
+            source = Place(npc, "bp_focus", 2, 4);
+            Place(npc, "bp_focus", 2, 3);
+            var rotated = BackpackModelTests.Place(npc, "bp_soul_reserve_pair", 4, 0, BackpackRotation.Clockwise60);
+            var single = npc.GainCard("bp_focus");
+            npc.AssignToReserve(single.Id);
+            scene = Scene(npc, Npc());
+            try
+            {
+                var fighter = scene.GetCombatants()[npc.Id];
+                var origin = Card(scene, npc, source);
+                var candidate = fighter.GetReserve().Single();
+                Check(!fighter.TryDeploy(candidate, CombatCardSlideType.Up, origin) &&
+                    !fighter.TryDeploy(candidate, CombatCardSlideType.UpRight, null) &&
+                    fighter.TryDeploy(candidate, CombatCardSlideType.UpRight, origin) &&
+                    fighter.Backpack.CardAt(new(3, 2)) == single.Id, "右上首格被挡，沿同一条斜线找到第二格");
+                var spell = Card(scene, npc, rotated);
+                Check(fighter.TryRecall(spell) && fighter.Backpack.GetCardRotation(spell.Id) == null &&
+                    fighter.TryDeploy(spell, CombatCardSlideType.Left, origin) &&
+                    fighter.Backpack.GetCardCells(spell.Id).SequenceEqual([new(0, 4), new(1, 4)]) &&
+                    fighter.Backpack.GetCardRotation(spell.Id) == BackpackRotation.None &&
+                    npc.GetBackpackSnapshot().GetRotation(spell.Id) == BackpackRotation.Clockwise60,
+                    "召回清理战中朝向，再部署按初始横形，战前朝向不变");
             }
             finally { scene.Cleanup(); }
         }

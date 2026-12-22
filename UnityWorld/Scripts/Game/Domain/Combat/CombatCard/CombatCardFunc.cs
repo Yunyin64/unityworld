@@ -7,7 +7,7 @@ namespace UnityWorld.Game.Domain.Combat
         // ── 拼点与待发槽 ──
 
         /// <summary>
-        /// 锁定本次拼点。普通招式入空槽，射击和后招留到行末处理。
+        /// 锁定本次拼点。普通招式入空槽，射击和后招留到批末处理。
         /// </summary>
         /// <param name="contestType">本次实际拼点类型。</param>
         /// <param name="element">元素类型（仅攻击类有效）</param>
@@ -19,7 +19,7 @@ namespace UnityWorld.Game.Domain.Combat
                 throw new InvalidOperationException($"{DefineId} 只能在已配置拼点关键词并获准发动时提交拼点。");
             var previous = Owner.PendingSlot;
             if (Owner.RowContest.Contest != null)
-                throw new InvalidOperationException($"{DefineId} 本行已提交拼点。");
+                throw new InvalidOperationException($"{DefineId} 本批已提交拼点。");
             // 构造 ContestData 快照
             var contestData = new ContestData
             {

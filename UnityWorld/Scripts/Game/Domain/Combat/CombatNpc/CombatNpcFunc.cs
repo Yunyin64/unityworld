@@ -124,7 +124,7 @@ namespace UnityWorld.Game.Domain.Combat
             ProcessContestAtBoundary(PendingSlot, target, target.PendingSlot);
         }
 
-        /// <summary>只结算本批行边界快照中的槽；结算事件新产生的槽留给后续边界。</summary>
+        /// <summary>只结算本批结束时快照中的槽，回调中新产生的待发留给下一批。</summary>
         internal bool ProcessContestAtBoundary(ContestData expectedOwn, CombatNpc target, ContestData expectedOther)
         {
             bool IsCurrentPair() => ReferenceEquals(PendingSlot, expectedOwn) &&
@@ -259,7 +259,7 @@ namespace UnityWorld.Game.Domain.Combat
             var npcA = contestA.OwnerNpc;
             var npcB = contestB.OwnerNpc;
             if (!Scene.AtContestBoundary)
-                throw new InvalidOperationException("只能在战斗事件处理结束后的行边界进行配对。");
+                throw new InvalidOperationException("只能在战斗事件处理结束后的批次边界进行配对。");
 
             var contestId = Scene.NextPresentationIdentity();
             contestA.PresentationContestId = contestB.PresentationContestId = contestId;

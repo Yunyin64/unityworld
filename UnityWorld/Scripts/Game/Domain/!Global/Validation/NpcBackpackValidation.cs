@@ -52,18 +52,18 @@ namespace UnityWorld.Game.Domain
             return (issues.Count == 0, issues);
         }
 
-        /// <summary>检查备战卡的实际占格是否全部在有效格外，且至少一格与有效格正交共边。</summary>
+        /// <summary>备战卡须整张在合成盘以外，任一格沿六向贴边即可。</summary>
         public (bool Success, List<string> Issues) ValidatePreparationPlacement(IReadOnlySet<BackpackCell> field,
-            IEnumerable<BackpackCell> cells)
+            IEnumerable<BackpackCell> cells, BackpackCell mainOrigin = default)
         {
             bool touches = false;
             foreach (var cell in cells)
             {
                 if (field.Contains(cell)) return (false, ["备战卡须整张位于背包外。"]);
-                touches = touches || field.Contains(new(cell.X - 1, cell.Y)) || field.Contains(new(cell.X + 1, cell.Y)) ||
-                    field.Contains(new(cell.X, cell.Y - 1)) || field.Contains(new(cell.X, cell.Y + 1));
+                for (int i = 0; i < 6 && !touches; i++)
+                    touches = field.Contains(BackpackCoordinates.Neighbor(cell, i, mainOrigin));
             }
-            return touches ? (true, []) : (false, ["备战卡须至少有一格与背包正交共边。"]);
+            return touches ? (true, []) : (false, ["备战卡须至少有一格与背包共边。"]);
         }
 
         /// <summary>核对选卡分组及整套摆放，上场占包内，备战在包外共边。</summary>
@@ -111,7 +111,7 @@ namespace UnityWorld.Game.Domain
                 if (entry.Position is not { } position || !byId.TryGetValue(entry.CardId, out var card)) continue;
                 if (isField) placed.Add(card.Id);
                 List<BackpackCell> cells;
-                try { cells = NpcSystemBackpack.CellsFromPosition(card, position, entry.Rotation); }
+                try { cells = NpcSystemBackpack.CellsFromPosition(card, position, entry.Rotation, data.MainOrigin); }
                 catch (Exception error) when (error is InvalidOperationException or OverflowException)
                 {
                     issues.Add($"卡 {card.DefineId}/{card.Id} 的锚点或朝向无效。");
@@ -125,7 +125,7 @@ namespace UnityWorld.Game.Domain
                 if (valid != null)
                 {
                     if (!isField)
-                        foreach (string issue in ValidatePreparationPlacement(valid, cells).Issues)
+                        foreach (string issue in ValidatePreparationPlacement(valid, cells, data.MainOrigin).Issues)
                             issues.Add($"卡 {card.DisplayName}/{card.Id} 备战位置 {position}：{issue}");
                     if (isField && cells.Any(cell => !valid.Contains(cell)))
                         issues.Add($"卡 {card.DefineId}/{card.Id} 位置 {position} 越出背包有效空间。");

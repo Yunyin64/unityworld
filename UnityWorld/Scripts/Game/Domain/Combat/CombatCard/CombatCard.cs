@@ -138,7 +138,7 @@ namespace UnityWorld.Game.Domain.Combat
         {
             // 脚本可在广播真正分派前移动卡。使用事件的方位始终取提交发动时的布局。
             var useContext = CreateCtx();
-            useContext.EventPlacements = Owner.Backpack.Placements.ToDictionary(pair => pair.Key, pair => pair.Value);
+            useContext.EventPlacements = Owner.Backpack.SnapshotPlacements();
             DispatchManaUsed(paidMana);
             CallMainKeyword("OnScanEnd", useContext, true);
             Scene.TriggerCombatEvent("OnUse", useContext);

@@ -10,18 +10,18 @@ namespace UnityWorld.Game.Domain.Combat
         internal long? PresentationContestId { get; set; }
 
         /// <summary>处理卡牌扫描末格，尝试发动或通知未能发动</summary>
-        internal void ResolveScanEnd(ref bool rowActivationUsed)
+        internal void ResolveScanEnd(ref bool activationUsed)
         {
-            // 充能可以在同一 Tick 扫多行。上次已结算的卡按实际蓄灵进入下一次扫描。
+            // 充能可以在同一 Tick 扫多批。上次已结算的卡按实际蓄灵进入下一次扫描。
             ReLoad();
             var wasFrozen = IsFrozen;
-            if (!wasFrozen && !rowActivationUsed && CanUseAtScanEnd())
+            if (!wasFrozen && !activationUsed && CanUseAtScanEnd())
             {
-                CommitScanUse(ref rowActivationUsed);
+                CommitScanUse(ref activationUsed);
                 return;
             }
 
-            // 本行额度已用、缺灵或冻结也算一次真实末格。主词先处理失败，再解冻。
+            // 本批额度已用、缺灵或冻结也算一次真实末格。主词先处理失败，再解冻。
             CallMainKeyword("OnScanEnd", CreateCtx(), false);
             if (wasFrozen) ConsumeFreezeAtScanEnd();
         }
@@ -33,15 +33,15 @@ namespace UnityWorld.Game.Domain.Combat
             return CallMainKeyword("CanCommitScan", CreateCtx()) is true;
         }
 
-        /// <summary>占用本行发动名额，支付灵元并提交用卡</summary>
-        private void CommitScanUse(ref bool rowActivationUsed)
+        /// <summary>占用本批发动名额，支付灵元并提交用卡</summary>
+        private void CommitScanUse(ref bool activationUsed)
         {
             Scene.ThrowIfEventAborted();
             var paidMana = AssignedElements.ToArray();
             var resourcesBefore = Scene.PresentationRecordingEnabled
                 ? CombatScene.PresentationCopy(paidMana.Select(e => e.ToString())) : null;
             // 先提交公共资源和次数。主词在表现记录和玩法事件之前提交自己的阶段及额度。
-            rowActivationUsed = true;
+            activationUsed = true;
             ClearAssignedMana();
             UseCount++;
             var parentOrigin = Scene.CapturePresentationOrigin();

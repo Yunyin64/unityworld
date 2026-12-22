@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 
@@ -15,8 +17,11 @@ internal static partial class TcaCardAutofill
         RegexOptions.CultureInvariant);
 
     internal static (CardDefine Card, CultivationDefine? Cultivation) Prepare(string reply, string intent,
-        TcaTemplate effects, CardDefine draft, CultivationDefine? cultivation, TemplateCatalog catalog)
+        TcaTemplate effects, CardDefine draft, CultivationDefine? cultivation, TemplateCatalog catalog,
+        bool draftChanged = false, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (draftChanged) throw new InvalidDataException("草稿已变化，请对当前组合重新发送。");
         try
         {
             using var document = JsonDocument.Parse(reply);
@@ -69,8 +74,7 @@ internal static partial class TcaCardAutofill
 
         TcaCardProperties.Prepare(card, effects, catalog);
 
-        if (!reply.TryGetProperty("Cultivation", out var data))
-            throw new InvalidDataException("AI 回复缺少 Cultivation 字段。");
+        var data = ReadField(reply, "Cultivation");
         if (!card.Keywords.Contains("GongFa"))
         {
             if (data.ValueKind != JsonValueKind.Null)
@@ -97,13 +101,26 @@ internal static partial class TcaCardAutofill
         method.Completeness = (float)completeness;
         method.BackpackWidth = ReadInt(data, nameof(method.BackpackWidth), 1, 100);
         method.BackpackHeight = ReadInt(data, nameof(method.BackpackHeight), 1, 100);
+        var mode = ReadField(data, "ScanMode", JsonValueKind.String).GetString();
+        if (!Enum.TryParse<BackpackScanMode>(mode, out var scan) || Enum.GetName(scan) != mode)
+            throw new InvalidDataException("功法 ScanMode 需要填写 TopDown、LeftToRight 或 Outward。");
+        method.ScanMode = scan;
+        var center = ReadField(data, "ScanCenter");
+        if (center.ValueKind != JsonValueKind.Null && (scan != BackpackScanMode.Outward || center.ValueKind != JsonValueKind.Object))
+            throw new InvalidDataException("ScanCenter 仅在扩圈时填写一个本体格，其余扫法请填 null。");
+        // 只接收一级圆心。其余等级、本体与奖励不允许由回包覆盖。
+        var level = method.BackpackLevels.FirstOrDefault(l => l.Level == 1);
+        if (level == null) method.BackpackLevels.Add(level = new BackpackLevelDefine());
+        level.ScanCenter = center.ValueKind == JsonValueKind.Null ? null : new BackpackCell(
+            ReadInt(center, "X", 0, method.BackpackWidth - 1), ReadInt(center, "Y", 0, method.BackpackHeight - 1));
         return (card, TemplateCardStore.PrepareNewCultivation(card, method, catalog));
     }
 
-    private static JsonElement ReadField(JsonElement data, string name, JsonValueKind kind)
+    private static JsonElement ReadField(JsonElement data, string name, JsonValueKind? kind = null)
     {
-        if (data.TryGetProperty(name, out var field) && field.ValueKind == kind) return field;
-        throw new InvalidDataException($"AI 回复的 {name} 缺失或类型不正确。");
+        if (data.TryGetProperty(name, out var field) && (kind == null || field.ValueKind == kind) &&
+            data.EnumerateObject().Count(property => property.NameEquals(name)) == 1) return field;
+        throw new InvalidDataException($"AI 回复的 {name} 缺失、重复或类型不正确。");
     }
 
     private static int ReadInt(JsonElement data, string name, int min, int max)

@@ -29,9 +29,9 @@ anchor_left = 0.16
 anchor_right = 0.16
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_top = -322
+offset_top = -342
 offset_right = 340
-offset_bottom = 322
+offset_bottom = 342
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="Menu"]
@@ -42,7 +42,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="Entries" type="VBoxContainer" parent="Menu/Margin"]
 alignment = 1
-theme_override_constants/separation = 9
+theme_override_constants/separation = 5
 
 [node name="Title" type="Label" parent="Menu/Margin/Entries"]
 theme_override_font_sizes/font_size = 32
@@ -65,6 +65,12 @@ text = "3D 世界探索"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 50)
 text = "2D 地图测试"
+
+[node name="BattleTest" type="Button" parent="Menu/Margin/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+tooltip_text = "用默认双方进入完整战斗。自选双方请到角色模板编辑器进入试战。"
+text = "战斗测试"
 
 [node name="TemplateEditor" type="Button" parent="Menu/Margin/Entries"]
 unique_name_in_owner = true

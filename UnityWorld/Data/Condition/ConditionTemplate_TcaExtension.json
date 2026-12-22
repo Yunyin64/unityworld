@@ -214,7 +214,7 @@
     "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnCardDisplaced"], "Multiplier": 0.5 },
     "DisplayName": "入阵时",
     "Desc": "若{Keyword}因滑移新进入本卡{Direction}处",
-    "Explain": "{Keyword}卡因滑移新进入本卡的{Direction}侧。进阶内容，有调整可能",
+    "Explain": "{Keyword}因本次滑移才与本卡{Direction}。移动前已经满足时不触发。进阶内容，有调整可能",
     "Tags": [
       "进阶"
     ],
@@ -223,20 +223,16 @@
         "Name": "Direction",
         "Type": "String",
         "Value": [
-          "Up",
-          "Down",
           "Left",
+          "UpLeft",
+          "UpRight",
           "Right",
+          "DownRight",
+          "DownLeft",
           "Adjacent"
         ],
-        "Labels": ["上方共边", "下方共边", "左侧共边", "右侧共边", "共边"],
-        "Score": [
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Labels": ["左侧共边", "左上共边", "右上共边", "右侧共边", "右下共边", "左下共边", "任意共边"],
+        "Score": [0, 0, 0, 0, 0, 0, 0]
       },
       {
         "Name": "Keyword",

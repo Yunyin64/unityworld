@@ -54,20 +54,26 @@ public partial class CombatScene
     /// <summary>复制回放数据为只读列表</summary>
     internal static IReadOnlyList<T> PresentationCopy<T>(IEnumerable<T> values) => Array.AsReadOnly(values.ToArray());
     /// <summary>记录卡牌状态和当前占格为回放快照</summary>
-    internal static CombatPresentationCard PresentationCard(CombatCard card) => new(card.Id, card.DefineId,
-        card.DisplayName ?? card.DefineId, card.GetSize(), PresentationCopy(card.GetKeywords()),
-        PresentationCopy(card.GetManaCost().OrderBy(p => p.Key.ToString()).Select(p => new PresentationManaCost(p.Key.ToString(), p.Value))),
-        PresentationCopy(card.AssignedElements.Select(e => e.ToString())),
-        PresentationCopy(card.Owner?.Backpack.GetCardCells(card.Id).Select(c => new PresentationCell(c.X, c.Y)) ?? Array.Empty<PresentationCell>()),
-        PresentationCopy(BackpackCoordinates.Rotate(card.BaseData.Shape, card.BaseData.Shape,
-            card.Owner?.Backpack.GetCardRotation(card.Id) ?? BackpackRotation.None)
-            .Select(c => new PresentationCell(c.X, c.Y))))
+    internal static CombatPresentationCard PresentationCard(CombatCard card)
     {
-        Phase = card.Phase,
-        Description = CardDefineMgr.Instance?.Get(card.DefineId)?.Desc,
-        AmmoRemaining = card.CurrentAmount >= 0 ? card.CurrentAmount : null,
-        AmmoCapacity = card.ReadAmmoCapacity()
-    };
+        // 召回会移除摆放。只能在事件发生时读一次战斗朝向，不能从占格反推对称卡的正反。
+        var pack = card.Owner?.Backpack;
+        var rotation = pack?.GetCardRotation(card.Id);
+        var shape = card.BaseData.Shape;
+        if (rotation is { } angle) shape = BackpackCoordinates.Rotate(shape, shape, angle);
+        return new(card.Id, card.DefineId, card.DisplayName ?? card.DefineId, card.GetSize(), PresentationCopy(card.GetKeywords()),
+            PresentationCopy(card.GetManaCost().OrderBy(p => p.Key.ToString()).Select(p => new PresentationManaCost(p.Key.ToString(), p.Value))),
+            PresentationCopy(card.AssignedElements.Select(e => e.ToString())),
+            PresentationCopy((pack?.GetCardCells(card.Id) ?? []).Select(c => new PresentationCell(c.X, c.Y))),
+            PresentationCopy(shape.Select(c => new PresentationCell(c.X, c.Y))))
+        {
+            Rotation = rotation,
+            Phase = card.Phase,
+            Description = CardDefineMgr.Instance?.Get(card.DefineId)?.Desc,
+            AmmoRemaining = card.CurrentAmount >= 0 ? card.CurrentAmount : null,
+            AmmoCapacity = card.ReadAmmoCapacity()
+        };
+    }
     /// <summary>读取当前效果作用域或继承的回放来源</summary>
     internal PresentationOrigin? CapturePresentationOrigin() => !PresentationRecordingEnabled ? null :
         _presentationScopes.TryPeek(out var scope) ? scope.Origin : _presentationOrigin;

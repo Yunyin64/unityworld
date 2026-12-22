@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="511" viewBox="0 0 1136 511" role="img" aria-labelledby="title desc">
+  <title id="title">横三格右转与三种异形在六边格中的轮廓</title>
+  <desc id="desc">将相对格作为两个六边格轴的步数。横三格右转 60° 为右下斜线，L3、L5 为折角，Square4 为菱形。</desc>
+  <style>
+    svg{--bg:#fbfbfa;--ink:#193237;--faint:#566770;--rule:#d2dcdb;--other:#edf1ef;--jade:#096854;--jade-text:#ffffff;--clay:#ffe1aa;--clay-text:#603908;--clay-edge:#c4832f;--sea:#cbe8f8;--sea-text:#184d75;--purple:#e2def9;--violet:#503f92}
+    @media(prefers-color-scheme:dark){svg{--bg:#172124;--ink:#eff5f4;--faint:#b5c8c8;--rule:#405459;--other:#243539;--jade:#73ddbe;--jade-text:#073d31;--clay:#694419;--clay-text:#ffe8bb;--clay-edge:#d7a25b;--sea:#254662;--sea-text:#c2e5ff;--purple:#403662;--violet:#e8daff}}
+    text{font-family:'Microsoft YaHei','PingFang SC',sans-serif;fill:var(--ink);text-anchor:middle}
+    .label{font-size:21px;fill:var(--faint)}.header{font-size:27px;font-weight:700}
+    .num{font-size:24px;font-weight:700}.muted{fill:var(--faint);font-size:22px}
+    .sub{font-size:22px}.hr{stroke:var(--rule);stroke-width:1}
+  </style>
+  <rect width="100%" height="100%" fill="var(--bg)" rx="14"/>
+  <text x="568" y="50" class="header">横三格右转与三种异形</text>
+  <text x="568" y="93" class="label">深绿是本体，蓝色加号是扩展格　·　左图为旋转后的实例</text>
+  <text x="146" y="160" class="header">3 · 右转 60°</text>
+  <polygon points="117.0,232.0 144.5,247.9 144.5,279.6 117.0,295.5 89.5,279.6 89.5,247.9" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="146.0,282.2 173.5,298.1 173.5,329.9 146.0,345.8 118.5,329.9 118.5,298.1" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="175.0,332.5 202.5,348.4 202.5,380.1 175.0,396.0 147.5,380.1 147.5,348.4" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <text x="146" y="470" class="sub">斜直线 · 3 格</text>
+  <line x1="287" x2="287" y1="135" y2="455" class="hr"/>
+  <text x="428" y="160" class="header">L3</text>
+  <polygon points="370.0,282.2 397.5,298.1 397.5,329.9 370.0,345.8 342.5,329.9 342.5,298.1" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="399.0,332.5 426.5,348.4 426.5,380.1 399.0,396.0 371.5,380.1 371.5,348.4" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="457.0,332.5 484.5,348.4 484.5,380.1 457.0,396.0 429.5,380.1 429.5,348.4" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="341.0,232.0 368.5,247.9 368.5,279.6 341.0,295.5 313.5,279.6 313.5,247.9" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text class="num" x="341" y="271.7705265805026" style="fill:var(--sea-text)">+</text>
+  <polygon points="428.0,282.2 455.5,298.1 455.5,329.9 428.0,345.8 400.5,329.9 400.5,298.1" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text class="num" x="428" y="322" style="fill:var(--sea-text)">+</text>
+  <polygon points="515.0,332.5 542.5,348.4 542.5,380.1 515.0,396.0 487.5,380.1 487.5,348.4" fill="var(--sea)" stroke="var(--sea-text)" stroke-linejoin="round" stroke-width="1.2"/><text class="num" x="515" y="372.2294734194974" style="fill:var(--sea-text)">+</text>
+  <text x="428" y="470" class="sub">折角 · 3 格 + 3 格</text>
+  <line x1="569" x2="569" y1="135" y2="455" class="hr"/>
+  <text x="710" y="160" class="header">Square4</text>
+  <polygon points="666.5,257.1 694.0,273.0 694.0,304.8 666.5,320.6 639.0,304.8 639.0,273.0" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="724.5,257.1 752.0,273.0 752.0,304.8 724.5,320.6 697.0,304.8 697.0,273.0" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="695.5,307.4 723.0,323.2 723.0,355.0 695.5,370.9 668.0,355.0 668.0,323.2" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="753.5,307.4 781.0,323.2 781.0,355.0 753.5,370.9 726.0,355.0 726.0,323.2" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <text x="710" y="470" class="sub">菱形 · 4 格</text>
+  <line x1="851" x2="851" y1="135" y2="455" class="hr"/>
+  <text x="992" y="160" class="header">L5</text>
+  <polygon points="905.0,232.0 932.5,247.9 932.5,279.6 905.0,295.5 877.5,279.6 877.5,247.9" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="934.0,282.2 961.5,298.1 961.5,329.9 934.0,345.8 906.5,329.9 906.5,298.1" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="963.0,332.5 990.5,348.4 990.5,380.1 963.0,396.0 935.5,380.1 935.5,348.4" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="1021.0,332.5 1048.5,348.4 1048.5,380.1 1021.0,396.0 993.5,380.1 993.5,348.4" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <polygon points="1079.0,332.5 1106.5,348.4 1106.5,380.1 1079.0,396.0 1051.5,380.1 1051.5,348.4" fill="var(--jade)" stroke="var(--jade)" stroke-linejoin="round" stroke-width="1.2"/>
+  <text x="992" y="470" class="sub">折角 · 5 格</text>
+</svg>

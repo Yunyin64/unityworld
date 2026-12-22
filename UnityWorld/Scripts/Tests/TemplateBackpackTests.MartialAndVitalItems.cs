@@ -10,6 +10,40 @@ namespace UnityWorld.Tests
     /// <summary>验证体修装配和本命物占格。</summary>
     public static partial class TemplateBackpackTests
     {
+        private static void DiagonalEquipment()
+        {
+            var main = BackpackModelTests.RegisterGongFa(PracticePath.Wu, new BackpackLevelDefine
+            {
+                Width = 5, Height = 5, MainCardCells = [new(0, 0)],
+                CellOverrides = [new() { X = 2, Y = 2, IsEquipCell = true }]
+            });
+            var template = new NpcDefine
+            {
+                ID = "diagonal-equipment", MainGongFaId = main.ID,
+                InitStat = new() { ["ShenShi"] = 10, ["QiXue"] = 10, ["QiGan"] = 10, ["TiPo"] = 10 },
+                InitCardPlacements =
+                [
+                    new() { Key = main.ID, Value = new(1, 1) },
+                    new() { Key = "card_fabao_jian", Value = new(2, 2), Rotation = BackpackRotation.Clockwise60 },
+                    new() { Key = "card_form_zhan", ParentPlacementIndex = 2, Value = new(1, 4) },
+                    new() { Key = "card_form_ci", ParentPlacementIndex = 2, Value = new(2, 4) },
+                    new() { Key = "card_form_ge", ParentPlacementIndex = 2, Value = new(3, 4) }
+                ],
+                InitEquip = [new() { CardID = "card_fabao_jian", EquipID = "long_sword", PlacementIndex = 2 }]
+            };
+            var npc = NpcMgr.Instance.Assemble(template);
+            var sword = npc.GetAllCards().Single(c => c.DefineId == "card_fabao_jian");
+            var layout = npc.GetBackpackSnapshot();
+            Check(npc.GetCombatCardSnapshot().EquippedFaBao.Contains(sword.Id), "斜放长剑末格覆盖装备格");
+            NpcSystemBackpack.SetPosition(layout, sword, new(2, 2), BackpackRotation.None);
+            var rejected = NpcMgr.Instance.BackpackSystem.SaveDraft(npc, NpcMgr.Instance.CardSystem.GetData(npc.Id), layout, []);
+            Check(!rejected.Success && rejected.Issues.Any(s => s.Contains("父卡")) &&
+                npc.GetBackpackSnapshot().GetRotation(sword.Id) == BackpackRotation.Clockwise60 &&
+                npc.GetAllCards().Count(c => c.IsZhaoShi && c.ParentCardId == sword.Id) == 3,
+                "转离装备格后拒绝无父招式，保留已保存朝向和三个绑定");
+            NpcMgr.Instance.Remove(npc.Id);
+        }
+
         private static void MartialPlacement()
         {
             var template = Copy(NpcDefineMgr.Instance.Get("test_npc_a"));
@@ -141,7 +175,8 @@ namespace UnityWorld.Tests
                 [
                     new() { Key = template.MainGongFaId, Value = new(3, 3) },
                     new() { Key = card.ID, Value = new(6, 2) },
-                    new() { Key = "card_jin_slash", Value = new(8, 3) },
+                    // L3 从奇数行开始，下一行的扩展格向右多一列。
+                    new() { Key = "card_jin_slash", Value = new(9, 3) },
                     new() { Key = "card_jin_slash", Value = new(4, 3) }
                 ];
                 template.VitalItemLayout = new() { PlacementIndices = [2] };
@@ -156,21 +191,21 @@ namespace UnityWorld.Tests
                 Check(NpcMgr.Instance.Assemble(overlap).GetBackpackSnapshot().ExpansionCells.Count() == 2, "与原包重叠的红格只算一次");
                 var invalid = Copy(template);
                 invalid.InitCardPlacements[1].Value = new(7, 2);
-                ExpectInvalid(() => NpcMgr.Instance.Assemble(invalid), "隔一格和斜角都不算共边", "共边");
-                invalid.InitCardPlacements[1].Value = new(6, 7);
-                ExpectInvalid(() => NpcMgr.Instance.Assemble(invalid), "只有角点接触不拼接", "共边");
+                ExpectInvalid(() => NpcMgr.Instance.Assemble(invalid), "隔一格不算共边");
+                invalid.InitCardPlacements[1].Value = new(7, 7);
+                ExpectInvalid(() => NpcMgr.Instance.Assemble(invalid), "最靠近右下角的扩展格也没有贴边");
                 invalid.InitCardPlacements[1].Value = new(6, 2);
-                invalid.InitCardPlacements[2].Value = new(6, 3);
+                invalid.InitCardPlacements[2].Value = new(7, 3);
                 Check(NpcMgr.Instance.Assemble(invalid) == null, "模板装配拒绝本命物本体与其他卡重叠");
 
                 var left = Copy(template);
-                left.VitalItemLayout!.MainBackpackOrigin = new(4, 1);
-                left.InitCardPlacements[0].Value = new(6, 3);
+                left.VitalItemLayout!.MainBackpackOrigin = new(5, 1);
+                left.InitCardPlacements[0].Value = new(7, 3);
                 left.InitCardPlacements[1].Value = new(1, 2);
-                left.InitCardPlacements[2].Value = new(3, 3);
-                left.InitCardPlacements[3].Value = new(7, 3);
+                left.InitCardPlacements[2].Value = new(4, 3);
+                left.InitCardPlacements[3].Value = new(8, 3);
                 var restored = NpcMgr.Instance.Assemble(Copy(left)).GetBackpackSnapshot();
-                Check(restored.MainOrigin == new BackpackCell(3, 0) && restored.ValidCells.Count == 31 &&
+                Check(restored.MainOrigin == new BackpackCell(4, 0) && restored.ValidCells.Count == 31 &&
                     restored.PlacedCards.Select(entry => entry.Position).SequenceEqual(left.InitCardPlacements.Select(entry => entry.Value)),
                     "左扩包重载后保留原点、固定格和每张卡锚点");
 
@@ -226,9 +261,10 @@ namespace UnityWorld.Tests
 
                 var two = Copy(template);
                 two.VitalItemLayout!.PlacementIndices = [2, 3];
-                two.InitCardPlacements[1].Value = new(1, 5);
-                two.InitCardPlacements[2] = new() { Key = card.ID, Value = new(3, 7) };
-                two.InitCardPlacements[3].Value = new(3, 6);
+                // 两块 L3 在公开 (4,6) 共用一个包外扩展格。
+                two.InitCardPlacements[1].Value = new(2, 5);
+                two.InitCardPlacements[2] = new() { Key = card.ID, Value = new(5, 7) };
+                two.InitCardPlacements[3].Value = new(4, 6);
                 var paired = NpcMgr.Instance.Assemble(Copy(two));
                 var pairedLayout = paired.GetBackpackSnapshot();
                 int firstVital = pairedLayout.PlacedCards[1].CardId, secondVital = pairedLayout.PlacedCards[2].CardId;
@@ -237,15 +273,15 @@ namespace UnityWorld.Tests
                     !combatBackpack.IsVitalCard(pairedLayout.PlacedCards[3].CardId) &&
                     pairedLayout.ExpansionCells.Count() == 3, "模板保留多个本命，重叠扩展格只计一次");
                 paired.UnassignCard(firstVital);
-                Check(paired.GetBackpackCardPosition(pairedLayout.PlacedCards[3].CardId) == new BackpackPosition(3, 6) &&
+                Check(paired.GetBackpackCardPosition(pairedLayout.PlacedCards[3].CardId) == new BackpackPosition(4, 6) &&
                     CombatNpc.CreateCombatNpc(paired).Backpack.IsVitalCard(secondVital),
                     "拆一件后另一件保留共享扩展格");
                 var placed = paired.GainCard(card.ID);
-                paired.PlaceBackpackCard(placed.Id, 1, 5);
+                paired.PlaceBackpackCard(placed.Id, 2, 5);
                 Check(CombatNpc.CreateCombatNpc(paired).Backpack.IsVitalCard(placed.Id), "已有本命仍可贴边拼接另一件");
 
                 var loose = right.GainCard(card.ID);
-                right.PlaceBackpackCard(loose.Id, 1, 2);
+                right.PlaceBackpackCard(loose.Id, 1, 4);
                 Check(NpcSystemBackpack.IsVitalCard(right.GetBackpackSnapshot(), right.GetBackpackPlacements()[vitalId]), "第二张候选按普通卡摆");
                 ExpectInvalid(() => right.UnassignCard(vitalId), "扩展位上有卡时拒绝拆包", "越出");
                 Check(NpcSystemBackpack.IsVitalCard(right.GetBackpackSnapshot(), right.GetBackpackPlacements()[vitalId]), "失败后保留本命物");
@@ -255,7 +291,7 @@ namespace UnityWorld.Tests
                 right.PlaceBackpackCard(loose.Id, 6, 2);
                 Check(NpcSystemBackpack.IsVitalCard(right.GetBackpackSnapshot(), right.GetBackpackPlacements()[loose.Id]), "一次摆放直接认定另一个实例");
                 int dependent = layout.PlacedCards[2].CardId;
-                right.PlaceBackpackCard(dependent, 8, 3);
+                right.PlaceBackpackCard(dependent, 9, 3);
                 right.RemoveCard(loose);
                 Check(right.GetBackpackPlacements().Count == 0 && right.GetFieldIds().Count == 0 &&
                     right.GetAllCardIds().Contains(dependent) && !right.GetAllCardIds().Contains(loose.Id) &&

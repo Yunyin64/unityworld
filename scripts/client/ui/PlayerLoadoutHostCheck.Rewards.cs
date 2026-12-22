@@ -90,7 +90,7 @@ internal static partial class PlayerLoadoutHostCheck
                 Titles().SequenceEqual(definitions.Select(definition => definition.DisplayName)) &&
                 actor.GetAllCards().Count == held, "背包上方压暗背景、按原顺序并排显示两张候选，打开时不授卡。");
             for (int i = 0; i < choices.Length; i++)
-                Check(choices[i].GetNode<GridContainer>("%Shape").GetChildCount() == definitions[i].GetShape().Count &&
+                Check(choices[i].GetNode<Control>("%Shape").GetChildCount() == definitions[i].GetShape().Count &&
                     choices[i].GetNode<Label>("%Description").Text == definitions[i].Desc &&
                     choices[i].GetNode<Control>("%ManaRow").Visible && choices[i].GetNode<Control>("%Mana").GetChildCount() == 1,
                     "候选卡面显示对应说明、占格和一项灵元消耗。");
@@ -282,13 +282,13 @@ internal static partial class PlayerLoadoutHostCheck
         File.WriteAllText(Path.Combine(data, "Practice", "GongFa", "reward-picker-fixture.json"), """
             [
               {"ID":"test_client_reward_picker","DisplayName":"试炼功法","PathType":"Ling","RealmLevel":1,
-               "BackpackWidth":5,"BackpackHeight":5,"MaxPoint":100,"Points":[
+               "ScanMode":"TopDown","BackpackWidth":5,"BackpackHeight":5,"MaxPoint":100,"Points":[
                 {"Threshold":25,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]},
                 {"Threshold":50,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]},
                 {"Threshold":75,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]}
               ]},
               {"ID":"test_client_reward_week","DisplayName":"周修试炼","PathType":"Ling","RealmLevel":1,
-               "BackpackWidth":5,"BackpackHeight":5,"MaxPoint":100,"Points":[
+               "ScanMode":"TopDown","BackpackWidth":5,"BackpackHeight":5,"MaxPoint":100,"Points":[
                 {"Threshold":50,"Type":"Card","RefId":"card_jin_needle"},
                 {"Threshold":80,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]}
               ]}

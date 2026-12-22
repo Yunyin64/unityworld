@@ -36,17 +36,12 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>从定义创建卡牌并记入角色的持卡数据</summary>
-        public Card GainCard(NpcCardData data, string cardDefineId)
-        {
-            var card = CardMgr.Instance.InstantiateFromDefine(cardDefineId)
-                ?? throw new InvalidOperationException($"找不到卡定义 {cardDefineId}。");
-            return GainCard(data, card);
-        }
+        public Card GainCard(NpcCardData data, string cardDefineId) =>
+            GainCard(data, CardMgr.Instance.InstantiateFromDefine(CardDefineMgr.Instance.Get(cardDefineId)));
 
         /// <summary>登记一张现有的卡及其实例编号</summary>
         public Card GainCard(NpcCardData data, Card card)
         {
-            if (card == null) throw new InvalidOperationException("不能获得不存在的卡定义。");
             data.AllCardIds.Add(card.Id);
             data.AllCards.Add(card);
             return card;
@@ -72,7 +67,7 @@ namespace UnityWorld.Game.Domain
 
             var shape = data.Shape;
             if (!ShapeDefine.HasValidBody(shape))
-                issues.Add($"形状 {data.SizeShape} 必须有本体格，坐标从外接框左上角归零且无重复。");
+                issues.Add($"形状 {data.SizeShape} 必须有本体格，两轴各自归零且无重复。");
             else if (!ShapeDefine.HasValidExpansion(shape, data.ExpansionCells))
                 issues.Add($"形状 {data.SizeShape} 的扩展格缺失、重复或与本体重叠。");
             bool validMain = CardKeywordRoles.TryGetMain(data.Keywords, GameDataMgr.Instance.Keywords.Get, out var main, out var mainError);

@@ -1,6 +1,7 @@
 [
   {
     "ID": "Ling_FengRui",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "锋锐诀",
@@ -20,6 +21,7 @@
   },
   {
     "ID": "Ling_JinGang",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "金罡诀",
@@ -39,6 +41,7 @@
   },
   {
     "ID": "Ling_JinYuan",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "金元诀",
@@ -58,6 +61,7 @@
   },
   {
     "ID": "Ling_JinSha",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "金煞诀",

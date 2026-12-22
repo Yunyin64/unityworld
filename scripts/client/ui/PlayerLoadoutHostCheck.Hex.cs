@@ -1,0 +1,311 @@
+using Godot;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityWorld.Game.Data;
+using UnityWorld.Game.Domain;
+using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.World;
+using Xianxia.Client.Battle;
+using Xianxia.Client.Templates;
+
+namespace Xianxia.Client.UI;
+
+internal static partial class PlayerLoadoutHostCheck
+{
+    // 专项窗口检查直接使用正式功法，不依赖首页演示角色或改写项目模板。
+    internal static async Task CheckHexBackpack(TestHome home)
+    {
+        var tree = home.GetTree();
+        try
+        {
+            await Frames(tree, 2);
+            var size = tree.Root.GetTexture().GetSize();
+            GD.Print($"HEX_WINDOW size={size} driver={DisplayServer.GetName()}");
+            Check(size == tree.Root.GetVisibleRect().Size && size.X >= 1280, "检查真实渲染尺寸");
+            CheckHexProjection();
+            string root = GameBootstrap.ResolveDataRoot();
+            WorldMgr.Initialize(12345, root, preparedAssets: GameBootstrap.Assets.Catalog,
+                preparedAppearance: GameBootstrap.Assets.Appearance(root));
+            try
+            {
+                WorldMgr.Start();
+                var actor = NpcMgr.Instance.AssembleGenerated(new NpcDefine
+                {
+                    ID = "hex_loadout", DisplayName = "顾长青",
+                    InitStat = new() { ["QiXue"] = 10, ["TiPo"] = 10, ["QiGan"] = 10, ["LingJi"] = 10,
+                        ["ShenShi"] = 16, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10 }
+                }, NpcAssemblySource.Player);
+                NpcMgr.Instance.Add(actor.Id, actor);
+                foreach (string id in new[] { "Ling_ZeYuan", "Ling_GuiYuan", "Ling_YuQi" })
+                    CultivationMgr.Instance.AddCultivation(actor, id, 16);
+                actor.GainCard("card_jin_heavy_slash");
+                actor.GainCard("card_jin_heavy_slash");
+                actor.GainCard("card_jin_slash");
+                actor.GainCard("card_item_lingshi", 3);
+                actor.GainEquip("card_fabao_jian", "long_sword");
+                await CheckHexPlayer(home, actor);
+            }
+            finally { WorldMgr.End(); }
+            await CheckTemplateRotation(home);
+            GD.Print("HEX_BACKPACK_WINDOW_OK");
+            tree.Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError($"HEX_BACKPACK_WINDOW_FAILED {error}");
+            tree.Quit(1);
+        }
+    }
+
+    // 只写到本次模板检查创建的独立目录。样卡有自己的 ID，不向正式目录补旧功法。
+    private static TemplateCatalog PrepareHexPaths(string sandbox)
+    {
+        var catalog = TemplateCatalog.Load(sandbox);
+        foreach (var path in new[] { PracticePath.Wu, PracticePath.Hun })
+        {
+            bool wu = path == PracticePath.Wu;
+            TemplateCardStore.Save(catalog, new CardDefine
+            {
+                ID = "hex_check_" + path, DisplayName = wu ? "试剑诀" : "试阵诀",
+                SizeShape = wu ? "2" : "1", Keywords = ["Passive", "GongFa"]
+            }, cultivation: new CultivationDefine
+            {
+                PathType = path, RealmLevel = 1, ScanMode = BackpackScanMode.Outward,
+                BackpackLevels = [new() { Width = 5, Height = 5, ScanCenter = new(2, 2),
+                    CellOverrides = wu ? [new() { X = 3, Y = 0, IsEquipCell = true }] : [] }]
+            });
+            catalog = TemplateCatalog.Load(sandbox);
+        }
+        return catalog;
+    }
+
+    private static async Task CheckHexPaths(PlayerCardLoadout overlay, TemplateCatalog catalog)
+    {
+        var tree = overlay.GetTree();
+        var draft = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "hex_path_player");
+        draft.NpcFields.InitStat["ShenShi"] = 16;
+        var actor = NpcMgr.Instance.AssembleGenerated(draft.NpcFields, NpcAssemblySource.Player);
+        NpcMgr.Instance.Add(actor.Id, actor);
+        CultivationMgr.Instance.AddCultivation(actor, "hex_check_Wu", 0);
+        CultivationMgr.Instance.AddCultivation(actor, "hex_check_Hun", 0);
+        actor.GainEquip("card_fabao_jian", "long_sword");
+        actor.GainCard("bp_focus");
+        var item = CardMgr.Instance.InstantiateFromDefine(new CardDefine
+        {
+            ID = "card_monster_shoupi", DisplayName = "试阵兽皮", SizeShape = "L3", Keywords = ["Passive", "Item"]
+        });
+        actor.GainCard(item);
+        overlay.Open(actor);
+        await Frames(tree, 2);
+        var board = overlay.GetNode<PlayerLoadoutGrid>("%BoardGrid");
+        var bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
+        var library = overlay.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
+        PlayerLoadoutView View() => ReadView(overlay);
+        PlayerLoadoutCardView Find(string id) => View().Cards.Single(c => c.DefineId == id);
+        Vector2 At(PlayerLoadoutGrid grid, BackpackPosition? pos) => grid.GetGlobalTransformWithCanvas() * grid.GetCellCenter(pos!.Value);
+        Vector2 Field(int x, int y) => At(board, new(x + View().MainOrigin.X + 1, y + View().MainOrigin.Y + 1));
+        await Drag(tree, At(library, Find("hex_check_Wu").ShelfPosition), At(board, View().Dantian));
+        var sword = Find("card_fabao_jian");
+        int before = CardMgr.Instance.GetAll().Count();
+        await Drag(tree, At(bag, sword.ShelfPosition), Field(3, 0), rotations: 1);
+        Check(Find(sword.DefineId).IsEquipped && View().Cards.Count(c => c.IsEquipmentForm && c.Id < 0) == 3 &&
+            before == CardMgr.Instance.GetAll().Count(), "斜剑盖住装备格，只创建草稿招式");
+        SaveLoadout(overlay);
+        Check(actor.GetBackpackSnapshot().GetRotation(sword.Id) == BackpackRotation.Clockwise60 &&
+            View().Cards.Count(c => c.IsEquipmentForm && c.Id > 0) == 3, "保存装备朝向及三招");
+        overlay.ShowDetails(board, Find("hex_check_Wu"), true);
+        await Frames(tree, 3);
+        var tip = tree.Root.GetNode<DetailTips>("ClientDetailTips").GetChildren().OfType<CardTip>().Single(t => t.Visible);
+        Check(tip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center") &&
+            tip.GetNode<Polygon2D>("%Backpack/Cell_3_0").Color == new Color("cfa66a"), "圆心和装备格可区分");
+        await Capture(tree, "hex-equipment.png");
+        var layout = actor.GetBackpackSnapshot().ToLevelDefinition(1, catalog.GetCultivation("hex_check_Wu"));
+        var changed = new CardTipData("圆心检查", "") { Layout = layout, ScanMode = BackpackScanMode.Outward };
+        tip.Bind(changed);
+        layout.ScanCenter = new(1, 2);
+        Check(tip.Bind(changed) && tip.GetNode<Control>("%Backpack").HasNode("Cell_1_2/Center") &&
+            !tip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center"), "只换圆心也应刷新");
+        DetailTips.ClearPinnedCards(overlay);
+        await Drag(tree, Field(3, 0), Field(3, 3));
+        Check(!Find(sword.DefineId).IsEquipped && !View().Cards.Any(c => c.IsEquipmentForm && c.IsField), "离开装备格收回招式");
+        Click(tree.Root, At(board, Find("hex_check_Wu").BoardPosition), MouseButton.Right);
+        await Frames(tree, 2);
+        await Drag(tree, At(library, Find("hex_check_Hun").ShelfPosition), At(board, View().Dantian));
+        await Drag(tree, At(bag, Find(item.DefineId).ShelfPosition), Field(1, -2), rotations: 6);
+        Check(Find(item.DefineId).IsVital && View().FieldCells.Count == 31, "L3 连续六转后带三格扩展接合");
+        SaveLoadout(overlay);
+        Check(actor.GetBackpackSnapshot().MainOrigin.Y == 3, "向上扩包三行");
+        overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 1;
+        await Frames(tree, 2);
+        await Drag(tree, At(library, Find("bp_focus").ShelfPosition), Field(1, -4));
+        SaveLoadout(overlay);
+        Check(actor.GetReserveIds().Contains(Find("bp_focus").Id), "仅贴扩展区斜边的备战卡可保存");
+        await Capture(tree, "hex-expansion.png");
+        Click(tree.Root, At(board, Find(item.DefineId).BoardPosition), MouseButton.Right);
+        await Frames(tree, 2);
+        SaveLoadout(overlay);
+        Check(overlay.GetNode<Label>("%Notice").Text.Contains("共边") && actor.GetBackpackCardPosition(item.Id).HasValue,
+            "拆除唯一扩展支撑时不能提交");
+        overlay.Open(actor);
+        Check(Find(item.DefineId).IsVital && Find("bp_focus").IsReserve, "重开恢复本命物和备战卡");
+        var combat = CombatNpc.CreateCombatNpc(actor);
+        combat.InitDeck();
+        Check(combat.Backpack.ScanBatches.SelectMany(b => b.Cells).SequenceEqual(View().Scan!.Batches.SelectMany(b => b.Cells)),
+            "扩展盘预览与战斗的起点、顺序相同");
+        var snapshot = new BattleSnapshotProjector().CopyNpc(combat);
+        var surface = GD.Load<PackedScene>("res://scenes/battle/observer_backpack.tscn").Instantiate<Control>();
+        overlay.AddChild(surface);
+        surface.Position = new Vector2(110, 180);
+        var observer = surface.GetNode<ObserverBackpackView>("Grid");
+        observer.GetNode<Control>("GridPreview").Hide();
+        observer.Configure(new ObserverArtCatalog());
+        observer.Submit(snapshot, 10, false);
+        await Frames(tree, 2);
+        var layer = tree.Root.GetNode<DetailTips>("ClientDetailTips");
+        var first = snapshot.Cards.Single(c => c.Id == item.Id).Cells[0];
+        foreach (var size in new[] { new Vector2(230, 223), new Vector2(310, 280) })
+        {
+            observer.Size = size;
+            await Frames(tree, 1);
+            Vector2 AtCell(int x, int y) => observer.GetGlobalTransformWithCanvas() * observer.CellCenter(x, y);
+            bool Shown() => layer.GetChildren().OfType<CardTip>().Any(t => t.IsVisibleInTree());
+            await HoverUntil(tree, () => AtCell(first.X, first.Y), Shown);
+            Check(Shown(), "观战异形牌悬停命中");
+            await HoverUntil(tree, () => AtCell(4, 0), () => !Shown());
+            Check(!Shown() && observer.TooltipText == "", "观战外框中的无效格不会命中卡牌或格子");
+        }
+        surface.QueueFree();
+        GD.Print("HEX_PATH_OK equipment=3 center=changed expansion=31 reserve=restored observer=hover+hole");
+    }
+
+    private static void CheckHexProjection()
+    {
+        foreach (var size in new[] { new Vector2(312, 256), new Vector2(647, 420) })
+        foreach (int row in new[] { 0, 1 })
+        {
+            var grid = BackpackHexGrid.Fit(new Rect2(11, 19, size.X, size.Y), 5, 5, row);
+            foreach (var cell in new[] { new BackpackCell(2, 1), new BackpackCell(2, 2) })
+            {
+                var center = grid.Center(cell);
+                var corners = BackpackHexGrid.Corners(grid.Box(cell));
+                Check(grid.Hit(center) == cell && grid.Hit(grid.Box(cell).Position) != cell, "格心和空角分离");
+                for (int i = 0; i < 6; i++)
+                {
+                    var other = BackpackCoordinates.Neighbor(cell, i, new(0, row));
+                    var mid = (corners[i] + corners[(i + 1) % 6]) / 2;
+                    var delta = (mid - center).Normalized();
+                    Check(grid.Hit(mid - delta) == cell && grid.Hit(mid + delta) == other &&
+                        (grid.Hit(mid) == cell || grid.Hit(mid) == other), "共边两侧与六邻一致");
+                }
+            }
+        }
+        GD.Print("HEX_HIT_OK centers=2 sides=6 origins=2 sizes=2");
+    }
+
+    private static async Task CheckHexPlayer(TestHome home, Npc actor)
+    {
+        var tree = home.GetTree();
+        var scene = GD.Load<PackedScene>("res://scenes/loadout/player_card_loadout.tscn");
+        PlayerCardLoadout Open()
+        {
+            var window = scene.Instantiate<PlayerCardLoadout>();
+            home.AddChild(window);
+            window.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            window.Open(actor);
+            return window;
+        }
+        var overlay = Open();
+        await Frames(tree, 3);
+        var board = overlay.GetNode<PlayerLoadoutGrid>("%BoardGrid");
+        var library = overlay.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
+        var bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
+        PlayerLoadoutView View() => ReadView(overlay);
+        PlayerLoadoutCardView Find(string name) => View().Cards.Single(c => c.DefineId == name);
+        Vector2 At(PlayerLoadoutGrid grid, BackpackPosition position) =>
+            grid.GetGlobalTransformWithCanvas() * grid.GetCellCenter(position);
+        Vector2 Field(int x, int y) => At(board, new(View().FieldOffset.X + x + 1, View().FieldOffset.Y + y + 1));
+        var main = Find("Ling_ZeYuan");
+        await Drag(tree, At(library, main.ShelfPosition!.Value), At(board, View().Dantian));
+        Check(View().MainCardId == main.Id && View().Scan!.Batches.Count == 5, "逐行主功法预览");
+        await Drag(tree, At(library, Find("Ling_GuiYuan").ShelfPosition!.Value), Field(2, 4));
+        var sub = Find("Ling_GuiYuan");
+        Check(sub.IsField && View().Scan!.Batches[0].Mode == BackpackScanMode.TopDown, "副功法不改扫法");
+        overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 1;
+        await Frames(tree, 2);
+        var pair = View().Cards.Where(c => c.DefineId == "card_jin_heavy_slash").ToArray();
+        await Drag(tree, At(library, pair[0].ShelfPosition!.Value), Field(0, 0), rotations: 1);
+        await Drag(tree, At(library, pair[1].ShelfPosition!.Value), Field(3, 1), rotations: 5);
+        Check(overlay.FindCard(pair[0].Id)!.Rotation == BackpackRotation.Clockwise60 &&
+            overlay.FindCard(pair[1].Id)!.Rotation == BackpackRotation.Clockwise300, "同名卡的两个实例各自转向");
+        await Drag(tree, Field(0, 1), Field(3, 3), rotations: 6, cancel: true, afterTurn: _ =>
+            Check(LoadoutPreview(board).Contains(new Vector2I(View().FieldOffset.X + 3, View().FieldOffset.Y + 3)), "六转保持抓取格"));
+        await Drag(tree, Field(0, 1), Field(3, 1));
+        Check(overlay.FindCard(pair[0].Id)!.LastCell == new BackpackCell(0, 1), "取消和重叠不改变原末格");
+        await Drag(tree, At(library, Find("card_jin_slash").ShelfPosition!.Value), Field(0, -1));
+        var reserve = Find("card_jin_slash");
+        Check(reserve.IsReserve, "贴主包上斜边的备战卡");
+        SaveLoadout(overlay);
+        await Frames(tree, 2);
+        Check(actor.GetReserveIds().Contains(reserve.Id), $"按实占格保存备战卡 {overlay.GetNode<Label>("%Notice").Text}");
+        await Capture(tree, "player-hex.png");
+        var layer = tree.Root.GetNode<DetailTips>("ClientDetailTips");
+        foreach (var (x, angle) in new[] { (0, 60), (3, 300) })
+        {
+            bool Matches() => layer.GetChildren().OfType<CardTip>().Any(t => t.IsVisibleInTree() &&
+                t.GetNode<Label>("%ShapeLabel").Text.EndsWith($"{angle}°") && t.GetNode<Label>("%State").Text.Contains("同批争用"));
+            await HoverUntil(tree, () => Field(x, 1), Matches);
+            Check(Matches(), $"同名异向实例切换详情和争用批次 {angle}°");
+        }
+        Move(tree.Root, Field(1, 2), Vector2.One);
+        overlay.ShowDetails(board, Find("Ling_ZeYuan"), true);
+        overlay.ShowDetails(board, Find("Ling_GuiYuan"), true);
+        await Frames(tree, 4);
+        var subTip = layer.GetChildren().OfType<CardTip>().Single(t => t.GetNode<Label>("%Title").Text == sub.Name && t.Visible);
+        var mode = subTip.GetNode<Label>("%ScanMode").Text;
+        Check(mode.Contains("从功法格扩圈") && mode.Contains("从上到下") &&
+            subTip.GetNode<Label>("%Cultivation").Text.Contains("16/150") && subTip.GetNode<Label>("%Reward").Text.Contains("30") &&
+            subTip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center"), "副功法详情区分出战扫法、圆心及修行节点");
+        await Capture(tree, "hex-tips.png");
+        DetailTips.ClearPinnedCards(overlay);
+        overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 0;
+        await Frames(tree, 2);
+        var columns = Find("Ling_YuQi");
+        await Drag(tree, At(library, columns.ShelfPosition!.Value), Field(2, 2));
+        Check(View().Scan!.Batches[0].Mode == BackpackScanMode.LeftToRight &&
+            View().Scan!.Batches[0].Cells.Select(c => c.Y).SequenceEqual([0, 1, 2, 3, 4]), "逐列第一批从上往下");
+        await Drag(tree, At(library, sub.ShelfPosition!.Value), Field(2, 2));
+        Check(View().Scan!.Batches.Count == 4 && View().Scan!.Batches[0].Mode == BackpackScanMode.Outward, "换扩圈后预览更新");
+        Move(tree.Root, Field(3, 2), Vector2.One);
+        await Frames(tree, 2);
+        await Capture(tree, "outward.png");
+        overlay.Close();
+        overlay.QueueFree();
+        await Frames(tree, 2);
+        overlay = Open();
+        board = overlay.GetNode<PlayerLoadoutGrid>("%BoardGrid");
+        await Frames(tree, 2);
+        Check(View().MainCardId == main.Id && overlay.FindCard(pair[1].Id)!.Rotation == BackpackRotation.Clockwise300 &&
+            Find("card_jin_slash").BoardPosition == reserve.BoardPosition, "未保存换功法撤销，保留备战和朝向");
+        await Capture(tree, "reopened.png");
+        // 在可拆物品上旋转并取消拖动，右键仍属于拖动，空闲才拆分。
+        bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
+        var stack = Find("card_item_lingshi");
+        var sword = Find("card_fabao_jian");
+        var stackPoint = At(bag, stack.ShelfPosition!.Value);
+        await Drag(tree, At(bag, sword.ShelfPosition!.Value), stackPoint, rotations: 1, cancel: true);
+        Check(Find(sword.DefineId).ShelfPosition == sword.ShelfPosition && Find(stack.DefineId).Stack == 3,
+            "取消旋转保留持有栏位置和份数");
+        Click(tree.Root, stackPoint, MouseButton.Right, shift: true);
+        await Frames(tree, 2);
+        var split = overlay.GetChildren().OfType<ConfirmationDialog>().Single(d => d.Visible);
+        split.Hide();
+        await Frames(tree, 1);
+        Click(tree.Root, Field(0, -1), MouseButton.Right);
+        Check(!Find("card_jin_slash").IsReserve, "空闲右键取下");
+        overlay.Close();
+        overlay.QueueFree();
+        await Frames(tree, 2);
+        GD.Print("HEX_PLAYER_OK rotation=60+300 turns=6 switched=true reopened=true");
+    }
+}

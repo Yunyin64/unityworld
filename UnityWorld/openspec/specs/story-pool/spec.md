@@ -1,4 +1,10 @@
-## ADDED Requirements
+# story-pool Specification
+
+## Purpose
+
+规定宿命池按时间触发、劫缘池按周期抽取、抉择池由行为卡触发的三种机制，明确何时检查条件以及如何统一进入叙事流程。
+
+## Requirements
 
 ### Requirement: 天池——宿命池（FatePool）
 系统 SHALL 为每个主体（Subject：NPC/门派/世界等）维护一个宿命池，结构为时间→StoryId列表的有序映射，时间到达时检查 Conditions，满足则触发，不满足则跳过（不重新入池）。

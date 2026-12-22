@@ -48,8 +48,7 @@ public partial class BattleObserverView : Control
             _player.AnimationsEnabled = !OS.GetCmdlineUserArgs().Contains("--observer-no-animations");
             // 每个 Tick 都交付，不能只在 Update 后读取最后一帧。
             _session.PresentationCommitted += _player.Submit;
-            var battleCase = BattleCaseInput.Load(OS.GetCmdlineUserArgs(),
-                ProjectSettings.GlobalizePath("res://assets/testing/battle_cases.json"));
+            var battleCase = BattleCaseInput.Load(OS.GetCmdlineUserArgs(), BattleLauncher.CatalogPath);
             string dataRoot = ObserverSessionOutput.Argument("--observer-data-root=") ?? (OS.HasFeature("editor")
                 ? ProjectSettings.GlobalizePath("res://UnityWorld")
                 : Path.GetDirectoryName(OS.GetExecutablePath())!);

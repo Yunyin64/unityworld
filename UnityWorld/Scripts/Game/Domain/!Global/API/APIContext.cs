@@ -30,6 +30,8 @@ public class APIContext : ContextBase
     internal List<int> ActivationPath { get; set; } = new();
     /// <summary>事件发生时各卡牌的占格</summary>
     internal IReadOnlyDictionary<int, IReadOnlyList<BackpackCell>> EventPlacements { get; set; }
+    /// <summary>位移前的整张卡占格。跨行时不能用新旧锚点差还原。</summary>
+    internal IReadOnlyList<BackpackCell> PreviousCells { get; set; } = [];
 
     /// <summary>本次配对尝试的取消操作，事件副本共用同一个结果。</summary>
     internal Action CancelPairing { get; set; }
@@ -47,7 +49,7 @@ public class APIContext : ContextBase
         {
             Caster = Caster, SourceCard = SourceCard, SourceBuff = SourceBuff, Scene = Scene,
             TriggerEvent = TriggerEvent, NpcTargets = [.. NpcTargets], CardTargets = [.. CardTargets],
-            EventPlacements = EventPlacements, CancelPairing = CancelPairing
+            EventPlacements = EventPlacements, PreviousCells = PreviousCells, CancelPairing = CancelPairing
         };
         foreach (var pair in _causes) copy.Set(pair.Key, pair.Value);
         return copy;
@@ -57,7 +59,7 @@ public class APIContext : ContextBase
     internal bool HasSameEventPayload(APIContext other)
     {
         if (!NpcTargets.SequenceEqual(other.NpcTargets) || !CardTargets.SequenceEqual(other.CardTargets) ||
-            _causes.Count != other._causes.Count ||
+            !PreviousCells.SequenceEqual(other.PreviousCells) || _causes.Count != other._causes.Count ||
             _causes.Any(pair => !other._causes.TryGetValue(pair.Key, out var value) || !Equals(pair.Value, value)))
             return false;
 

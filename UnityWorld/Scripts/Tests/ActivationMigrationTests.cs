@@ -320,7 +320,7 @@ namespace UnityWorld.Tests
             Light(lc); rc.Freeze(); To(scene, 10);
             Check(lc.UseCount == 1 && !rc.IsFrozen && rc.UseCount == 0, "缺灵且行额度已用的右卡仍在末格解冻"); scene.Cleanup();
 
-            a = NewNpc(); b = NewNpc(); var multi = Place(a, "bp_charge", 2, 0);
+            a = NewNpc(); b = NewNpc(); var multi = BackpackModelTests.Place(a, "bp_charge", 2, 0, BackpackRotation.Clockwise60);
             scene = Scene(a, b); var card = Find(scene, a, multi); card.Freeze();
             To(scene, 20); Check(card.IsFrozen, "多格冻结非末格不解冻"); To(scene, 30);
             Check(!card.IsFrozen && card.UseCount == 0, "跨行末格缺灵仍解冻"); scene.Cleanup();

@@ -72,7 +72,7 @@ public static partial class TcaAlignmentTests
             File.WriteAllText(shapes, original);
             var local = new TcaEffectMgr(root.FullName);
             var family = local.GetShapes(3);
-            Check(family.Select(s => s.ID).SequenceEqual(new[] { "3", "L3", "Vertical3" }) &&
+            Check(family.Select(s => s.ID).SequenceEqual(new[] { "3", "L3" }) &&
                 family.All(s => s.Score == 9) && local.GetShapes(99).Count == 0, "三格同分，扩展格不计入");
             var card = new CardDefine { SizeShape = "L3", Keywords = ["Passive"] };
             Check(local.CalculateBudget(card).Total == 9, "被动不付费");
@@ -98,31 +98,31 @@ public static partial class TcaAlignmentTests
             SaveCosts();
             Check(old.GetScore(TcaCost.FromManaCost(card.ManaCost)) == 2 && local.CalculateBudget(card).Total == 10, "新旧快照不混用");
             var source = JsonSerializer.Deserialize<ShapeDefine[]>(original);
-            var vertical = source.Single(s => s.ID == "Vertical3");
+            var bar = source.Single(s => s.ID == "3");
             void SaveShapes() => File.WriteAllText(shapes, JsonSerializer.Serialize(source));
-            vertical.Score = 10;
+            bar.Score = 10;
             SaveShapes();
-            Check(local.CalculateBudget(card).Space == 9, "改竖条不影响 L 形");
-            card.SizeShape = "Vertical3";
+            Check(local.CalculateBudget(card).Space == 9, "改横条不影响 L 形");
+            card.SizeShape = "3";
             Check(local.CalculateBudget(card).Space == 10, "重读形状分");
-            vertical.Score = null;
+            bar.Score = null;
             SaveShapes();
-            Reject(() => local.CalculateBudget(card), "Vertical3");
-            vertical.Score = 9;
-            vertical.Weight = -1;
+            Reject(() => local.CalculateBudget(card), "形状 3");
+            bar.Score = 9;
+            bar.Weight = -1;
             SaveShapes();
-            Reject(() => local.GetShapes(), "Vertical3");
+            Reject(() => local.GetShapes(), "形状 3");
             File.WriteAllText(shapes, File.ReadAllText(shapes).Replace("\"Weight\":-1", "\"Weight\":1e99"));
-            Reject(() => local.GetShapes(), "Vertical3");
-            vertical.Weight = 3;
+            Reject(() => local.GetShapes(), "形状 3");
+            bar.Weight = 6;
             SaveShapes();
 
             for (int seed = 0; seed < 64; seed++)
             {
                 var expected = new Rng(seed);
-                float shapeRoll = expected.Range(0f, 1f) * 10;
+                float shapeRoll = expected.Range(0f, 1f) * 7;
                 var draw = local.DrawCost(new Rng(seed), 3, [2, 3]);
-                Check(draw.ShapeId == (shapeRoll < 6 ? "3" : shapeRoll < 7 ? "L3" : "Vertical3"), "三格按 6:1:3 权重抽");
+                Check(draw.ShapeId == (shapeRoll < 6 ? "3" : "L3"), "三格按 6:1 权重抽，朝向不单独参与抽取");
                 Check((draw.Cost.ToManaCost().Values.Sum() == 2) == (expected.Range(0f, 1f) < 0.3f), "跨费档 3:7");
                 var locked = local.DrawCost(new Rng(seed), fixedShape: "3", equal: true);
                 var replay = new Rng(seed);
@@ -176,7 +176,7 @@ public static partial class TcaAlignmentTests
         finally { root.Delete(true); }
         var slash = Material(APIType.Contest, "action_atk", ("Element", "Jin"), ("PhysicalType", "Zhan"));
         TcaCost[] variants = [new(3, 0, 0, 0, 0, 0), new(2, 0, 0, 1, 0, 0), new(2, 0, 1, 0, 0, 0)];
-        var batch = manager.DrawVariants(slash, ["3", "Vertical3"], variants);
+        var batch = manager.DrawVariants(slash, ["3", "L3"], variants);
         // 攻击点数与评分分开核对。9 攻花 11 分，下一档 10 攻要 13 分。
         Check(batch.Count == 6 && batch.All(v => v.Budget == 11 && v.Result?.Score == 11 &&
             v.Result.Template.Effects[0].Slots[0].Parameters["AttackValue"].GetInt32() == 9 &&
@@ -184,7 +184,7 @@ public static partial class TcaAlignmentTests
         batch[0].Result.Template.Effects[0].Slots[0].Parameters.Clear();
         Check(batch[1].Result.Template.Effects[0].Slots[0].Parameters.Count == 3, "变体草稿互不共享参数");
         slash.Parameters["AttackValue"] = JsonSerializer.SerializeToElement(7);
-        var partial = manager.DrawVariants(slash, ["2", "3", "Vertical3"], [variants[0]]);
+        var partial = manager.DrawVariants(slash, ["2", "3", "L3"], [variants[0]]);
         Check(partial.Count == 3 && partial[0].Budget == 7 && partial[0].Result == null && partial[0].Error.Contains("还缺") &&
             partial.Skip(1).All(r => r.Result?.Score == 7.5 &&
                 r.Result.Template.Effects[0].Slots[0].Parameters["AttackValue"].GetInt32() == 7),

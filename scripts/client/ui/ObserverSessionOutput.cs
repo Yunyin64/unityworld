@@ -32,7 +32,7 @@ internal sealed class ObserverSessionOutput : IDisposable
         LogMgr.LogFilePath = Path.Combine(SessionDirectory, "core.log");
         LogMgr.FileWriteEnabled = true;
         _records = Writer(Path.Combine(SessionDirectory, "records.jsonl"));
-        _presentation = Writer(Path.Combine(SessionDirectory, "presentation-v1.jsonl"));
+        _presentation = Writer(Path.Combine(SessionDirectory, "presentation-v2.jsonl"));
         if (VerifyDirectory.Length > 0)
         {
             Directory.CreateDirectory(VerifyDirectory);

@@ -116,6 +116,7 @@ offset_left = 6.0
 offset_top = 36.0
 offset_right = 140.0
 offset_bottom = 66.0
+tooltip_text = "用默认双方打开完整战斗。要用当前角色和所选对手，请点下方「进入试战」。"
 text = "战斗观察"
 
 [node name="ReturnHome" type="Button" parent="PageScroll/EditorCanvas"]
@@ -373,6 +374,7 @@ offset_left = -274.0
 offset_top = 5.0
 offset_right = -18.0
 offset_bottom = 41.0
+tooltip_text = "按当前角色、所选对手和试战参数开始完整战斗，保留编辑中的草稿。"
 text = "进入试战"
 theme_type_variation = &"SelectedButton"
 

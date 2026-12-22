@@ -28,6 +28,8 @@ public sealed class PresentationCue
     public CombatPresentationEvent Event { get; }
     public BattleSnapshot BeforeSnapshot { get; }
     public BattleSnapshot AfterSnapshot { get; }
+    // 入包时锁定一份当时的卡面，终态可能已经召回、转向或离场。
+    internal CardSnapshot? AddedCard { get; }
     public double Duration { get; }
     public int Generation { get; }
     public float Progress { get; internal set; }
@@ -59,6 +61,8 @@ public sealed class PresentationCue
         Event = fact;
         BeforeSnapshot = before;
         AfterSnapshot = after;
+        if (fact.CardAdded != null && fact.Card is { Cells.Count: > 0 } card)
+            AddedCard = BattlePresentationState.Copy(card, after.Participants.Single(n => n.Id == fact.NpcId).Backpack.MainCardId);
         Start = start;
         Duration = duration + recoveryExtension;
         this.recoveryExtension = recoveryExtension;

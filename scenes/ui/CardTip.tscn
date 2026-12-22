@@ -118,19 +118,15 @@ theme_override_constants/separation = 9
 unique_name_in_owner = true
 mouse_filter = 2
 
-[node name="Label" type="Label" parent="Content/BodyScroll/Body/ShapeRow"]
+[node name="ShapeLabel" type="Label" parent="Content/BodyScroll/Body/ShapeRow"]
+unique_name_in_owner = true
 text = "形状"
 custom_minimum_size = Vector2(78, 0)
 theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
 mouse_filter = 2
 
-[node name="Shape" type="GridContainer" parent="Content/BodyScroll/Body/ShapeRow"]
+[node name="Shape" type="Control" parent="Content/BodyScroll/Body/ShapeRow"]
 unique_name_in_owner = true
-mouse_filter = 2
-
-[node name="SampleCell" type="ColorRect" parent="Content/BodyScroll/Body/ShapeRow/Shape"]
-custom_minimum_size = Vector2(15, 15)
-color = Color(0.66, 0.57, 0.41, 1)
 mouse_filter = 2
 
 [node name="ManaRow" type="HBoxContainer" parent="Content/BodyScroll/Body"]
@@ -160,136 +156,8 @@ text = "背包布局"
 theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
 mouse_filter = 2
 
-[node name="Backpack" type="GridContainer" parent="Content/BodyScroll/Body/BackpackRow"]
+[node name="Backpack" type="Control" parent="Content/BodyScroll/Body/BackpackRow"]
 unique_name_in_owner = true
-columns = 5
-theme_override_constants/h_separation = 2
-theme_override_constants/v_separation = 2
-mouse_filter = 2
-
-[node name="Cell1" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell2" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell3" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell4" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.81, 0.65, 0.42, 1)
-mouse_filter = 2
-
-[node name="Cell5" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell6" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell7" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell8" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell9" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell10" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell11" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell12" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell13" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.79, 0.44, 0.38, 1)
-mouse_filter = 2
-
-[node name="Cell14" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell15" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell16" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell17" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell18" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell19" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell20" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell21" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell22" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell23" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell24" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
-mouse_filter = 2
-
-[node name="Cell25" type="ColorRect" parent="Content/BodyScroll/Body/BackpackRow/Backpack"]
-custom_minimum_size = Vector2(14, 14)
-color = Color(0.89, 0.82, 0.68, 1)
 mouse_filter = 2
 
 [node name="EquipmentLegend" type="Label" parent="Content/BodyScroll/Body/BackpackRow"]
@@ -299,6 +167,13 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.48, 0.34, 0.19, 1)
 text = "■ 装备格"
 mouse_filter = 2
+
+[node name="ScanMode" type="Label" parent="Content/BodyScroll/Body"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.17, 0.34, 0.28, 1)
+autowrap_mode = 3
 
 [node name="EffectPanel" type="PanelContainer" parent="Content/BodyScroll/Body"]
 unique_name_in_owner = true

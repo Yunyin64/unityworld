@@ -45,10 +45,10 @@ internal static partial class PlayerLoadoutHostCheck
         var tip = Tip(method.Name);
         Check(!tip.GetNode<Control>("%RewardMilestones").Visible &&
             !Tip(sword.Name).GetNode<Control>("%RewardMilestones").Visible, "模板与非功法的固定详情不开放领奖入口。");
-        var backpack = tip.GetNode<GridContainer>("%Backpack");
-        Check(backpack.Columns == 5 && backpack.GetChildCount() == 25 &&
-            backpack.GetChild<ColorRect>(12).Color == new Color("c96f60") &&
-            backpack.GetChild<ColorRect>(3).Color == new Color("cfa66a"), "磐石体特殊格应读取真实配置。");
+        var backpack = tip.GetNode<Control>("%Backpack");
+        Check(backpack.GetChildCount() == 25 &&
+            backpack.GetChild<Polygon2D>(12).Color == new Color("c96f60") &&
+            backpack.GetChild<Polygon2D>(3).Color == new Color("cfa66a"), "磐石体特殊格应读取真实配置。");
         Check(tip.GetNode<Label>("%Cultivation").Text.Contains("100/180") &&
             tip.GetNode<Label>("%Reward").Text.Contains("150 · 金甲"), "磐石体修行进度或下一节点错误。");
         var practice = tip.GetNode<CheckButton>("%Practice");
@@ -227,7 +227,7 @@ internal static partial class PlayerLoadoutHostCheck
         var savedCards = manager.CardSystem.GetData(actor.Id).CloneSelection();
         var reservePlacement = savedLayout.PlacedCards.Single(entry => entry.CardId == reserve.Id);
         Check(savedCards.Reserve.Contains(reserve.Id) && reservePlacement.OccupiedCells.Any(cell =>
-            savedLayout.ExpansionCells.Any(expansion => Math.Abs(expansion.X - cell.X) + Math.Abs(expansion.Y - cell.Y) == 1)),
+            savedLayout.ExpansionCells.Any(expansion => BackpackCoordinates.Distance(expansion, cell, savedLayout.MainOrigin) == 1)),
             "玩家保存的备战实例须与本命扩展格共边。");
 
         var layout = savedLayout.Clone();

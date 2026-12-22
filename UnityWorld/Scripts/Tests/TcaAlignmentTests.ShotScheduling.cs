@@ -10,6 +10,9 @@ public static partial class TcaAlignmentTests
 {
     private static void VerifyShotScheduling(Lua lua)
     {
+        CheckMixedBatches(lua, cancel: false);
+        CheckMixedBatches(lua, cancel: true);
+        CheckLastRingShot();
         foreach (var type in new[] { ContestType.Parry, ContestType.Block, ContestType.Dodge })
         foreach (int value in new[] { 3, 5, 7 })
         {
@@ -90,6 +93,84 @@ public static partial class TcaAlignmentTests
         CheckWeakShotTiming(lua, early: false);
         CheckShotValueBuffs();
         Console.WriteLine("SHOT_CONTEST_SCHEDULING_OK");
+    }
+
+    // 40 Tick 是扩圈方末批，也是逐列方第 4 列。先处理旧斩与格，再交接新刺。
+    private static void CheckMixedBatches(Lua lua, bool cancel)
+    {
+        var a = BackpackModelTests.CreateNpc(5, 5, mode: BackpackScanMode.Outward, mainCell: new(2, 2));
+        var b = BackpackModelTests.CreateNpc(5, 5, mode: BackpackScanMode.LeftToRight, mainCell: new(2, 2));
+        var slash = BackpackModelTests.Place(a, "bp_attack", 0, 1);
+        var stab = BackpackModelTests.Place(a, "bp_attack", 0, 0);
+        var guard = BackpackModelTests.Place(b, "bp_guard", 3, 0);
+        var scene = StartContestScene(a, b);
+        var attacker = scene.GetCombatants()[a.Id];
+        var defender = scene.GetCombatants()[b.Id];
+        int attempts = 0;
+        var before = new DelegateEventListener((_, _, payload) =>
+        {
+            attempts++;
+            if (cancel) ((APIContext)payload).CancelContest();
+        });
+        EventMgr.Instance.RegisterEvent("mixed-batches", "OnPreContest", ScopeKey.Global, before);
+        try
+        {
+            var old = LightContest(attacker, slash);
+            ConfigureContest(lua, attacker, stab, ContestType.Ci, 4);
+            var next = LightContest(attacker, stab);
+            ConfigureContest(lua, defender, guard, ContestType.Parry, 5);
+            var block = LightContest(defender, guard);
+            int hp = defender.GetHp();
+            while (scene.CurrentTick < 39) scene.Tick();
+            Check(attacker.PendingSlot?.SourceCard == old && defender.PendingSlot == null && next.UseCount == 0,
+                "二圈旧斩等待，三圈刺与第四列格还未发动");
+            scene.Tick();
+            var hits = scene.ReadPresentationEvents().Where(e => e.Damage != null).ToArray();
+            Check(attempts == 1 && hits.Length == 2 && hits.All(h => h.Tick == 40) &&
+                hits[0].Damage!.SourceCard.Id == old.Id && hits[0].ContestId.HasValue == !cancel &&
+                hits[1].Damage!.SourceCard.Id == next.Id && !hits[1].ContestId.HasValue &&
+                old.ApplyCount == 1 && next.ApplyCount == 1 && defender.GetHp() == hp - (cancel ? 10 : 5),
+                "配对只尝试一次，旧斩先结，新刺入槽后仅强制一次");
+            Check(attacker.Backpack.Round == 2 && defender.Backpack.Round == 1 &&
+                (defender.PendingSlot?.SourceCard == block) == cancel && block.ApplyCount == (cancel ? 0 : 1),
+                "取消配对时防招留到所属方轮末");
+            while (scene.CurrentTick < 50) scene.Tick();
+            Check(defender.Backpack.Round == 2 && block.ApplyCount == 1 && defender.PendingSlot == null &&
+                old.UseCount == 1 && next.UseCount == 1 && block.UseCount == 1 && attempts == 1,
+                "第 50 Tick 只收尾逐列方，不重复支付或配对");
+        }
+        finally
+        {
+            EventMgr.Instance.RemoveEvent("OnPreContest", ScopeKey.Global, before);
+            scene.Cleanup();
+        }
+    }
+
+    private static void CheckLastRingShot()
+    {
+        var a = BackpackModelTests.CreateNpc(5, 5, mode: BackpackScanMode.Outward, mainCell: new(2, 2));
+        var b = BackpackModelTests.CreateNpc(5, 5, mode: BackpackScanMode.LeftToRight, mainCell: new(2, 2));
+        var arrow = BackpackModelTests.Place(a, "card_huo_shot", 0, 0);
+        var guard = BackpackModelTests.Place(b, "bp_guard", 0, 1);
+        var scene = StartContestScene(a, b);
+        try
+        {
+            var shooter = scene.GetCombatants()[a.Id];
+            var defender = scene.GetCombatants()[b.Id];
+            var shot = LightContest(shooter, arrow);
+            var block = LightContest(defender, guard);
+            int hp = defender.GetHp();
+            // 首次双方各扫一批，接着只有射手到期，留在槽中的防招仍能接箭。
+            shooter.Backpack.Charge(39);
+            defender.Backpack.Charge(9);
+            scene.Tick();
+            var events = scene.ReadPresentationEvents();
+            Check(shooter.Backpack.Round == 2 && defender.Backpack.BatchIndex == 1 &&
+                defender.GetHp() == hp - 1 && shot.UseCount == 1 && shot.ApplyCount == 1 && block.ApplyCount == 1 &&
+                events.Count(e => e.Contest != null) == 1 && events.Count(e => e.Damage != null) == 1 &&
+                !events.Any(e => e.Pending != null && e.Card.Id == shot.Id), "仅射手到期，末圈射击与已挂防招各结一次，射击不入槽");
+        }
+        finally { scene.Cleanup(); }
     }
 
     private static void CheckShotExchange(Lua lua, ContestType type, int value, int hpDamage,

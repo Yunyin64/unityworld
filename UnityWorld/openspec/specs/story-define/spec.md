@@ -1,4 +1,10 @@
-## ADDED Requirements
+# story-define Specification
+
+## Purpose
+
+规定叙事事件与选项共用的条件、效果和脚本字段，以及如何在加载后合并双方声明的关联，得到每个事件可用的选项列表。
+
+## Requirements
 
 ### Requirement: StoryBaseDefine 基础数据结构
 系统 SHALL 提供 `StoryBaseDefine` 作为所有叙事定义的公共基类，继承 `DefineBase`，包含 Tags、Conditions、Effects、LuaScript 字段。

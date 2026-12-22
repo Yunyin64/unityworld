@@ -1,5 +1,11 @@
 # Battle observer verification
 
+## 直接试战
+
+F5 测试首页的「战斗测试」、模板编辑器顶部的「战斗观察」和命令行观察器默认读取 `row-ring`。模板编辑器底部「进入试战」则使用自己的角色、对手和参数。所有正常入口都开启完整演出。
+
+`--case-id=row-column` 可在控制台检查陆青岚对顾长风。Godot 对应参数为 `--observer-case-id=row-column`。旧案例 `console-basic-template` 及下文引用旧功法的四人案例仍需原模板的功法定义。
+
 ## 验证两种战斗窗口
 
 客户端调用 `BattleLauncher.OpenBattle(battleCase, BattleWindowMode.CurrentWindow)` 或 `NewWindow`。两种方式使用同一份冻结输入并从 Tick 0 暂停。模板编辑器固定传 `NewWindow`。同窗调用保留并暂停原页面，点击「返回」还原焦点和处理状态。后台观察进程负责真实模拟，重开只替换该进程。独立观察窗口内的重开沿用原先的新进程重启。
@@ -44,7 +50,7 @@ dotnet tools/client-observer/bin/Debug/net8.0/ClientObserver.dll compare .local-
 dotnet tools/client-observer/bin/Debug/net8.0/ClientObserver.dll compare .local-verification/battle-observer/baseline-a.jsonl .local-verification/battle-observer/automatic.jsonl
 ```
 
-Each command starts a fresh process. The baseline has event observation disabled, but takes one audited value projection after each Tick so state can be compared. High observation additionally projects the core 25 times per Tick; ordinary Godot rendering never does this. Automatic playback uses varying elapsed frame durations, including frames that commit multiple Ticks. Both modes check that paused wall time is discarded, background world time stays zero, and a completed session rejects further stepping. `maxRowsPerTick` reports observed scan movement between committed snapshots; it does not change or reconstruct simulation decisions.
+Each command starts a fresh process. The baseline has event observation disabled, but takes one audited value projection after each Tick so state can be compared. High observation additionally projects the core 25 times per Tick; ordinary Godot rendering never does this. Automatic playback uses varying elapsed frame durations, including frames that commit multiple Ticks. Both modes check that paused wall time is discarded, background world time stays zero, and a completed session rejects further stepping. `maxBatchesPerTick` reports the largest increase in completed batches for one participant between consecutive snapshots. A round lasts as many intervals as that participant has nonempty batches. Cases specify `ticksPerBatch`. Each main cultivation supplies its own scan mode.
 
 Outputs:
 

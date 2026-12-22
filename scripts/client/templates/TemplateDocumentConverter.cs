@@ -162,7 +162,7 @@ public static class TemplateDocumentConverter
     {
         if (value.ID == null || value.DisplayName == null || value.Surname == null || value.GivenName == null || value.DaoTitle == null || value.MainGongFaId == null ||
             value.InitStat == null || value.Tags == null || value.InitialTraits == null || value.InitCardPlacements == null || value.InitGongFa == null || value.InitEquip == null ||
-            value.InitCardPlacements.Any(p => p == null || p.Key == null))
+            value.InitCardPlacements.Any(p => p == null || p.Key == null) || value.VitalItemLayout is { PlacementIndices: null })
             throw new InvalidDataException("NPC 包含不允许为 null 的字段。");
     }
 }

@@ -2,13 +2,14 @@
   {
     "ID": "action_slide_card",
     "Tca": { "APIType": "Action", "Weight": 3 },
-    "DisplayName": "四向位移",
-    "Desc": "使{Domain}向{Direction}位移",
+    "DisplayName": "整牌滑移",
+    "Desc": "使{Domain}向{Direction}滑移至受阻",
+    "Explain": "选定{Domain}后沿{Direction}滑移。上、下沿出发中线推进，遇两格均可落位时先走左边。随机方向只在整张牌能迈出第一步的六个固定方向中等概率抽取。",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Up", "Down", "Left", "Right", "Adjacent", "Selected", "TargetRandom"], "Labels": ["自身", "上方卡", "下方卡", "左侧卡", "右侧卡", "相邻卡", "所选目标", "敌方随机卡"], "Score": [1, 1, 1, 1, 1, 2, 1, 1] },
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Random"], "Labels": ["上", "下", "左", "右", "随机方向"], "Score": [0, 0, 0, 0, 0], "Multiplier": [1, 1, 1, 1, 0.75] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent", "Selected", "TargetRandom"], "Labels": ["自身", "左邻卡", "左上邻卡", "右上邻卡", "右邻卡", "右下邻卡", "左下邻卡", "所有共边卡", "所选目标", "敌方随机卡"], "Score": [1, 1, 1, 1, 1, 1, 1, 2, 1, 1] },
+      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Up", "Down", "Random"], "Labels": ["左", "左上", "右上", "右", "右下", "左下", "上", "下", "随机方向"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0], "Multiplier": [1, 1, 1, 1, 1, 1, 1, 1, 0.75] }
     ],
     "LuaTemplate": "SlideCard(ctx, \"{Domain}\", \"{Direction}\")"
   }

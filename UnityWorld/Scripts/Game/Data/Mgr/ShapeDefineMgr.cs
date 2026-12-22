@@ -13,5 +13,17 @@ namespace UnityWorld.Game.Data
         }
 
         protected override bool RejectInvalidDefinitions => true;
+
+        // 形状库可直接供制卡器选取，尚未被任何卡引用的形状也要检查。
+        protected override void OnLoaded()
+        {
+            foreach (var shape in GetAll())
+            {
+                if (!ShapeDefine.HasValidBody(shape.Cells))
+                    throw new InvalidOperationException($"形状 {shape.ID} 的本体格必须非空、两轴各自归零且无重复。");
+                if (!ShapeDefine.HasValidExpansion(shape.Cells, shape.ExpansionCells))
+                    throw new InvalidOperationException($"形状 {shape.ID} 的扩展格缺失、重复或与本体重叠。");
+            }
+        }
     }
 }

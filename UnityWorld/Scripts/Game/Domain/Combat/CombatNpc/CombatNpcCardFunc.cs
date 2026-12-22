@@ -52,6 +52,8 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>从战末卡组汇总本场新增的普通伤口。</summary>
         internal void CollectCardSettlement(CombatantResult result)
         {
+            // 只记相对主包的锚点。合成盘边缘变化时，世界侧按新原点投影完整卡形。
+            var origin = BackpackData.MainOrigin;
             result.GainedWounds = CardData.AllCards
                 .OfType<CombatCard>()
                 .Where(card => !_initialCards.Contains(card.Id) && !card.MarkedForDestruction &&
@@ -62,7 +64,7 @@ namespace UnityWorld.Game.Domain.Combat
                         return (card.Id, card.DefineId, (BackpackCell?)null);
                     var cell = BackpackCoordinates.ToCell(position);
                     return (card.Id, card.DefineId, (BackpackCell?)
-                        new BackpackCell(cell.X - BackpackData.MainOrigin.X, cell.Y - BackpackData.MainOrigin.Y));
+                        new BackpackCell(cell.X - origin.X, cell.Y - origin.Y));
                 })
                 .ToArray();
         }
@@ -133,7 +135,7 @@ namespace UnityWorld.Game.Domain.Combat
             ReferenceEquals(card.Owner, this) && Reserve.Contains(card) && !card.MarkedForDestruction &&
             (long)GetSp() + card.GetSize() <= GetSpMax();
 
-        /// <summary>按随机或左右方向为指定候补牌找位。左右以执行牌效的卡当前占格为参照。</summary>
+        /// <summary>指定候补牌随机找位，或沿执行牌效的卡当前占格的六个固定方向找位。</summary>
         public bool TryDeploy(CombatCard card, CombatCardSlideType direction, CombatCard sourceCard)
         {
             if (!CanDeploy(card)) return false;
@@ -182,7 +184,7 @@ namespace UnityWorld.Game.Domain.Combat
             Field.Remove(card);
             if (CurrentZhaoShiCardId == card.Id) InitZhaoShiRotation();
 
-            // 腾格后先记录原位置，离场回调产生的动作排在召回之后。
+            // RemoveCard 已移除整条摆放（含朝向）。回放保留原位置，再部署时使用初始卡形。
             if (recalled != null)
                 Scene.RecordPresentation(CombatPresentationKind.CardRecalledFromBackpack, this, cardSnapshot: recalled);
 

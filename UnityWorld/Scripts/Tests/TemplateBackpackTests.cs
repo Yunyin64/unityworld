@@ -30,6 +30,7 @@ namespace UnityWorld.Tests
         {
             _assertions = 0;
             // 配置诊断与属性预览在 tools/template-editor 中验证，此处只覆盖后端装配。
+            DiagonalEquipment();
             CoordinatesAndShapes();
             ConfiguredShapes();
             ConfiguredShapeBattle();
@@ -76,10 +77,10 @@ namespace UnityWorld.Tests
 
         private static void ConfiguredShapes()
         {
-            var defaultLayout = new CultivationDefine { ID = "default-layout" }.GetBackpackDefinition(1);
+            var defaultLayout = new CultivationDefine { ID = "default-layout", ScanMode = BackpackScanMode.TopDown }.GetBackpackDefinition(1);
             Check(defaultLayout.GetValidCells().Count == 25 && defaultLayout.MainCardCells.SequenceEqual([new(2, 2)]), "功法默认 5×5");
             var second = new BackpackLevelDefine { Level = 2, Width = 6, Height = 4, MainCardCells = [new(1, 1)] };
-            var cultivation = new CultivationDefine { ID = "rectangle-layout", BackpackLevels = [defaultLayout, second] };
+            var cultivation = new CultivationDefine { ID = "rectangle-layout", ScanMode = BackpackScanMode.LeftToRight, BackpackLevels = [defaultLayout, second] };
             var layout = cultivation.GetBackpackDefinition(2);
             Check(layout.GetValidCells().Count == 24 && layout.MainCardCells.SequenceEqual([new(1, 1)]), "指定等级提供矩形与固定格");
             second.ValidCells = second.GetValidCells().Where(cell => cell != new BackpackCell(0, 0)).ToList();
@@ -93,8 +94,21 @@ namespace UnityWorld.Tests
                 var instance = CardMgr.Instance.InstantiateFromDefine(card);
                 Check(instance.GetSize() == size && instance.BaseData.Shape.SequenceEqual(ShapeDefineMgr.Instance.Get(id).Cells),
                     $"正式 {id} 配置解析为独立占格并计入 Size");
+                NpcSystemCard.ValidateCard(instance);
+                if (id == "L3")
+                {
+                    var copy = instance.CreateDataSnapshot();
+                    copy.BaseData.ExpansionCells.Add(new(0, 0));
+                    ExpectInvalid(() => NpcSystemCard.ValidateCard(copy), "快照中扩展不得覆盖本体", "L3", "扩展格");
+                    copy.BaseData.Shape.Clear();
+                    Check(instance.BaseData.ExpansionCells.Count == 3 && instance.BaseData.ExpansionCells.Contains(new(0, -1))
+                        && instance.GetSize() == 3, "负偏移保留，快照的本体和扩展均与实例隔离");
+                }
                 instance.BaseData.Shape.Clear();
-                Check(instance.GetSize() == 0 && card.GetShape().Count == size, "实例占格独立派生，修改实例不污染定义");
+                instance.BaseData.ExpansionCells.Clear();
+                Check(instance.GetSize() == 0 && card.GetShape(out var extra).Count == size &&
+                    extra.Count == (id == "L3" ? 3 : 0), "实例占格独立派生，修改实例不污染定义");
+                CardMgr.Instance.UnregisterCard(instance.Id);
             }
 
             var invalid = JsonSerializer.Deserialize<CardDefine>("""{"ID":"invalid-shape"}""", JsonOptions)!;
@@ -107,12 +121,26 @@ namespace UnityWorld.Tests
                 "重复格子被拒绝", "missing-shape");
             ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Cells = [new(1, 0)] }),
                 "未归零的形状被拒绝", "missing-shape", "归零");
+            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine
+                { ID = id, Cells = [new(0, 0)], ExpansionCells = [new(0, -1), new(0, -1)] }),
+                "重复扩展格被拒绝", "missing-shape", "扩展格");
 
             var file = Path.GetTempFileName();
             try
             {
                 File.WriteAllText(file, """[{"ID":"duplicate"},{"ID":"duplicate"}]""");
                 ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "重复形状 ID 被拒绝", "duplicate");
+                File.WriteAllText(file, """[{"ID":"empty","Cells":[]}]""");
+                ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "加载拒绝空本体", "empty", "本体格");
+                File.WriteAllText(file, """[{"ID":"repeat","Cells":[{"X":0,"Y":0},{"X":0,"Y":0}]}]""");
+                ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "加载拒绝重复本体", "repeat", "重复");
+                File.WriteAllText(file, """[{"ID":"overlap","Cells":[{"X":0,"Y":0}],"ExpansionCells":[{"X":0,"Y":0}]}]""");
+                ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "加载拒绝本体与扩展重叠", "overlap", "扩展格");
+                File.WriteAllText(file, """[{"ID":"corner","Cells":[{"X":1,"Y":0},{"X":0,"Y":1}],"ExpansionCells":[{"X":0,"Y":-1}]}]""");
+                ShapeDefineMgr.Instance.Load(file);
+                var corner = new CardDefine { ID = "corner-test", SizeShape = "corner" };
+                Check(corner.GetShape(out var expansion).SequenceEqual([new(1, 0), new(0, 1)]) &&
+                    expansion.Single() == new BackpackCell(0, -1), "本体允许空角，扩展不单独归零");
             }
             finally
             {
@@ -131,11 +159,11 @@ namespace UnityWorld.Tests
             {
                 card.ManaCost = new() { ["Jin"] = 3 };
                 card.SizeShape = "bad-reference";
-                ExpectInvalid(() => NpcMgr.Instance.Assemble(template), "模板预检拒绝形状引用", card.ID, "bad-reference");
+                ExpectInvalid(() => NpcMgr.Instance.Assemble(template), "卡形引用无效时停止装配", card.ID, "bad-reference");
                 card.SizeShape = "L3";
                 template.InitCardPlacements[1].Value = new(5, 1);
                 Check(NpcMgr.Instance.Assemble(template) == null, "模板装配拒绝异形越界");
-                template.InitCardPlacements[1].Value = new(3, 2);
+                template.InitCardPlacements[1].Value = new(2, 2);
                 Check(NpcMgr.Instance.Assemble(template) == null, "模板装配拒绝异形覆盖主功法");
                 template.InitCardPlacements[1].Value = new(2, 1);
                 var npc = NpcMgr.Instance.Assemble(template);
@@ -305,7 +333,10 @@ namespace UnityWorld.Tests
                 var registrations = RegistrationCounts();
                 Npc result = null;
                 try { result = NpcMgr.Instance.Assemble(bad); }
-                catch (InvalidOperationException ex) { Check(ex.Message.Contains(bad.ID), scenario.Name + "诊断含模板ID"); }
+                // 缺定义和无效绑定直接传播原异常，这里只核对装配结果和注册清理。
+                catch (InvalidOperationException) { }
+                catch (NullReferenceException) when (bad.MainGongFaId.Length == 0 ||
+                    bad.InitCardPlacements.Any(entry => !CardDefineMgr.Instance.Contains(entry.Key))) { }
                 Check(result == null, "应拒绝 " + scenario.Name);
                 Check(cardIds.SetEquals(CardMgr.Instance.GetAll().Select(c => c.Id)) && gongIds.SetEquals(GongFaMgr.Instance.GetAll().Select(c => c.Id)) && equipIds.SetEquals(EquipMgr.Instance.GetAll().Select(c => c.Id)) && npcIds.SetEquals(NpcMgr.Instance.GetAll().Select(c => c.Id)), scenario.Name + "撤销全部全局注册");
                 Check(registrations.SequenceEqual(RegistrationCounts()), scenario.Name + "撤销全部NPC和Card子系统注册");

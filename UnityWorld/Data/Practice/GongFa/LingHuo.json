@@ -1,6 +1,7 @@
 [
   {
     "ID": "Ling_YanGong",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "炎攻诀",
@@ -20,6 +21,7 @@
   },
   {
     "ID": "Ling_HuoYu",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "火御诀",
@@ -39,6 +41,7 @@
   },
   {
     "ID": "Ling_HuoYuan",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "火元诀",
@@ -58,6 +61,7 @@
   },
   {
     "ID": "Ling_HuoSha",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "火煞诀",

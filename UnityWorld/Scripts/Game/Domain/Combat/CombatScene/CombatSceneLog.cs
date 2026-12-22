@@ -13,13 +13,14 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>本场战斗的顺序追踪记录</summary>
         private readonly List<string> _trace = new();
 
-        /// <summary>按执行顺序记录本场各角色的 Tick、轮次、行号及动作。</summary>
+        /// <summary>按执行顺序记录各角色的 Tick、轮次、扫描批次和动作。</summary>
         public IReadOnlyList<string> TraceLog => _trace.AsReadOnly();
 
         /// <summary>记录本场 NPC 的动作，同时按日志开关输出到调试日志。</summary>
         public void Trace(CombatNpc npc, string message)
         {
-            var line = $"Tick={CurrentTick} Npc={npc.Id} Round={npc.Backpack.Round} Row={npc.Backpack.Row + 1} {message}";
+            // 客户端按 Row 字段读取射击点数。此处保留一基批号，扫描记录另列实际行、列或圈。
+            var line = $"Tick={CurrentTick} Npc={npc.Id} Round={npc.Backpack.Round} Row={npc.Backpack.BatchIndex + 1} {message}";
             _trace.Add(line);
             if (openLog) LogMgr.Instance.Dbg(line);
         }

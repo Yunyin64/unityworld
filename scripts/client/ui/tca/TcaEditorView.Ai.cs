@@ -104,13 +104,9 @@ public partial class TcaEditorView
                 TcaCardAutofill.Instructions, prompt, request.Token);
             if (!ReferenceEquals(aiRequest, request)) return;
 
-            // 套用前检查版本，用户在等待回复时仍可继续操作工作台。
-            if (revision != draftRevision)
-            {
-                message = "草稿已变化，请对当前组合重新发送。";
-                return;
-            }
-            var filled = TcaCardAutofill.Prepare(reply, intent, currentEffects.Template, card, cultivation, catalog);
+            // 等待期间切换草稿、改扫法或重选圆心都会让这次回复失效。
+            var filled = TcaCardAutofill.Prepare(reply, intent, currentEffects.Template, card, cultivation, catalog,
+                revision != draftRevision, request.Token);
             card = filled.Card;
             cultivation = filled.Cultivation;
             RenderProperties();

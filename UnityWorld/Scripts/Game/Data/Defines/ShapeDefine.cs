@@ -2,13 +2,13 @@ using UnityWorld.Core;
 
 namespace UnityWorld.Game.Data
 {
-    /// <summary>从卡形外接矩形左上角起算的相对占格。</summary>
+    /// <summary>卡牌未旋转时的局部轴坐标，X 沿右，Y 沿右下。实际行列由落点决定。</summary>
     public sealed class ShapeDefine : DefineBase
     {
-        /// <summary>形状实际占用的格子，坐标从零起。</summary>
+        /// <summary>本体两轴的最小值各为零，允许原点是空角。</summary>
         public List<BackpackCell> Cells { get; set; } = [];
 
-        /// <summary>本命物提供的额外有效格，沿用本体锚点并允许负偏移。</summary>
+        /// <summary>本命物的额外有效格，沿用本体的局部原点，允许负偏移。</summary>
         public List<BackpackCell> ExpansionCells { get; set; } = [];
 
         /// <summary>制卡时本体占格提供的全部预算，未定价的形状仍可用于布局。</summary>

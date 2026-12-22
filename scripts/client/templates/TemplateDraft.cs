@@ -168,7 +168,8 @@ public sealed class TemplateDraft
         catch (Exception ex) { error = ex.Message; return false; }
         if (layout.MainCardCells.Count == 0) { error = "功法缺少固定占格。"; return false; }
         var origin = new BackpackCell(layout.MainCardCells.Min(c => c.X), layout.MainCardCells.Min(c => c.Y));
-        var shape = Cells(catalog, card, BackpackCoordinates.ToPosition(origin)).ToHashSet();
+        // 此时新主包还没接上本命物，不沿用上一门功法的原点。
+        var shape = BackpackCoordinates.GetCells(BackpackCoordinates.ToPosition(origin), card.GetShape(catalog.GetShape)).ToHashSet();
         if (!shape.SetEquals(layout.MainCardCells)) { error = "主功法形状与固定占格不符。"; return false; }
         if (entryId == MainEntryId && entry.Position.HasValue) return true;
         var previous = Entries.FirstOrDefault(e => e.EntryId == MainEntryId);
@@ -234,7 +235,7 @@ public sealed class TemplateDraft
             main, catalog.GetCard, catalog.GetShape);
     }
 
-    private CultivationDefine? GetCultivation(TemplateCatalog catalog) =>
+    internal CultivationDefine? GetCultivation(TemplateCatalog catalog) =>
         Entries.Find(entry => entry.EntryId == MainEntryId) is { } main ? catalog.GetCultivation(main.CardDefineId) : null;
 
     internal (List<BackpackCell> Body, List<BackpackCell> Expansion)? PreviewVital(
@@ -310,7 +311,8 @@ public sealed class TemplateDraft
         }
         catch (Exception ex) { error = ex.Message; return false; }
     }
-    private static List<BackpackCell> Cells(TemplateCatalog catalog, CardDefine card, BackpackPosition position,
+    private List<BackpackCell> Cells(TemplateCatalog catalog, CardDefine card, BackpackPosition position,
         BackpackRotation? rotation = null)
-        => BackpackCoordinates.GetCells(position, BackpackCoordinates.RotateShape(card, catalog.GetShape, rotation ?? BackpackRotation.None, out _));
+        => BackpackCoordinates.GetCells(position, BackpackCoordinates.RotateShape(card, catalog.GetShape, rotation ?? BackpackRotation.None, out _),
+            BackpackCoordinates.ToCell(MainBackpackOrigin));
 }

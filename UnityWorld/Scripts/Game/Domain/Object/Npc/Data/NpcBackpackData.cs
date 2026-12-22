@@ -51,10 +51,12 @@ namespace UnityWorld.Game.Domain
         /// <summary>取得上场或备战摆放的朝向。</summary>
         public BackpackRotation? GetRotation(int cardId) => PlacedCards.SingleOrDefault(entry => entry.CardId == cardId)?.Rotation;
 
-        /// <summary>从已拼接的背包格生成空间定义。</summary>
-        public BackpackLevelDefine ToLevelDefinition(int level = 1) => new()
+        /// <summary>生成合成盘布局。传入出战主功法时，将该级圆心换算到合成盘。</summary>
+        public BackpackLevelDefine ToLevelDefinition(int level = 1, CultivationDefine? main = null) => new()
         {
             Level = level, Width = Width, Height = Height,
+            ScanCenter = main?.GetBackpackDefinition(level).ScanCenter is { } c
+                ? new(c.X + MainOrigin.X, c.Y + MainOrigin.Y) : null,
             ValidCells = ValidCells, MainCardCells = MainCardCells,
             CellOverrides = EquipmentCells.Select(cell => new BackpackCellDefine { X = cell.X, Y = cell.Y, IsEquipCell = true }).ToList()
         };

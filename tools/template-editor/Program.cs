@@ -1,6 +1,7 @@
 using System.Text.Json;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using Xianxia.Client.Battle;
 using Xianxia.Client.Templates;
 using Xianxia.Client.TemplateEditorChecks;
 
@@ -11,9 +12,18 @@ int checks = 0;
 void Check(bool condition, string message) { checks++; if (!condition) throw new Exception(message); }
 void MustFail(Action action, string message) { bool failed = false; try { action(); } catch (InvalidDataException) { failed = true; } Check(failed, message); }
 
+if (args.Contains("--audit-backpack-content"))
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    try { Environment.ExitCode = TemplateEditorValidationChecks.Audit(TemplateCatalog.Load(root)); }
+    catch (Exception error) { Console.Error.WriteLine(error.Message); Environment.ExitCode = 1; }
+    return;
+}
+
 var catalog = TemplateCatalog.Load(root);
-VerifyTcaBudget();
-if (args.Contains("--tca-budget-only")) return;
+if (!args.Contains("--tca-budget-only")) VerifyScanLayouts();
+VerifyTcaEditor();
+if (args.Contains("--tca-budget-only") || args.Contains("--scan-only")) return;
 TemplateEditorValidationChecks.Run(catalog);
 Check(catalog.GetNpc("test_npc_a") != null && catalog.GetNpc("test_npc_b") != null, "原有对战模板缺失。");
 Check(catalog.GetNpc("monster_wolf_0") != null, "灰狼目录丢失。");
@@ -132,7 +142,41 @@ void CopyTcaDefinitions(string data)
     File.Copy(Path.Combine(root, "Data", "GlobalSetting.json"), Path.Combine(data, "GlobalSetting.json"));
 }
 
-void VerifyTcaBudget()
+void VerifyScanLayouts()
+{
+    // 独立用已配对的功法验证同名卡、重排与试战快照，不替换旧 NPC 模板中的缺失引用。
+    const string method = "Ling_WuXinLunZhuan";
+    var draft = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "scan-roundtrip");
+    draft.NpcFields.InitStat["ShenShi"] = 10;
+    Check(draft.TryPlaceMainCard(catalog, method, true, out _) &&
+        draft.TryAddCard(catalog, "bp_soul_reserve_pair", new(1, 1), out _, BackpackRotation.Clockwise60) &&
+        draft.TryAddCard(catalog, "bp_soul_reserve_pair", new(4, 1), out _, BackpackRotation.Clockwise300),
+        "同名卡分别摆放两个方向");
+    draft.Entries.Reverse();
+    var saved = TemplateDocumentConverter.ToDefinition(draft);
+    var report = TemplateEditorValidator.Validate(saved, catalog);
+    Check(report.IsValid && catalog.GetCultivation(saved.MainGongFaId)?.ScanMode == BackpackScanMode.Outward &&
+        report.Layout?.ScanCenter == new BackpackCell(2, 2) &&
+        saved.InitGongFa.Single().PlacementIndex == 3, "重排后按主卡条目取扫法与圆心");
+    var reopened = TemplateDocumentConverter.FromDefinition(saved);
+    Check(reopened.Entries.Select(e => e.Rotation).SequenceEqual(draft.Entries.Select(e => e.Rotation)),
+        "导出导入不合并同名卡朝向");
+    var trial = TemplateTrialService.Freeze(catalog, saved, BattleParticipant.FromSnapshot(saved, "TeamB"));
+    saved.VitalItemLayout = new() { PlacementIndices = [1, 1] };
+    var invalid = TemplateEditorValidator.Validate(saved, catalog);
+    Check(invalid.Issues.Any(issue => issue.Code == "vital.path") &&
+        invalid.Issues.Any(issue => issue.Code == "vital.index" && issue.PlacementIndex == 1),
+        "编辑器预检定位道途不符和重复的本命物条目");
+    saved.VitalItemLayout = null;
+    saved.InitCardPlacements[0].Key = "scan-missing-card";
+    Check(trial.Participants.All(p => p.Definition!.InitCardPlacements[0].Rotation == BackpackRotation.Clockwise300 &&
+        p.Definition.InitCardPlacements[0].Key == "bp_soul_reserve_pair") &&
+        TemplateEditorValidator.Validate(saved, catalog).Issues.Any(issue => issue.Code == "card.missing" && issue.PlacementIndex == 1),
+        "试战快照与草稿隔离，缺失卡定位到条目");
+    Console.WriteLine("TEMPLATE_SCAN_LAYOUTS_OK");
+}
+
+void VerifyTcaEditor()
 {
     var dataRoot = Path.Combine(output, "tca-budget");
     var data = Path.Combine(dataRoot, "Data");
@@ -142,6 +186,13 @@ void VerifyTcaBudget()
     File.Copy(Path.Combine(root, "Data", "KeywordDefines.json"), Path.Combine(data, "KeywordDefines.json"));
     File.Copy(Path.Combine(root, "Data", "Shape", "Basic.json"), Path.Combine(data, "Shape", "Basic.json"));
     var effectMgr = new TcaEffectMgr(dataRoot);
+    if (!args.Contains("--scan-only")) VerifyTcaBudget(data, effectMgr);
+    if (!args.Contains("--tca-budget-only")) VerifyScanAuthoring(TemplateCatalog.Load(dataRoot), effectMgr);
+}
+
+void VerifyTcaBudget(string data, TcaEffectMgr effectMgr)
+{
+    string dataRoot = Path.GetDirectoryName(data)!;
     var afterEdit = TemplateCatalog.Load(dataRoot);
     var newCards = Path.Combine(data, "Card", "NewCard.json");
     File.WriteAllText(newCards, "[]");
@@ -182,6 +233,79 @@ void VerifyTcaBudget()
 
     Console.WriteLine($"TCA_BUDGET_EDITOR_OK checks={checks}");
 }
+
+void VerifyScanAuthoring(TemplateCatalog initial, TcaEffectMgr manager)
+{
+    // 共用预算检查的隔离目录，卡牌、功法和样本的写入都不接触正式数据。
+    var result = manager.Evaluate(ShieldEffects());
+    var reward = new CardDefine { ID = "tca_sample_check", DisplayName = "奖励", SizeShape = "1", Keywords = ["Passive"] };
+    TemplateCardStore.Save(initial, reward);
+    string folder = initial.DataRoot;
+    var library = TemplateCatalog.Load(folder);
+    var card = new CardDefine { ID = "scan-pair", DisplayName = "两格功法", SizeShape = "2",
+        Desc = TcaEffectText.Describe(result).Description, Keywords = ["Passive", "GongFa"] };
+    var method = new CultivationDefine
+    {
+        PathType = PracticePath.Ling, BackpackWidth = 6, BackpackHeight = 4,
+        Points = [new() { Type = CultivationPointType.Card, Threshold = 40, RefId = reward.ID }],
+        BackpackLevels =
+        [
+            new() { Level = 1, CellOverrides = [new() { X = 0, Y = 0, IsEquipCell = true }] },
+            new() { Level = 2, Width = 7, Height = 5, MainCardCells = [new(1, 2), new(2, 2)], ScanCenter = new(2, 2) }
+        ]
+    };
+    MustFail(() => TemplateCardStore.Save(library, card, cultivation: method), "未选扫法不能保存");
+    method.ScanMode = BackpackScanMode.Outward;
+    MustFail(() => TemplateCardStore.Save(library, card, cultivation: method), "两格扩圈未选圆心不能保存");
+    library.AssertDiskUnchanged();
+    method.BackpackLevels[0].ScanCenter = new(2, 1);
+    TemplateCardStore.Save(library, card, cultivation: method);
+    library = TemplateCatalog.Load(folder);
+    var original = library.GetCultivation(card.ID)!;
+    var edited = TemplateJson.Clone(original);
+    edited.BackpackLevels[0].ScanCenter = new(3, 1);
+    var changed = TemplateJson.Clone(card);
+    changed.ID = "scan-reshaped";
+    changed.SizeShape = "L3";
+    var draft = TemplateJson.Clone(edited);
+    draft.BackpackLevels.RemoveAt(1);
+    var preview = TemplateCardStore.BuildCultivationLayout(changed, draft, library, preview: true);
+    Check(preview.MainCardCells.SequenceEqual(new BackpackCell[] { new(1, 1), new(2, 2), new(3, 2) }) &&
+        preview.ScanCenter == new BackpackCell(3, 1), "奇数行 L 形真实占格，保留失效圆心供重选");
+    MustFail(() => TemplateCardStore.Save(library, changed, cultivation: draft), "换形后原圆心落在空角");
+    library.AssertDiskUnchanged();
+    var savedCard = library.GetCard(card.ID)!;
+    TemplateCardStore.Save(library, savedCard, savedCard, edited, original);
+    library = TemplateCatalog.Load(folder);
+    var saved = library.GetCultivation(card.ID)!;
+    Check(saved.GetBackpackDefinition(1) is { Width: 6, Height: 4, ScanCenter: { X: 3, Y: 1 } } first &&
+        first.MainCardCells.SequenceEqual(original.BackpackLevels[0].MainCardCells) && first.EquipmentCells.Single() == new BackpackCell(0, 0) &&
+        saved.GetBackpackDefinition(2) is { Width: 7, Height: 5, ScanCenter: { X: 2, Y: 2 } } &&
+        saved.Points.Single() is { Threshold: 40, RefId: "tca_sample_check" }, "只换一级圆心保留装备格、二级布局与奖励");
+    var sample = new TcaCardSample(Guid.NewGuid(), DateTimeOffset.UtcNow, card, result.Template, result.Score!.Value, null)
+        { Cultivation = draft };
+    TcaCardAutofillChecks.Run(library, result, sample, Check);
+    library.AssertDiskUnchanged();
+    edited.ScanMode = BackpackScanMode.LeftToRight;
+    TemplateCardStore.Save(library, savedCard, savedCard, edited, saved);
+    var straight = TemplateCatalog.Load(folder).GetCultivation(card.ID)!;
+    Check(straight.ScanMode == BackpackScanMode.LeftToRight && straight.BackpackLevels.All(l => l.ScanCenter == null),
+        "只改扫法也落盘，直扫不携带圆心");
+    Console.WriteLine($"SCAN_AUTHORING_OK checks={checks}");
+}
+
+static TcaTemplate ShieldEffects() => new()
+{
+    Effects = [new TcaEffect { Mode = TcaMode.TriggerConditionAction, Slots =
+    [
+        new() { Kind = APIType.Trigger, TemplateId = "OnRoundStart", Parameters =
+            new() { ["Subject"] = JsonSerializer.SerializeToElement("Self") } },
+        new() { Kind = APIType.Condition, TemplateId = "cond_backpack_mana_at_least", Parameters =
+            new() { ["Minimum"] = JsonSerializer.SerializeToElement(2), ["ManaElement"] = JsonSerializer.SerializeToElement("Huo") } },
+        new() { Kind = APIType.Action, TemplateId = "action_gain_shield", Parameters =
+            new() { ["Domain"] = JsonSerializer.SerializeToElement("Target"), ["Amount"] = JsonSerializer.SerializeToElement(2) } }
+    ] }]
+};
 
 void VerifyShapes()
 {
@@ -274,7 +398,7 @@ void VerifyShapes()
     Check(soul.TryAddCard(shapes, "shape-one", new(1, 1), out _), "可以向新增扩展格放入普通卡");
     string vitalId = soul.Entries[1].EntryId;
     var positions = soul.Entries.ToDictionary(entry => entry.EntryId, entry => entry.Position);
-    Check(!soul.TryMoveCard(shapes, vitalId, positions[vitalId]!.Value, out _, BackpackRotation.Clockwise90) &&
+    Check(!soul.TryMoveCard(shapes, vitalId, positions[vitalId]!.Value, out _, BackpackRotation.Clockwise60) &&
         soul.Entries.All(entry => entry.Position == positions[entry.EntryId]) &&
         soul.Entries.Find(entry => entry.EntryId == vitalId)!.Rotation == BackpackRotation.None, "本命物旋转撤走受占用的扩展格时原子回滚");
     Check(!soul.RemoveCard(shapes, vitalId, out _) && soul.Entries.All(entry => entry.Position == positions[entry.EntryId]),
@@ -303,16 +427,16 @@ void VerifyShapes()
         savedCard.Desc == authored.Desc &&
         savedCard.ManaCost["smoke-extra"] == 1 &&
         BackpackCoordinates.GetCells(new(2, 2), savedCard.GetShape(afterFirst.GetShape))
-            .SequenceEqual(new BackpackCell[] { new(1, 1), new(1, 2), new(2, 2) }), "新卡使用标准定义和真实占格");
+            .SequenceEqual(new BackpackCell[] { new(1, 1), new(2, 2), new(3, 2) }), "新卡使用标准定义和真实占格");
     var rotatedDraft = TemplateDraft.New(afterFirst, NpcTypes.NpcType.Human, "rotation-roundtrip");
     rotatedDraft.NpcFields.InitStat["ShenShi"] = 9;
     Check(rotatedDraft.TryPlaceMainCard(afterFirst, "jin_fa", true, out _) &&
-        rotatedDraft.TryAddCard(afterFirst, savedCard.ID, new(1, 1), out _, BackpackRotation.Clockwise90) &&
+        rotatedDraft.TryAddCard(afterFirst, savedCard.ID, new(1, 1), out _, BackpackRotation.Clockwise60) &&
         rotatedDraft.TryAddCard(afterFirst, savedCard.ID, new(4, 1), out _), "模板分别记录显式旋转和原始方向");
     var rotationTemplate = TemplateDocumentConverter.ToDefinition(rotatedDraft);
-    Check(rotationTemplate.InitCardPlacements.Skip(1).Select(entry => entry.Rotation).SequenceEqual([BackpackRotation.Clockwise90, BackpackRotation.None]) &&
+    Check(rotationTemplate.InitCardPlacements.Skip(1).Select(entry => entry.Rotation).SequenceEqual([BackpackRotation.Clockwise60, BackpackRotation.None]) &&
         TemplateEditorValidator.Validate(rotationTemplate, afterFirst).IsValid, "导出还原每个条目的最终朝向");
-    rotationTemplate.InitCardPlacements[2].Rotation = (BackpackRotation)4;
+    rotationTemplate.InitCardPlacements[2].Rotation = (BackpackRotation)6;
     Check(TemplateEditorValidator.Validate(rotationTemplate, afterFirst).Issues
         .Any(issue => issue.FieldPath == "InitCardPlacements[2].Rotation"), "非法朝向预检定位到摆放条目");
 
@@ -413,7 +537,7 @@ void VerifyShapes()
     {
         ID = "authoring-gongfa", DisplayName = "三格功法", SizeShape = "L3", Keywords = ["Passive", "GongFa"]
     };
-    var gongfa = new CultivationDefine { PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 1, BackpackHeight = 4 };
+    var gongfa = new CultivationDefine { ScanMode = BackpackScanMode.TopDown, PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 1, BackpackHeight = 4 };
     MustFail(() => TemplateCardStore.Save(afterUpdate, gongfaCard), "新增功法卡必须同时提交功法定义");
     MustFail(() => TemplateCardStore.Save(afterUpdate, gongfaCard, cultivation: gongfa), "主功法形状越界应拒绝保存");
     afterUpdate.AssertDiskUnchanged();
@@ -429,7 +553,7 @@ void VerifyShapes()
     var gongfaDraft = TemplateDraft.New(afterGongFa, NpcTypes.NpcType.Human, "new-gongfa");
     Check(gongfaDraft.TryPlaceMainCard(afterGongFa, gongfaCard.ID, true, out _) &&
         gongfaDraft.GetLayout(afterGongFa) is { Width: 6, Height: 4 } &&
-        gongfaDraft.Entries.Single().Position == new BackpackPosition(3, 2),
+        gongfaDraft.Entries.Single().Position == new BackpackPosition(2, 2),
         "新功法生成 6×4 背包，L 形主功法占用对应的固定格");
 
     var turnedMethod = new CardDefine
@@ -437,11 +561,11 @@ void VerifyShapes()
         ID = "authoring-horizontal-method", DisplayName = "横排功法", SizeShape = "3",
         Keywords = ["Passive", "GongFa"]
     };
-    var narrow = new CultivationDefine { PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 1, BackpackHeight = 3 };
+    var narrow = new CultivationDefine { ScanMode = BackpackScanMode.TopDown, PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 1, BackpackHeight = 3 };
     MustFail(() => TemplateCardStore.Save(afterGongFa, turnedMethod, cultivation: narrow),
         "横三格功法按原始形状校验，竖窄背包无法容纳");
     TemplateCardStore.Save(afterGongFa, turnedMethod,
-        cultivation: new CultivationDefine { PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 3, BackpackHeight = 1 });
+        cultivation: new CultivationDefine { ScanMode = BackpackScanMode.TopDown, PathType = PracticePath.Ling, RealmLevel = 1, BackpackWidth = 3, BackpackHeight = 1 });
     afterGongFa = TemplateCatalog.Load(dataRoot);
     var horizontal = afterGongFa.GetCultivation(turnedMethod.ID)!.GetBackpackDefinition(1);
     Check(horizontal.MainCardCells.SequenceEqual([new(0, 0), new(1, 0), new(2, 0)]), "新功法固定格按原始形状生成");
@@ -469,7 +593,7 @@ void VerifyShapes()
         """);
     File.WriteAllText(foreignCultivations, """
         [{
-          "ID":"existing-gongfa","PathType":"Ling","MaxPoint":100,
+          "ID":"existing-gongfa","ScanMode":"LeftToRight","PathType":"Ling","MaxPoint":100,
           "Points":[{"Threshold":20,"Type":"Modifier","RefId":"mod-example","ModRewardNote":"keep"}],
           "BackpackLevels":[
             {"Level":1,"Width":6,"Height":4,"MainCardCells":[{"X":4,"Y":1}],
@@ -493,10 +617,8 @@ void VerifyShapes()
         "新增卡牌奖励不可超过修炼上限");
     reward.Threshold = 30;
     editedCultivation.BackpackWidth = 4;
-    bool rejectedFixedCell = false;
-    try { TemplateCardStore.Save(beforeEdit, editedCard, beforeCard, editedCultivation, beforeCultivation); }
-    catch (InvalidOperationException) { rejectedFixedCell = true; }
-    Check(rejectedFixedCell, "缩小至放不下原固定格时拒绝修改");
+    MustFail(() => TemplateCardStore.Save(beforeEdit, editedCard, beforeCard, editedCultivation, beforeCultivation),
+        "缩小至放不下原固定格时拒绝修改");
     editedCultivation.BackpackWidth = 7;
     beforeEdit.AssertDiskUnchanged();
 
@@ -543,18 +665,7 @@ void VerifyShapes()
         Check(TcaEffectText.Describe(effectMgr.Evaluate(bleedCard)).Description == expected,
             $"出血的最终效果应为「{expected}」");
     }
-    var effects = new TcaTemplate
-    {
-        Effects = [new TcaEffect { Mode = TcaMode.TriggerConditionAction, Slots =
-        [
-            new() { Kind = APIType.Trigger, TemplateId = "OnRoundStart", Parameters =
-                new() { ["Subject"] = JsonSerializer.SerializeToElement("Self") } },
-            new() { Kind = APIType.Condition, TemplateId = "cond_backpack_mana_at_least", Parameters =
-                new() { ["Minimum"] = JsonSerializer.SerializeToElement(2), ["ManaElement"] = JsonSerializer.SerializeToElement("Huo") } },
-            new() { Kind = APIType.Action, TemplateId = "action_gain_shield", Parameters =
-                new() { ["Domain"] = JsonSerializer.SerializeToElement("Target"), ["Amount"] = JsonSerializer.SerializeToElement(2) } }
-        ] }]
-    };
+    var effects = ShieldEffects();
     var beforeEffects = effectMgr.Evaluate(effects);
     string beforeDescription = TcaEffectText.Describe(beforeEffects).Description;
     effects = TemplateJson.Clone(effects);
@@ -632,7 +743,7 @@ void VerifyShapes()
         Card = gongFaCard,
         Cultivation = TemplateCardStore.PrepareNewCultivation(gongFaCard, new CultivationDefine
         {
-            PathType = PracticePath.Wu, RealmLevel = 2, MaxPoint = 120, Completeness = 0.8f,
+            ScanMode = BackpackScanMode.TopDown, PathType = PracticePath.Wu, RealmLevel = 2, MaxPoint = 120, Completeness = 0.8f,
             BackpackWidth = 6, BackpackHeight = 4,
             Points = [new CultivationPointDefine { Type = CultivationPointType.Card, RefId = sampleCard.ID, Threshold = 40 }]
         }, TemplateCatalog.Load(dataRoot))
@@ -650,7 +761,6 @@ void VerifyShapes()
         adoptedCultivation is { DisplayName: "试制功法", BackpackWidth: 6, BackpackHeight: 4, Completeness: 0.8f } &&
         adoptedCultivation.Points.Single() is { Threshold: 40, RefId: "tca_sample_check" },
         "采用样本同时写入卡牌和同 ID 的正式功法，保留布局与奖励");
-    TcaCardAutofillChecks.Run(savedGongFaCatalog, editedEffects, loadedGongFa, Check);
     var changedGongFa = TemplateJson.Clone(loadedGongFa.Cultivation!);
     changedGongFa.MaxPoint++;
     MustFail(() => TcaSampleStore.Adopt(afterEdit, loadedGongFa with { Cultivation = changedGongFa }),

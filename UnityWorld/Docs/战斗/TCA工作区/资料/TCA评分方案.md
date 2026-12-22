@@ -94,7 +94,7 @@ xychart-beta
 | 基础补灵前、成功补灵后、每枚充入 | ×1、×1.5、×3 | 区分补灵批次和实际枚数。灵修按 6 枚另验 |
 | 每 Tick | ×50 | 现有功法背包高 5 行，每行正常 10 Tick。加减速后真实次数会变 |
 | 条件通过 | 固定 ×1、×0.75 或 ×0.5 | 按整条模板估算，暂不区分同模板下的不同门槛 |
-| 有效目标或方位计数 | 随机一张 ×1，方向选区或计数 ×1.25，全场 ×2 | 一个方位模板同时支持单边、四邻，按常见搭配折中。全场冻结另估三张 |
+| 有效目标或方位计数 | 随机一张 ×1，方向选区或计数 ×1.25，全场 ×2 | 一个方位模板同时支持六向中的单侧、任意共边，按常见搭配折中。全场冻结另估三张 |
 | 格上每有一枚同色灵元 | **常态 ×3**，另看 1、5 枚 | 金木水火土同价。格上尚未分配的存量和一轮补了多少枚是两个量 |
 
 [每轮与开局](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcRoundFunc.cs) · [灵元支付与补灵](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcManaFunc.cs) · [背包时钟](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackScan.cs) · [功法背包配置](../../../../Data/Practice/GongFa)

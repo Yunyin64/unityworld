@@ -72,11 +72,35 @@ public static class TemplateEditorValidator
             if (cultivation == null) Error("main.cultivation-missing", $"主功法 {template.MainGongFaId} 没有功法定义。", "MainGongFaId");
             else
             {
+                // 本命物条目属于模板数据，问题在预检时定位，NPC 装配直接使用绑定。
+                var vital = template.VitalItemLayout;
+                int before = issues.Count;
+                if (vital?.PlacementIndices is { Count: > 0 } indices)
+                {
+                    const string field = "VitalItemLayout.PlacementIndices";
+                    if (template.NpcType != NpcTypes.NpcType.Human || cultivation.PathType != PracticePath.Hun)
+                        Error("vital.path", "只有魂修主功法可以拼接本命物。", field);
+                    var seen = new HashSet<int>();
+                    foreach (int index in indices)
+                    {
+                        if (index < 1 || index > placements.Count || !seen.Add(index) ||
+                            placements[index - 1] is not { Value: not null } entry)
+                            Error("vital.index", $"本命物条目 {index} 缺失、重复或没有坐标。", field, index);
+                        else if (entry.Key == template.MainGongFaId || string.IsNullOrWhiteSpace(entry.Key) ||
+                            definitions.GetCard(entry.Key)?.Keywords is not { } words || !NpcSystemBackpack.CanBeVitalItem(words))
+                            Error("vital.card", $"条目 {index} 的卡 {entry.Key} 不能作为本命物。", field, index);
+                    }
+                }
                 try
                 {
-                    space = NpcMgr.ResolveTemplateSpace(template, cultivation, definitions.GetCard, definitions.GetShape);
-                    layout = space.ToLevelDefinition();
-                    validCells = space.ValidCells.ToHashSet();
+                    if (issues.Count == before)
+                    {
+                        space = NpcMgr.ResolveTemplateSpace(template, cultivation, definitions.GetCard, definitions.GetShape);
+                        layout = space.ToLevelDefinition(main: cultivation);
+                        validCells = space.ValidCells.ToHashSet();
+                        if (vital != null && BackpackCoordinates.ToPosition(space.MainOrigin) != vital.MainBackpackOrigin)
+                            Error("vital.origin", "原主包和卡牌应使用同一套合成盘坐标。", "VitalItemLayout.MainBackpackOrigin");
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -102,7 +126,7 @@ public static class TemplateEditorValidator
             var cardIssues = ValidateCard(card, definitions, out var body, out var expansion);
             if (body != null) occupied += body.Count; else completeSizes = false;
             issues.AddRange(cardIssues.Select(issue => issue with { FieldPath = field + ".Key", PlacementIndex = index }));
-            if (entry.Rotation is < BackpackRotation.None or > BackpackRotation.Clockwise270)
+            if (entry.Rotation is < BackpackRotation.None or > BackpackRotation.Clockwise300)
             {
                 Error("placement.rotation", "摆放朝向无效。", field + ".Rotation", index);
                 continue;
@@ -123,7 +147,7 @@ public static class TemplateEditorValidator
             }
             if (!validPosition || entry.Value is not BackpackPosition position) continue;
             List<BackpackCell> cells;
-            try { cells = BackpackCoordinates.GetCells(position, shape); }
+            try { cells = BackpackCoordinates.GetCells(position, shape, space?.MainOrigin ?? default); }
             catch (OverflowException)
             {
                 Error("placement.outside", $"卡 {entry.Key} 越出背包有效空间。", field + ".Value", index, [position]);
@@ -172,8 +196,15 @@ public static class TemplateEditorValidator
                 Warning("gongfa.progress-clamped", $"功法进度将在装配时夹紧至 0–{cultivation.MaxPoint}。", field + ".CurrentPoint", index);
         }
         for (int i = 0; i < cards.Length; i++)
-            if (cards[i] is { } placedCard && definitions.GetCultivation(placedCard.ID) is { MaxPoint: < 0 })
+        {
+            if (cards[i] is not { } placedCard) continue;
+            var method = definitions.GetCultivation(placedCard.ID);
+            if (method == null && placedCard.Keywords?.Contains("GongFa") == true &&
+                placedCard.ID != template.MainGongFaId && !gongBindings.Contains(i + 1))
+                Error("gongfa.missing", $"功法定义不存在：{placedCard.ID}。", $"InitCardPlacements[{i}].Key", i + 1);
+            if (method is { MaxPoint: < 0 })
                 Error("gongfa.max-point", "功法 MaxPoint 不能为负数。", $"InitCardPlacements[{i}].Key", i + 1);
+        }
 
         if (template.InitEquip == null) Error("equip.null", "装备绑定列表不能为 null。", "InitEquip");
         var equipEntries = template.InitEquip ?? [];

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using UnityWorld.Game.Data;
+using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.Battle;
 
@@ -27,6 +29,8 @@ public sealed record CardSnapshot(int Id, string DefineId, string Name, int Size
     int UseCount, int ApplyCount, bool IsMain, bool IsWound, IReadOnlyList<CellSnapshot> Cells,
     IReadOnlyList<string> AssignedElements, IReadOnlyList<ElementAmount> RequiredElements)
 {
+    /// <summary>按本场朝向归一化的局部轴坐标，与合成盘上的实际占格区分。</summary>
+    public required IReadOnlyList<BackpackCell> Shape { get; init; }
     /// <summary>本场卡牌相对于初始形状的朝向。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Rotation { get; init; }
     /// <summary>此实例是战前生效的装备。</summary>
@@ -44,10 +48,27 @@ public sealed record CardSnapshot(int Id, string DefineId, string Name, int Size
     /// <summary>随战斗快照带出的功法实例进度。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GongFaPoints { get; init; }
 }
-/// <summary>One participant's spatial state and independent scan clock. Row is zero-based.</summary>
-public sealed record BackpackSnapshot(int Width, int Height, int Capacity, int MainCardId, int Row, int Round,
+/// <summary>一名角色的实际布局和独立时钟。BatchIndex 指向下一批，从 0 开始。</summary>
+public sealed record BackpackSnapshot(int Width, int Height, int Capacity, int MainCardId, int BatchIndex, int Round,
     decimal ScanProgress, int HasteTicks, int SlowTicks, IReadOnlyList<CellSnapshot> ValidCells, IReadOnlyList<ManaSnapshot> Mana)
 {
+    /// <summary>整轮有序格，保留本体标记、跳过空圈后的实际圈号和每批起点。</summary>
+    public required IReadOnlyList<BackpackScanBatch> ScanBatches { get; init; }
+    /// <summary>扫法随出战主功法固定。</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<BackpackScanMode>))]
+    public BackpackScanMode ScanMode => ScanBatches[0].Mode;
+    /// <summary>一轮实际消耗间隔的批数。</summary>
+    public int BatchCount => ScanBatches.Count;
+    /// <summary>累计已结算批数。跨轮统计和显示过渡使用同一基准。</summary>
+    [JsonIgnore] public int CompletedBatches => (Round - 1) * BatchCount + BatchIndex;
+    /// <summary>扩圈使用合成盘内的真实圆心。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CellSnapshot? ScanCenter { get; init; }
+    /// <summary>眩晕时停止自然推进，充能仍按真实进度显示。</summary>
+    public int StunTicks { get; init; }
+    /// <summary>战斗详情按出战时的功法等级读取固定格和圆心。</summary>
+    public int MainGongFaLevel { get; init; } = 1;
+    /// <summary>原主包偏移。错行以此为基准，向上扩包不改变格间关系。</summary>
+    public CellSnapshot MainOrigin { get; init; } = new(0, 0);
     /// <summary>本帧已落尘的真实坐标。旧快照与旧演示数据默认无尘。</summary>
     public IReadOnlyList<CellSnapshot> ManaDust { get; init; } = Array.Empty<CellSnapshot>();
     /// <summary>武修专用装备位。</summary>
@@ -77,7 +98,7 @@ public sealed record CombatantResultSnapshot(int NpcId, string Team, string Stat
 /// <summary>A normal core result; runtime failure is represented separately.</summary>
 public sealed record BattleResultSnapshot(string Reason, string WinnerTeam, int TotalTicks, IReadOnlyList<CombatantResultSnapshot> Combatants);
 /// <summary>Complete immutable value projection committed after initialization or one whole logical Tick.</summary>
-public sealed record BattleSnapshot(int Tick, int WorldTick, int TicksPerRow, bool IsFinished,
+public sealed record BattleSnapshot(int Tick, int WorldTick, int TicksPerBatch, bool IsFinished,
     IReadOnlyList<NpcSnapshot> Participants, BattleResultSnapshot? Result, string? Error)
 {
     /// <summary>本场视角所属的玩家实例编号。</summary>

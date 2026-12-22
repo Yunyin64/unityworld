@@ -65,6 +65,15 @@ public static partial class TcaAlignmentTests
         Check(ActionDefineMgr.Instance.Get(slide.TemplateId).ParamDefs.Single(parameter => parameter.Name == "Domain").Type == "CardDomain" &&
             scopedSlide.Complete && scopedSlide.SlotResults[0][1].ParameterChoices.Any(choice => choice.ParameterName == "Domain" && choice.IsBound),
             "滑移素材直接声明 CardDomain，Selected 接收本段选中的卡");
+        var directed = new TcaTemplate { Effects = [Chain(TcaMode.Action,
+            Material(APIType.Action, "action_slide_card", ("Domain", "DownRight"), ("Direction", "Up")))] };
+        var preview = manager.Evaluate(directed);
+        var choices = preview.SlotResults[0][0].ParameterChoices;
+        Check(preview.Score == 1 && choices.Any(p => p.ParameterName == "Direction" && p.Value.GetString() == "Up") &&
+            !choices.Any(p => p.ParameterName == "Domain" && p.Value.GetString() is "Up" or "Down"),
+            "右下选卡与沿中线上滑独立，单侧按一分计");
+        directed.Effects[0].Slots[0].Parameters["Direction"] = JsonSerializer.SerializeToElement("Random");
+        Check(manager.Evaluate(directed).Score == 0.75, "只把滑动方向换为随机，保留原倍率");
         Console.WriteLine("TCA_COMPOSITION_OK");
     }
 

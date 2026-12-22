@@ -1,4 +1,10 @@
-## ADDED Requirements
+# story-effect Specification
+
+## Purpose
+
+规定叙事触发时如何判断角色属性、标签和环境条件，如何从配置查找并执行已登记的效果，以及复杂脚本如何取得触发上下文。
+
+## Requirements
 
 ### Requirement: StoryCondition 条件判断结构
 系统 SHALL 提供 `StoryCondition` 结构，支持对主体属性（Stat）、Tag拥有情况、五行浓度（Aura）、时间、关系值等进行条件判断，每个 Condition 包含 TargetType、FieldName、Operator、Value 字段。
@@ -12,7 +18,11 @@
 - **THEN** 系统 SHALL 要求全部条件同时满足（AND 逻辑）才允许触发
 
 ### Requirement: StoryEffectFunc 原子效果注册表（简单轨）
-系统 SHALL 提供 `StoryEffectFunc` 静态类，内置以下原子效果并通过字符串 Key 注册，配置文件中 Effects 字段存 `{FuncName, Args}` 结构：
+系统 SHALL 提供 `StoryEffectFunc` 静态类，通过字符串 Key 注册内置原子效果。配置文件的 Effects 字段使用 `{FuncName, Args}` 结构。
+
+#### Scenario: 按名称查找内置效果
+- **WHEN** 配置通过 FuncName 引用内置原子效果
+- **THEN** 注册表按下列名称找到对应操作并使用给定参数
 
 - `GiveTrait(npcId, traitId)`：给 NPC 添加 Trait
 - `RemoveTrait(npcId, traitId)`：移除 NPC 的 Trait

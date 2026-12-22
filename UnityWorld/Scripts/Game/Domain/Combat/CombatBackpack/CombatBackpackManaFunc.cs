@@ -7,12 +7,11 @@ namespace UnityWorld.Game.Domain.Combat
     public sealed partial class CombatBackpack
     {
         // 背包只保存格上灵元并协调转移；接收资格与已蓄灵状态由卡自身负责。
-        /// <summary>可替换的选卡距离函数；默认取源格到卡牌最近占格的曼哈顿距离。</summary>
+        /// <summary>默认取源格到最近本体格的六边格距，可按战斗实例替换。</summary>
         public Func<BackpackCell, IReadOnlyList<BackpackCell>, int> ManaTargetDistance { get; set; }
-            = (source, cells) => cells.Min(c => Math.Abs(c.X - source.X) + Math.Abs(c.Y - source.Y));
 
         /// <summary>
-        /// 只选择可接收灵元的卡，不转移资源。距离函数保留为策略入口，当前默认算法非最终玩法定案。
+        /// 只选择可接收灵元的卡，不转移资源。距离与平局规则均独立于格序。
         /// 先补指定色，再比较距离。同距先下方、再左方，最后按实例 Id。
         /// </summary>
         public CombatCard? SelectManaTarget(BackpackCell source, ElementType element, IEnumerable<CombatCard> cards)

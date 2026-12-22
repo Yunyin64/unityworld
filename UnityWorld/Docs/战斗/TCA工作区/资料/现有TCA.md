@@ -32,8 +32,8 @@
 | OnPreContest | 候选双方已确定、尚未取槽和结算。`ctx:CancelContest()` 取消本次候选，取消后双方仍可参与其他候选 | Caster、SourceCard 取 A 方。ContestA/B、ContestCardA/B、ContestTypeA/B、ContestAIsDefense、ContestBIsDefense | [TryContestPair](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneEvents.cs) · [火射击及弓招共用的 SheJi 词条](../../../../Data/LuaScripts/Keywords/Contest_SheJi.lua) · [配对回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnContest | 双方实际配对，读取最终点数前。含射击对防御与平局 | Caster、SourceCard 取 A 方，另带 ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [ResolveContest](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) · [射击回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnRoundStart | 本方首轮或新一轮开始，在供能和基础补灵之前 | Caster、Round | [BeginBackpackRound](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcRoundFunc.cs) |
-| OnRoundEnd | 仍在战斗的角色完成本方最后一行的拼点、直击与伤害后，轮状态到期前 | Caster、Round | [FinishScanRows](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
-| OnCardDisplaced | 四向滑移成功提交后，可用 WasCardDisplaced 限定被移动者 | Caster 为被移动卡的主人，SourceCard 与 MovedCard 均为被移动卡。Direction、OldX、OldY、NewX、NewY | [TrySlide](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) |
+| OnRoundEnd | 仍在战斗的角色完成本方最后一批的拼点、直击与伤害后，轮状态到期前 | Caster、Round | [FinishScanRows](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneFunc.cs) |
+| OnCardDisplaced | 整牌沿固定六向或显式上、下滑移成功后，可用 WasCardDisplaced 限定被移动者 | Caster 为被移动卡的主人，SourceCard 与 MovedCard 均为被移动卡。Direction、OldX、OldY、NewX、NewY | [TrySlide](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) |
 | OnDisplaceOtherCard | 实际移动了其他角色的卡时，从发起方再广播一次 | Caster 为发起者，SourceCard 为发起卡，MovedCard、实际方向和前后锚点坐标沿用移动结果 | [TrySlide](../../../../Scripts/Game/Domain/Combat/CombatBackpack/CombatBackpackFunc.cs) |
 | OnAmmoExhausted | 本次实扣使余弹由正数变为零 | Caster、SourceCard、Amount（实际扣弹） | [CurrentAmount、TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) |
 | OnConsumed | 实际扣除一批消耗份数。引火砂支付可涉及自身和材料两个实例 | Caster、SourceCard（被扣实例）、Amount（实扣）、Stack（扣后） | [TryConsume](../../../../Scripts/Game/Domain/Combat/CombatCard/CombatCardDataAmount.cs) · [导灵砂实卡](../../../../Data/Card/Lua/card_item_daolingsha.lua) |
@@ -103,7 +103,7 @@
 | [`cond_check_wound_event`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 筛选所属阵营和伤势体量，读 OnWoundGained 或 OnWoundHealed | `CheckWoundEvent(ctx, self.m_Owner, "{Side}", {AtLeastSize})` | 布尔值 | 扩展 |
 | [`cond_check_mana_used`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 进阶。检查本次实付数、种类数或某五行数量，读 OnManaUsed | `CheckManaUsed(ctx, "{Measure}", {AtLeast})` | 布尔值 | 扩展 |
 | [`cond_check_element_stack_change`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 进阶。筛选指定五行状态增减层，读 OnElementStackChanged | `CheckElementStackChange(ctx, "{StatusId}", "{Change}")` | 布尔值 | 扩展 |
-| [`cond_card_moved_into_side`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 进阶。匹配从未共边到共边的方位变化，读 OnCardDisplaced | `WasCardMovedIntoSide(ctx, self.m_Self, "{Direction}", "{Keyword}")` | 布尔值 | 扩展 |
+| [`cond_card_moved_into_side`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 进阶。用 OnCardDisplaced 提交前后的两份占格判断是否新进入指定侧，保持共边不触发 | `WasCardMovedIntoSide(ctx, self.m_Self, "{Direction}", "{Keyword}")` | 布尔值 | 扩展 |
 | [`cond_check_shield_exhaustion`](../../../../Data/Condition/ConditionTemplate_TcaExtension.json) | 进阶。区分灵盾因伤害或效果降为零，读 OnShieldExhausted | `CheckShieldExhaustion(ctx, "{Cause}")` | 布尔值 | 扩展 |
 | [`cond_backpack_mana_at_least`](https://github.com/Yunyin64/unityworld/blob/fcb0d9e1bd070788762e0aaa1d5095034ca84c94/UnityWorld/Data/Condition/ConditionTemplate_Workbench.json) | 己方格上某色至少有指定数量 | ManaElement、Minimum（1–4），引用 `backpackMana` | 预期布尔值 | 主线拼装素材，战斗入口待补 |
 | [`scale_backpack_mana`](https://github.com/Yunyin64/unityworld/blob/fcb0d9e1bd070788762e0aaa1d5095034ca84c94/UnityWorld/Data/Condition/ConditionTemplate_Workbench.json) | 己方格上某色的枚数 | ManaElement，引用 `backpackMana` | 预期数值 | 主线拼装素材，战斗入口待补 |
@@ -111,9 +111,9 @@
 
 [目标](../../../../Scripts/Tests/TcaAlignmentTests.Targeting.cs) · [空间](../../../../Scripts/Tests/TcaAlignmentTests.Spatial.cs) · [对拼](../../../../Scripts/Tests/TcaAlignmentTests.Contest.cs) · [弹药与离场](../../../../Scripts/Tests/TcaAlignmentTests.Consumables.cs)、[物品消耗](../../../../Scripts/Tests/TcaAlignmentTests.ItemConsumption.cs) · [扩展](../../../../Scripts/Tests/TcaAlignmentTests.Extension.cs)
 
-选卡返回独立列表，同时把该批结果登记给 `Selected`。无合法目标时清掉旧选中结果。`Adjacent` 现按实际占格取四向共边卡，`cond_adjacent_in_field_order` 已撤下。新旧用法见 [目标与坐标](玩法与接口索引.md#目标与坐标)。`IsFabao`、`IsFaShu`、`IsGongFa`、`IsItem`、`IsEquip`、`IsZhaoShi` 保留为接受 CombatCard 并返回布尔值的旧入口。
+选卡返回独立列表，同时把该批结果登记给 `Selected`。无合法目标时清掉旧选中结果。`Adjacent` 现按实际占格取六向共边卡，`cond_adjacent_in_field_order` 已撤下。新旧用法见 [目标与坐标](玩法与接口索引.md#目标与坐标)。`IsFabao`、`IsFaShu`、`IsGongFa`、`IsItem`、`IsEquip`、`IsZhaoShi` 保留为接受 CombatCard 并返回布尔值的旧入口。
 
-`cond_all_card`、`cond_random_card_in_cd`、`cond_adjacent_cards` 的旧 Pending 模板和 Lua 包装已移除。全选和随机选卡用 `SelectCards`。共边选择可用 `SelectDirectionalCards` 或 `Up`、`Down`、`Left`、`Right`、`Adjacent`。 [主线选卡模板](../../../../Data/Condition/ConditionTemplate_Selector.json)
+`cond_all_card`、`cond_random_card_in_cd`、`cond_adjacent_cards` 的旧 Pending 模板和 Lua 包装已移除。全选和随机选卡用 `SelectCards`。共边选择可用 `SelectDirectionalCards` 或 `Left`、`UpLeft`、`UpRight`、`Right`、`DownRight`、`DownLeft`、`Adjacent`。 [主线选卡模板](../../../../Data/Condition/ConditionTemplate_Selector.json)
 
 ## A · 动作模板及入口
 
@@ -134,7 +134,7 @@
 | `action_change_affinity` / `ChangeAffinity` | 修改目标战斗抽灵权重 | Domain、Element、Delta、Rounds | 当前只有木权重为正时，抽取全部是木灵元。[亲和回归 VerifyEquipmentAndAffinity](../../../../Scripts/Tests/TcaAlignmentTests.RoundAndEquipment.cs) | [亲和与供能模板](../../../../Data/Action/Action_Ling_Affinity.json) · [ChangeAffinity → ChangeBattleAffinity](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatManaAction.cs) |
 | `action_add_artifact_power` / `AddNpcBuff` | 给目标挂本场供能，持有者轮首按层数为场上法宝补灵 | Domain、Element、Amount（1–4），模板固定 `DurationRounds=0` | 火供能 2 层每轮最多补 2 火，优先填指定火缺口。脚本仍可施加按轮供能。 [供能回归](../../../../Scripts/Tests/TcaAlignmentTests.RoundAndEquipment.cs) | [供能模板](../../../../Data/Action/Action_Ling_Affinity.json) → [Buff Lua](../../../../Data/LuaScripts/ArtifactPower.lua) · [最小例](玩法与接口索引.md#装备亲和与供能) |
 | `action_refill_ammo` / `RefillAmmo` | 补充余弹至有效上限 | Domain、Amount | [弹药模板](../../../../Data/Action/Action_Base_Ammo.json) · [弹药 Lua 回归](../../../../Scripts/Tests/TcaAlignmentTests.Consumables.cs) | [CombatBaseFunc.RefillAmmo](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) → `CombatCard.RefillAmount` |
-| `action_slide_card` / `SlideCard` | 沿四向滑到障碍前，灵元可穿越，终点普通灵元让位。选目标时先排除固定词 | Domain、Direction | 作用于完整卡形，保持蓄灵与 SP。固定卡直传也会被拦，失败时无位移事件。[空间回归 VerifySpatialEffects、VerifyRandomSlide](../../../../Scripts/Tests/TcaAlignmentTests.Spatial.cs) | [位移模板](../../../../Data/Action/Action_Hun_Slide.json) · [SlideCard → TrySlide](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) · [随机域及移动边界](玩法与接口索引.md#指定格换位) |
+| `action_slide_card` / `SlideCard` | 沿固定六向直滑，或明确指定上、下沿出发中线滑移，灵元可穿越，终点普通灵元让位。选目标时先排除固定词 | Domain 选目标，Direction 选走法。Random 只抽整牌可走的固定方向 | 作用于完整卡形，保持蓄灵与 SP。固定卡直传也会被拦，失败时无位移事件。[空间回归 VerifySpatialEffects、VerifyRandomSlide](../../../../Scripts/Tests/TcaAlignmentTests.Spatial.cs) | [位移模板](../../../../Data/Action/Action_Hun_Slide.json) · [SlideCard → TrySlide](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) · [随机域及移动边界](玩法与接口索引.md#指定格换位) |
 | `action_heal` / `Heal` | 先修正施术者治疗量，再修正目标受疗量，按目标缺血截断 | Domain、HealValue | [效果模板](../../../../Data/Action/Action_Base_HP_Heal.json)；[再生](../../../../Data/Modifier/CombatModifierDefines/Lua/Element_Buff_Mu.lua) 用于基础补灵 | [CombatBaseAction.Heal](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatBaseAction.cs) → `ApplyHeal`，实际回复后派发 OnHeal |
 | `action_self_heal_boost`、`action_self_heal_boost_once` / `AddNpcBuff` | 自己施加的治疗量提高 | 强度 1–3，持续版 1／2／3 轮 | [模板](../../../../Data/Action/Action_Base_HP_Heal.json) · [生成 Lua 回归](../../../../Scripts/Tests/TcaAlignmentTests.Catalog.cs) | [ApplyHeal](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
 | `action_target_heal_received_weaken`、`action_target_heal_received_weaken_once` / `AddNpcBuff` | 对手受到的治疗量降低 | 强度 1–3，持续版 1／2／3 轮 | [模板](../../../../Data/Action/Action_Base_HP_Heal.json) · [生成 Lua 回归](../../../../Scripts/Tests/TcaAlignmentTests.Catalog.cs) | [ApplyHeal](../../../../Scripts/Game/Domain/Combat/CombatNpc/CombatNpcFunc.cs) |
@@ -190,7 +190,7 @@
 | `action_strip_card_mana` / `StripCardMana` | 按充入先后剥离每张目标卡已点亮的匹配灵元，重算蓄灵阶段 | 卡牌 Domain、Element（None 任意）、Amount | [CombatManaAction.StripCardMana](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatManaAction.cs) → `StripAssignedMana`，ctx 记 RemovedCount |
 | `action_add_element_immunity` / `AddElementImmunity` | 登记指定五行状态的免疫次数，抵掉后续匹配的施加 | 角色 Domain、BuffId、Amount | [CombatManaAction.AddElementImmunity](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatManaAction.cs) → `AddModifier` |
 | `action_thaw_card` / `ThawCard` | 立刻解除已有冻结，随后按原末格时机发动 | 卡牌 Domain | [CombatCDAction.ThawCard](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatCDAction.cs) → `CombatCard.Thaw` |
-| `action_freeze_immunity_aura` / `GrantFreezeImmunityAura` | 来源激活时按当前位置和词过滤己方卡，给覆盖目标免疫新冻结 | Direction=All／四向／Adjacent、Keyword | [CombatBaseAura.GrantFreezeImmunityAura](../../../../Scripts/Game/Domain/!Global/API/Combat/Aura/CombatBaseAura.cs) → `CombatCard.IsFreezeImmune`。类型 Aura |
+| `action_freeze_immunity_aura` / `GrantFreezeImmunityAura` | 来源激活时按当前位置和词过滤己方卡，给覆盖目标免疫新冻结 | Direction=All／固定六向／Adjacent、Keyword | [CombatBaseAura.GrantFreezeImmunityAura](../../../../Scripts/Game/Domain/!Global/API/Combat/Aura/CombatBaseAura.cs) → `CombatCard.IsFreezeImmune`。类型 Aura |
 | `action_root_card` / `RootCard` | 使目标无法滑移，持续到解除定身、召回或战斗结束 | 卡牌 Domain | [CombatCDAction.RootCard](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatCDAction.cs) → `CombatCard.Root`，由 `TrySlide` 检查 |
 | `action_unroot_card` / `UnrootCard` | 立即解除目标已有的定身 | 卡牌 Domain | [CombatCDAction.UnrootCard](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatCDAction.cs) → `CombatCard.ClearRoot` |
 | `action_grant_root_immunity` / `GrantRootImmunity` | 目标在本场战斗中免疫新施加的定身 | 卡牌 Domain | [CombatCDAction.GrantRootImmunity](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatCDAction.cs) → `CombatCard.GrantRootImmunity` |
@@ -200,14 +200,14 @@
 
 魂修候补的完整限制和调用例见 [候补部署与召回](玩法与接口索引.md#候补部署与召回)。
 
-四向滑移使用 `SlideCard`。魂修的部署和召回使用各自的候补动作。 [主线候补动作模板](https://github.com/Yunyin64/unityworld/blob/fcb0d9e1bd070788762e0aaa1d5095034ca84c94/UnityWorld/Data/Action/Action_Hun_Reserve.json) · [战斗动作入口](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatReserveAction.cs)
+`SlideCard(ctx, "DownRight", "Up")` 选右下共边卡，沿原中线向上滑。`Up`、`Down` 只用作滑移方向。魂修的部署和召回使用各自的候补动作。 [主线候补动作模板](../../../../Data/Action/Action_Hun_Reserve.json) · [战斗动作入口](../../../../Scripts/Game/Domain/!Global/API/Combat/Action/CombatReserveAction.cs)
 
 | 模板 ID / 函数 | 选卡与结算 |
 | --- | --- |
-| `action_deploy`、`action_deploy_specific` / `Deploy` | [引魂换阵样例](../../../../Data/Card/Lua/bp_soul_exchange.lua) 和 [候补回归](../../../../Scripts/Tests/BackpackCombatTests.Reserve.cs) 已接入。从己方候补随机选卡或指定卡，按关键词、SP 和可用落点筛选。落点可随机、向左或向右。 |
-| `action_recall` / `Recall` | 从己方场上选本卡、事件来源卡、四向共边卡或随机卡。先按关键词和召回资格筛选，多张符合时按实例随机。成功后原卡回候补并释放占格与 SP。 |
+| `action_deploy`、`action_deploy_specific` / `Deploy` | [引魂换阵样例](../../../../Data/Card/Lua/bp_soul_exchange.lua) 和 [候补回归](../../../../Scripts/Tests/BackpackCombatTests.Reserve.cs) 已接入。从己方候补随机选卡或指定卡，按关键词、SP 和可用落点筛选。落点可随机或从固定六向选一侧。沿同一格线找最近整牌落点，允许越过挡牌。 |
+| `action_recall` / `Recall` | 从己方场上选本卡、事件来源卡、六向共边卡或随机卡。先按关键词和召回资格筛选，多张符合时按实例随机。成功后原卡回候补并释放占格与 SP。 |
 
-召回模板将 `self.m_Self` 传给 Lua 动作。监听别的牌时，「本卡」取监听牌，「事件来源」取触发事件的牌，四向共边按监听牌结算时的实际占格判断。 [Lua 包装](../../../../Data/LuaScripts/CombatCard_Action.lua)
+召回模板将 `self.m_Self` 传给 Lua 动作。监听别的牌时，「本卡」取监听牌，「事件来源」取触发事件的牌，六向共边按监听牌结算时的实际占格判断。 [Lua 包装](../../../../Data/LuaScripts/CombatCard_Action.lua)
 
 ### 工作台动作、拼点与属性光环
 

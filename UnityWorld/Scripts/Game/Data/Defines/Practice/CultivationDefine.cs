@@ -5,6 +5,9 @@ namespace UnityWorld.Game.Data
     /// </summary>
     public class CultivationDefine : DefineBase
     {
+        /// <summary>作为出战主功法时使用的扫法，同一门功法的各级共用。</summary>
+        public BackpackScanMode ScanMode { get; set; }
+
         public int BackpackWidth { get; set; } = 5;
         public int BackpackHeight { get; set; } = 5;
         /// <summary>显式等级布局优先；缺省主功法固定在公开坐标 (3,3)。</summary>
@@ -14,11 +17,13 @@ namespace UnityWorld.Game.Data
         public BackpackLevelDefine GetBackpackDefinition(int level)
         {
             BackpackLevelDefine layout;
+            if (!Enum.IsDefined(ScanMode))
+                throw new InvalidOperationException($"功法 {ID} 等级 {level} 缺少或无法识别 ScanMode（{(int)ScanMode}）。");
             if (BackpackLevels.Count > 0)
             {
                 var matching = BackpackLevels.Where(d => d.Level == level).ToList();
                 if (matching.Count != 1) throw new InvalidOperationException($"功法 {ID} 等级 {level} 必须有唯一背包布局。");
-                layout = matching[0];
+                layout = matching[0].Clone();
             }
             else
             {
@@ -30,13 +35,18 @@ namespace UnityWorld.Game.Data
             {
                 if (layout.ValidCells.Count > 0 && layout.ValidCells.Count != (long)layout.Width * layout.Height)
                     throw new InvalidOperationException("有效格必须覆盖整个矩形。");
+                // 在返回的布局副本上解析唯一圆心，不回写配置，也不从外接框猜多格圆心。
+                if (ScanMode != BackpackScanMode.Outward) layout.ScanCenter = null;
+                else if (layout.MainCardCells.Count == 1) layout.ScanCenter ??= layout.MainCardCells[0];
+                else if (!layout.ScanCenter.HasValue)
+                    throw new InvalidOperationException("扩圈功法须在本体内指定 ScanCenter。");
                 layout.GetValidCells();
             }
             catch (InvalidOperationException exception)
             {
                 throw new InvalidOperationException($"功法 {ID} 等级 {level} 的背包配置无效：{exception.Message}", exception);
             }
-            return layout.Clone();
+            return layout;
         }
 
         /// <summary>功法描述</summary>

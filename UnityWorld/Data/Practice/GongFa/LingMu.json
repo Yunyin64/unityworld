@@ -1,6 +1,7 @@
 [
   {
     "ID": "Ling_ShengFa",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "生发诀",
@@ -20,6 +21,7 @@
   },
   {
     "ID": "Ling_QingMu",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "青木诀",
@@ -39,6 +41,7 @@
   },
   {
     "ID": "Ling_MuYuan",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "木元诀",
@@ -58,6 +61,7 @@
   },
   {
     "ID": "Ling_MuLing",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "木灵诀",

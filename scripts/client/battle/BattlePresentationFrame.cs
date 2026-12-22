@@ -8,7 +8,8 @@ namespace Xianxia.Client.Battle;
 public sealed record BattlePresentationFrame(int SchemaVersion, string SessionId, int Tick, bool IsInitialization,
     BattleSnapshot Snapshot, IReadOnlyList<CombatPresentationEvent> Events, long FirstSequence, long LastSequence)
 {
-    public const int CurrentSchemaVersion = 1;
+    /// <summary>版本 2 记录角色扫描批次和卡牌事件朝向。</summary>
+    public const int CurrentSchemaVersion = 2;
 
     /// <summary>客户端从原有战报提取的本批直击点数，以对应的伤害事件序号为键。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -73,6 +73,8 @@ public static partial class TcaAlignmentTests
         VerifySimultaneousRoundEffects(lua);
         VerifyEquipmentAndAffinity(lua);
         VerifyArtifactPower(lua);
+        VerifyHexDirections(lua);
+        VerifyVerticalSlide();
         VerifySpatialEffects(lua);
         VerifyRandomSlide(lua);
         VerifyAmmoInstances();

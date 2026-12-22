@@ -1,4 +1,10 @@
-## ADDED Requirements
+# modifier-base Specification
+
+## Purpose
+
+统一记录修正源的标识、来源和剩余时间，让地块上的五行修正可以按时生效与到期，并为角色和卡牌修正保留相同的扩展方式。
+
+## Requirements
 
 ### Requirement: ModifierBase 是所有修正源的抽象基类
 系统 SHALL 提供 `ModifierBase` 抽象基类，定义所有修正源的公共属性：唯一 ID、来源标识（SourceId）、持续时间（Duration，-1 表示永久）、剩余时间（RemainingTime）。所有具体修正类型 MUST 继承此基类。

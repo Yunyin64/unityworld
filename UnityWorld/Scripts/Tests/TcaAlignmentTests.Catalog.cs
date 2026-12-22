@@ -80,7 +80,8 @@ public static partial class TcaAlignmentTests
             using var lua = new Lua();
             lua["API"] = APIMgr.Instance;
             foreach (string file in Directory.GetFiles(directory, "*.lua")) lua.DoString(File.ReadAllText(file));
-            foreach (string name in new[] { "CheckContestOutcome", "SelectDirectionalCards", "CountDirectionalCards", "SelectNpcs", "SlideCard", "Deploy" })
+            foreach (string name in new[] { "CheckContestOutcome", "SelectDirectionalCards", "CountDirectionalCards", "HasDirectionalCard",
+                "WasCardUsedOnSide", "WasCardMovedIntoSide", "GrantFreezeImmunityAura", "SelectNpcs", "SlideCard", "Deploy", "Recall" })
             {
                 var inputs = APIMgr.Instance.Get(name).ParamsList.Where(p => p.Name != "Result").Select(p => p.Name);
                 string expected = $"{name} = function(ctx, {string.Join(", ", inputs)})";
@@ -101,6 +102,14 @@ public static partial class TcaAlignmentTests
                 "新导出的 Scope 接受两个实参并向 Lua 返回本卡主人");
             Check(selectNpcs.Call(ctx, "Target") is [List<CombatNpc> { Count: 0 }], "再次查询缺少的目标返回空列表");
             Check(slide.Call(ctx, "Self", "Left").Length == 0, "普通动作保留无返回调用");
+            using var deploy = lua.GetFunction("Deploy");
+            using var recall = lua.GetFunction("Recall");
+            var empty = new APIContext();
+            empty.Set("ReserveCard", new CombatCard());
+            empty.Set("RecallSourceCard", new CombatCard());
+            Check(deploy.Call(empty, "Random", "Any", "UpRight") is [false] && empty.GetObject("ReserveCard") is false &&
+                recall.Call(empty, "DownLeft", "Any") is [false] && empty.GetObject("RecallSourceCard") is false,
+                "重新导出的候补动作返回布尔值，省略的卡实例不会沿用上次参数");
         }
         finally { Directory.Delete(directory, recursive: true); }
     }

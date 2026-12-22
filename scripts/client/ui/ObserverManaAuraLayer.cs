@@ -50,14 +50,25 @@ public partial class ObserverManaAuraLayer : Control
                 material.SetShaderParameter("tint", art.ManaColor(mana.Element));
                 var light = new ColorRect { Material = material, MouseFilter = MouseFilterEnum.Ignore };
                 AddChild(light);
-                light.AnchorLeft = (float)mana.X / pack.Width;
-                light.AnchorTop = (float)mana.Y / pack.Height;
-                light.AnchorRight = (float)(mana.X + 1) / pack.Width;
-                light.AnchorBottom = (float)(mana.Y + 1) / pack.Height;
                 lights.Add(mana, light);
             }
+            Align(GetParent<ObserverBackpackView>().Grid);
         }
         SetPhase();
+    }
+
+    // 格心图标和底下的雾光共用本方当前批的受光强度，不从全局行号推断。
+    internal void SetScanLight(ManaSnapshot mana, float glow) =>
+        ((ShaderMaterial)lights[mana].Material).SetShaderParameter("scan_light", glow);
+
+    internal void Align(BackpackHexGrid grid)
+    {
+        foreach (var (mana, light) in lights)
+        {
+            var box = grid.Box(new(mana.X, mana.Y));
+            light.Position = box.Position;
+            light.Size = box.Size;
+        }
     }
 
     /// <summary>切换主人时释放旧灵元的材质与显示相位。</summary>

@@ -37,6 +37,7 @@ public static partial class PresentationPlayerChecks
         checks.Test(CardInsertionPrecedesDependentEvents);
         checks.Test(SameTickRemovalWinsAfterInsertion);
         checks.Test(RecallFreesSpaceBeforeDeployment);
+        checks.Test(RotatedUseBeforeRemoval);
         checks.Test(OrdinaryStateUpdatesWhileDamageWaits);
         checks.Test(PassiveEffectWaitsForItsCardInsertion);
         checks.Test(CrossTickAnimationsOverlapWithoutBlockingProgress);

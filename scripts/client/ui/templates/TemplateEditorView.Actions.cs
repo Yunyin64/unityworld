@@ -21,7 +21,7 @@ public partial class TemplateEditorView
     private TemplateDraft? _draft;
     private bool _readOnly;
     private string? _selectedEntryId, _selectedCardId;
-    private string _notice = "", _dataRoot = "", _opponentKey = "project:monster_wolf_0";
+    private string _notice = "", _dataRoot = "", _opponentKey = "";
     private TemplateDraftValidation? _validation;
     private TemplateTrialSettings _trialSettings = new();
     private bool _leaveDialogOpen;
@@ -36,7 +36,10 @@ public partial class TemplateEditorView
                 throw new InvalidDataException(_catalogSession.LastError);
             appearanceIdentity = GameBootstrap.Assets.AppearanceFingerprint(_dataRoot);
             ReloadPersonal();
-            string? first = Catalog.GetNpc("test_npc_a")?.ID ?? Catalog.Npcs.FirstOrDefault()?.ID;
+            // 只在初次打开编辑器时预选项目案例。自选试战始终冻结当下的角色和对手。
+            var sample = BattleCaseCatalog.Load(BattleLauncher.CatalogPath);
+            _opponentKey = "project:" + sample.Participants[1].TemplateId;
+            string? first = Catalog.GetNpc(sample.Participants[0].TemplateId)?.ID ?? Catalog.Npcs.FirstOrDefault()?.ID;
             if (first != null) SelectProjectDirect(first);
             else { _notice = "项目模板为空，可新建人物或怪物。"; RefreshEditor(); }
         }
@@ -293,7 +296,7 @@ public partial class TemplateEditorView
             var input = TemplateTrialService.Freeze(Catalog, TemplateDocumentConverter.ToDefinition(_draft), opponent, _trialSettings, _draft.DraftId,
                 AppearanceFor(_draft)) with { AppearanceFingerprint = appearanceIdentity };
             var launch = BattleLauncher.OpenBattle(input, BattleWindowMode.NewWindow);
-            ShowNotice($"已启动原战斗观察界面（进程 {launch.ProcessId}），编辑草稿保留。输入：{launch.InputPath}");
+            ShowNotice($"已启动自选试战（进程 {launch.ProcessId}），编辑草稿保留。输入：{launch.InputPath}");
         }
         catch (Exception ex) { ShowNotice("无法启动试战：" + ex.Message); }
     }
@@ -303,10 +306,9 @@ public partial class TemplateEditorView
         try
         {
             Catalog.AssertDiskUnchanged();
-            string path = ProjectSettings.GlobalizePath("res://assets/testing/battle_cases.json");
-            var input = BattleCaseCatalog.Load(path) with { DataFingerprint = Catalog.DataFingerprint, CoreVersion = BattleCaseFactory.CoreVersion };
+            var input = BattleCaseCatalog.Load(BattleLauncher.CatalogPath) with { DataFingerprint = Catalog.DataFingerprint, CoreVersion = BattleCaseFactory.CoreVersion };
             var launch = BattleLauncher.OpenBattle(input, BattleWindowMode.NewWindow);
-            ShowNotice($"已打开原默认战斗案例（进程 {launch.ProcessId}），当前编辑保留。");
+            ShowNotice($"已打开默认战斗「{input.Name}」（进程 {launch.ProcessId}），当前编辑保留。");
         }
         catch (Exception ex) { ShowNotice("无法打开战斗观察：" + ex.Message); }
     }

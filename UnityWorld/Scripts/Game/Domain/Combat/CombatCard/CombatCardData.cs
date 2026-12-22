@@ -64,7 +64,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>注册覆盖指定方位和关键词的抗冻结光环</summary>
         internal void GrantFreezeImmunityAura(string direction, string keyword)
         {
-            if (direction is not ("All" or "Up" or "Down" or "Left" or "Right" or "Adjacent")) return;
+            if (direction is not ("All" or "Adjacent") && !CombatBackpack.FixedDirections.Contains(CombatBackpack.ReadSlideDirection(direction))) return;
             if (_freezeImmunityAuras.Add((direction, keyword))) Scene?.MarkPresentationEffect();
         }
 
@@ -80,7 +80,7 @@ namespace UnityWorld.Game.Domain.Combat
                 foreach (var (direction, keyword) in source._freezeImmunityAuras)
                 {
                     if (keyword != "Any" && !HasKeyword(keyword)) continue;
-                    if (direction == "All" || (source != this && CombatBackpack.HasSharedEdge(sourceCells, cells, direction)))
+                    if (direction == "All" || (source != this && Owner.Backpack.HasSharedEdge(sourceCells, cells, direction)))
                         return true;
                 }
             }

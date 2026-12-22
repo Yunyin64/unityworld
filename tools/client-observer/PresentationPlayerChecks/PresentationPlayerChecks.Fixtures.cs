@@ -15,10 +15,14 @@ public static partial class PresentationPlayerChecks
     private static CombatPresentationCard Card(int id) => new(id, "WaterCard", "水卡", 2, Array.Empty<string>(),
         new[] { new PresentationManaCost("Shui", 2) }, Array.Empty<string>(),
         new[] { new PresentationCell(0, 0), new PresentationCell(1, 0) },
-        new[] { new PresentationCell(0, 0), new PresentationCell(1, 0) });
+        new[] { new PresentationCell(0, 0), new PresentationCell(1, 0) }) { Rotation = BackpackRotation.None };
     private static NpcSnapshot Npc(int id, int card) => new(id, "角色" + id, id == 10 ? "left" : "right", "Alive", 100, 30, 2, 0,
-        100, 30, 25, new(5, 5, 25, 0, 0, 0, 0, 0, 0,
-            Array.Empty<CellSnapshot>(), new[] { new ManaSnapshot(3, 0, "Shui"), new ManaSnapshot(4, 0, "Shui") }),
+        100, 30, 25, new(5, 5, 25, 0, 0, 1, 0, 0, 0,
+            Array.Empty<CellSnapshot>(), new[] { new ManaSnapshot(3, 0, "Shui"), new ManaSnapshot(4, 0, "Shui") })
+        {
+            ScanBatches = Enumerable.Range(0, 5).Select(y => new BackpackScanBatch(BackpackScanMode.TopDown, y,
+                Enumerable.Range(0, 5).Select(x => new UnityWorld.Game.Data.BackpackCell(x, y)).ToArray())).ToArray()
+        },
         new[] { BattlePresentationState.Copy(Card(card), 0) }, Array.Empty<BuffSnapshot>(), null)
         { HpMax = 100, MpMax = 30, SpMax = 25 };
     private static BattleSnapshot Snapshot(int tick) => new(tick, 0, 10, false,

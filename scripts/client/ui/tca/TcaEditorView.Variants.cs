@@ -171,7 +171,7 @@ public partial class TcaEditorView
         foreach (var shape in shapes)
         {
             int i = shapeList.AddItem($"{DefinitionName(shape)}  ·  {shape.Cells.Count} 格   {shape.Score:0.##} 分",
-                CardTip.ShapeIcon(shape.Cells));
+                CardTip.ShapeIcon(shape));
             if (!shapeLocked || card.SizeShape == shape.ID) shapeList.Select(i, false);
             else shapeList.SetItemDisabled(i, true);
         }
@@ -250,7 +250,7 @@ public partial class TcaEditorView
             list.Clear();
             variants.Clear();
             // 同形状的数百种费用只用一张格图。
-            var icons = shapes.ToDictionary(s => s.ID, s => (Icon: CardTip.ShapeIcon(s.Cells), Name: DefinitionName(s)));
+            var icons = shapes.ToDictionary(s => s.ID, s => (Icon: CardTip.ShapeIcon(s), Name: DefinitionName(s)));
             foreach (var result in results)
             {
                 string title = $"{icons[result.ShapeId].Name}  ·  {result.Cost}";

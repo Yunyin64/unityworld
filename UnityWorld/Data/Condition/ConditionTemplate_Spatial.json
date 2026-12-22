@@ -4,11 +4,11 @@
     "Tca": { "APIType": "Scope", "ScopeDomain": "CardDomain", "Weight": 2, "Multiplier": 1.25 },
     "DisplayName": "选取方位匹配卡",
     "Desc": "选取{Direction}的{Keyword}",
-    "Explain": "选取来源卡{Direction}方位共边且关键词匹配{Keyword}的卡",
+    "Explain": "选取与来源卡{Direction}的{Keyword}，同一张只选一次",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Adjacent"], "Labels": ["上方共边", "下方共边", "左侧共边", "右侧共边", "共边"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent"], "Labels": ["左侧共边", "左上共边", "右上共边", "右侧共边", "右下共边", "左下共边", "任意共边"], "Score": [0, 0, 0, 0, 0, 0, 0] },
       { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "SelectDirectionalCards(ctx, \"{Direction}\", \"{Keyword}\")"
@@ -18,11 +18,11 @@
     "Tca": { "APIType": "Condition", "Weight": 3, "Multiplier": 0.75 },
     "DisplayName": "某方位有匹配卡",
     "Desc": "若{Direction}有{Keyword}",
-    "Explain": "来源卡{Direction}方位有共边且关键词匹配{Keyword}的卡",
+    "Explain": "判断来源卡{Direction}是否有共边的{Keyword}",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Adjacent"], "Labels": ["上方", "下方", "左侧", "右侧", "共边处"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent"], "Labels": ["左侧", "左上侧", "右上侧", "右侧", "右下侧", "左下侧", "任意共边处"], "Score": [0, 0, 0, 0, 0, 0, 0] },
       { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "HasDirectionalCard(ctx, \"{Direction}\", \"{Keyword}\")"
@@ -32,11 +32,11 @@
     "Tca": { "APIType": "Scale", "Weight": 1, "Multiplier": 1.25 },
     "DisplayName": "计算方位匹配卡数",
     "Desc": "本卡{Direction}处每有一张{Keyword}",
-    "Explain": "本卡{Direction}方位每有一张共边的{Keyword}卡",
+    "Explain": "每张与本卡{Direction}的{Keyword}只计一次",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Adjacent"], "Labels": ["上方共边", "下方共边", "左侧共边", "右侧共边", "共边"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent"], "Labels": ["左侧共边", "左上共边", "右上共边", "右侧共边", "右下共边", "左下共边", "任意共边"], "Score": [0, 0, 0, 0, 0, 0, 0] },
       { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "CountDirectionalCards(ctx, \"{Direction}\", \"{Keyword}\")"
@@ -46,11 +46,11 @@
     "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnUse"], "Multiplier": 0.5 },
     "DisplayName": "某方位匹配卡发动时",
     "Desc": "若发动卡是与本卡{Direction}的{Keyword}",
-    "Explain": "使用事件的来源在本卡{Direction}方位且关键词匹配{Keyword}",
+    "Explain": "按发动时的占格判断，与本卡{Direction}的{Keyword}发动时满足",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Up", "Down", "Left", "Right", "Adjacent"], "Labels": ["上方共边", "下方共边", "左侧共边", "右侧共边", "共边"], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent"], "Labels": ["左侧共边", "左上共边", "右上共边", "右侧共边", "右下共边", "左下共边", "任意共边"], "Score": [0, 0, 0, 0, 0, 0, 0] },
       { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "WasCardUsedOnSide(ctx, self.m_Self, \"{Direction}\", \"{Keyword}\")"

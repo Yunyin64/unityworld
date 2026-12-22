@@ -31,16 +31,24 @@ namespace UnityWorld.Game.Domain.Combat
     {
         /// <summary>未指定方向，卡牌保持原位。</summary>
         None,
-        /// <summary>向上滑移。</summary>
+        /// <summary>沿出发中线向上滑移，仅供显式滑移。</summary>
         Up,
-        /// <summary>向下滑移。</summary>
+        /// <summary>沿出发中线向下滑移，仅供显式滑移。</summary>
         Down,
         /// <summary>向左滑移。</summary>
         Left,
         /// <summary>向右滑移。</summary>
         Right,
-        /// <summary>在整张牌至少能滑动一格的方向中等概率选择一个。</summary>
-        Random
+        /// <summary>从能走第一步的固定六向中等概率选一个。</summary>
+        Random,
+        /// <summary>左上共边。</summary>
+        UpLeft,
+        /// <summary>右上共边。</summary>
+        UpRight,
+        /// <summary>左下共边。</summary>
+        DownLeft,
+        /// <summary>右下共边。</summary>
+        DownRight
     }
 
     public enum CombatCardPhase

@@ -51,7 +51,7 @@ namespace UnityWorld.Game.Domain.Combat
             CombatNpc combatNpc = new CombatNpc(npc.Id);
             combatNpc.Stats = npc.Stats.Snapshot();
             combatNpc.Owner = npc;
-            combatNpc.Backpack = new CombatBackpack(npc.GetBackpackSnapshot(), snapshot);
+            combatNpc.Backpack = new CombatBackpack(npc.GetBackpackSnapshot(), snapshot, NpcSystemBackpack.GetMainDefinition(snapshot));
             combatNpc.Backpack.Owner = combatNpc;
             combatNpc._initialCards.UnionWith(combatNpc.CardData.AllCardIds);
             // 先从世界卡快照取装备底值，随后所有招式读本场装备。
@@ -68,7 +68,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>唯一待发位置；null 表示空槽。</summary>
         public ContestData PendingSlot { get; private set; }
 
-        /// <summary>本行已付费、等待行末处理的射击或后招。</summary>
+        /// <summary>本批已付费、等待批末处理的射击或后招。</summary>
         internal (ContestData Contest, ContestData Previous, CombatNpc Target) RowContest { get; set; }
 
         /// <summary>待结算的伤害队列</summary>
@@ -183,22 +183,31 @@ namespace UnityWorld.Game.Domain.Combat
             return damage - absorbed;
         }
 
-        /// <summary>只在行时钟到点后调用；一行按列即时处理，成功使用才占额度。</summary>
+        /// <summary>时钟到点后逐格结算当前批。只固定格序，占格和资源每次都取现场值。</summary>
         internal void ScanRow()
         {
             if (!IsActive) return;
-            var rowActivationUsed = false;
-            for (int x = 0; x < Backpack.Width; x++)
+            bool activationUsed = false;
+            var batch = Backpack.ScanBatches[Backpack.BatchIndex];
+            // 每批只记一次，即使没有卡牌发动也能核对跳圈与同 Tick 连扫。
+            string position = batch.Mode switch
             {
-                Backpack.ScannedColumn = x;
-                var cell = new BackpackCell(x, Backpack.Row);
+                BackpackScanMode.TopDown => $"第{batch.Number + 1}行",
+                BackpackScanMode.LeftToRight => $"第{batch.Number + 1}列",
+                _ => batch.Number == 0 ? "功法本体" : $"第{batch.Number}圈"
+            };
+            Log($"扫描 Batch={Backpack.BatchIndex + 1}/{Backpack.BatchCount} {position} 起点={batch.Cells[0]} 格数={batch.Cells.Count}");
+            foreach (var cell in batch.Cells)
+            {
+                // 先推进游标，资源回调里新移入当前格的牌也已越线。
+                Backpack.ScannedIndex = Backpack.ScanOrder[cell];
                 // 清尘监听可在原格补灵。本次访问不能立即吃掉回调刚放入的灵元。
                 if (!Backpack.ClearManaDustAt(cell))
                 {
                     Backpack.AssignManaAt(cell, Field);
                 }
                 if (Backpack.CardAt(cell) is not int id || !Backpack.IsCardCompleteAt(id, cell)) continue;
-                Field.Single(c => c.Id == id).ResolveScanEnd(ref rowActivationUsed);
+                Field.Single(c => c.Id == id).ResolveScanEnd(ref activationUsed);
             }
         }
 

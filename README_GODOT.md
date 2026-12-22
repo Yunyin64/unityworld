@@ -4,7 +4,7 @@
 
 ## 测试首页与可视布局
 
-用 Godot .NET 打开仓库根的 `project.godot`，按 **F5** 进入测试首页。可以选择「3D 世界探索」「2D 地图测试」或「角色模板编辑器」。点工具里的「返回首页」可以继续测试另一项。地图返回会结束本次行程，模板有未保存修改时可以保存、放弃或取消。
+用 Godot .NET 打开仓库根的 `project.godot`，按 **F5** 进入测试首页。点「战斗测试」可以在当前窗口开始默认实战，点「返回来源页」回到首页。要自选双方，请进「角色模板编辑器」。地图返回会结束本次行程，模板有未保存修改时可以保存、放弃或取消。
 
 主游戏窗口、独立试战窗口和重开后的观察器默认以 **1920×1080** 打开。首页的「界面缩放」可选 75%、100%、125%、150%；各工具也可用 **Ctrl + 加号**（或等号）、**Ctrl + 减号**调整，**Ctrl + 0** 恢复 100%。设置自动保存，新开的窗口沿用该倍率。
 
@@ -85,13 +85,28 @@ godot --path . res://scenes/exploration/exploration_view.tscn -- --exploration
 
 编辑器快速使用、个人库位置、六项人工检查及当前验证边界见 [模板编辑器快速开始](UnityWorld/Docs/template-editor/QUICKSTART.md)。卡牌 Keyword 筛选由实际目录生成，多选为“同时满足”；缺图卡牌显示名称，仍可编辑。编辑器只加载定义，试战启动独立游戏窗口；关闭试战后可继续编辑，未保存内容不会被试战隐式保存。
 
-在玩家背包、模板装配和新增卡牌的形状库里，左键拖动时点右键，每次顺时针转 90°。模板用 `InitCardPlacements[].Rotation` 保存摆放方向。枚举值为 `None`、`Clockwise90`、`Clockwise180`、`Clockwise270`，省略时取 `None`。首次取卡按原始 `SizeShape` 摆放。制卡预览的旋转角度随这次装配写入人物模板。公开坐标从 1 起，定位转后本体外接框的左上角。
+在玩家背包、模板装配和形状库里，按住左键拖动本体，点一次右键就绕抓取格顺时针转 60°。模板的 `InitCardPlacements[].Rotation` 保存 `None`、`Clockwise60`、`Clockwise120`、`Clockwise180`、`Clockwise240` 或 `Clockwise300`。公开锚点从 1 起，取实际本体的最左列、最上行，允许该角为空。新卡按原始 `SizeShape` 起手，转向只跟随本次装配。
 
-玩家在功法背包里把整张卡摆在真实背包之外，并让至少一个实际占格与有效格上下左右共边，即可将它设为备战卡。备战卡可旋转，彼此不能重叠。本命物扩出来的有效格也可以用来贴边。位置和朝向保存在配装中，进战时候补只带卡牌实例。
+玩家在功法背包里把整张卡摆在真实背包之外，并让至少一个实际占格与有效格沿六向之一共边，即可将它设为备战卡。备战卡可旋转，彼此不能重叠。本命物扩出来的有效格也可以用来贴边。位置和朝向保存在配装中，进战时候补只带卡牌实例。
 
-原战斗观察场景仍是 `res://scenes/battle/battle_observer.tscn`，可用下方命令直接运行，或在编辑器顶部点击“战斗观察”。原静态素材预览保留在 `res://scenes/tests/battle_assets_preview.tscn`，可选中后按 F6 单独运行。以下战斗操作与历史验证记录继续保留。
+操作和格序见[六边格配装](UnityWorld/Docs/战斗/背包战斗现行设计.md#配装操作与扫描预览)。用 `godot --path . --windowed --borderless --resolution 1920x1080 -- --check-hex-backpack` 运行专项窗口检查，加 `--player-loadout-captures=<目录>` 保存实窗截图。此入口独立于首页演示角色。
 
-观察器使用原控制台默认案例 `console-basic-template`：世界和战斗种子均为 12345，依次装配 `test_npc_a`、`test_npc_b`，上限 5000 Tick。双方真实背包为 5×5，角色数值、格上灵元、卡片点亮、冻结、待发和战报均来自核心模拟。人物立绘仅为客户端展示形象。
+**2026-12-21 配装窗口检查**
+
+| 入口 | 实际结果 |
+| --- | --- |
+| `--check-hex-backpack` | Windows 图形窗口 1920×1080、1440×900 均通过。验证六边两侧命中、斜向空角、错行扩展后的观战悬停、六转、60° 与 300° 同名牌、取消、斜边备战、关窗后新建窗口恢复、模板导入导出与试战。两档各留 7 张截图 |
+| 详情和批次 | 择元经逐行、御气诀逐列、归元诀扩圈。副功法不改当前扫法。详情区分圆心、进度和下一奖励，悬停显示真实末格和同批争用 |
+| 装备与扩展 | 在模板检查的独立数据副本里新建两门测试功法。长剑盖住装备格后预览三招，保存后登记。横两格功法只换圆心时标记更新。向上扩包三行后共有 31 个有效格，拆掉备战卡唯一支撑会拒绝保存，重开还原 |
+| `--check-card-tip-loadout`、`--check-player-loadout-host` | 两项均停在首页演示角色持卡检查。日志记录 `jin_fa`、`mu_fa` 缺少功法定义。专项检查未改这两项的前置条件，不能据此判定首页流程通过 |
+
+本机验证记录在 `.local-verification/hex-backpack-ui-20261221/`。宽窗和窄窗的日志、截图分别以 `wide` 和 `narrow` 命名。首页两个检查的输出为 `card-tip.stdout`、`host.stdout`。
+
+首页「战斗测试」、编辑器顶部「战斗观察」和底部「进入试战」共用 `res://scenes/battle/battle_observer.tscn`。三处均从 Tick 0 暂停，点「播放」即可观看扫光、灵元飞入、卡牌点亮、交手特写与音效，也能调速、单步、查战报和重开。静态素材预览仍可单独 F6 运行 `res://scenes/tests/battle_assets_preview.tscn`。
+
+首页、编辑器顶部和直接启动观察器默认读取 [row-ring](assets/testing/battle_cases.json)。陆青岚用择元经逐行，沈归云用归元诀扩圈。世界和战斗种子均为 48031，每批 10 Tick，上限 5000 Tick。选择 `--observer-case-id=row-column` 可对阵逐列的顾长风。三人的[项目模板](UnityWorld/Data/Npc/BackpackTrial.json)也可在编辑器选择或复制。
+
+编辑器底部「进入试战」使用当前配装、所选对手、外观和「参数」中的实际值，启动独立窗口并保留草稿。重开沿用该次输入。旧案例 `console-basic-template` 仍保留，其引用的功法定义尚不完整。
 
 ### 人物外观
 
@@ -135,9 +150,9 @@ godot --path . res://scenes/battle/battle_observer.tscn -- --battle-observer
 ```
 
 - 开场流程结束后停在 **Tick 0，已暂停**。观察模式不推进背景世界。
-- **播放**：每秒推进 10 个完整战斗 Tick；蓝白横向光线按双方各自扫描进度向下移动。
+- **播放**默认每秒推进 10 个完整战斗 Tick。双方按自己的主功法逐行向下、逐列向右或从功法本体扩圈。
 - **暂停**：立即停止逻辑时钟，已提交的短动画收尾后静止；继续播放不补跑暂停期间的时间。
-- **单步 +1**：暂停时推进一个完整 Tick。充能可令一步扫过多行，仍只增加一个 Tick。
+- **单步 +1** 在暂停时推进一个完整 Tick。充能可让同一角色在这一步内扫过多批，甚至跨轮。
 - **重开当前案例**：在独立观察器里重启该战斗窗口，在当前窗口里只更换后台模拟进程，保留完整案例、双种子、参与者顺序、步数配置及数据/核心版本。数据版本变化会停止重放并显示诊断；不会换回另一套默认数据。
 - 悬停卡片查看实例 ID、真实占格、点亮需求、冻结及累计使用/生效次数。两张同定义射击共用图片，但状态独立。
 
@@ -147,7 +162,7 @@ godot --path . res://scenes/battle/battle_observer.tscn -- --battle-observer
 
 ## 会话日志
 
-每个游戏进程使用独立的 `user://Logs/observer/<UTC时间>-<进程ID>/` 目录，保存 `input.json`、`core.log`、`records.jsonl`、`presentation-v1.jsonl`，错误时另写 `failure.txt`。实际路径出现在控制台 `[BattleObserver] ready ... logs=...` 和底部状态提示中；当前 Windows 项目位于 `%APPDATA%\Godot\app_userdata\修仙slg\Logs\observer\`。
+每个游戏进程使用独立的 `user://Logs/observer/<UTC时间>-<进程ID>/` 目录，保存 `input.json`、`core.log`、`records.jsonl`、`presentation-v2.jsonl`，错误时另写 `failure.txt`。实际路径出现在控制台 `[BattleObserver] ready ... logs=...` 和底部状态提示中；当前 Windows 项目位于 `%APPDATA%\Godot\app_userdata\修仙slg\Logs\observer\`。
 
 底部卷轴显示最近两条完整行摘要，悬停可看原文；点击“展开”可滚动查看全部原始战报，点击“收起”返回战斗。完整记录仍在会话文件中。重开采用新进程，是为了隔离核心静态 ID 和监听状态；不反射清理核心私有状态。
 
@@ -241,6 +256,6 @@ dotnet run --project tools/client-observer/ClientObserver.csproj -- --root=. --v
 dotnet run --project tools/client-observer/ClientObserver.csproj -- --root=. --check-presentation-player
 ```
 
-`--observer-no-animations` 关闭客户端动画但继续显示完整状态。Godot 的 `--observer-presentation-fixture=<绝对目录>` 运行明确标注的纯值视觉案例，覆盖两格水卡半亮、混色冻结、通用入包和双槽平局等；不替代真实战斗验证。
+`--observer-no-animations` 仅用于明确要求跳过演出的检查。它会一并跳过灵元飞入和交手特写。`--observer-presentation-fixture=<绝对目录>` 使用构造的视觉案例，用来单独检查特定表现。
 
 用户实测修正：扫描光线独立跟随最新逻辑进度；跨 Tick 的无关动画并行，生效名称与伤害淡出不阻塞新事件。同一多格卡的底色与图片合并连续绘制，长剑不再被内部格线切断。

@@ -233,27 +233,18 @@ vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="Cases" type="OptionButton" parent="PageScroll/Canvas"]
+[node name="CaseName" type="Label" parent="PageScroll/Canvas"]
 offset_left = 24.0
 offset_top = 22.0
-offset_right = 350.0
+offset_right = 298.0
 offset_bottom = 60.0
-scale = Vector2(0.84, 0.84)
-mouse_filter = 0
-tooltip_text = "只显示已适配的真实案例；未适配测试保留原控制台断言。"
-item_count = 4
-selected = 0
-popup/item_0/text = "正式模板 A / B"
-popup/item_0/id = 0
-popup/item_1/text = "布局/模板断言：无完整战斗"
-popup/item_1/id = 1
-popup/item_1/disabled = true
-popup/item_2/text = "背包战斗：手工布置待适配"
-popup/item_2/id = 2
-popup/item_2/disabled = true
-popup/item_3/text = "时钟/效果/事件：注入待适配"
-popup/item_3/id = 3
-popup/item_3/disabled = true
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.9098, 0.8902, 0.80784, 1)
+theme_override_font_sizes/font_size = 17
+text = "战斗测试"
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
 
 [node name="Return" type="Button" parent="PageScroll/Canvas"]
 offset_left = 24.0

@@ -31,13 +31,18 @@ try
     }
     var inputPath = Option("--case-input");
     var input = inputPath.Length == 0
-        ? BattleCaseCatalog.Load(Path.Combine(root, "assets/testing/battle_cases.json"), Option("--case-id", "console-basic-template"))
+        ? BattleCaseCatalog.Load(Path.Combine(root, "assets/testing/battle_cases.json"), Option("--case-id", BattleCaseCatalog.DefaultId))
         : BattleCase.FromJson(File.ReadAllText(inputPath));
     var expectedFingerprint = Option("--expected-fingerprint");
     if (expectedFingerprint.Length != 0) input = input with { DataFingerprint = expectedFingerprint };
     var outputPath = Path.GetFullPath(Option("--output", Path.Combine(root, ".local-verification/battle-observer/frames.jsonl")));
     Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
     var dataRoot = Path.GetFullPath(Option("--data-root", Path.Combine(root, "UnityWorld")));
+    if (args.Contains("--check-hex-presentation"))
+    {
+        PresentationCoreChecks.CheckHex(root, dataRoot, Path.GetDirectoryName(outputPath)!);
+        return 0;
+    }
     // 每组核心验证独占新进程，不能与默认战斗共享静态 ID/监听。
     var check = args.Contains("--verify-stat-projection") ? "StatProjectionChecks"
         : args.Contains("--check-presentation-core") ? "PresentationCoreChecks"
@@ -97,7 +102,7 @@ try
     if (initial != BattleJson.SerializeSnapshot(session.CurrentSnapshot))
         throw new InvalidOperationException("暂停/恢复消耗了等待时间，Tick 0 状态改变。");
     var samples = 0;
-    var largestRowAdvance = 0;
+    var largestBatchAdvance = 0;
     BattleSnapshot? previous = null;
     void WriteFrame()
     {
@@ -115,8 +120,8 @@ try
             {
                 var prior = previous.Participants.Single(n => n.Id == npc.Id).Backpack;
                 var current = npc.Backpack;
-                largestRowAdvance = Math.Max(largestRowAdvance,
-                    (current.Round - prior.Round) * current.Height + current.Row - prior.Row);
+                largestBatchAdvance = Math.Max(largestBatchAdvance,
+                    current.CompletedBatches - prior.CompletedBatches);
             }
         previous = session.CurrentSnapshot;
         output.WriteLine(BattleJson.SerializeFrame(session.CaptureVerificationFrame()));
@@ -143,7 +148,7 @@ try
     if (session.Diagnostic != null) throw new InvalidOperationException(session.Diagnostic);
     File.WriteAllLines(outputPath + ".records.jsonl", session.Records.Select(r => JsonSerializer.Serialize(r, BattleJson.Options)), new UTF8Encoding(false));
     var result = session.CurrentSnapshot.Result;
-    Console.WriteLine($"OBSERVER_OK samples={samples} tick={session.CurrentSnapshot.Tick} worldTick={session.CurrentSnapshot.WorldTick} maxRowsPerTick={largestRowAdvance} winner={result?.WinnerTeam ?? "pending"} reason={result?.Reason ?? "pending"} fingerprint={session.DataFingerprint}");
+    Console.WriteLine($"OBSERVER_OK samples={samples} tick={session.CurrentSnapshot.Tick} worldTick={session.CurrentSnapshot.WorldTick} maxBatchesPerTick={largestBatchAdvance} winner={result?.WinnerTeam ?? "pending"} reason={result?.Reason ?? "pending"} fingerprint={session.DataFingerprint}");
     return 0;
 }
 catch (Exception error)

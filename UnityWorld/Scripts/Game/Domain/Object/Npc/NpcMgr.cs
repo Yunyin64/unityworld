@@ -118,21 +118,17 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public Npc Assemble(NpcDefine define, Dictionary<string, string>? appearance = null)
         {
-            Npc npc = null;
-            NpcCardData? candidateCards = null;
+            var cultivation = CultivationDefineMgr.Instance.Get(define.MainGongFaId);
+            var templateSpace = ResolveTemplateSpace(define, cultivation, CardDefineMgr.Instance.Get, ShapeDefineMgr.Instance.Get);
+            var ctx = NpcDefineMgr.ToBirthContext(define);
+            // 试战的冻结选择只覆盖本次装配，无需改写正式模板。
+            if (appearance != null) ctx.Set("Appearance", appearance);
+            ctx.AssemblySource = NpcAssemblySource.Template;
+            var npc = ctx.MainNpc = new Npc(Soul.NewId());
+            var candidateCards = new NpcCardData();
             try
             {
-                if (string.IsNullOrWhiteSpace(define.MainGongFaId)) throw new InvalidOperationException("缺少 MainGongFaId。");
-                var cultivation = CultivationDefineMgr.Instance.Get(define.MainGongFaId)
-                    ?? throw new InvalidOperationException($"不存在功法 {define.MainGongFaId}。");
-                var templateSpace = ResolveTemplateSpace(define, cultivation, CardDefineMgr.Instance.Get, ShapeDefineMgr.Instance.Get);
-                var ctx = NpcDefineMgr.ToBirthContext(define);
-                // 试战的冻结选择只覆盖本次装配，无需改写正式模板。
-                if (appearance != null) ctx.Set("Appearance", appearance);
-                ctx.AssemblySource = NpcAssemblySource.Template;
-                npc = ctx.MainNpc = new Npc(Soul.NewId());
                 InitializeSystems(ctx);
-                candidateCards = new NpcCardData();
                 AssembleTemplateBackpack(npc, define, candidateCards, templateSpace);
                 TraitSystem.OnEntityBorn(ctx);
                 CultivationSystem.SyncPracticePath(npc, templateSpace.Path);
@@ -140,10 +136,7 @@ namespace UnityWorld.Game.Domain
                 // 特质已生效，候选卡组补入特质授予的持有卡，SP 也按当前属性校验。
                 foreach (var card in CardSystem.GetData(npc.Id).AllCards)
                     CardSystem.GainCard(candidateCards, card);
-                var validation = ValidationMgr.Instance!;
-                var result = validation.Validate($"NPC 模板 {define.ID} 装配", () =>
-                    validation.Backpack.ValidateLoadout(npc, templateSpace, candidateCards));
-                if (!result.Success)
+                if (!ValidationMgr.Instance!.Backpack.ValidateLoadout(npc, templateSpace, candidateCards).Success)
                 {
                     CleanupFailedAssembly(npc, candidateCards);
                     return null;
@@ -154,10 +147,10 @@ namespace UnityWorld.Game.Domain
                 CultivationSystem.SelectMainForPracticeIfEmpty(npc, candidateCards.MainGongFaCardId!.Value);
                 return npc;
             }
-            catch (Exception ex)
+            catch
             {
-                if (npc != null) CleanupFailedAssembly(npc, candidateCards);
-                throw new InvalidOperationException($"NPC 模板 {define.ID} 装配失败：{ex.Message}", ex);
+                CleanupFailedAssembly(npc, candidateCards);
+                throw;
             }
         }
 
@@ -199,75 +192,42 @@ namespace UnityWorld.Game.Domain
             Func<string, CardDefine?> findCard, Func<string, ShapeDefine?> findShape)
         {
             var main = cultivation.GetBackpackDefinition(1);
-            var vitalLayout = template.VitalItemLayout;
             var layout = new NpcBackpackData
             {
-                Path = template.NpcType == NpcTypes.NpcType.Human ? cultivation.PathType : PracticePath.None,
-                MainOrigin = BackpackCoordinates.ToCell(vitalLayout?.MainBackpackOrigin ?? new BackpackPosition(1, 1))
+                Path = template.NpcType == NpcTypes.NpcType.Human ? cultivation.PathType : PracticePath.None
             };
-            var indices = vitalLayout?.PlacementIndices ?? [];
-            if (indices.Count > 0 && layout.Path != PracticePath.Hun)
-                throw new InvalidOperationException("出战主功法道途必须为魂修才能拼接本命物。");
-            if (indices.Distinct().Count() != indices.Count) throw new InvalidOperationException("本命物摆放条目重复。");
-
             var attachments = new List<(List<BackpackCell> Body, List<BackpackCell> Expansion)>();
-            foreach (var index in indices)
+            if (template.VitalItemLayout is { } vital)
             {
-                if (index < 1 || index > template.InitCardPlacements.Count ||
-                    template.InitCardPlacements[index - 1] is not { Value: { } position } entry)
-                    throw new InvalidOperationException($"本命物条目 {index} 缺少有效位置。");
-                var card = findCard(entry.Key) ?? throw new InvalidOperationException($"找不到本命物 {entry.Key}。");
-                if (entry.Key == template.MainGongFaId || !NpcSystemBackpack.CanBeVitalItem(card.Keywords))
-                    throw new InvalidOperationException($"卡 {entry.Key} 不能作为固定本命物。");
-                var body = BackpackCoordinates.RotateShape(card, findShape, entry.Rotation, out var expansion);
-                var attachment = NpcSystemBackpack.JoinVitalItem(main, layout.MainOrigin, position, body, expansion)
-                    ?? throw new InvalidOperationException($"本命物 {entry.Key} 须与原主包共边并伸出至少一个扩展格。");
-                attachments.Add(attachment);
+                layout.MainOrigin = BackpackCoordinates.ToCell(vital.MainBackpackOrigin);
+                foreach (int index in vital.PlacementIndices)
+                {
+                    var entry = template.InitCardPlacements[index - 1];
+                    var body = BackpackCoordinates.RotateShape(findCard(entry.Key)!, findShape, entry.Rotation, out var expansion);
+                    attachments.Add(NpcSystemBackpack.JoinVitalItem(main, layout.MainOrigin, entry.Value.Value, body, expansion).Value);
+                }
             }
-
-            if (NpcSystemBackpack.ComposeSpace(layout, main, attachments) != default)
-                throw new InvalidOperationException("请将原主包和卡牌坐标换算到从 (1,1) 起的合成空间。");
+            NpcSystemBackpack.ComposeSpace(layout, main, attachments);
             return layout;
         }
 
         /// <summary>按模板生成候选卡组和占格，绑定主功法及装备。</summary>
         private void AssembleTemplateBackpack(Npc npc, NpcDefine define, NpcCardData data, NpcBackpackData templateSpace)
         {
-            for (int i = 0; i < define.InitCardPlacements.Count; i++)
+            foreach (var entry in define.InitCardPlacements)
             {
-                var entry = define.InitCardPlacements[i];
-                if (entry?.Value is not BackpackPosition position)
-                    throw new InvalidOperationException($"位置条目 {i + 1} ({entry?.Key}) 缺少坐标。");
                 var card = CardSystem.GainCard(data, entry.Key);
-                if (entry.Rotation is < BackpackRotation.None or > BackpackRotation.Clockwise270)
-                    throw new InvalidOperationException($"位置条目 {i + 1}（{entry.Key}）的摆放朝向无效。");
-                NpcSystemBackpack.SetPosition(templateSpace, card, position, entry.Rotation);
+                NpcSystemBackpack.SetPosition(templateSpace, card, entry.Value.Value, entry.Rotation);
                 data.Field.Add(card.Id);
             }
-            var mains = data.AllCards.Where(c => c.DefineId == define.MainGongFaId).ToList();
-            if (mains.Count != 1) throw new InvalidOperationException($"主功法 {define.MainGongFaId} 必须唯一对应位置列表实例，实际 {mains.Count} 张。");
 
-            // 按摆放下标或唯一的卡定义解析绑定对象
-            Card ResolveBinding(string cardId, int? placementIndex)
-            {
-                if (placementIndex is int index)
-                {
-                    if (index < 1 || index > data.AllCards.Count || data.AllCards[index - 1].DefineId != cardId)
-                        throw new InvalidOperationException($"绑定 {cardId} 的 PlacementIndex={index} 不匹配位置条目。");
-                    return data.AllCards[index - 1];
-                }
-                var candidates = data.AllCards.Where(c => c.DefineId == cardId).ToList();
-                if (candidates.Count != 1) throw new InvalidOperationException($"绑定 {cardId} 匹配 {candidates.Count} 张卡，重复定义必须指定 PlacementIndex。");
-                return candidates[0];
-            }
+            // 同名卡按模板条目绑定，未指定条目时按唯一的定义 ID 取卡。
+            Card ResolveBinding(string cardId, int? placementIndex) => data.AllCards
+                .Where((card, index) => !placementIndex.HasValue || index + 1 == placementIndex)
+                .Single(card => card.DefineId == cardId);
 
-            var progress = new Dictionary<int, int>();
-            foreach (var entry in define.InitGongFa)
-            {
-                var card = ResolveBinding(entry.DefineId, entry.PlacementIndex);
-                if (!progress.TryAdd(card.Id, entry.CurrentPoint)) throw new InvalidOperationException($"功法 {entry.DefineId} 的同一实例被重复绑定。");
-                if (CultivationDefineMgr.Instance.Get(entry.DefineId) == null) throw new InvalidOperationException($"不存在功法 {entry.DefineId}。");
-            }
+            var progress = define.InitGongFa.ToDictionary(
+                entry => ResolveBinding(entry.DefineId, entry.PlacementIndex).Id, entry => entry.CurrentPoint);
             foreach (var card in data.AllCards)
             {
                 var cultivation = CultivationDefineMgr.Instance.Get(card.DefineId);
@@ -280,10 +240,7 @@ namespace UnityWorld.Game.Domain
             foreach (var entry in define.InitEquip)
             {
                 var card = ResolveBinding(entry.CardID, entry.PlacementIndex);
-                if (EquipMgr.Instance.GetById(card.Id) != null) throw new InvalidOperationException($"装备实例 {card.DefineId}/{card.Id} 被重复绑定。");
-                var equipDefine = EquipDefineMgr.Instance.Get(entry.EquipID)
-                    ?? throw new InvalidOperationException($"不存在装备定义 {entry.EquipID}。");
-                var equip = Equip.FromDefine(equipDefine);
+                var equip = Equip.FromDefine(EquipDefineMgr.Instance.Get(entry.EquipID));
                 equip.Id = card.Id;
                 EquipMgr.Instance.Add(card.Id, equip);
                 // 模板招式按显式位置装配。有道途的模板按占格推导装备标记。
@@ -292,12 +249,10 @@ namespace UnityWorld.Game.Domain
             for (int i = 0; i < define.InitCardPlacements.Count; i++)
             {
                 if (define.InitCardPlacements[i].ParentPlacementIndex is not int parentIndex) continue;
-                if (parentIndex < 1 || parentIndex > data.AllCards.Count || parentIndex == i + 1 ||
-                    EquipMgr.Instance.GetById(data.AllCards[parentIndex - 1].Id) == null)
-                    throw new InvalidOperationException($"位置条目 {i + 1}（{data.AllCards[i].DefineId}）的父装备序号 {parentIndex} 无效。");
                 data.AllCards[i].ParentCardId = data.AllCards[parentIndex - 1].Id;
             }
-            data.MainGongFaCardId = mains[0].Id;
+            data.MainGongFaCardId = data.AllCards.Single(c => c.DefineId == define.MainGongFaId).Id;
+            data.MainGongFaLevel = 1;
         }
 
         /// <summary>清理失败角色及未随候选配装提交的卡牌实例。</summary>

@@ -104,10 +104,13 @@ namespace UnityWorld.Tests
                 scene.EnablePresentationRecording(true);
                 var fighter = scene.GetCombatants()[a.Id];
                 var opponent = scene.GetCombatants()[b.Id];
+                var anchors = opponent.Backpack.FindPlacementAnchors(corner.BaseData.Shape, CombatCardSlideType.Random, []);
+                Check(anchors.Contains(new(5, 1)) && !anchors.Contains(new(5, 2)), "L3 落在奇数行时右端多出一列");
                 opponent.Backpack.PlaceMana(new(1, 1), ElementType.Jin);
                 Check(opponent.TryDeploy(opponent.GetReserve().Single(), new(1, 2)) &&
                     opponent.Backpack.Mana.ContainsKey(new(1, 1)) &&
-                    opponent.Backpack.GetCardCells(corner.Id).Count == 3, "异形缺角不清除留在缺角的普通灵元");
+                    opponent.Backpack.GetCardCells(corner.Id).SequenceEqual([new(0, 1), new(1, 2), new(2, 2)]),
+                    "异形按实际行落位，缺角的普通灵元保留");
                 var pairInBattle = fighter.GetReserve().Single(card => card.Id == pair.Id);
                 var pillInBattle = Card(scene, a, pill);
                 var swordInBattle = Card(scene, a, sword);
@@ -272,7 +275,8 @@ namespace UnityWorld.Tests
             var b = Npc();
             var source = Place(a, "bp_focus", 4, 2);
             var enemySource = Place(b, "bp_focus", 1, 0);
-            var directions = new[] { ("Left", 3, 2), ("Right", 5, 2), ("Up", 4, 1), ("Down", 4, 3) };
+            var directions = new[] { ("Left", 3, 2), ("Right", 5, 2), ("UpLeft", 3, 1),
+                ("UpRight", 4, 1), ("DownLeft", 3, 3), ("DownRight", 4, 3) };
             var neighbors = directions.Select(direction => Place(a, "bp_focus", direction.Item2, direction.Item3)).ToArray();
             using var lua = new NLua.Lua();
             lua["API"] = APIMgr.Instance;
@@ -293,9 +297,23 @@ namespace UnityWorld.Tests
                     ctx.Set("Keyword", "FaShu");
                     CombatBaseFunc.Recall(ctx);
                     Check(ctx.GetValue("Recalled", false) && fighter.GetReserve().Any(card => card.Id == neighbors[index].Id),
-                        "只召回指定正交方位的场上目标 " + directions[index].Item1);
+                        "只召回指定共边方位的场上目标 " + directions[index].Item1);
                     CombatBaseFunc.Recall(ctx);
                     Check(!ctx.GetValue("Recalled", true), "该方位没有剩余目标时，本次召回失败");
+                }
+
+                foreach (var (side, x, y) in directions)
+                {
+                    foreach (var mode in new[] { "Specified", "Random" })
+                    {
+                        ctx.Set("Selection", mode);
+                        ctx.Set("Landing", side);
+                        ctx.Set("ReserveCard", fighter.GetReserve().First());
+                        CombatBaseFunc.Deploy(ctx);
+                        var deployed = fighter.GetField().Single(c => c != sourceCard && !c.IsMainCard());
+                        Check(ctx.GetValue("Deployed", false) && fighter.Backpack.GetCardPosition(deployed.Id) == new BackpackPosition(x + 1, y + 1)
+                            && fighter.TryRecall(deployed), mode + " 部署到最近共边格，召回原实例 " + side);
+                    }
                 }
 
                 var specified = fighter.GetReserve().Single(card => card.Id == neighbors[0].Id);
@@ -307,7 +325,7 @@ namespace UnityWorld.Tests
                 Check(ctx.GetValue("Deployed", false) && fighter.Backpack.GetCardPosition(specified.Id) == new BackpackPosition(4, 3) &&
                     !fighter.Backpack.Mana.ContainsKey(new(3, 2)), "指定同名实例向左部署，清理最近格的普通灵元");
                 CombatBaseFunc.Deploy(ctx);
-                Check(!ctx.GetValue("Deployed", true) && fighter.GetReserve().Count == 3,
+                Check(!ctx.GetValue("Deployed", true) && fighter.GetReserve().Count == directions.Length - 1,
                     "指定实例不在候补时不改抽同名卡");
 
                 var rightCard = fighter.GetReserve().Single(card => card.Id == neighbors[1].Id);
@@ -327,7 +345,7 @@ namespace UnityWorld.Tests
                 ctx.Set("CardDefineId", source.DefineId);
                 ctx.Set("Landing", "Random");
                 CombatBaseFunc.Deploy(ctx);
-                Check(ctx.GetValue("Deployed", false) && fighter.GetReserve().Count == 2,
+                Check(ctx.GetValue("Deployed", false) && fighter.GetReserve().Count == directions.Length - 2,
                     "指定定义从仍在候补的同名实例中选一张，落点独立随机");
 
                 var listener = fighter.GetField().Single(card => card.IsMainCard());

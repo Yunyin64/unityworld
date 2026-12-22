@@ -1,12 +1,36 @@
 [
   {
+    "id": "row-ring",
+    "name": "陆青岚 对 沈归云",
+    "worldSeed": 48031,
+    "combatSeed": 48031,
+    "maxTicks": 5000,
+    "ticksPerBatch": 10,
+    "participants": [
+      { "templateId": "trial_lu_qinglan", "team": "TeamA", "mainPlayer": true },
+      { "templateId": "trial_shen_guiyun", "team": "TeamB" }
+    ]
+  },
+  {
+    "id": "row-column",
+    "name": "陆青岚 对 顾长风",
+    "worldSeed": 48031,
+    "combatSeed": 48031,
+    "maxTicks": 5000,
+    "ticksPerBatch": 10,
+    "participants": [
+      { "templateId": "trial_lu_qinglan", "team": "TeamA", "mainPlayer": true },
+      { "templateId": "trial_gu_changfeng", "team": "TeamB" }
+    ]
+  },
+  {
     "id": "console-basic-template",
     "name": "正式模板 A / B",
     "sourceMethod": "UnityWorld/Scripts/Tests/CombatTestRunner.cs::RunBasicTest",
     "worldSeed": 12345,
     "combatSeed": 12345,
     "maxTicks": 5000,
-    "ticksPerRow": 10,
+    "ticksPerBatch": 10,
     "participants": [
       { "templateId": "test_npc_a", "team": "TeamA" },
       { "templateId": "test_npc_b", "team": "TeamB" }
@@ -19,7 +43,7 @@
     "worldSeed": 12345,
     "combatSeed": 12345,
     "maxTicks": 2000,
-    "ticksPerRow": 10,
+    "ticksPerBatch": 10,
     "participants": [
       { "templateId": "test_npc_a", "team": "TeamA" },
       { "templateId": "test_npc_b", "team": "TeamA", "mainPlayer": true },
@@ -34,7 +58,7 @@
     "worldSeed": 12345,
     "combatSeed": 12345,
     "maxTicks": 2000,
-    "ticksPerRow": 10,
+    "ticksPerBatch": 10,
     "participants": [
       { "templateId": "test_npc_a", "team": "TeamA" },
       { "templateId": "test_npc_a", "team": "TeamA", "mainPlayer": true },

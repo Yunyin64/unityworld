@@ -22,7 +22,8 @@ internal sealed record PlayerLoadoutView(
     BackpackCell MainOrigin,
     IReadOnlyList<PlayerLoadoutCardView> Cards,
     int UsedSp,
-    int SpMax)
+    int SpMax,
+    BackpackScanPreview? Scan)
 {
     private const int InitialBoardRadius = 5;
 
@@ -58,10 +59,10 @@ internal sealed record PlayerLoadoutView(
         var field = layout.ValidCells.Select(cell => new BackpackCell(cell.X + offset.X, cell.Y + offset.Y)).ToHashSet();
         var special = layout.Cells.Values.Where(cell => cell.IsEquipCell || cell.IsExpansionCell || cell.IsVitalCard)
             .ToDictionary(cell => new BackpackCell(cell.X + offset.X, cell.Y + offset.Y));
-        var soulMain = layout.Path == PracticePath.Hun && held.MainGongFaCardId is int mainId &&
-            GongFaMgr.Instance.GetById(mainId) is { } method
-            ? CultivationDefineMgr.Instance.Get(method.DefineId)?.GetBackpackDefinition(held.MainGongFaLevel)
-            : null;
+        var definition = held.MainGongFaCardId is int mainId
+            ? CultivationDefineMgr.Instance.Get(GongFaMgr.Instance.GetById(mainId).DefineId) : null;
+        var soulMain = layout.Path == PracticePath.Hun ? definition?.GetBackpackDefinition(held.MainGongFaLevel) : null;
+        var scan = definition == null ? null : new BackpackScanPreview(layout, definition, held.MainGongFaLevel);
         var cards = held.AllCards.Select(card =>
         {
             bool isField = held.Field.Contains(card.Id);
@@ -82,7 +83,7 @@ internal sealed record PlayerLoadoutView(
                 ShelfRotation = positions.ShelfRotations.GetValueOrDefault(card.Id),
                 IsEquipped = held.EquippedFaBao.Contains(card.Id),
                 IsVital = isField && card.BaseData.ExpansionCells.Count > 0 && placed.GetValueOrDefault(card.Id) is { X: >= 1, Y: >= 1 } at &&
-                    NpcSystemBackpack.IsVitalCard(layout, NpcSystemBackpack.CellsFromPosition(card, at, layout.GetRotation(card.Id) ?? BackpackRotation.None))
+                    NpcSystemBackpack.IsVitalCard(layout, NpcSystemBackpack.CellsFromPosition(card, at, layout.GetRotation(card.Id) ?? BackpackRotation.None, layout.MainOrigin))
             };
         }).Concat(previews.Where(form => held.Field.Contains(form.Id)).Select(form =>
             new PlayerLoadoutCardView(null, PlayerLoadoutCategory.EquipmentForm, false, true, true, true, false,
@@ -107,9 +108,21 @@ internal sealed record PlayerLoadoutView(
                 cards[i] = card with { ShelfPosition = position };
         }
 
+        // 用草稿已提交的真实占格判断末格，持有栏的独立朝向不会影响盘面。
+        if (scan != null)
+            for (int i = 0; i < cards.Length; i++)
+            {
+                var card = cards[i];
+                if (!card.IsField || !card.BoardPosition.HasValue) continue;
+                var cells = layout.PlacedCards.First(entry => entry.CardId == card.Id).OccupiedCells;
+                cards[i] = card with { LastCell = scan.Last(cells) };
+                if ((card.Card?.GetKeywords() ?? card.Preview!.Definition.Keywords).Contains("Active"))
+                    scan.AddActive(card.Name, cells);
+            }
+
         return new PlayerLoadoutView(held.MainGongFaCardId, radius.X * 2 + 1, radius.Y * 2 + 1,
             dantian, layout.Path, offset, field, special, soulMain, new(layout.MainOrigin.X + offset.X, layout.MainOrigin.Y + offset.Y),
-            cards, cards.Where(card => card.IsField).Sum(card => card.Card?.GetSize() ?? card.Preview!.Shape.Count), actor.GetSpMax());
+            cards, cards.Where(card => card.IsField).Sum(card => card.Card?.GetSize() ?? card.Preview!.Shape.Count), actor.GetSpMax(), scan);
     }
 
     internal bool CanPreviewVital(PlayerLoadoutCardView card) => SoulMain != null && card.Card is { } instance &&
@@ -144,7 +157,7 @@ internal sealed record PlayerLoadoutView(
 
         foreach (var other in Cards.Where(card => card.Id != moved.Id && card.BoardPosition.HasValue))
         {
-            var cells = BackpackCoordinates.GetCells(other.BoardPosition!.Value, other.Shape);
+            var cells = BackpackCoordinates.GetCells(other.BoardPosition!.Value, other.Shape, MainOrigin);
             if (other.IsField ? cells.Any(cell => !valid.Contains(cell)) : cells.Any(valid.Contains)) return false;
         }
         return true;
@@ -202,9 +215,9 @@ internal sealed record PlayerLoadoutView(
 
         foreach (var card in unplaced)
         {
-            if (FitShelf(card, new(1, 1)) == null) continue;
+            if (FitShelf(card, new(1, 1)) == null && FitShelf(card, new(1, 2)) == null) continue;
             int lastRow = occupied.Count == 0 ? 1 : occupied.Max(cell => cell.Y) + 2;
-            for (int row = 1; row <= lastRow && !positions.ContainsKey(card.Id); row++)
+            for (int row = 1; row <= lastRow + 1 && !positions.ContainsKey(card.Id); row++)
             for (int column = 1; column <= PlayerCardLoadout.ShelfWidth; column++)
             {
                 var position = new BackpackPosition(column, row);
@@ -219,10 +232,10 @@ internal sealed record PlayerLoadoutView(
 
     internal static IReadOnlyList<BackpackCell>? FitShelf(PlayerLoadoutCardView card, BackpackPosition position)
     {
-        if (position.X < 1 || position.Y < 1 || card.Shape.Count == 0 || card.Shape.Any(cell =>
-            cell.X < 0 || cell.Y < 0 || (long)position.X + cell.X > PlayerCardLoadout.ShelfWidth ||
-            (long)position.Y + cell.Y > int.MaxValue)) return null;
-        return BackpackCoordinates.GetCells(position, card.Shape);
+        if (position.X < 1 || position.Y < 1 || card.Shape.Count == 0) return null;
+        // 错行投影可能比局部形状多占一列，摆架和拖动都检查真实占格。
+        var cells = BackpackCoordinates.GetCells(position, card.Shape);
+        return cells.All(c => c.X >= 0 && c.X < PlayerCardLoadout.ShelfWidth && c.Y >= 0) ? cells : null;
     }
 }
 
@@ -254,6 +267,7 @@ internal sealed record PlayerLoadoutCardView(Card? Card, PlayerLoadoutCategory C
     internal bool IsGongFa => Card?.IsGongFaCard == true;
     internal BackpackRotation Rotation { get; init; }
     internal BackpackRotation ShelfRotation { get; init; }
+    internal BackpackCell? LastCell { get; init; }
     internal IReadOnlyList<BackpackCell> InitialShape => Card?.BaseData?.Shape ?? Preview?.Shape ?? [];
     internal IReadOnlyList<BackpackCell> InitialExpansion => Card?.BaseData.ExpansionCells ?? [];
     internal IReadOnlyList<BackpackCell> Shape => BackpackCoordinates.Rotate(InitialShape, InitialShape, Rotation);

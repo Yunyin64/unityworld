@@ -18,7 +18,7 @@ internal static partial class CultivationRewardTests
     // 独立夹具沿用金法的真实三个节点，生产数据在编辑器测试中仍可验证原固定奖励。
     internal static CultivationDefine MetalFixture(string id) => new()
     {
-        ID = id, DisplayName = "金法", MaxPoint = 100,
+        ID = id, DisplayName = "金法", ScanMode = BackpackScanMode.TopDown, MaxPoint = 100,
         Points = [
             new() { Threshold = 25, RefId = "card_jin_slash" },
             new() { Threshold = 50, Type = CultivationPointType.CardDraw, RequiredTags = ["验收金", "验收攻击"] },

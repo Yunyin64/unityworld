@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.World;
+using Xianxia.Client.Battle;
+using Xianxia.Client.BattleWindows;
 
 namespace Xianxia.Client.UI;
 
@@ -32,6 +34,9 @@ public partial class TestHome : Control
         GetNode<Button>("%MapTest").Pressed += () => OpenTool(ClientHostMode.Exploration);
         GetNode<Button>("%Map3D").Pressed += () => OpenTool(ClientHostMode.Exploration3D);
         GetNode<Button>("%TemplateEditor").Pressed += () => OpenTool(ClientHostMode.TemplateEditor);
+        // 同窗战斗由独立模拟进程驱动，返回时保留首页和已打开的配装会话。
+        GetNode<Button>("%BattleTest").Pressed += () =>
+            BattleLauncher.OpenBattle(BattleCaseCatalog.Load(BattleLauncher.CatalogPath), BattleWindowMode.CurrentWindow);
         GetNode<Button>("%TcaEditor").Pressed += () => OpenTool(ClientHostMode.TcaEditor);
         GetNode<Button>("%AnimationEditor").Pressed += () => OpenTool(ClientHostMode.AnimationEditor);
         GetNode<Button>("%ArtLibrary").Pressed += () => OpenTool(ClientHostMode.ArtLibrary);
@@ -43,7 +48,9 @@ public partial class TestHome : Control
             GetNode<Control>("%LeaveLoadoutSession").Hide();
             GetNode<Button>("%CardLoadout").GrabFocus();
         };
-        if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-player-loadout-host"))
+        if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-hex-backpack"))
+            _ = PlayerLoadoutHostCheck.CheckHexBackpack(this);
+        else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-player-loadout-host"))
             _ = PlayerLoadoutHostCheck.Run(this);
         else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-card-tip-loadout"))
             _ = PlayerLoadoutHostCheck.Run(this, cardTipOnly: true);

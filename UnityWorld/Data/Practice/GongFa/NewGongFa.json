@@ -1,6 +1,7 @@
 [
   {
     "ID": "card_new",
+    "ScanMode": "LeftToRight",
     "DisplayName": "离火诀",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
@@ -24,6 +25,7 @@
             "Y": 2
           }
         ],
+        "ScanCenter": { "X": 2, "Y": 2 },
         "CellOverrides": []
       }
     ],
@@ -34,6 +36,7 @@
     "Completeness": 1,
     "Points": [],
     "ID": "tca_e686b4f7e0d548b790723e3ed0dfe28e",
+    "ScanMode": "Outward",
     "DisplayName": "天海锻体决",
     "Tags": []
   }

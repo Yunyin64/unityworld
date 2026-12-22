@@ -7,14 +7,31 @@ public enum BackpackRotation
     /// <summary>沿用形状的原始方向。</summary>
     None = 0,
 
-    /// <summary>顺时针旋转 90 度。</summary>
-    Clockwise90 = 1,
+    /// <summary>顺时针旋转 60 度。</summary>
+    Clockwise60 = 1,
+
+    /// <summary>顺时针旋转 120 度。</summary>
+    Clockwise120 = 2,
 
     /// <summary>顺时针旋转 180 度。</summary>
-    Clockwise180 = 2,
+    Clockwise180 = 3,
 
-    /// <summary>顺时针旋转 270 度。</summary>
-    Clockwise270 = 3,
+    /// <summary>顺时针旋转 240 度。</summary>
+    Clockwise240 = 4,
+
+    /// <summary>顺时针旋转 300 度。</summary>
+    Clockwise300 = 5,
+}
+
+/// <summary>出战主功法的扫法。零值留给未配置的定义，不能进战。</summary>
+public enum BackpackScanMode
+{
+    /// <summary>从上到下逐行扫描。</summary>
+    TopDown = 1,
+    /// <summary>从左到右逐列扫描。</summary>
+    LeftToRight = 2,
+    /// <summary>先扫功法本体，再围绕指定格顺时针扩圈。</summary>
+    Outward = 3
 }
 
 public enum PracticePath

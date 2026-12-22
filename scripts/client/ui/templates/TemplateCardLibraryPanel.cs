@@ -198,8 +198,15 @@ public partial class TemplateCardLibraryPanel : Panel
                 TooltipText = shape.ID
             };
             // 形状在条目上与拖拽时使用同一轮廓，浅色格是扩展格。
-            var thumbnail = ShapeThumbnail(cells, expansion, out var origin, out float step);
-            tile.AddChild(thumbnail);
+            var area = new Rect2(6, 4, 106, 58);
+            var grid = BackpackHexGrid.FitCells(area, cells.Concat(expansion).Select(BackpackHexGrid.Local), 21);
+            tile.Draw += () =>
+            {
+                foreach (var c in expansion)
+                    grid.Draw(tile, BackpackHexGrid.Local(c), new Color("B8CAB06B"), new Color("7fa690"), 1, .9f);
+                foreach (var c in cells)
+                    grid.Draw(tile, BackpackHexGrid.Local(c), new Color("80A993"), new Color("3D6554"), 1, .9f);
+            };
             var caption = new Label
             {
                 Text = $"{DefinitionName(shape)} · {cells.Count} 格",
@@ -212,40 +219,17 @@ public partial class TemplateCardLibraryPanel : Panel
             caption.AddThemeColorOverride("font_color", new Color("FFF2D0"));
             caption.AddThemeFontSizeOverride("font_size", 15);
             tile.AddChild(caption);
-            var all = cells.Concat(expansion).ToArray();
-            int left = all.Min(cell => cell.X), top = all.Min(cell => cell.Y);
             tile.SetDragForwarding(Callable.From<Vector2, Variant>(point =>
             {
-                var grab = new BackpackCell(left + Mathf.FloorToInt((point.X - origin.X) / step),
-                    top + Mathf.FloorToInt((point.Y - origin.Y) / step));
+                var (q, r) = BackpackCoordinates.ToAxial(grid.Hit(point));
+                var grab = new BackpackCell(q, r);
+                // 标题可从首格起手，形状区只能抓实际本体，扩展与空角不能充当抓取格。
+                if (point.Y < caption.Position.Y && !cells.Contains(grab)) return default;
                 return BackpackDragPreview.Start(tile, new() { ["kind"] = "shape", ["id"] = shape.ID },
-                    cells, expansion, BackpackRotation.None, cells.Contains(grab) ? grab : null);
+                    cells, expansion, BackpackRotation.None, cells.Contains(grab) ? grab : null, grid.Width);
             }), default, default);
             list.AddChild(tile);
         }
         if (list.GetChildCount() == 0) FlowText(list, "当前数据目录没有可用形状。", 16);
-    }
-
-    private static Control ShapeThumbnail(IReadOnlyList<BackpackCell> cells, IReadOnlyList<BackpackCell> expansion,
-        out Vector2 thumbnailOrigin, out float thumbnailStep)
-    {
-        var thumbnail = new Control { Size = new Vector2(118, 66), MouseFilter = MouseFilterEnum.Ignore };
-        var all = cells.Concat(expansion).ToArray();
-        int left = all.Min(cell => cell.X), top = all.Min(cell => cell.Y);
-        int width = all.Max(cell => cell.X) - left + 1, height = all.Max(cell => cell.Y) - top + 1;
-        float step = Math.Min(18, Math.Min(100f / width, 52f / height));
-        var origin = (thumbnail.Size - new Vector2(width * step, height * step)) / 2;
-        thumbnailOrigin = origin;
-        thumbnailStep = step;
-        thumbnail.Draw += () =>
-        {
-            foreach (var cell in all)
-            {
-                var box = new Rect2(origin + new Vector2(cell.X - left, cell.Y - top) * step, new Vector2(step, step)).Grow(-1);
-                thumbnail.DrawRect(box, new Color(cells.Contains(cell) ? "80A993" : "B8CAB06B"));
-                thumbnail.DrawRect(box, new Color("3D6554"), false);
-            }
-        };
-        return thumbnail;
     }
 }

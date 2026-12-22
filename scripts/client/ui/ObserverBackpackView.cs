@@ -16,17 +16,33 @@ public partial class ObserverBackpackView : Control
     [Export] public Shader DissolveShader { get; set; } = null!;
     private readonly Dictionary<PresentationCue, TextureRect> dissolves = new();
     private Node2D foreground = null!;
+    private Node2D ringMask = null!, ring = null!;
     private ObserverManaAuraLayer auras = null!;
     private NpcSnapshot? _npc;
     private ObserverArtCatalog? _art;
     private StyleBoxFlat? _cellStyle;
-    private float _fromLine, _targetLine, _line, _elapsed = 1;
+    private BackpackSnapshot? scan;
+    private float fromPhase, targetPhase, phase, elapsed = 1;
     private double playbackSpeed = 1;
-    private int _scanRound = -1;
+    // 逐行和逐列在各自的有效格内取同一条光带。
+    private readonly GradientTexture1D beam = new()
+    {
+        Width = 256,
+        Gradient = new Gradient
+        {
+            Offsets = [0, .23f, .4f, .46f, .48f, .52f, .54f, .6f, .77f, 1],
+            Colors = [new("189aff00"), new("168fff52"), new("24bbffbc"), new("7edfff"),
+                new("f2feff"), new("f2feff"), new("7edfff"), new("24bbffbc"), new("168fff52"), new("189aff00")]
+        }
+    };
     private readonly Dictionary<int, float> _flashes = new();
     private readonly HashSet<int> _hidden = new();
     private Vector2? _hoverPosition;
-    public float ScanLineFraction => _line;
+    internal BackpackHexGrid Grid => _npc?.Backpack is { } pack
+        ? BackpackHexGrid.Fit(new Rect2(Vector2.Zero, Size), pack.Width, pack.Height, pack.MainOrigin.Y)
+        : default;
+    /// <summary>本轮正在显示的位置，跟随实际非空批数。</summary>
+    public float ScanLineFraction => scan == null ? 0 : phase / scan.BatchCount;
     public int? NpcId => _npc?.Id;
 
     public void Configure(ObserverArtCatalog art, StyleBoxFlat? cellStyle = null)
@@ -34,38 +50,62 @@ public partial class ObserverBackpackView : Control
         _art = art;
         auras = GetNode<ObserverManaAuraLayer>("ManaAuras");
         foreground = GetNode<Node2D>("ManaAndScan");
+        foreground.TextureRepeat = TextureRepeatEnum.Disabled;
         foreground.Draw += DrawManaAndScan;
+        ringMask = foreground.GetNode<Node2D>("RingMask");
+        ring = ringMask.GetNode<Node2D>("Ring");
+        ringMask.Draw += DrawRingMask;
+        ring.Draw += DrawRing;
+        Resized += () =>
+        {
+            if (_npc == null) return;
+            if (_hoverPosition.HasValue)
+            {
+                _hoverPosition = GetLocalMousePosition();
+                UpdateTip(_hoverPosition.Value);
+            }
+            auras.Align(Grid);
+            ringMask.QueueRedraw();
+            SetRemovals(dissolves.Keys.ToArray());
+            QueueRedraw();
+        };
         _cellStyle = cellStyle;
         ClipContents = true;
         MouseFilter = MouseFilterEnum.Stop;
         MouseExited += () =>
         {
             _hoverPosition = null;
+            TooltipText = "";
             DetailTips.Hide(this);
         };
     }
 
     /// <summary>卡面消费局部表现状态；扫描时钟独立读取最新已提交快照，不等待动画。</summary>
-    public void Submit(NpcSnapshot npc, int ticksPerRow, bool playing, BackpackSnapshot? liveScan = null, int battleSeed = 0,
+    public void Submit(NpcSnapshot npc, int ticksPerBatch, bool playing, BackpackSnapshot? liveScan = null, int battleSeed = 0,
         int tick = 0, double speed = 1)
     {
         playbackSpeed = speed;
-        var scan = liveScan ?? npc.Backpack;
-        float next = (scan.Row + (float)(scan.ScanProgress / Math.Max(1, ticksPerRow))) / Math.Max(1, scan.Height);
-        if (_npc?.Id != npc.Id)
+        if (_npc?.Id != npc.Id) Clear();
+        var next = liveScan ?? npc.Backpack;
+        // 播放时扩圈可以平滑越过相邻批次。换轮、单步换批和整批充能直接对齐已提交的位置。
+        float progress = next.BatchIndex + (float)(next.ScanProgress / ticksPerBatch);
+        bool outward = next.ScanMode == BackpackScanMode.Outward;
+        if (scan == null || scan.ScanMode != next.ScanMode || scan.Round != next.Round ||
+            (scan.BatchIndex != next.BatchIndex && (!outward || !playing || progress - targetPhase >= 1)))
         {
-            _line = _fromLine = _targetLine = next;
-            _scanRound = scan.Round;
-            _elapsed = 1;
-            auras.Clear();
+            phase = fromPhase = targetPhase = progress;
+            elapsed = 1;
         }
-        if (Math.Abs(next - _targetLine) > 0.00001f || scan.Round != _scanRound)
+        else if (progress != targetPhase)
         {
-            _fromLine = _scanRound == scan.Round ? _line : 0;
-            _targetLine = next;
-            _elapsed = 0;
+            fromPhase = phase;
+            targetPhase = progress;
+            elapsed = 0;
         }
-        _scanRound = scan.Round;
+        ringMask.Visible = outward;
+        if (outward && (scan == null || scan.BatchIndex != next.BatchIndex || scan.ScanMode != next.ScanMode))
+            ringMask.QueueRedraw();
+        scan = next;
         bool changed = !ReferenceEquals(_npc, npc);
         _npc = npc;
         auras.Submit(npc, _art!, battleSeed, tick, playing, speed);
@@ -79,8 +119,10 @@ public partial class ObserverBackpackView : Control
         if (_npc == null) return;
         SetRemovals(Array.Empty<PresentationCue>());
         _npc = null;
-        _scanRound = -1;
-        _line = _fromLine = _targetLine = 0;
+        TooltipText = "";
+        scan = null;
+        ringMask.Hide();
+        phase = fromPhase = targetPhase = 0;
         _flashes.Clear();
         _hidden.Clear();
         auras.Clear();
@@ -89,8 +131,6 @@ public partial class ObserverBackpackView : Control
         QueueRedraw();
     }
 
-    /// <summary>暂停不取消短动画；扫描线同样收尾到本步位置。</summary>
-    public void SetPlaying(bool playing) { }
     public void SetEffects(IEnumerable<KeyValuePair<int, float>> flashes, IEnumerable<int> hidden)
     {
         _flashes.Clear();
@@ -114,7 +154,7 @@ public partial class ObserverBackpackView : Control
             dissolves.Remove(old);
         }
         if (_npc == null) return;
-        var cellSize = Size / new Vector2(_npc.Backpack.Width, _npc.Backpack.Height);
+        var cellSize = Grid.CellSize;
         foreach (var cue in active)
         {
             var fact = cue.Event;
@@ -140,33 +180,31 @@ public partial class ObserverBackpackView : Control
     }
 
     // 静态图标和刚消散的第一帧使用同一位置，卡面上的尘从角标处散开。
-    private static Rect2 ResourceBounds(int x, int y, Vector2 cellSize, bool dust, bool covered)
+    private Rect2 ResourceBounds(int x, int y, Vector2 cellSize, bool dust, bool covered)
     {
-        var center = (new Vector2(x, y) + Vector2.One * (dust && covered ? 0.78f : 0.5f)) * cellSize;
+        var center = CellCenter(x, y);
+        if (dust && covered) center += cellSize * .18f;
         var size = dust ? Vector2.One * Math.Min(cellSize.X, cellSize.Y) * (covered ? 0.38f : 0.64f) : cellSize * 0.64f;
         return new Rect2(center - size / 2, size);
     }
 
     public override void _Process(double delta)
     {
-        if (_elapsed >= 0.095f || _npc == null) return;
-        _elapsed += (float)(delta * playbackSpeed);
-        _line = Mathf.Lerp(_fromLine, _targetLine, Mathf.Clamp(_elapsed / 0.095f, 0, 1));
-        QueueRedraw();
+        if (elapsed >= 1 || scan == null) return;
+        elapsed = Math.Min(1, elapsed + (float)(delta * playbackSpeed * BattleObserverSession.TicksPerSecond));
+        phase = elapsed == 1 ? targetPhase : Mathf.Lerp(fromPhase, targetPhase, elapsed);
+        foreground.QueueRedraw();
+        if (ringMask.Visible) ring.QueueRedraw();
     }
 
-    public Vector2 CellCenter(int x, int y) => new((x + 0.5f) * Size.X / (_npc?.Backpack.Width ?? 5), (y + 0.5f) * Size.Y / (_npc?.Backpack.Height ?? 5));
-    public Rect2 CardBounds(IReadOnlyList<CellSnapshot> cells)
-    {
-        float cw = Size.X / (_npc?.Backpack.Width ?? 5), ch = Size.Y / (_npc?.Backpack.Height ?? 5);
-        if (cells.Count == 0) return new Rect2(Size / 2 - new Vector2(cw, ch) / 2, new Vector2(cw, ch));
-        int x = cells.Min(c => c.X), y = cells.Min(c => c.Y);
-        return new Rect2(x * cw + 2, y * ch + 2, (cells.Max(c => c.X) - x + 1) * cw - 4, (cells.Max(c => c.Y) - y + 1) * ch - 4);
-    }
+    public Vector2 CellCenter(int x, int y) => Grid.Center(new(x, y));
+
+    public Rect2 CardBounds(IReadOnlyList<CellSnapshot> cells) => CardCells(cells).Aggregate((a, b) => a.Merge(b));
+
     public IReadOnlyList<Rect2> CardCells(IReadOnlyList<CellSnapshot> cells)
     {
-        float cw = Size.X / (_npc?.Backpack.Width ?? 5), ch = Size.Y / (_npc?.Backpack.Height ?? 5);
-        return cells.Select(c => new Rect2(c.X * cw + 2, c.Y * ch + 2, cw - 4, ch - 4)).ToArray();
+        var grid = Grid;
+        return cells.Select(c => grid.Box(new(c.X, c.Y))).ToArray();
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -179,20 +217,26 @@ public partial class ObserverBackpackView : Control
     private void UpdateTip(Vector2 local)
     {
         if (_npc == null || Size.X <= 0 || Size.Y <= 0) { DetailTips.Hide(this); return; }
-        int x = Mathf.FloorToInt(local.X / (Size.X / _npc.Backpack.Width));
-        int y = Mathf.FloorToInt(local.Y / (Size.Y / _npc.Backpack.Height));
+        var (x, y) = Grid.Hit(local);
+        if (!_npc.Backpack.ValidCells.Contains(new(x, y)))
+        {
+            TooltipText = "";
+            DetailTips.Hide(this);
+            return;
+        }
         var card = _npc.Cards.FirstOrDefault(c => !_hidden.Contains(c.Id) && c.Cells.Any(cell => cell.X == x && cell.Y == y));
         if (card != null)
         {
             TooltipText = "";
             string title = ObserverArtCatalog.CardName(card.Name, card.DefineId);
-            var shape = card.Cells.Select(cell => new BackpackCell(cell.X, cell.Y)).ToArray();
+            var origin = _npc.Backpack.MainOrigin;
+            var shape = card.Shape;
             var art = _art?.Card(card.DefineId);
             var definition = CardDefineMgr.Instance?.Get(card.DefineId);
             var method = CultivationDefineMgr.Instance?.Get(card.DefineId);
             var tip = definition == null ? new CardTipData(title, "", art)
                 : CardTipData.Definition(definition, art, _art, shape, method, PlayerLoadoutAttributes.RewardName,
-                    points: card.GongFaPoints);
+                    level: card.IsMain ? _npc.Backpack.MainGongFaLevel : 1, points: card.GongFaPoints);
             var state = new List<string>();
             int cost = card.RequiredElements.Sum(element => element.Amount);
             if (cost > 0) state.Add($"点亮 {card.AssignedElements.Count}/{cost}");
@@ -206,9 +250,10 @@ public partial class ObserverBackpackView : Control
                 {
                     Layout = new BackpackLevelDefine
                     {
-                        Width = _npc.Backpack.Width, Height = _npc.Backpack.Height,
+                        Level = _npc.Backpack.MainGongFaLevel, Width = _npc.Backpack.Width, Height = _npc.Backpack.Height,
                         ValidCells = _npc.Backpack.ValidCells.Select(cell => new BackpackCell(cell.X, cell.Y)).ToList(),
-                        MainCardCells = shape.ToList(),
+                        MainCardCells = card.Cells.Select(c => new BackpackCell(c.X, c.Y)).ToList(),
+                        ScanCenter = _npc.Backpack.ScanCenter is { } point ? new(point.X, point.Y) : null,
                         CellOverrides = _npc.Backpack.EquipmentCells?.Select(cell => new BackpackCellDefine
                             { X = cell.X, Y = cell.Y, IsEquipCell = true }).ToList() ?? []
                     }
@@ -216,6 +261,8 @@ public partial class ObserverBackpackView : Control
             DetailTips.ShowCard(this, $"{_npc.Id}/{card.Id}", tip with
             {
                 Title = title, Shape = shape, Assets = _art, Keywords = card.Keywords ?? tip.Keywords,
+                IsMain = card.IsMain, Rotation = (BackpackRotation)card.Rotation, MainRow = card.IsMain ? origin.Y : 0,
+                CurrentMode = _npc.Backpack.ScanMode,
                 Mana = card.RequiredElements.Select(element => new KeyValuePair<string, int>(element.Element, element.Amount)).ToArray(),
                 State = string.Join("　", state),
                 Equipment = card.Equipment is { } equip
@@ -229,7 +276,7 @@ public partial class ObserverBackpackView : Control
             var mana = _npc.Backpack.Mana.FirstOrDefault(m => m.X == x && m.Y == y);
             string detail = mana != null ? $"{ObserverArtCatalog.ElementName(mana.Element)}灵元 · 仍在原格"
                 : _npc.Backpack.ManaDust.Contains(new CellSnapshot(x, y)) ? "软尘 · 扫回此格或减灵抽中时消散" : "";
-            TooltipText = $"格 ({x + 1}, {y + 1})" + (detail.Length == 0 ? "" : "\n" + detail);
+            TooltipText = detail;
         }
     }
 
@@ -237,29 +284,25 @@ public partial class ObserverBackpackView : Control
     {
         if (_npc == null || _art == null) return;
         var pack = _npc.Backpack;
-        float cw = Size.X / pack.Width, ch = Size.Y / pack.Height;
-        for (int y = 0; y < pack.Height; y++)
-        for (int x = 0; x < pack.Width; x++)
+        var grid = Grid;
+        float cw = grid.Width, ch = grid.CellSize.Y;
+        foreach (var cell in pack.ValidCells)
         {
-            var rect = new Rect2(x * cw + 2, y * ch + 2, cw - 4, ch - 4);
-            var cell = new CellSnapshot(x, y);
-            bool valid = pack.ValidCells.Contains(cell);
+            var at = new BackpackCell(cell.X, cell.Y);
             bool expansion = pack.ExpansionCells?.Contains(cell) == true;
             bool equipment = pack.EquipmentCells?.Contains(cell) == true;
-            if (valid && _cellStyle != null) DrawStyleBox(_cellStyle, rect);
-            else DrawRect(rect, valid ? new Color("d5cba8", 0.86f) : new Color("303c39", 0.7f));
+            grid.Draw(this, at, _cellStyle?.BgColor ?? new Color("d5cba8", .86f),
+                _cellStyle?.BorderColor ?? new Color("786c52"), 1, 1);
             if (expansion || equipment)
             {
                 var color = expansion ? new Color("69a998") : new Color("c89544");
-                DrawRect(rect, new Color(color, .27f));
-                DrawRect(rect.Grow(-2), color, false, 2);
+                grid.Draw(this, at, new Color(color, .27f), color, 2, 3);
             }
-            if (!valid) DrawLine(rect.Position, rect.End, new Color("6d7062"), 1);
         }
         foreach (var card in _npc.Cards)
         {
             if (card.Cells.Count == 0 || _hidden.Contains(card.Id)) continue;
-            ObserverCardPainter.Draw(this, _art, card, CardBounds(card.Cells), CardCells(card.Cells), flash: _flashes.GetValueOrDefault(card.Id));
+            ObserverCardPainter.Draw(this, _art, card, CardBounds(card.Cells), CardCells(card.Cells), grid.MainRow, flash: _flashes.GetValueOrDefault(card.Id));
         }
         foreach (var cell in pack.ManaDust)
         {
@@ -269,24 +312,102 @@ public partial class ObserverBackpackView : Control
             DrawTextureRect(DustIcon, ResourceBounds(cell.X, cell.Y, new Vector2(cw, ch), true, covered), false);
         }
         foreground.QueueRedraw();
+        if (ringMask.Visible) ring.QueueRedraw();
+    }
+
+    // 整个可用盘面共用一个遮罩。相邻格之间不裁线，空洞和已扫过的功法本体不受光。
+    private void DrawRingMask()
+    {
+        if (scan == null) return;
+        var grid = Grid;
+        foreach (var batch in scan.ScanBatches)
+        {
+            if (batch.Number == 0 && scan.BatchIndex > 0) continue;
+            foreach (var cell in batch.Cells)
+                grid.Draw(ringMask, cell, Colors.White);
+        }
+    }
+
+    private void DrawRing()
+    {
+        if (scan?.ScanCenter is not { } center || phase <= 0) return;
+        var grid = Grid;
+        var origin = grid.Center(new(center.X, center.Y));
+        // 两圈共用同一条分界线。整圈只有一个半径，格子的结算先后不参与绘制。
+        int index = Math.Min((int)phase, scan.BatchCount - 1);
+        // 圈间取两排格心的中线。初次离开本体时，六边形的水平边刚好越过圆心格的尖顶。
+        float Boundary(int i) => i == 0 ? 0 : i == scan.BatchCount ? scan.ScanBatches[^1].Number + .5f
+            : Math.Max(grid.Radius / grid.RowStep, scan.ScanBatches[i].Number - .5f);
+        float radius = Mathf.Lerp(Boundary(index), Boundary(index + 1), phase - index);
+        float r = grid.Width * radius, x = r * .5f, y = grid.RowStep * radius;
+        Vector2[] outline = [origin + new Vector2(r, 0), origin + new Vector2(x, y), origin + new Vector2(-x, y),
+            origin - new Vector2(r, 0), origin - new Vector2(x, y), origin + new Vector2(x, -y), origin + new Vector2(r, 0)];
+        for (int i = 6; i > 0; i--)
+            ring.DrawPolyline(outline, new Color("239cff", .09f), grid.Width * .09f * i, true);
+        ring.DrawPolyline(outline, new Color("57cfff", .90f), grid.Width * .12f, true);
+        ring.DrawPolyline(outline, new Color("f1feff"), grid.Width * .045f, true);
     }
 
     private void DrawManaAndScan()
     {
-        if (_npc == null || _art == null) return;
-        var pack = _npc.Backpack;
-        foreach (var mana in pack.Mana) DrawMana(mana, Size.X / pack.Width, Size.Y / pack.Height);
-        float lineY = Mathf.Clamp(_line * Size.Y, 1, Size.Y - 1);
-        for (int i = 7; i >= 1; i--)
-            foreground.DrawRect(new Rect2(0, lineY - i * 1.7f, Size.X, i * 3.4f), new Color(0.2f, 0.66f, 1, 0.025f));
-        foreground.DrawLine(new Vector2(0, lineY), new Vector2(Size.X, lineY), new Color("8bdbff"), 5);
-        foreground.DrawLine(new Vector2(0, lineY), new Vector2(Size.X, lineY), new Color("f2feff"), 1.8f);
+        if (_npc == null || _art == null || scan == null) return;
+        var grid = Grid;
+        var batch = scan.ScanBatches[scan.BatchIndex];
+        var cells = batch.Cells;
+        float progress = Mathf.Clamp(phase - scan.BatchIndex, 0, 1);
+        float glow = 1 - Math.Abs(2 * progress - 1);
+        foreach (var mana in _npc.Backpack.Mana)
+            DrawMana(mana, grid.Width, grid.CellSize.Y, cells.Contains(new(mana.X, mana.Y)) ? glow : 0);
+
+        bool body = batch.Mode == BackpackScanMode.Outward && batch.Number == 0;
+        if (body)
+        {
+            foreach (var cell in cells)
+                grid.Draw(foreground, cell, new Color("48bdff", .14f + .24f * glow));
+        }
+        else if (batch.Mode != BackpackScanMode.Outward)
+        {
+            bool row = batch.Mode == BackpackScanMode.TopDown;
+            var direction = row ? Vector2.Down : Vector2.Right;
+            float distance = (progress - .5f) * (row ? grid.RowStep : grid.Width);
+            foreach (var cell in cells)
+            {
+                var middle = grid.Center(cell);
+                var points = BackpackHexGrid.Corners(grid.Box(cell));
+                var uv = new Vector2[6];
+                for (int i = 0; i < points.Length; i++)
+                    uv[i] = new(.5f + ((points[i] - middle).Dot(direction) - distance) / (grid.Width * .75f), .5f);
+                foreground.DrawColoredPolygon(points, Colors.White, uv, beam);
+            }
+        }
+
+        // 起点标记只说明格序。箭头指向行内右方、列内下方或当前圈的顺时针切线。
+        var first = grid.Center(cells[0]);
+        var origin = scan.ScanCenter is { } center ? grid.Center(new(center.X, center.Y)) : Vector2.Zero;
+        var along = batch.Mode switch
+        {
+            BackpackScanMode.TopDown => Vector2.Right,
+            BackpackScanMode.LeftToRight => Vector2.Down,
+            _ when !body => (first - origin).Normalized().Rotated(Mathf.Pi / 2),
+            _ => Vector2.Zero
+        };
+        float radius = Math.Min(grid.Width * .15f, 7);
+        var mark = first + new Vector2(-.25f, .19f) * grid.Width;
+        foreground.DrawCircle(mark, radius, new Color("075783"), true, -1, true);
+        foreground.DrawCircle(mark, radius, new Color("c4faff"), false, 1.2f, true);
+        if (cells.Count == 1 || body) foreground.DrawCircle(mark, radius * .43f, Colors.White);
+        else
+        {
+            var axis = along * radius * .62f;
+            var side = axis.Orthogonal() * .85f;
+            foreground.DrawColoredPolygon([mark + axis, mark - axis * .65f + side, mark - axis * .65f - side], Colors.White);
+        }
     }
 
-    private void DrawMana(ManaSnapshot mana, float cw, float ch)
+    private void DrawMana(ManaSnapshot mana, float cw, float ch, float glow)
     {
         var center = CellCenter(mana.X, mana.Y);
-        float glow = Mathf.Clamp(1 - Mathf.Abs(center.Y - _line * Size.Y) / (ch * 0.55f), 0, 1);
+        auras.SetScanLight(mana, glow);
         var color = _art!.ManaColor(mana.Element);
         var texture = _art!.Mana(mana.Element);
         var area = ResourceBounds(mana.X, mana.Y, new Vector2(cw, ch), false, false);

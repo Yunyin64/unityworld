@@ -17,20 +17,22 @@ namespace UnityWorld.Game.Domain.Combat
         internal NpcBackpackData LayoutData => _layout;
         /// <summary>本场卡牌与出战选择</summary>
         internal NpcCardData CardData => _cardData;
-        /// <summary>背包允许使用的格子</summary>
-        private readonly HashSet<BackpackCell> _validCells;
         /// <summary>按占格索引的卡牌编号</summary>
         private readonly Dictionary<BackpackCell, int> _cardCells = new();
         /// <summary>按卡牌编号索引的占格</summary>
         private readonly Dictionary<int, IReadOnlyList<BackpackCell>> _placements = new();
         /// <summary>按所在格索引的盘面灵元</summary>
         private readonly Dictionary<BackpackCell, ElementType> _mana = new();
+        /// <summary>原主包在合成盘的起点，供显示端对齐六边格。</summary>
+        public BackpackCell MainOrigin => _layout.MainOrigin;
         /// <summary>背包矩形边界宽度</summary>
         public int Width => _layout.Width;
         /// <summary>背包矩形边界高度</summary>
         public int Height => _layout.Height;
         /// <summary>背包有效格总数</summary>
-        public int Capacity => _validCells.Count;
+        public int Capacity => ScanOrder.Count;
+        /// <summary>本场装配使用的主功法布局等级。</summary>
+        public int MainGongFaLevel => _cardData.MainGongFaLevel;
         /// <summary>主功法固定卡编号</summary>
         public int MainCardId => _cardData.MainGongFaCardId!.Value;
         /// <summary>查询卡牌的实际占格是否属于主功法固定格。</summary>
@@ -43,11 +45,19 @@ namespace UnityWorld.Game.Domain.Combat
         public bool IsVitalCard(int cardId) => NpcSystemBackpack.IsVitalCard(_layout, GetCardCells(cardId));
         /// <summary>当前扫描轮次</summary>
         public int Round { get; private set; } = 1;
-        /// <summary>当前扫描行号</summary>
-        public int Row { get; private set; }
-        /// <summary>精确累计的行内扫描进度</summary>
+        /// <summary>本轮按执行顺序排列的批次。下标从 0 起，跳过空圈后与圈号可以不同。</summary>
+        public IReadOnlyList<BackpackScanBatch> ScanBatches { get; }
+        /// <summary>有效格到全轮访问序号的反查，首格为 0。</summary>
+        public IReadOnlyDictionary<BackpackCell, int> ScanOrder { get; }
+        /// <summary>当前待扫或正在处理的批次下标，从 0 起。</summary>
+        public int BatchIndex { get; private set; }
+        /// <summary>一轮实际执行的非空批次数。</summary>
+        public int BatchCount => ScanBatches.Count;
+        /// <summary>保留原行号查询入口，返回从 0 起的执行批号。</summary>
+        public int Row => BatchIndex;
+        /// <summary>精确累计的批内扫描进度</summary>
         private decimal _scanProgress;
-        /// <summary>以正常速度 Tick 为单位的精确行进度，跨行保留余量。</summary>
+        /// <summary>以正常速度 Tick 为单位的批次进度，跨批保留余量。</summary>
         public decimal ScanProgress => _scanProgress;
         /// <summary>旧查询适配；完整精度请读取 ScanProgress。</summary>
         public int TicksInRow => (int)_scanProgress;
@@ -63,7 +73,7 @@ namespace UnityWorld.Game.Domain.Combat
         public IReadOnlyDictionary<int, IReadOnlyList<BackpackCell>> Placements { get; }
 
         /// <summary>判断格子是否属于背包有效范围</summary>
-        public bool IsValid(BackpackCell cell) => _validCells.Contains(cell);
+        public bool IsValid(BackpackCell cell) => ScanOrder.ContainsKey(cell);
         /// <summary>读取战前确定的格子属性。</summary>
         public bool TryGetCell(BackpackCell cell, out BackpackCell tile) => _layout.Cells.TryGetValue((cell.X, cell.Y), out tile);
         /// <summary>查询法宝是否在战斗开始时生效。</summary>
@@ -71,14 +81,13 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>查找占据该格的卡牌编号</summary>
         public int? CardAt(BackpackCell cell) => _cardCells.TryGetValue(cell, out var id) ? id : null;
         /// <summary>判断当前格是否到达本轮可结算的卡牌末格</summary>
-        public bool IsCardCompleteAt(int cardId, BackpackCell cell) => _placements[cardId][^1] == cell &&
-            (!_movedPastScan.TryGetValue(cardId, out int round) || round != Round);
+        public bool IsCardCompleteAt(int cardId, BackpackCell cell) =>
+            scanEnds.TryGetValue(cardId, out var end) && end.Last == cell && Round >= end.FirstRound;
 
-        // 行边界的事件也必须看到最后访问过的列，到下一行才重置。
-        /// <summary>本行已扫描到的列</summary>
-        internal int ScannedColumn { get; set; } = -1;
-        /// <summary>卡牌越过扫描线时所在的轮次</summary>
-        private readonly Dictionary<int, int> _movedPastScan = new();
+        /// <summary>本轮最后访问的序位，尚未扫格为 -1。批末事件仍能看到本批末格。</summary>
+        internal int ScannedIndex { get; set; } = -1;
+        // 随摆放一起替换。越线只影响这次摆放，换轮时无需重算。
+        private readonly Dictionary<int, (BackpackCell Last, int FirstRound)> scanEnds = new();
 
         /// <summary>取得本场布局的独立值副本，不暴露世界配置或内部可修改集合。</summary>
         public NpcBackpackData GetLayoutSnapshot() => _layout.Clone();
@@ -93,11 +102,11 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>当前格是否留有本方扫描产生的软尘。</summary>
         public bool HasManaDust(BackpackCell cell) => _mana.TryGetValue(cell, out var element) && element.Equals(ElementType.Dust);
 
-        private bool CanPlaceMana(BackpackCell cell) => _validCells.Contains(cell) && !_cardCells.ContainsKey(cell)
+        private bool CanPlaceMana(BackpackCell cell) => IsValid(cell) && !_cardCells.ContainsKey(cell)
             && !_mana.ContainsKey(cell);
 
         /// <summary>按行列列出本次能实际补入灵元的位置。</summary>
-        public List<BackpackCell> EmptyCells() => _validCells.Where(CanPlaceMana)
+        public List<BackpackCell> EmptyCells() => _layout.Cells.Values.Where(CanPlaceMana)
             .OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
     }
 }

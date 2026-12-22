@@ -60,7 +60,7 @@ public partial class TemplateEditorView
         authoredRotation = rotation;
         authoredPosition = anchor;
         SelectAuthoredCard();
-        ShowNotice($"已选择 {id} · 占 {cells.Count} 格");
+        ShowNotice($"已选择 {id} · 占 {cells.Count} 格 · 装配 {(int)rotation * 60}°，入库保留初始朝向");
     }
 
     private void SelectAuthoredCard()
@@ -92,7 +92,8 @@ public partial class TemplateEditorView
         string heading = edit == null ? "新卡" : "编辑卡牌";
         string shape = string.IsNullOrEmpty(card.SizeShape) ? "" : $" · {card.SizeShape}";
         string size = card.GetSize(Catalog.GetShape) is { } count ? $" · 占 {count} 格" : "";
-        FlowText(cardDetails, $"{heading}{shape}{size}", 21);
+        string facing = edit == null && authoredPosition.HasValue ? $" · 预览 {(int)authoredRotation * 60}°" : "";
+        FlowText(cardDetails, $"{heading}{shape}{size}{facing}", 21);
         var id = new LineEdit { Text = card.ID, PlaceholderText = "留空自动生成", Editable = edit == null };
         Row(cardDetails, "卡牌 ID", id);
         if (edit == null) id.TextChanged += value => card.ID = value;

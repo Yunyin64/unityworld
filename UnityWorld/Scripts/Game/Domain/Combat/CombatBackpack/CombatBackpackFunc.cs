@@ -5,9 +5,12 @@ namespace UnityWorld.Game.Domain.Combat
 {
     public sealed partial class CombatBackpack
     {
-        /// <summary>允许尝试的四个滑动方向</summary>
-        private static readonly CombatCardSlideType[] SlideDirections =
-            [CombatCardSlideType.Up, CombatCardSlideType.Down, CombatCardSlideType.Left, CombatCardSlideType.Right];
+        // 与 BackpackCoordinates.Neighbor 的顺时针编号一致。上、下只用于显式滑移。
+        internal static readonly CombatCardSlideType[] FixedDirections =
+        [
+            CombatCardSlideType.Right, CombatCardSlideType.DownRight, CombatCardSlideType.DownLeft,
+            CombatCardSlideType.Left, CombatCardSlideType.UpLeft, CombatCardSlideType.UpRight
+        ];
 
         // Lua 可以直接传枚举；已有模板和空间条件传方向名。数字和未知名称都没有方向。
         /// <summary>从枚举或名称解析滑动方向</summary>
@@ -18,25 +21,15 @@ namespace UnityWorld.Game.Domain.Combat
             _ => CombatCardSlideType.None
         };
 
-        /// <summary>把滑动方向转换为一格的坐标差</summary>
-        private static BackpackCell DirectionOffset(CombatCardSlideType direction) => direction switch
-        {
-            CombatCardSlideType.Up => new(0, -1),
-            CombatCardSlideType.Down => new(0, 1),
-            CombatCardSlideType.Left => new(-1, 0),
-            CombatCardSlideType.Right => new(1, 0),
-            _ => default
-        };
-
-        /// <summary>检查两组占格是否按指定方位共享边</summary>
-        internal static bool HasSharedEdge(IReadOnlyList<BackpackCell> reference,
+        /// <summary>按原主包的行奇偶判断两张牌的真实共边，触及多条边也只命中一次。</summary>
+        internal bool HasSharedEdge(IReadOnlyList<BackpackCell> reference,
             IReadOnlyList<BackpackCell> candidate, string direction)
         {
             if (direction == "Adjacent")
-                return reference.Any(a => candidate.Any(b => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) == 1));
+                return reference.Any(a => candidate.Any(b => BackpackCoordinates.Distance(a, b, _layout.MainOrigin) == 1));
 
-            var offset = DirectionOffset(ReadSlideDirection(direction));
-            return offset != default && reference.Any(cell => candidate.Contains(new(cell.X + offset.X, cell.Y + offset.Y)));
+            int side = Array.IndexOf(FixedDirections, ReadSlideDirection(direction));
+            return side >= 0 && reference.Any(c => candidate.Contains(BackpackCoordinates.Neighbor(c, side, _layout.MainOrigin)));
         }
 
         /// <summary>尝试沿选定方向滑动卡牌并更新占格</summary>
@@ -48,48 +41,61 @@ namespace UnityWorld.Game.Domain.Combat
                 card.CheckPhase(CombatCardPhase.InPending) || ReferenceEquals(card.Owner.PendingSlot?.SourceCard, card) ||
                 !_placements.TryGetValue(id, out var oldCells)) return false;
 
+            var origin = _layout.MainOrigin;
+            var body = oldCells.Select(c => BackpackCoordinates.ToAxial(c, origin)).ToArray();
+            // 同一轴差平移整张牌。每次都从出发占格算，避免跨行时把卡形拉歪。
+            BackpackCell[] Project(int dq, int dr)
+            {
+                var cells = body.Select(c => BackpackCoordinates.FromAxial((c.Q + dq, c.R + dr), origin)).ToArray();
+                return CanPlace(cells, allowMana: true, ignoredCardId: id) ? cells : null;
+            }
+
+            BackpackCell[] Step(CombatCardSlideType move, int distance)
+            {
+                if (move is CombatCardSlideType.Up or CombatCardSlideType.Down)
+                {
+                    int dr = move == CombatCardSlideType.Up ? -distance : distance;
+                    int left = -dr >> 1;
+                    // 偶数层只有中线，奇数层先试左半格，整牌放不下才试右半格。
+                    return Project(left, dr) ?? ((distance & 1) == 1 ? Project(left + 1, dr) : null);
+                }
+
+                int side = Array.IndexOf(FixedDirections, move);
+                if (side < 0) return null;
+                var (q, r) = BackpackCoordinates.ToAxial(BackpackCoordinates.Neighbor(default, side));
+                return Project(q * distance, r * distance);
+            }
+
             if (direction == CombatCardSlideType.Random)
             {
-                // 每个能迈出第一步的方向只算一次，能滑几格不影响抽中概率。
-                var available = SlideDirections.Where(candidate => CanPlace(oldCells, allowMana: true,
-                    offset: DirectionOffset(candidate), ignoredCardId: id)).ToArray();
+                // 每条能走第一步的射线一票，和滑动距离无关。
+                var available = FixedDirections.Where(candidate => Step(candidate, 1) != null).ToArray();
                 if (available.Length == 0) return false;
                 direction = available.Length == 1 ? available[0] : available[card.Scene.Soul.Random(0, available.Length)];
             }
 
-            var offset = DirectionOffset(direction);
-            if (offset == default) return false;
-            int distance = 0;
-            while (CanPlace(oldCells, allowMana: true,
-                offset: new(offset.X * (distance + 1), offset.Y * (distance + 1)), ignoredCardId: id))
-                distance++;
-            if (distance == 0) return false;
+            var destination = Step(direction, 1);
+            if (destination == null) return false;
+            for (int distance = 2; Step(direction, distance) is { } next; distance++)
+                destination = next;
 
-            // 确定终点后才改布局，沿途灵元保留。事件中的 direction 此时已是实际方向。
-            var destination = oldCells.Select(cell => new BackpackCell(cell.X + offset.X * distance, cell.Y + offset.Y * distance)).ToArray();
+            // 只提交终点。跨行后外接框的左上角可能由别的本体格决定。
             var placement = _layout.PlacedCards.Single(entry => entry.CardId == id);
-            var from = placement.Position ?? throw new InvalidOperationException($"场上卡 {id} 缺少锚点。");
-            var to = new BackpackPosition(from.X + offset.X * distance, from.Y + offset.Y * distance);
+            var from = placement.Position.Value;
+            var to = BackpackCoordinates.ToPosition(new(destination.Min(c => c.X), destination.Min(c => c.Y)));
             foreach (var cell in oldCells) _cardCells.Remove(cell);
             foreach (var cell in destination)
-            {
                 if (!HasManaDust(cell)) RemoveManaAt(cell);
-                _cardCells.Add(cell, id);
-            }
-
-            _placements[id] = Array.AsReadOnly(destination);
+            Occupy(id, destination);
             placement.Position = to;
-            placement.OccupiedCells = [.. destination];
-            if (destination.Any(cell => cell.Y < Row || (cell.Y == Row && cell.X <= ScannedColumn)))
-                _movedPastScan[id] = Round;
-            else
-                _movedPastScan.Remove(id);
+            placement.OccupiedCells = [.. _placements[id]];
             Owner?.Scene?.MarkPresentationEffect();
 
             // 占格和扫描状态已提交。从被位移一侧报告结果。
             var moved = new APIContext { Caster = card.Owner, SourceCard = card, Scene = card.Scene };
             // 监听可能晚于下一次位移。快照保留提交时的参照卡和目标卡完整占格。
-            moved.EventPlacements = _placements.ToDictionary(pair => pair.Key, pair => pair.Value);
+            moved.EventPlacements = SnapshotPlacements();
+            moved.PreviousCells = oldCells;
             moved.Set("MovedCard", card);
             // 位移事件对 Lua 沿用方向名，脚本仍可直接和 "Right" 等字符串比较。
             moved.Set("Direction", direction.ToString());
@@ -110,19 +116,34 @@ namespace UnityWorld.Game.Domain.Combat
             return true;
         }
 
-        // 卡牌完整形状的选位、插入和移除。
-        /// <summary>寻找保持完整形状的位置。优先纯空位，再按行序尝试灵元让位。</summary>
+        // Occupy 始终换入新只读列表，事件只需复制索引，后续滑移不会改写旧格。
+        internal IReadOnlyDictionary<int, IReadOnlyList<BackpackCell>> SnapshotPlacements() =>
+            new Dictionary<int, IReadOnlyList<BackpackCell>>(_placements);
+
+        // 入场与部署都按公开锚点逐行尝试。每次投影整张初始卡形，外接框左上角可以是空格。
+        private IEnumerable<(BackpackPosition Position, List<BackpackCell> Cells)> LegalPlacements(
+            List<BackpackCell> shape, bool allowMana)
+        {
+            int bottom = shape.Max(cell => cell.Y);
+            for (int y = 1; y <= Height - bottom; y++)
+            for (int x = 1; x <= Width; x++)
+            {
+                var position = new BackpackPosition(x, y);
+                var cells = BackpackCoordinates.GetCells(position, shape, _layout.MainOrigin);
+                if (CanPlace(cells, allowMana)) yield return (position, cells);
+            }
+        }
+
+        /// <summary>先在全盘找纯空位。只有没有纯空位时，才允许灵元和软尘让位。</summary>
         public IReadOnlyList<BackpackCell> FindPlacement(Card card, bool replaceMana)
         {
-            var shape = card.BaseData.Shape;
-            foreach (var allowMana in replaceMana ? new[] { false, true } : new[] { false })
-            for (int y = 0; y < Height; y++)
-            for (int x = 0; x < Width; x++)
+            List<BackpackCell> firstWithMana = null;
+            foreach (var (_, cells) in LegalPlacements(card.BaseData.Shape, replaceMana))
             {
-                if (CanPlace(shape, allowMana, new(x, y)))
-                    return Array.AsReadOnly(shape.Select(cell => new BackpackCell(x + cell.X, y + cell.Y)).ToArray());
+                if (!cells.Any(_mana.ContainsKey)) return cells.AsReadOnly();
+                firstWithMana ??= cells;
             }
-            return null;
+            return firstWithMana?.AsReadOnly();
         }
 
         /// <summary>原子地插入整张卡，返回实际被替代的灵元位置；不拆格或移动其他卡。</summary>
@@ -136,41 +157,35 @@ namespace UnityWorld.Game.Domain.Combat
             return Array.AsReadOnly(replaced.Select(pair => pair.Key).ToArray());
         }
 
-        /// <summary>查询指定形状能放进有效格且不压其他卡的锚点。左右方向按与参照的距离排序。</summary>
+        /// <summary>随机部署返回所有合法锚点。定向部署只取整牌在该侧、与参照共线的落点，允许跳过阻挡。</summary>
         internal IReadOnlyList<BackpackPosition> FindPlacementAnchors(List<BackpackCell> shape, CombatCardSlideType direction,
             IReadOnlyList<BackpackCell> reference)
         {
-            bool directional = direction is CombatCardSlideType.Left or CombatCardSlideType.Right;
-            if (directional ? reference is not { Count: > 0 } : direction != CombatCardSlideType.Random) return [];
             if (!ShapeDefine.HasValidBody(shape)) return [];
+            var legal = LegalPlacements(shape, allowMana: true);
+            if (direction == CombatCardSlideType.Random) return legal.Select(p => p.Position).ToArray();
 
-            int right = shape.Max(cell => cell.X);
-            int bottom = shape.Max(cell => cell.Y);
-            int edge = direction switch
+            int side = Array.IndexOf(FixedDirections, direction);
+            if (side < 0 || reference is not { Count: > 0 }) return [];
+
+            // 将三条轴分别转成横向。反向只翻转远近，左右同距仍按从上到下选。
+            (int Along, int Line) Local(BackpackCell cell)
             {
-                CombatCardSlideType.Left => reference.Min(cell => cell.X),
-                CombatCardSlideType.Right => reference.Max(cell => cell.X),
-                _ => 0
-            };
-            var rows = directional ? reference.Select(cell => cell.Y).ToHashSet() : null;
-            var positions = new List<BackpackPosition>();
-            for (int y = 0; y < Height - bottom; y++)
-            {
-                if (rows != null && !shape.Any(cell => rows.Contains(y + cell.Y))) continue;
-                for (int x = 0; x < Width - right; x++)
-                {
-                    if (direction == CombatCardSlideType.Left && x + right >= edge ||
-                        direction == CombatCardSlideType.Right && x <= edge) continue;
-                    if (CanPlace(shape, allowMana: true, offset: new(x, y)))
-                        positions.Add(new(x + 1, y + 1));
-                }
+                var (q, r) = BackpackCoordinates.ToAxial(cell, _layout.MainOrigin);
+                for (int i = 0; i < side % 3; i++) (q, r) = (q + r, -q);
+                int column = q + (r >> 1);
+                return (side < 3 ? column : -column, r);
             }
-            return direction switch
-            {
-                CombatCardSlideType.Left => positions.OrderByDescending(at => at.X).ThenBy(at => at.Y).ToArray(),
-                CombatCardSlideType.Right => positions.OrderBy(at => at.X).ThenBy(at => at.Y).ToArray(),
-                _ => positions
-            };
+
+            var source = reference.Select(Local).ToArray();
+            int edge = source.Max(c => c.Along);
+            var lines = source.Select(c => c.Line).ToHashSet();
+            return (from p in legal
+                    let cells = p.Cells.Select(Local).ToArray()
+                    let near = cells.Min(c => c.Along)
+                    where near > edge && cells.Any(c => lines.Contains(c.Line))
+                    orderby near, cells.Min(c => c.Line)
+                    select p.Position).ToArray();
         }
 
         /// <summary>重新检查候补和整张卡的占格，确认后提交位置并清除落点上的资源。</summary>
@@ -180,31 +195,32 @@ namespace UnityWorld.Game.Domain.Combat
             replaced = [];
             if (!_cardData.Reserve.Contains(card.Id) || _placements.ContainsKey(card.Id) ||
                 position.X < 1 || position.Y < 1 || position.X > Width || position.Y > Height) return false;
-            var shape = card.BaseData.Shape;
-            if (!ShapeDefine.HasValidBody(shape) ||
-                shape.Any(cell => cell.X > Width - position.X || cell.Y > Height - position.Y)) return false;
-            var cells = NpcSystemBackpack.CellsFromPosition(card, position);
+            if (!ShapeDefine.HasValidBody(card.BaseData.Shape)) return false;
+            var cells = NpcSystemBackpack.CellsFromPosition(card, position, mainOrigin: _layout.MainOrigin);
             if (!CanPlace(cells, allowMana: true)) return false;
 
             replaced = InsertAt(card, position, cells);
-            // 牌有任何一格越过扫描线时，本轮不会补扫或结算其末格。
-            if (cells.Any(cell => cell.Y < Row || cell.Y == Row && cell.X <= ScannedColumn))
-                _movedPastScan[card.Id] = Round;
             return true;
         }
 
-        /// <summary>逐格检查平移后的占格。移动已有卡时允许落回该卡的旧占格。</summary>
-        private bool CanPlace(IReadOnlyList<BackpackCell> cells, bool allowMana,
-            BackpackCell offset = default, int? ignoredCardId = null)
+        // 初始摆放、滑移、部署和插入只更新这张卡。占格按行列保存，末格按本轮的访问顺序取。
+        private void Occupy(int id, IEnumerable<BackpackCell> cells)
+        {
+            var placed = cells.OrderBy(c => c.Y).ThenBy(c => c.X).ToArray();
+            _placements[id] = Array.AsReadOnly(placed);
+            foreach (var cell in placed) _cardCells.Add(cell, id);
+            bool passed = placed.Any(c => ScanOrder[c] <= ScannedIndex);
+            scanEnds[id] = (placed.MaxBy(c => ScanOrder[c]), passed ? Round + 1 : Round);
+        }
+
+        /// <summary>按投影后的真实占格检查边界、空洞和阻挡。滑移可覆盖本卡旧格。</summary>
+        private bool CanPlace(IReadOnlyList<BackpackCell> cells, bool allowMana, int? ignoredCardId = null)
         {
             foreach (var cell in cells)
-            {
-                var target = new BackpackCell(cell.X + offset.X, cell.Y + offset.Y);
-                if (!_validCells.Contains(target) ||
-                    (_cardCells.TryGetValue(target, out int occupant) && occupant != ignoredCardId) ||
-                    (!allowMana && _mana.ContainsKey(target)))
+                if (!IsValid(cell) ||
+                    (_cardCells.TryGetValue(cell, out int occupant) && occupant != ignoredCardId) ||
+                    (!allowMana && _mana.ContainsKey(cell)))
                     return false;
-            }
             return true;
         }
 
@@ -213,8 +229,7 @@ namespace UnityWorld.Game.Domain.Combat
         {
             NpcSystemBackpack.SetPosition(_layout, card, position, BackpackRotation.None);
             var replaced = RemoveManaFromCells(cells);
-            foreach (var cell in cells) _cardCells.Add(cell, card.Id);
-            _placements.Add(card.Id, Array.AsReadOnly(cells.OrderBy(c => c.Y).ThenBy(c => c.X).ToArray()));
+            Occupy(card.Id, cells);
             // 运行时摆放和卡组都只写入战斗副本。
             _cardData.Reserve.Remove(card.Id);
             if (!_cardData.Field.Contains(card.Id)) _cardData.Field.Add(card.Id);
@@ -233,7 +248,7 @@ namespace UnityWorld.Game.Domain.Combat
                 throw new InvalidOperationException("主功法或本命物固定卡不能移除。");
             if (!_placements.Remove(cardId, out var cells)) return [];
             IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> removed = clearMana ? RemoveManaFromCells(cells) : [];
-            _movedPastScan.Remove(cardId);
+            scanEnds.Remove(cardId);
             foreach (var cell in cells) _cardCells.Remove(cell);
             _layout.PlacedCards.RemoveAll(entry => entry.CardId == cardId);
             _cardData.Field.Remove(cardId);

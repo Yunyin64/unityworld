@@ -277,8 +277,8 @@ public partial class TemplateEditorView : Control
         var world=Setting(list,"世界种子",_trialSettings.WorldSeed,0,int.MaxValue);
         var combat=Setting(list,"战斗种子",_trialSettings.CombatSeed,0,int.MaxValue);
         var ticks=Setting(list,"步数上限",_trialSettings.MaxTicks,1,100000);
-        var rows=Setting(list,"每行 Tick",_trialSettings.TicksPerRow,1,1000);
-        dialog.Confirmed+=()=>{_trialSettings=new((int)world.Value,(int)combat.Value,(int)ticks.Value,(int)rows.Value);dialog.QueueFree();};
+        var interval=Setting(list,"每批 Tick",_trialSettings.TicksPerBatch,1,1000);
+        dialog.Confirmed+=()=>{_trialSettings=new((int)world.Value,(int)combat.Value,(int)ticks.Value,(int)interval.Value);dialog.QueueFree();};
         dialog.Canceled+=()=>dialog.QueueFree();AddChild(dialog);TemplateDialogLayout.Show(dialog,new(480,280));
     }
     private SpinBox Setting(Control parent,string label,double value,double min,double max)

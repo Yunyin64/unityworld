@@ -34,7 +34,7 @@ internal sealed class ObserverBattleLayout
     private readonly Label _info;
     private readonly Label speedLabel;
     private readonly Label[] _scans = new Label[2], _scanStates = new Label[2];
-    private readonly OptionButton _cases;
+    private readonly Label caseName;
     private readonly Control _packsArea, _duel, _logView, _footerLog, _fieldLog, _header, _historyPaper;
     private readonly Control _history;
     private readonly Vector2 _headerSize, _paperSize;
@@ -57,7 +57,7 @@ internal sealed class ObserverBattleLayout
         _paperSize = _historyPaper.Size;
         _info = Canvas.GetNode<Label>("Header/Info");
         _info.Text = "正在装配案例…";
-        _cases = Canvas.GetNode<OptionButton>("Cases");
+        caseName = Canvas.GetNode<Label>("CaseName");
         Play = Canvas.GetNode<Button>("Playback/Play");
         Pause = Canvas.GetNode<Button>("Playback/Pause");
         Step = Canvas.GetNode<Button>("Playback/Step");
@@ -144,7 +144,7 @@ internal sealed class ObserverBattleLayout
         if (_logView.GetParent() != logParent) _logView.Reparent(logParent, false);
         Log.CompactShortcut.Visible = logInField;
 
-        float headerWidth = Mathf.Clamp((Canvas.Size.X - 2 * (BoundsIn(Canvas, _cases).End.X + 12)) / _header.Scale.X, 80, _headerSize.X);
+        float headerWidth = Mathf.Clamp((Canvas.Size.X - 2 * (BoundsIn(Canvas, caseName).End.X + 12)) / _header.Scale.X, 80, _headerSize.X);
         _header.OffsetLeft = -headerWidth / 2;
         _header.OffsetRight = headerWidth / 2;
         _header.PivotOffset = new Vector2(headerWidth / 2, 0);
@@ -164,9 +164,10 @@ internal sealed class ObserverBattleLayout
     {
         var snapshot = player.DisplaySnapshot;
         var latest = session.CurrentSnapshot;
-        _info.Text = PresentationCaption ?? $"{session.Case.Name}   ·   Tick {latest.Tick}/{session.Case.MaxTicks}   ·   种子 {session.Case.WorldSeed} / {session.Case.CombatSeed}";
+        _info.Text = PresentationCaption ?? $"Tick {latest.Tick}/{session.Case.MaxTicks}   ·   种子 {session.Case.WorldSeed} / {session.Case.CombatSeed}";
         _info.TooltipText = session.Case.ToJson();
-        _cases.SetItemText(0, string.IsNullOrWhiteSpace(session.Case.Name) ? session.Case.Id : session.Case.Name);
+        caseName.Text = string.IsNullOrWhiteSpace(session.Case.Name) ? session.Case.Id : session.Case.Name;
+        caseName.TooltipText = session.Case.Id;
         // 同名参战者在画面加序号，事件和战报仍保留真实姓名。
         var repeatedNames = snapshot.Participants.GroupBy(npc => (npc.Team, npc.Name))
             .Where(group => group.Count() > 1)
@@ -202,14 +203,26 @@ internal sealed class ObserverBattleLayout
             // 败退演出占用同一舞台区域，常驻状态在终镜结束后恢复显示。
             bool playingDefeat = player.ActiveCues.Any(c => c.Exchange?.FinishingNpcId == npc.Id);
             Actors[i].Submit(npc, playingDefeat);
-            _scans[i].Text = $"{scan.Width}×{scan.Height} · 第 {scan.Round} 轮 · 第 {scan.Row + 1} 行";
-            _scanStates[i].Text = $"行进度 {scan.ScanProgress:0.##}/{latest.TicksPerRow}   加速 {scan.HasteTicks} · 减速 {scan.SlowTicks}";
-            Packs[i].Submit(npc, latest.TicksPerRow, session.IsPlaying, scan, session.Case.CombatSeed, snapshot.Tick, PlaybackSpeed);
+            var batch = scan.ScanBatches[scan.BatchIndex];
+            var (mode, part) = batch.Mode switch
+            {
+                BackpackScanMode.TopDown => ("逐行", $"第{batch.Number + 1}行"),
+                BackpackScanMode.LeftToRight => ("逐列", $"第{batch.Number + 1}列"),
+                _ => ("扩圈", batch.Number == 0 ? "功法本体" : $"第{batch.Number}圈")
+            };
+            _scans[i].Text = $"{mode} · 第{scan.Round}轮 · {scan.BatchIndex + 1}/{scan.BatchCount}批 · {part}";
+            string status = "";
+            if (scan.HasteTicks > 0) status += $"  加速 {scan.HasteTicks}";
+            if (scan.SlowTicks > 0) status += $"  减速 {scan.SlowTicks}";
+            if (scan.StunTicks > 0) status += $"  眩晕 {scan.StunTicks}";
+            _scanStates[i].Text = $"进度 {scan.ScanProgress:0.##}/{latest.TicksPerBatch} Tick" +
+                (status.Length == 0 ? "  常速" : status);
+            Packs[i].Submit(npc, latest.TicksPerBatch, session.IsPlaying, scan, session.Case.CombatSeed, latest.Tick, PlaybackSpeed);
         }
         Pending.Submit(panels, player.ActiveCues);
         Stage.Submit(participants, playerNpc?.Id, targetNpc?.Id, player, session.IsPlaying);
         foreach (var actor in Actors) actor.SetStageLabelOpacity(Stage.BackpackOpacity);
-        Effects.Submit(participants, player.ActiveCues);
+        Effects.Submit(player.ActiveCues);
         Log.Submit(session.Records);
         Status.Text = session.Diagnostic != null ? "观察停止：" + session.Diagnostic.Split('\n')[0]
             : snapshot.Result is { } result ? $"战斗结束 · {result.WinnerTeam} · {result.Reason} · {result.TotalTicks} Tick  |  可查看战报或重开"

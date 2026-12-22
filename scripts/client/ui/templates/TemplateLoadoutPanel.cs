@@ -63,8 +63,8 @@ public partial class TemplateLoadoutPanel : VBoxContainer
         var help = GetNode<Label>("%Help");
         help.Visible = enabled || report?.Layout != null;
         help.Text = enabled
-            ? "拖入形状 · 拖动中右键旋转"
-            : "拖动中右键旋转 · 右键取下";
+            ? "拖入形状 · 拖动中右键转 60°"
+            : "拖动中右键转 60° · 右键取下";
     }
 
     public void SetPreview(TemplateCatalog catalog, TemplateDraft? draft, bool readOnly,

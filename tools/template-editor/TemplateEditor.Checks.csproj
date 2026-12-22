@@ -7,5 +7,8 @@
     <ProjectReference Include="../../UnityWorld/UnityWorld.csproj" />
     <Compile Include="../../scripts/client/templates/*.cs" Exclude="../../scripts/client/templates/TemplateTrial*.cs" Link="Templates/%(Filename)%(Extension)" />
     <Compile Include="../../scripts/client/battle/BattleActorLook.cs" Link="Templates/BattleActorLook.cs" />
+    <Compile Include="../../scripts/client/templates/TemplateTrialService.cs" Link="Templates/TemplateTrialService.cs" />
+    <Compile Include="../../scripts/client/battle/BattleContracts.cs" Link="Templates/BattleContracts.cs" />
+    <Compile Include="../../scripts/client/battle/cases/BattleCase.cs" Link="Templates/BattleCase.cs" />
   </ItemGroup>
 </Project>

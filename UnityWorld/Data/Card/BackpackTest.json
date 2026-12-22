@@ -2,7 +2,7 @@
   { "ID": "bp_main_6x5", "DisplayName": "长周天功", "SizeShape": "1", "Keywords": ["Passive"] },
   { "ID": "bp_main_8x3", "DisplayName": "短周天功", "SizeShape": "1", "Keywords": ["Passive"] },
   { "ID": "bp_attack", "DisplayName": "背包试招", "SizeShape": "1", "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu", "Contest"] },
-  { "ID": "bp_charge", "DisplayName": "三格蓄灵", "SizeShape": "Vertical3", "ManaCost": {"Jin":3}, "Keywords": ["Active", "FaShu", "Contest"] },
+  { "ID": "bp_charge", "DisplayName": "三格蓄灵", "SizeShape": "3", "ManaCost": {"Jin":3}, "Keywords": ["Active", "FaShu", "Contest"] },
   { "ID": "bp_guard", "DisplayName": "背包守御", "SizeShape": "1", "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu", "Contest"] },
   { "ID": "bp_focus", "DisplayName": "凝神护体", "SizeShape": "1", "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu"] },
   { "ID": "bp_soul_exchange", "DisplayName": "引魂换阵", "Desc": "召回左邻一件法宝，再向左部署一张可落位的随机候补法术。", "SizeShape": "1", "ManaCost": {"Jin":1}, "Keywords": ["Active", "FaShu"], "Tags": ["魂修"] },

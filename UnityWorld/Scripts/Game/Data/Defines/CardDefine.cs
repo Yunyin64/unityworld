@@ -51,7 +51,7 @@ namespace UnityWorld.Game.Data
             if (definition == null)
                 return (null, $"卡 {ID} 引用了不存在的形状 {SizeShape}。");
             if (!ShapeDefine.HasValidBody(definition.Cells))
-                return (null, $"卡 {ID} 的形状 {SizeShape} 必须有本体格，坐标从外接框左上角归零且无重复。");
+                return (null, $"卡 {ID} 的形状 {SizeShape} 必须有本体格，两轴各自归零且无重复。");
             if (!ShapeDefine.HasValidExpansion(definition.Cells, definition.ExpansionCells))
                 return (null, $"卡 {ID} 的形状 {SizeShape} 的扩展格缺失、重复或与本体重叠。");
             return (definition, null);

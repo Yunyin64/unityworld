@@ -134,3 +134,10 @@
 __pycache__/
 *.py[cod]
 node_modules/
+
+# VS Code 悬浮提示插件的编译产物和安装包
+/UnityWorld/tools/vscode-hover-ext/out/
+/UnityWorld/tools/vscode-hover-ext/*.vsix
+
+# 个人 Claude 配置，项目共享配置仍可提交
+**/.claude/settings.local.json

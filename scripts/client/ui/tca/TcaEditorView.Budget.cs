@@ -110,7 +110,7 @@ public partial class TcaEditorView
         shapePicker.GetPopup().AddThemeStyleboxOverride("panel", popupPaper);
         var available = shapes.Where(s => !filterSize.HasValue || s.Cells.Count == filterSize).ToArray();
         foreach (var shape in available)
-            shapePicker.AddIconItem(CardTip.ShapeIcon(shape.Cells),
+            shapePicker.AddIconItem(CardTip.ShapeIcon(shape),
                 $"{DefinitionName(shape)}  ·  {shape.Cells.Count} 格   {shape.Score:0.##} 分   权重 {shape.Weight}");
         shapePicker.Select(Array.FindIndex(available, s => s.ID == card.SizeShape));
         shapePicker.ItemSelected += index => Run(() =>

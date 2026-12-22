@@ -29,7 +29,7 @@ internal static class ObserverDetailFixture
         } : c).ToArray();
         var fixture = npc with { Buffs = new[] { first, second }, Cards = cards };
         actor.Submit(fixture);
-        pack.Submit(fixture, snapshot.TicksPerRow, false);
+        pack.Submit(fixture, snapshot.TicksPerBatch, false);
         var viewport = view.GetViewport();
         var scroll = layout.Field.GetNode<ScrollContainer>("Duel/LeftActor/BuffScroll");
         var list = scroll.GetNode<HBoxContainer>("Buffs");
@@ -98,11 +98,11 @@ internal static class ObserverDetailFixture
         pack.Submit(fixture with
         {
             Cards = cards.Select(c => c.Id == 103 ? c with { AmmoRemaining = 1, AmmoCapacity = null } : c).ToArray()
-        }, snapshot.TicksPerRow, false);
+        }, snapshot.TicksPerBatch, false);
         Expect("两格水卡", "余弹 1");
-        pack.Submit(fixture with { Cards = cards.Where(c => c.Id != 103).ToArray() }, snapshot.TicksPerRow, false);
+        pack.Submit(fixture with { Cards = cards.Where(c => c.Id != 103).ToArray() }, snapshot.TicksPerBatch, false);
         if (Tip() != null) throw new InvalidOperationException("鼠标静止时，离场卡的提示未回收。");
-        pack.Submit(fixture, snapshot.TicksPerRow, false);
+        pack.Submit(fixture, snapshot.TicksPerBatch, false);
         HoverCell(4, 0);
         if (Tip() != null || !pack.TooltipText.Contains("格 (5, 1)")) throw new InvalidOperationException("空格残留卡牌详情或丢失坐标说明。");
 
@@ -145,7 +145,7 @@ internal static class ObserverDetailFixture
         Expect(overflow[^1].Name, overflow[^1].Id, "层数 12");
         await Screenshot(view, directory, "detail-buff-overflow");
         actor.Submit(npc);
-        pack.Submit(npc, snapshot.TicksPerRow, false);
+        pack.Submit(npc, snapshot.TicksPerBatch, false);
         if (list.GetChildCount() != 0 || before != BattleJson.SerializeSnapshot(player.DisplaySnapshot))
             throw new InvalidOperationException("空状态或暂停时的快照发生意外变化。");
         layout.FieldScroll.ScrollVertical = 0;
@@ -170,7 +170,7 @@ internal static class ObserverDetailFixture
         view.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
         var layer = view.GetWindow().GetNode<DetailTips>("ClientDetailTips");
         var tip = layer.GetChildren().OfType<CardTip>().Single(panel => panel.IsVisibleInTree());
-        if (tip.GetNode<Label>("%Title").Text != "长剑" || tip.GetNode<GridContainer>("%Shape").GetChildCount() != 2 ||
+        if (tip.GetNode<Label>("%Title").Text != "长剑" || tip.GetNode<Control>("%Shape").GetChildCount() != 2 ||
             !tip.GetNode<Label>("%Description").Text.Contains("己方斩击"))
             throw new InvalidOperationException("模板背包没有按草稿的实际占格和定义绑定共享详情。");
         backpack.QueueFree();
@@ -279,8 +279,8 @@ internal static class ObserverDetailFixture
         var hover = layer.GetChildren().OfType<Control>().SingleOrDefault(control => control.IsVisibleInTree());
         if (hover?.GetNode<Label>("%Title").Text != "模板验证卡")
             throw new InvalidOperationException("模板卡片悬停丢失共享详情。");
-        if (hover.GetNode<GridContainer>("%Shape").Columns != 2 ||
-            hover.GetNode<GridContainer>("%Shape").GetChildCount() != 4 ||
+        if (hover.GetNode<Control>("%Shape").GetChildCount() != 3 ||
+            hover.GetNode<Control>("%Shape").GetChildren().OfType<Polygon2D>().Any(tile => tile.Polygon.Length != 6) ||
             hover.GetNode<Label>("%Description") is not { Visible: true } body || body.Text != new string('效', 240) ||
             hover.FindChildren("Description", "Label", true, false).Count != 1)
             throw new InvalidOperationException("模板卡片的三格 L 形或效果正文显示错误。");

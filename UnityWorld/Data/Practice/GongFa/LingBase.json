@@ -1,6 +1,7 @@
 [
   {
     "ID": "Ling_WuXinLunZhuan",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "五行轮转功",
@@ -20,6 +21,7 @@
   },
   {
     "ID": "Ling_ZeYuan",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "择元经",
@@ -39,6 +41,7 @@
   },
   {
     "ID": "Ling_GuiYuan",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "归元诀",
@@ -58,6 +61,7 @@
   },
   {
     "ID": "Ling_NaQi",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "纳气经",
@@ -76,6 +80,7 @@
   },
   {
     "ID": "Ling_YuQi",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "御气诀",
@@ -95,6 +100,7 @@
   },
   {
     "ID": "Ling_CangFengXuQi",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "藏锋蓄气诀",
@@ -113,6 +119,7 @@
   },
   {
     "ID": "Ling_PoFa",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "破法经",
@@ -132,6 +139,7 @@
   },
   {
     "ID": "Ling_HuShen",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "护身经",
@@ -151,6 +159,7 @@
   },
   {
     "ID": "Ling_LingGang",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "灵罡诀",
@@ -169,6 +178,7 @@
   },
   {
     "ID": "Ling_PoZhang",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "破障诀",
@@ -187,6 +197,7 @@
   },
   {
     "ID": "Ling_HuaShang",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "化伤经",
@@ -206,6 +217,7 @@
   },
   {
     "ID": "Ling_ShengXi",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "生息诀",

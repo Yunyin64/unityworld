@@ -1,6 +1,7 @@
 [
   {
     "ID": "Ling_LiuBian",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "流变诀",
@@ -20,6 +21,7 @@
   },
   {
     "ID": "Ling_ShuiYu",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "水御诀",
@@ -39,6 +41,7 @@
   },
   {
     "ID": "Ling_ShuiYuan",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "水元诀",
@@ -58,6 +61,7 @@
   },
   {
     "ID": "Ling_ShuiLing",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "水灵诀",

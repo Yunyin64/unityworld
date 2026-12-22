@@ -2,8 +2,7 @@ namespace UnityWorld.Game.Domain.Combat
 {
     public partial class CombatScene
     {
-        // 同一批里每个到行的角色先各扫一行。充能带来的多余进度留给下一批。
-        /// <summary>分批处理达到行扫描进度的活跃角色</summary>
+        /// <summary>同一时刻到期的角色各扫一批，统一结算后才消费额外充能。</summary>
         private void ScanReadyRows()
         {
             var batches = 0;
@@ -22,7 +21,6 @@ namespace UnityWorld.Game.Domain.Combat
                 foreach (var npc in due)
                 {
                     npc.Backpack.TryTakeRow(TicksPerRow);
-                    //Trace(npc, $"扫描行 余量={npc.Backpack.ScanProgress}");
                     npc.ScanRow();
                 }
                 ResolveBoundaryContests(due);
@@ -105,12 +103,12 @@ namespace UnityWorld.Game.Domain.Combat
             }
         }
 
-        /// <summary>处理轮末待发和轮末事件，结算变化后换行</summary>
+        /// <summary>仅完成自己最后一批的角色处理轮末待发与轮末事件。</summary>
         private void FinishScanRows(List<CombatNpc> due)
         {
-            var endingRounds = due.Where(npc => npc.Backpack.Row == npc.Backpack.Height - 1).ToArray();
+            var endingRounds = due.Where(npc => npc.Backpack.BatchIndex + 1 == npc.Backpack.BatchCount).ToArray();
             foreach (var npc in endingRounds) npc.ForceOwnPending();
-            // 即使没人到轮末，本行产生的伤害和离场也要在换行前结算。
+            // 即使没人到轮末，本批产生的伤害和离场也要在推进前结算。
             FlushCombatChanges();
 
             foreach (var npc in endingRounds)
@@ -118,7 +116,7 @@ namespace UnityWorld.Game.Domain.Combat
             if (endingRounds.Length > 0) FlushCombatChanges();
             foreach (var npc in endingRounds) npc.ExpireRoundEffects();
 
-            // 轮首监听可跨阵营施加效果。先让同批角色全部换行，再执行新轮回调。
+            // 轮首监听可跨阵营施加效果。先推进所有到期角色，再执行新轮回调。
             var startingRounds = new List<CombatNpc>();
             foreach (var npc in due)
             {
