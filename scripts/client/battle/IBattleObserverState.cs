@@ -10,6 +10,8 @@ public interface IBattleObserverState
     BattleSnapshot CurrentSnapshot { get; }
     IReadOnlyList<BattleRecord> Records { get; }
     bool IsPlaying { get; }
+    /// <summary>当前 Tick 已经提交，下一步要等交手特写结束。</summary>
+    bool WaitingForCloseUp { get; }
     bool CanAdvance { get; }
     string? Diagnostic { get; }
 }

@@ -57,6 +57,8 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     internal const int DefaultSpeedIndex = 1;
     internal static IReadOnlyList<double> PlaybackSpeeds { get; } = Array.AsReadOnly(new[] { .5, 1d, 2d, 3d });
     internal double PlaybackSpeed { get; set; } = 1;
+    /// <summary>特写只阻止下一步，与手动暂停分开，回场时不自动按下播放。</summary>
+    public bool WaitingForCloseUp { get; internal set; }
     /// <summary>Optional verification sink called once at Tick 0 and after every committed Tick, even within one frame.</summary>
     public event Action<BattleVerificationFrame>? FrameCommitted;
     /// <summary>事件与终态共同提交，订阅方不能回到核心结算栈。</summary>
@@ -122,7 +124,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     /// <summary>While paused, advance exactly one complete core Tick and remain paused.</summary>
     public bool Step()
     {
-        if (IsPlaying || !CanAdvance) return false;
+        if (IsPlaying || !CanAdvance || WaitingForCloseUp) return false;
         _accumulator = 0;
         return Advance();
     }
@@ -130,7 +132,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     /// <summary>Advance the independent accumulator by display elapsed seconds; never call WorldMgr.Tick.</summary>
     public void Update(double delta)
     {
-        if (!IsPlaying || !CanAdvance) return;
+        if (!IsPlaying || !CanAdvance || WaitingForCloseUp) return;
         if (!double.IsFinite(delta) || delta < 0) { Fail(new ArgumentOutOfRangeException(nameof(delta))); return; }
         _accumulator += delta * PlaybackSpeed;
         // Bound work per display frame without discarding logical time. The next frame drains any remainder.
@@ -139,6 +141,12 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
             _accumulator -= 1 / TicksPerSecond;
             if (_accumulator < 0) _accumulator = 0;
             Advance();
+            // 一帧可推进多个 Tick，触发特写的这一步提交后就停，回场不追赶积压时间。
+            if (WaitingForCloseUp)
+            {
+                _accumulator = 0;
+                break;
+            }
         }
     }
 

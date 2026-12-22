@@ -22,6 +22,7 @@ internal partial class ObserverWorker : Node
     private Task<string?>? _command;
     private int _cursor;
     private bool _stopping;
+    private bool animations;
 
     public static void Start(Node bootstrap) => bootstrap.AddChild(new ObserverWorker());
 
@@ -40,6 +41,7 @@ internal partial class ObserverWorker : Node
             string data = ObserverSessionOutput.Argument("--observer-data-root=") ?? GameBootstrap.ResolveDataRoot();
             _output = new ObserverSessionOutput();
             _output.Attach(_session);
+            animations = !OS.GetCmdlineUserArgs().Contains("--observer-no-animations");
             _session.PresentationCommitted += OnFrame;
             _session.Initialize(BattleCase.FromJson(File.ReadAllText(input)), data, GameBootstrap.Assets.Catalog,
                 GameBootstrap.Assets.Appearance(data), GameBootstrap.Assets.AppearanceFingerprint(data));
@@ -56,9 +58,12 @@ internal partial class ObserverWorker : Node
         var records = _session.Records.Skip(_cursor).ToArray();
         _cursor += records.Length;
         _output!.AppendRecords(_session);
-        // 初始包带回实际校验的数据身份。其余包只发新增记录和当前值。
+        // 在子进程提交这一刻就拦住下一 Tick。送达途中即使切速，主窗口仍按本帧倍率选镜头。
+        _session.WaitingForCloseUp = animations && !frame.IsInitialization && frame.Events.Any(fact =>
+            BattlePresentationPlayer.ShouldCloseUp(fact, frame.Snapshot.MainPlayerId, _session.PlaybackSpeed));
         new ObserverPacket("frame", _session.SessionId, frame, records, frame.IsInitialization ? _session.Case : null,
-            frame.IsInitialization ? _output.SessionDirectory : null, _session.IsPlaying, _session.CanAdvance).Write(_writer!);
+            frame.IsInitialization ? _output.SessionDirectory : null, _session.IsPlaying, _session.CanAdvance,
+            PlaybackSpeed: _session.PlaybackSpeed, WaitingForCloseUp: _session.WaitingForCloseUp).Write(_writer!);
     }
 
     public override void _Process(double delta)
@@ -69,7 +74,9 @@ internal partial class ObserverWorker : Node
             if (_command?.IsCompleted == true)
             {
                 string? command = _command.GetAwaiter().GetResult();
-                if (command?.StartsWith("speed ", StringComparison.Ordinal) == true)
+                if (command == "closeup-ended")
+                    _session.WaitingForCloseUp = false;
+                else if (command?.StartsWith("speed ", StringComparison.Ordinal) == true)
                 {
                     if (!int.TryParse(command.AsSpan(6), NumberStyles.None, CultureInfo.InvariantCulture, out int index) ||
                         index >= BattleObserverSession.PlaybackSpeeds.Count)

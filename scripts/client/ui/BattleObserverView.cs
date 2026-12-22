@@ -47,7 +47,7 @@ public partial class BattleObserverView : Control
             _output.Attach(_session);
             _player.AnimationsEnabled = !OS.GetCmdlineUserArgs().Contains("--observer-no-animations");
             // 每个 Tick 都交付，不能只在 Update 后读取最后一帧。
-            _session.PresentationCommitted += _player.Submit;
+            _session.PresentationCommitted += SubmitFrame;
             var battleCase = BattleCaseInput.Load(OS.GetCmdlineUserArgs(), BattleLauncher.CatalogPath);
             string dataRoot = ObserverSessionOutput.Argument("--observer-data-root=") ?? (OS.HasFeature("editor")
                 ? ProjectSettings.GlobalizePath("res://UnityWorld")
@@ -70,6 +70,12 @@ public partial class BattleObserverView : Control
         catch (Exception exception) { ShowFailure(exception); }
     }
 
+    private void SubmitFrame(BattlePresentationFrame frame)
+    {
+        _player.Submit(frame, _session.PlaybackSpeed);
+        _session.WaitingForCloseUp = _player.HasPendingCloseUp;
+    }
+
     public override void _Process(double delta)
     {
         if (_quitting || _fixture || _layout == null || _viewError != null) return;
@@ -80,6 +86,12 @@ public partial class BattleObserverView : Control
             if (_viewError != null) return;
             // 暂停或正常结束只停逻辑；已经交付的表现继续走客户端时钟。
             _player.Update(delta * _layout.PlaybackSpeed);
+            // 同 Tick 的最后一个特写回场后再走下一步。飘字、灵元和普通直击不用等。
+            if (DisplayedSession?.WaitingForCloseUp == true && !_player.HasPendingCloseUp)
+            {
+                if (_remote != null) _remote.FinishCloseUp();
+                else _session.WaitingForCloseUp = false;
+            }
             Refresh();
             _verification?.Update(delta);
         }
@@ -184,7 +196,7 @@ public partial class BattleObserverView : Control
     public override void _ExitTree()
     {
         _quitting = true;
-        _session.PresentationCommitted -= _player.Submit;
+        _session.PresentationCommitted -= SubmitFrame;
         _player.Cancel();
         _session.Dispose();
         _output?.Dispose();

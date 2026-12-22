@@ -35,10 +35,11 @@ internal sealed class RemoteObserver : IBattleObserverState, IDisposable
     public BattleSnapshot CurrentSnapshot { get; private set; } = BattleSnapshot.Empty;
     public IReadOnlyList<BattleRecord> Records => _records;
     public bool IsPlaying { get; private set; }
+    public bool WaitingForCloseUp { get; private set; }
     public bool CanAdvance => Ready && _canAdvance && !_pending && Diagnostic == null;
     public string? Diagnostic { get; private set; }
 
-    public RemoteObserver(string inputPath, string dataRoot)
+    public RemoteObserver(string inputPath, string dataRoot, bool animations)
     {
         Case = BattleCase.FromJson(File.ReadAllText(inputPath));
         string pipeName = "unityworld-observer-" + Guid.NewGuid().ToString("N");
@@ -52,6 +53,7 @@ internal sealed class RemoteObserver : IBattleObserverState, IDisposable
             start.ArgumentList.Add("--observer-worker=" + pipeName);
             start.ArgumentList.Add("--observer-case-input=" + inputPath);
             start.ArgumentList.Add("--observer-data-root=" + dataRoot);
+            if (!animations) start.ArgumentList.Add("--observer-no-animations");
             _process = Process.Start(start) ?? throw new IOException("无法启动后台观察进程。");
             ProcessId = _process.Id;
         }
@@ -79,7 +81,7 @@ internal sealed class RemoteObserver : IBattleObserverState, IDisposable
         catch (Exception ex) { _incoming.Writer.TryComplete(ex); }
     }
 
-    public void Poll(Action<BattlePresentationFrame> submit)
+    public void Poll(Action<BattlePresentationFrame, double> submit)
     {
         if (Diagnostic != null || _disposed) return;
         try
@@ -120,7 +122,8 @@ internal sealed class RemoteObserver : IBattleObserverState, IDisposable
                     _sequence = sequence;
                     _records.AddRange(records);
                     CurrentSnapshot = frame.Snapshot;
-                    submit(frame);
+                    WaitingForCloseUp = packet.WaitingForCloseUp;
+                    submit(frame, packet.PlaybackSpeed);
                 }
                 else if (packet.Kind == "ack" && Ready) _pending = false;
                 else throw new InvalidDataException("观察器发出了未知或过早的消息。");
@@ -136,6 +139,14 @@ internal sealed class RemoteObserver : IBattleObserverState, IDisposable
     {
         if (!Ready || _disposed || Diagnostic != null || (_pending && !forcePause)) return;
         Send(command, true);
+    }
+
+    // 仅放行后台时钟，不改变用户选择的播放或暂停状态。
+    internal void FinishCloseUp()
+    {
+        if (!WaitingForCloseUp || _disposed) return;
+        WaitingForCloseUp = false;
+        Send("closeup-ended", false);
     }
 
     /// <summary>与控制命令共用有序管道，无需等待逻辑步确认。</summary>

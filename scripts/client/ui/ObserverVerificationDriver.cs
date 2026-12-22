@@ -225,11 +225,25 @@ internal sealed class ObserverVerificationDriver
             Click(layout.Play);
             await WaitFor(() => session.IsPlaying && session.CanAdvance);
             int before = session.CurrentSnapshot.Tick;
-            await layout.Canvas.ToSignal(tree.CreateTimer(duration), SceneTreeTimer.SignalName.Timeout);
+            // 倍率按正常播放的时间验收。遇到特写，另查整个等待期间有没有多走一步。
+            double running = 0;
+            while (running < duration || session.WaitingForCloseUp)
+            {
+                if (session.WaitingForCloseUp)
+                {
+                    int held = session.CurrentSnapshot.Tick;
+                    await WaitFor(() => !session.WaitingForCloseUp);
+                    if (session.CurrentSnapshot.Tick != held)
+                        throw new InvalidOperationException($"特写期间越过了 Tick {held}。");
+                    continue;
+                }
+                await layout.Canvas.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                running += layout.Canvas.GetProcessDeltaTime();
+            }
             Click(layout.Pause);
             await WaitFor(() => !session.IsPlaying && session.CanAdvance);
             int change = session.CurrentSnapshot.Tick - before;
-            if (Math.Abs(change - duration * speed * BattleObserverSession.TicksPerSecond) > 2 ||
+            if (Math.Abs(change - running * speed * BattleObserverSession.TicksPerSecond) > 2 ||
                 ticks.Count > 0 && change <= ticks[^1])
                 throw new InvalidOperationException($"倍率 {speed} 的逻辑推进不符。实际推进 {change} Tick。");
             ticks.Add(change);

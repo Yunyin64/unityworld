@@ -15,6 +15,7 @@ public static partial class PresentationPlayerChecks
         checks.Test(ShotContestLeavesShootersPendingAlone);
         checks.Test(DrawAndDirectHitUseActualParticipants);
         checks.Test(DuelCameraDoesNotBlockIndependentDamage);
+        checks.Test(CloseUpBySpeed);
         checks.Test(ContestDamageStartsAtContact);
         checks.Test(ApproachHoldFreezesOnlyPresentationTime);
         checks.Test(ChainedDuelCanChangeTempo);

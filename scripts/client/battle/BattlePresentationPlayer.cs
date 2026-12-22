@@ -167,6 +167,8 @@ public sealed class BattlePresentationPlayer
     internal int? DepartedNpcId { get; private set; }
     internal BattleStageFootwork? Footwork { get; private set; }
     internal double PresentationSeconds => _elapsed;
+    // 含已排队、尚在等待待发卡飞入的特写。只看当前镜头会让下一批提前结算。
+    internal bool HasPendingCloseUp => _timeline.Any(cue => cue.IsCloseUp && !cue.Completed);
     internal bool IsHoldingApproach => _active.Any(cue => cue.IsCloseUp && cue.IsHoldingApproach);
     internal bool IsHoldingImpact => _active.Any(cue => cue.IsCloseUp && cue.IsHoldingImpact);
     internal bool IsDeparturePending(int npcId) =>
@@ -197,7 +199,10 @@ public sealed class BattlePresentationPlayer
     }
 
     /// <summary>新 Tick 立即加入时间线；最新普通状态立即可见，局部过渡独立保留。</summary>
-    public void Submit(BattlePresentationFrame frame)
+    public void Submit(BattlePresentationFrame frame) => Submit(frame, 1);
+
+    // 镜头类型在收到本 Tick 时确定。中途换倍率只调整播放速度，不切断当前动作。
+    internal void Submit(BattlePresentationFrame frame, double playbackSpeed)
     {
         if (frame.SessionId != _session)
         {
@@ -244,9 +249,10 @@ public sealed class BattlePresentationPlayer
             double start = Math.Max(_elapsed, WaitKeys(fact).Select(k => _ready.GetValueOrDefault(k)).DefaultIfEmpty(0).Max());
             bool isExchange = IsExchange(fact);
             var ids = isExchange ? Actors(fact) : default;
+            bool closeUp = ShouldCloseUp(fact, mainPlayerId, playbackSpeed);
             var previousShot = isExchange ? _timeline.LastOrDefault(c => !c.Completed && c.Exchange is { } previousExchange &&
                 previousExchange.Involves(ids.First) && previousExchange.Involves(ids.Second)) : null;
-            bool continues = previousShot != null && Math.Abs(previousShot.End - start) < 1e-8;
+            bool continues = previousShot != null && previousShot.IsCloseUp == closeUp && Math.Abs(previousShot.End - start) < 1e-8;
             var priorExchange = continues ? previousShot!.Exchange : null;
             double duration = Duration(fact) * (continues ? .66 : 1) + (fact.Contest != null ? ApproachHoldSeconds : 0);
             // 独立交手同时起脚，按事实顺序收势。需要等待落点时保留原有的出手节奏。
@@ -258,7 +264,7 @@ public sealed class BattlePresentationPlayer
                 {
                     StrikePoints = frame.StrikePoints?.TryGetValue(fact.Sequence, out int points) == true ? points : null
                 } : null,
-                IsCloseUp = isExchange && (ids.First == mainPlayerId || ids.Second == mainPlayerId),
+                IsCloseUp = closeUp,
                 PreviousExchange = priorExchange
             };
             if (isExchange) lastExchange = cue;
@@ -440,6 +446,14 @@ public sealed class BattlePresentationPlayer
         _timeline.Where(c => !c.Completed).ToArray());
 
     private static bool IsExchange(CombatPresentationEvent fact) => fact.Contest != null || IsDirectStrike(fact);
+
+    // 常速和慢放保留玩家全部交手特写。快速播放时直击仍在原场景演出。
+    internal static bool ShouldCloseUp(CombatPresentationEvent fact, int? playerId, double playbackSpeed)
+    {
+        if (fact.Contest == null && (playbackSpeed > 1 || !IsDirectStrike(fact))) return false;
+        var (first, second) = Actors(fact);
+        return first == playerId || second == playerId;
+    }
 
     private static (int First, int Second) Actors(CombatPresentationEvent fact) => fact.Contest is { } contest
         ? (contest.Left.NpcId, contest.Right.NpcId)

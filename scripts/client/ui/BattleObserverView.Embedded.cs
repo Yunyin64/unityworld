@@ -87,7 +87,7 @@ public partial class BattleObserverView
         _viewError = null;
         _layout!.Play.Disabled = _layout.Pause.Disabled = _layout.Step.Disabled = _layout.Restart.Disabled = true;
         _layout.Status.Text = "正在装配战斗…";
-        _replacement = new RemoteObserver(inputPath, _dataRoot!);
+        _replacement = new RemoteObserver(inputPath, _dataRoot!, _player.AnimationsEnabled);
     }
 
     private void UpdateEmbedded()
@@ -95,7 +95,7 @@ public partial class BattleObserverView
         if (_replacement != null)
         {
             BattlePresentationFrame? initial = null;
-            _replacement.Poll(frame => initial = frame);
+            _replacement.Poll((frame, _) => initial = frame);
             if (_replacement.Diagnostic is { } failure)
             {
                 _replacement.Dispose();

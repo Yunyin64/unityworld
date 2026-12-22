@@ -125,6 +125,26 @@ public static partial class PresentationPlayerChecks
             "next strike inherits the previous strike facts and all cues settle");
     }
 
+    private static void CloseUpBySpeed(CheckContext checks)
+    {
+        var strike = Damage(1) with { ActionId = 91, Damage = Damage(1).Damage! with { DamageType = "Zhan" } };
+        foreach (double speed in BattleObserverSession.PlaybackSpeeds)
+        {
+            var player = Start();
+            player.Submit(Frame(Snapshot(1), 0, [strike]), speed);
+            checks.Check(player.ActiveCues.Single().Exchange != null && player.HasPendingCloseUp == (speed <= 1),
+                $"×{speed} 直击保留动作，只有慢放和常速等特写");
+            checks.Drain(player);
+            var contest = Contest(3) with { Tick = 2 };
+            var pending = PendingFact(2, 10, Card(101), true) with { Tick = 2 };
+            player.Submit(Frame(Snapshot(2), 1, [pending, contest]), speed);
+            checks.Check(player.HasPendingCloseUp && !player.ActiveCues.Any(c => c.IsCloseUp),
+                $"×{speed} 等待待发卡飞入时，对拼已阻止下一 Tick");
+            checks.Drain(player);
+            checks.Check(!player.HasPendingCloseUp, "全部特写结束后放行");
+        }
+    }
+
     private static void ContestDamageStartsAtContact(CheckContext checks)
     {
         var player = Start();

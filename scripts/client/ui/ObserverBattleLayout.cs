@@ -65,6 +65,7 @@ internal sealed class ObserverBattleLayout
         Slower = Canvas.GetNode<Button>("Playback/Slower");
         Faster = Canvas.GetNode<Button>("Playback/Faster");
         speedLabel = Canvas.GetNode<Label>("Playback/Speed");
+        speedLabel.MouseFilter = Control.MouseFilterEnum.Pass;
         Return = Canvas.GetNode<Button>("Return");
         Return.Visible = false;
         Play.Pressed += play;
@@ -111,6 +112,9 @@ internal sealed class ObserverBattleLayout
         int highest = BattleObserverSession.PlaybackSpeeds.Count - 1;
         PlaybackSpeedIndex = Math.Clamp(index, 0, highest);
         speedLabel.Text = PlaybackSpeed == .5 ? "×1/2" : $"×{PlaybackSpeed:0}";
+        speedLabel.TooltipText = PlaybackSpeed <= 1
+            ? "慢放、常速时，对拼和直击都暂停战斗，播放特写。"
+            : "快速播放时，只有对拼暂停战斗。直击保留原画面，扫描继续。";
         Slower.Disabled = PlaybackSpeedIndex == 0;
         Faster.Disabled = PlaybackSpeedIndex == highest;
         return PlaybackSpeedIndex;
@@ -227,12 +231,13 @@ internal sealed class ObserverBattleLayout
         Status.Text = session.Diagnostic != null ? "观察停止：" + session.Diagnostic.Split('\n')[0]
             : snapshot.Result is { } result ? $"战斗结束 · {result.WinnerTeam} · {result.Reason} · {result.TotalTicks} Tick  |  可查看战报或重开"
             : latest.IsFinished && !player.IsIdle ? "终招结算中"
+            : session.WaitingForCloseUp ? (session.IsPlaying ? "交手特写 · 回场后继续扫描" : "已暂停 · 交手特写收尾中")
             : $"{(session.IsPlaying ? "播放中" : "已暂停")} · 单步推进完整 Tick" + (!session.IsPlaying && !player.IsIdle ? " · 表现收尾中" : "");
         if (!string.IsNullOrEmpty(player.Diagnostic)) Status.Text += " · " + player.Diagnostic.Split('\n')[0];
         Status.TooltipText = session.Diagnostic ?? $"本会话日志：{directory}\n数据指纹：{session.DataFingerprint}\n{player.Diagnostic}";
         Play.Disabled = !session.CanAdvance || session.IsPlaying;
         Pause.Disabled = !session.CanAdvance || !session.IsPlaying;
-        Step.Disabled = !session.CanAdvance || session.IsPlaying;
+        Step.Disabled = !session.CanAdvance || session.IsPlaying || session.WaitingForCloseUp;
     }
 
 }
