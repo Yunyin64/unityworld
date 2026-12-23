@@ -50,7 +50,7 @@
   {
     "ID": "Ling_TuNa",
     "DisplayName": "吐纳诀",
-    "Desc": "直接回复 MP。适合多本运转书引用，与回收格上灵元的打法有区别。",
+    "Desc": "每轮开始时，回复1点MP。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -65,8 +65,8 @@
   },
   {
     "ID": "Ling_JuLing",
-    "DisplayName": "聚灵诀",
-    "Desc": "抽取灵元，解决背包里有没有可分配的灵元。可共享抽灵牌。",
+    "DisplayName": "聚元诀",
+    "Desc": "每轮开始时，额外抽取2枚灵元。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [

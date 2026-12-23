@@ -124,6 +124,10 @@ try
             throw new InvalidOperationException($"核心数据未成功加载：NPC={NpcDefineMgr.Instance.Get("test_npc_a") != null}, tiles={PlaneMgr.Instance.MainPlane.Tiles.Count}");
         Console.WriteLine($"CORE_SMOKE_OK seed={WorldTime.RandomSeed} ticks={WorldTime.CurrentTick} tiles={PlaneMgr.Instance.MainPlane.Tiles.Count}");
     }
+    else if (args.Contains("--basic-card-tests"))
+    {
+        UnityWorld.Tests.BasicCombatCardTests.Run();
+    }
     else if (tcaTests)
     {
         UnityWorld.Tests.TcaAlignmentTests.Run();

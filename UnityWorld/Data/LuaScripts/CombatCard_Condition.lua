@@ -11,18 +11,6 @@ CountBackpackMana = function(ctx, ManaElement)
     return ctx:GetObject("Result")
 end
 
---- 判断背包灵元是否达到门槛
---- @param ctx APIContext
---- @param ManaElement string
---- @param Minimum number
---- @return boolean
-HasBackpackMana = function(ctx, ManaElement, Minimum)
-    ctx:Set("ManaElement", ManaElement)
-    ctx:Set("Minimum", tonumber(Minimum))
-    API:Execute("HasBackpackMana", ctx)
-    return ctx:GetObject("Result")
-end
-
 --- 判断当前读取的武器是否属于选区
 --- @param ctx APIContext
 --- @param Domain CardDomain

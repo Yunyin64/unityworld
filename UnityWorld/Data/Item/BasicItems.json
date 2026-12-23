@@ -1,0 +1,186 @@
+[
+  {
+    "ID": "card_item_qiang_jin_hu_wan",
+    "DisplayName": "强金护腕"
+  },
+  {
+    "ID": "card_item_yu_pei_jin",
+    "DisplayName": "白玉佩"
+  },
+  {
+    "ID": "card_item_ling_zhu_jin",
+    "DisplayName": "金灵珠"
+  },
+  {
+    "ID": "card_item_suo_jin_yin",
+    "DisplayName": "锁金印"
+  },
+  {
+    "ID": "card_item_qiang_mu_hu_wan",
+    "DisplayName": "强木护腕"
+  },
+  {
+    "ID": "card_item_yu_pei_mu",
+    "DisplayName": "青玉佩"
+  },
+  {
+    "ID": "card_item_ling_zhu_mu",
+    "DisplayName": "木灵珠"
+  },
+  {
+    "ID": "card_item_suo_mu_yin",
+    "DisplayName": "锁木印"
+  },
+  {
+    "ID": "card_item_qiang_shui_hu_wan",
+    "DisplayName": "强水护腕"
+  },
+  {
+    "ID": "card_item_yu_pei_shui",
+    "DisplayName": "黑玉佩"
+  },
+  {
+    "ID": "card_item_ling_zhu_shui",
+    "DisplayName": "水灵珠"
+  },
+  {
+    "ID": "card_item_suo_shui_yin",
+    "DisplayName": "锁水印"
+  },
+  {
+    "ID": "card_item_qiang_huo_hu_wan",
+    "DisplayName": "强火护腕"
+  },
+  {
+    "ID": "card_item_yu_pei_huo",
+    "DisplayName": "赤玉佩"
+  },
+  {
+    "ID": "card_item_ling_zhu_huo",
+    "DisplayName": "火灵珠"
+  },
+  {
+    "ID": "card_item_suo_huo_yin",
+    "DisplayName": "锁火印"
+  },
+  {
+    "ID": "card_item_qiang_tu_hu_wan",
+    "DisplayName": "强土护腕"
+  },
+  {
+    "ID": "card_item_yu_pei_tu",
+    "DisplayName": "黄玉佩"
+  },
+  {
+    "ID": "card_item_ling_zhu_tu",
+    "DisplayName": "土灵珠"
+  },
+  {
+    "ID": "card_item_suo_tu_yin",
+    "DisplayName": "锁土印"
+  },
+  {
+    "ID": "card_item_zhui_feng_xue",
+    "DisplayName": "追风靴"
+  },
+  {
+    "ID": "card_item_fu_feng_ling",
+    "DisplayName": "缚风铃"
+  },
+  {
+    "ID": "card_item_jie_gu_dan",
+    "DisplayName": "接骨丹"
+  },
+  {
+    "ID": "card_item_hui_chun_dan",
+    "DisplayName": "回春丹"
+  },
+  {
+    "ID": "card_item_shen_xing_dan",
+    "DisplayName": "神行丹"
+  },
+  {
+    "ID": "card_item_qing_xin_dan",
+    "DisplayName": "清心丹"
+  },
+  {
+    "ID": "card_item_ju_yuan_dan",
+    "DisplayName": "聚元丹"
+  },
+  {
+    "ID": "card_item_hui_ling_dan",
+    "DisplayName": "回灵丹"
+  },
+  {
+    "ID": "card_item_tie_jia_fu",
+    "DisplayName": "铁甲符"
+  },
+  {
+    "ID": "card_item_xian_ji_fu",
+    "DisplayName": "先机符"
+  },
+  {
+    "ID": "card_item_ju_yuan_fu",
+    "DisplayName": "聚元符"
+  },
+  {
+    "ID": "card_item_bing_feng_fu",
+    "DisplayName": "冰封符"
+  },
+  {
+    "ID": "card_item_zhen_hun_fu",
+    "DisplayName": "镇魂符"
+  },
+  {
+    "ID": "card_item_chu_ling_jie",
+    "DisplayName": "储灵戒"
+  },
+  {
+    "ID": "card_item_yang_xue_huan",
+    "DisplayName": "养血环"
+  },
+  {
+    "ID": "card_item_gan_qi_huan",
+    "DisplayName": "感气环"
+  },
+  {
+    "ID": "card_item_ning_shen_huan",
+    "DisplayName": "凝神环"
+  },
+  {
+    "ID": "card_item_jie_yuan_huan",
+    "DisplayName": "结缘环"
+  },
+  {
+    "ID": "card_item_chang_ming_deng",
+    "DisplayName": "长明灯"
+  },
+  {
+    "ID": "card_item_ni_lin",
+    "DisplayName": "逆鳞"
+  },
+  {
+    "ID": "card_item_cang_bing_xia",
+    "DisplayName": "藏兵匣"
+  },
+  {
+    "ID": "card_item_jian_nang",
+    "DisplayName": "箭囊"
+  },
+  {
+    "ID": "card_item_xiu_nu",
+    "DisplayName": "袖弩"
+  },
+  {
+    "ID": "card_item_shou_bao_hu_lu",
+    "DisplayName": "收宝葫芦"
+  },
+  {
+    "ID": "card_item_ji_guan_tui_gan",
+    "DisplayName": "机关推杆"
+  },
+  {
+    "ID": "card_item_cui_huo_lu",
+    "DisplayName": "淬火炉"
+  }
+]

@@ -15,10 +15,10 @@ internal static partial class CultivationRewardTests
         if (!condition) throw new InvalidOperationException("功法奖励断言失败：" + detail);
     }
 
-    // 独立夹具沿用金法的真实三个节点，生产数据在编辑器测试中仍可验证原固定奖励。
+    // 独立夹具沿用玄锐诀的真实三个节点，生产数据在编辑器测试中仍可验证原固定奖励。
     internal static CultivationDefine MetalFixture(string id) => new()
     {
-        ID = id, DisplayName = "金法", ScanMode = BackpackScanMode.TopDown, MaxPoint = 100,
+        ID = id, DisplayName = "玄锐诀", ScanMode = BackpackScanMode.TopDown, MaxPoint = 100,
         Points = [
             new() { Threshold = 25, RefId = "card_jin_slash" },
             new() { Threshold = 50, Type = CultivationPointType.CardDraw, RequiredTags = ["验收金", "验收攻击"] },
@@ -50,7 +50,7 @@ internal static partial class CultivationRewardTests
                 var sourceMetal = JsonSerializer.Deserialize<CultivationDefine[]>(json, Json)
                     ?.FirstOrDefault(d => d.ID == "jin_fa");
                 if (sourceMetal == null) continue;
-                Check(sourceMetal.Points[1].RefId == "card_jin_needle", "正式金法 50 点固定给金针");
+                Check(sourceMetal.Points[1].RefId == "card_jin_needle", "正式玄锐诀 50 点固定给金针");
                 sourceMetal.ID = method.ID;
                 sourceMetal.Points[1] = method.Points[1];
                 method = sourceMetal;

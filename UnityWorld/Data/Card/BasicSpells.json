@@ -1,0 +1,1190 @@
+[
+  {
+    "ID": "card_basic_bing_zhui",
+    "DisplayName": "冰锥术",
+    "Desc": "发起10点水系刺击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "Ci",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Jin": 1,
+      "Shui": 1
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "水",
+      "攻击",
+      "刺"
+    ]
+  },
+  {
+    "ID": "card_basic_po_jin",
+    "DisplayName": "破金术",
+    "Desc": "移除对方背包格上的2枚金灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "灵元"
+    ]
+  },
+  {
+    "ID": "card_basic_hua_rui_jie_sha",
+    "DisplayName": "化锐劫煞",
+    "Desc": "移除自身全部出血。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 2
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_san_rui_mie_yuan",
+    "DisplayName": "散锐灭元",
+    "Desc": "移除对方全部锐意。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 2
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_buff_jin",
+    "DisplayName": "锐意术",
+    "Desc": "获得1层锐意。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Jin": 1
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "锐意"
+    ]
+  },
+  {
+    "ID": "card_basic_debuff_jin",
+    "DisplayName": "出血术",
+    "Desc": "对方获得1层出血。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Jin": 1
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "出血"
+    ]
+  },
+  {
+    "ID": "card_basic_po_mu",
+    "DisplayName": "破木术",
+    "Desc": "移除对方背包格上的2枚木灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Jin": 1
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "灵元"
+    ]
+  },
+  {
+    "ID": "card_basic_hua_sheng_jie_sha",
+    "DisplayName": "化生劫煞",
+    "Desc": "移除自身全部中毒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Jin": 2
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_san_sheng_mie_yuan",
+    "DisplayName": "散生灭元",
+    "Desc": "移除对方全部再生。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Jin": 2
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_buff_mu",
+    "DisplayName": "再生术",
+    "Desc": "获得1层再生。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "再生"
+    ]
+  },
+  {
+    "ID": "card_basic_debuff_mu",
+    "DisplayName": "中毒术",
+    "Desc": "对方获得1层中毒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "中毒"
+    ]
+  },
+  {
+    "ID": "card_basic_po_shui",
+    "DisplayName": "破水术",
+    "Desc": "移除对方背包格上的2枚水灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "灵元"
+    ]
+  },
+  {
+    "ID": "card_basic_hua_hai_jie_sha",
+    "DisplayName": "化海劫煞",
+    "Desc": "移除自身全部寒意。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 2
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_san_hai_mie_yuan",
+    "DisplayName": "散海灭元",
+    "Desc": "移除对方全部浩瀚。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 2
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_buff_shui",
+    "DisplayName": "浩瀚术",
+    "Desc": "获得1层浩瀚。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "浩瀚"
+    ]
+  },
+  {
+    "ID": "card_basic_debuff_shui",
+    "DisplayName": "寒意术",
+    "Desc": "对方获得1层寒意。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "寒意"
+    ]
+  },
+  {
+    "ID": "card_basic_po_huo",
+    "DisplayName": "破火术",
+    "Desc": "移除对方背包格上的2枚火灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "灵元"
+    ]
+  },
+  {
+    "ID": "card_basic_hua_yan_jie_sha",
+    "DisplayName": "化炎劫煞",
+    "Desc": "移除自身全部灼烧。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 2
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_san_yan_mie_yuan",
+    "DisplayName": "散炎灭元",
+    "Desc": "移除对方全部心火。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 2
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_buff_huo",
+    "DisplayName": "心火术",
+    "Desc": "获得1层心火。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "心火"
+    ]
+  },
+  {
+    "ID": "card_basic_debuff_huo",
+    "DisplayName": "灼烧术",
+    "Desc": "对方获得1层灼烧。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "灼烧"
+    ]
+  },
+  {
+    "ID": "card_basic_po_tu",
+    "DisplayName": "破土术",
+    "Desc": "移除对方背包格上的2枚土灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "灵元"
+    ]
+  },
+  {
+    "ID": "card_basic_hua_de_jie_sha",
+    "DisplayName": "化德劫煞",
+    "Desc": "移除自身全部石化。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Mu": 2
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_san_de_mie_yuan",
+    "DisplayName": "散德灭元",
+    "Desc": "移除对方全部载德。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Mu": 2
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_buff_tu",
+    "DisplayName": "载德术",
+    "Desc": "获得1层载德。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "载德"
+    ]
+  },
+  {
+    "ID": "card_basic_debuff_tu",
+    "DisplayName": "石化术",
+    "Desc": "对方获得1层石化。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "石化"
+    ]
+  },
+  {
+    "ID": "card_basic_hua_sha",
+    "DisplayName": "化煞术",
+    "Desc": "随机移除自身2层五行负面状态。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "法术",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_san_yuan",
+    "DisplayName": "散元术",
+    "Desc": "随机移除对方2层五行正面状态。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "法术",
+      "驱散"
+    ]
+  },
+  {
+    "ID": "card_basic_ni_zhao",
+    "DisplayName": "泥沼术",
+    "Desc": "对方背包减速3秒。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 1,
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "土",
+      "减速"
+    ]
+  },
+  {
+    "ID": "card_basic_tie_mu_jian",
+    "DisplayName": "铁木箭",
+    "Desc": "发起10点金系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Jin": 1,
+      "Mu": 1
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "木",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_tie_sha_dan",
+    "DisplayName": "铁砂弹",
+    "Desc": "发起10点金系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Jin": 1,
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "土",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_lei_ji",
+    "DisplayName": "雷击",
+    "Desc": "发起10点木系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Mu": 1,
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "火",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_fei_ji",
+    "DisplayName": "飞棘术",
+    "Desc": "发起10点木系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Mu": 1,
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "土",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_bing_bao",
+    "DisplayName": "冰雹术",
+    "Desc": "发起10点水系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Jin": 1,
+      "Shui": 1
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "水",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_ning_lu_jian",
+    "DisplayName": "凝露箭",
+    "Desc": "发起10点水系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Mu": 1,
+      "Shui": 1
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "水",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_rong_jin_jian",
+    "DisplayName": "熔金箭",
+    "Desc": "发起10点火系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Jin": 1,
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "火",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_fei_yu",
+    "DisplayName": "沸雨术",
+    "Desc": "发起10点火系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Shui": 1,
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "火",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_ni_shi_dan",
+    "DisplayName": "泥石弹",
+    "Desc": "发起10点土系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Shui": 1,
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "土",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_yun_shi",
+    "DisplayName": "陨石术",
+    "Desc": "发起10点土系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Huo": 1,
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "土",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_tian_han_di_dong",
+    "DisplayName": "天寒地冻",
+    "Desc": "冻结对方所有主动卡。",
+    "Rarity": 0,
+    "SizeShape": "3",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 3
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "冻结"
+    ]
+  },
+  {
+    "ID": "card_basic_ku_mu_feng_chun",
+    "DisplayName": "枯木逢春",
+    "Desc": "移除自身一张占2格的伤势卡。",
+    "Rarity": 0,
+    "SizeShape": "3",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Mu": 2,
+      "Shui": 1
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "水",
+      "治疗"
+    ]
+  },
+  {
+    "ID": "card_basic_xing_huo_liao_yuan",
+    "DisplayName": "星火燎原",
+    "Desc": "己方背包格上每有1枚木灵元，对方获得1层灼烧。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 2
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "灼烧"
+    ]
+  },
+  {
+    "ID": "card_basic_yi_hua_jie_mu",
+    "DisplayName": "移花接木",
+    "Desc": "召回左侧共边的一张法术，向右部署一张随机候补法术。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Mu": 2
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "召回",
+      "部署"
+    ]
+  },
+  {
+    "ID": "card_basic_hua_tie_wei_ni",
+    "DisplayName": "化铁为泥",
+    "Desc": "对方所有装备本场战斗攻击-1。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 1,
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "土",
+      "装备"
+    ]
+  },
+  {
+    "ID": "card_basic_yi_shang_wei_jia",
+    "DisplayName": "以伤为甲",
+    "Desc": "每有一张共边伤势卡，获得2点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "灵盾"
+    ]
+  },
+  {
+    "ID": "card_basic_ran_xue_hua_ling",
+    "DisplayName": "燃血化灵",
+    "Desc": "自身受到2点伤害，回复3点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "回灵"
+    ]
+  },
+  {
+    "ID": "card_basic_fei_sha_zou_shi",
+    "DisplayName": "飞沙走石",
+    "Desc": "随机使对方一张卡牌向随机方向滑移至受阻。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "位移"
+    ]
+  },
+  {
+    "ID": "card_basic_wan_jian_gui_zong",
+    "DisplayName": "万剑归宗",
+    "Desc": "每有一张共边法宝，计3点金系射击。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Jin": 2
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "法宝",
+      "攻击",
+      "射击"
+    ]
+  },
+  {
+    "ID": "card_basic_yi_gu_zuo_qi",
+    "DisplayName": "一鼓作气",
+    "Desc": "弹药1，灵活。己方背包充能20 Tick。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu",
+      "Amount",
+      "Flexible"
+    ],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "充能"
+    ],
+    "AmountMax": 1
+  },
+  {
+    "ID": "card_basic_tu_gu_na_xin",
+    "DisplayName": "吐故纳新",
+    "Desc": "回收至多3枚灵元为MP，再抽取3枚灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "法术",
+      "灵元"
+    ]
+  },
+  {
+    "ID": "card_basic_jin_chan_tuo_qiao",
+    "DisplayName": "金蝉脱壳",
+    "Desc": "获得6点灵盾，随后召回自身。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "灵盾",
+      "召回"
+    ]
+  },
+  {
+    "ID": "card_basic_po_fu_chen_zhou",
+    "DisplayName": "破釜沉舟",
+    "Desc": "移除自身全部灵盾，每移除1点，下次攻击强化1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "灵盾",
+      "强化"
+    ]
+  },
+  {
+    "ID": "card_basic_wan_ren_qi_fa",
+    "DisplayName": "万刃齐发",
+    "Desc": "每有一张共边功法卡，下次攻击强化2。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Jin": 2
+    },
+    "Tags": [
+      "法术",
+      "金",
+      "共边"
+    ]
+  },
+  {
+    "ID": "card_basic_zhong_mu_cheng_lin",
+    "DisplayName": "众木成林",
+    "Desc": "每有一张共边功法卡，回复2点气血。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Mu": 2
+    },
+    "Tags": [
+      "法术",
+      "木",
+      "共边"
+    ]
+  },
+  {
+    "ID": "card_basic_hui_shui_wei_yin",
+    "DisplayName": "汇水为阴",
+    "Desc": "每有一张共边功法卡，回复1点MP。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 2
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "共边"
+    ]
+  },
+  {
+    "ID": "card_basic_ju_huo_wei_yang",
+    "DisplayName": "聚火为阳",
+    "Desc": "每有一张共边功法卡，抽取1枚灵元。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Huo": 2
+    },
+    "Tags": [
+      "法术",
+      "火",
+      "共边"
+    ]
+  },
+  {
+    "ID": "card_basic_zhong_zhi_cheng_cheng",
+    "DisplayName": "众志成城",
+    "Desc": "每有一张共边功法卡，获得2点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Tu": 2
+    },
+    "Tags": [
+      "法术",
+      "土",
+      "共边"
+    ]
+  },
+  {
+    "ID": "card_basic_dian_hua",
+    "DisplayName": "点化",
+    "Desc": "获得1层通用法宝供能。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "None": 2
+    },
+    "Tags": [
+      "法术",
+      "法宝供能"
+    ]
+  },
+  {
+    "ID": "card_basic_tian_di_tong_han",
+    "DisplayName": "天地同寒",
+    "Desc": "冻结双方所有主动卡。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "FaShu"
+    ],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": [
+      "法术",
+      "水",
+      "冻结"
+    ]
+  }
+]

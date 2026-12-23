@@ -12,12 +12,12 @@
       "QiXue": 15, "TiPo": 15, "QiGan": 30, "LingJi": 12,
       "ShenShi": 16, "WuXing": 10, "JiYuan": 10, "MeiLi": 10
     },
-    "MainGongFaId": "Ling_ZeYuan",
+    "MainGongFaId": "Ling_JuLing",
     "InitGongFa": [
-      { "PlacementIndex": 1, "DefineId": "Ling_ZeYuan", "CurrentPoint": 0 }
+      { "PlacementIndex": 1, "DefineId": "Ling_JuLing", "CurrentPoint": 0 }
     ],
     "InitCardPlacements": [
-      { "Key": "Ling_ZeYuan", "Value": { "X": 3, "Y": 3 } },
+      { "Key": "Ling_JuLing", "Value": { "X": 3, "Y": 3 } },
       { "Key": "card_shui_freeze", "Value": { "X": 1, "Y": 1 } },
       { "Key": "card_huo_shot", "Value": { "X": 4, "Y": 1 } },
       { "Key": "card_mu_stab", "Value": { "X": 1, "Y": 3 } },
@@ -25,7 +25,7 @@
       { "Key": "card_tu_block", "Value": { "X": 5, "Y": 3 } },
       { "Key": "card_jin_heavy_slash", "Value": { "X": 3, "Y": 4 }, "Rotation": "Clockwise60" },
       { "Key": "card_shui_heal", "Value": { "X": 1, "Y": 5 } },
-      { "Key": "card_huo_flame_slash", "Value": { "X": 5, "Y": 5 } }
+      { "Key": "card_basic_debuff_huo", "Value": { "X": 5, "Y": 5 } }
     ]
   },
   {
@@ -41,12 +41,12 @@
       "QiXue": 15, "TiPo": 15, "QiGan": 30, "LingJi": 12,
       "ShenShi": 16, "WuXing": 10, "JiYuan": 10, "MeiLi": 10
     },
-    "MainGongFaId": "Ling_GuiYuan",
+    "MainGongFaId": "Ling_TuNa",
     "InitGongFa": [
-      { "PlacementIndex": 1, "DefineId": "Ling_GuiYuan", "CurrentPoint": 0 }
+      { "PlacementIndex": 1, "DefineId": "Ling_TuNa", "CurrentPoint": 0 }
     ],
     "InitCardPlacements": [
-      { "Key": "Ling_GuiYuan", "Value": { "X": 3, "Y": 3 } },
+      { "Key": "Ling_TuNa", "Value": { "X": 3, "Y": 3 } },
       { "Key": "card_shui_freeze", "Value": { "X": 1, "Y": 1 }, "Rotation": "Clockwise180" },
       { "Key": "card_huo_shot", "Value": { "X": 4, "Y": 1 } },
       { "Key": "card_mu_stab", "Value": { "X": 1, "Y": 3 } },
@@ -54,7 +54,7 @@
       { "Key": "card_tu_block", "Value": { "X": 5, "Y": 3 } },
       { "Key": "card_jin_heavy_slash", "Value": { "X": 3, "Y": 4 }, "Rotation": "Clockwise60" },
       { "Key": "card_shui_heal", "Value": { "X": 1, "Y": 5 } },
-      { "Key": "card_huo_flame_slash", "Value": { "X": 5, "Y": 5 } }
+      { "Key": "card_basic_debuff_huo", "Value": { "X": 5, "Y": 5 } }
     ]
   },
   {
@@ -70,12 +70,12 @@
       "QiXue": 15, "TiPo": 15, "QiGan": 30, "LingJi": 12,
       "ShenShi": 16, "WuXing": 10, "JiYuan": 10, "MeiLi": 10
     },
-    "MainGongFaId": "Ling_YuQi",
+    "MainGongFaId": "Ling_YuFeng",
     "InitGongFa": [
-      { "PlacementIndex": 1, "DefineId": "Ling_YuQi", "CurrentPoint": 0 }
+      { "PlacementIndex": 1, "DefineId": "Ling_YuFeng", "CurrentPoint": 0 }
     ],
     "InitCardPlacements": [
-      { "Key": "Ling_YuQi", "Value": { "X": 3, "Y": 3 } },
+      { "Key": "Ling_YuFeng", "Value": { "X": 3, "Y": 3 } },
       { "Key": "card_shui_freeze", "Value": { "X": 1, "Y": 1 }, "Rotation": "Clockwise180" },
       { "Key": "card_huo_shot", "Value": { "X": 4, "Y": 1 } },
       { "Key": "card_mu_stab", "Value": { "X": 1, "Y": 3 } },
@@ -83,7 +83,7 @@
       { "Key": "card_tu_block", "Value": { "X": 5, "Y": 3 } },
       { "Key": "card_jin_heavy_slash", "Value": { "X": 3, "Y": 4 }, "Rotation": "Clockwise60" },
       { "Key": "card_shui_heal", "Value": { "X": 1, "Y": 5 } },
-      { "Key": "card_huo_flame_slash", "Value": { "X": 5, "Y": 5 } }
+      { "Key": "card_basic_debuff_huo", "Value": { "X": 5, "Y": 5 } }
     ]
   }
 ]

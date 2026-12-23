@@ -1,0 +1,138 @@
+[
+  {
+    "ID": "card_fabao_hou_dun",
+    "DisplayName": "后盾xx",
+    "Desc": "激活期间，每次对拼失败，获得4点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "FaBao"
+    ],
+    "ManaCost": {
+      "None": 2
+    },
+    "Tags": [
+      "法宝",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "card_fabao_hui_ling",
+    "DisplayName": "回灵xx",
+    "Desc": "激活期间，每次对拼获胜，回复1点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "FaBao"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "法宝",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "card_fabao_yin_yuan",
+    "DisplayName": "引元xx",
+    "Desc": "激活期间，每次对拼获胜，抽取2枚灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "FaBao"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "法宝",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "card_fabao_cheng_xue",
+    "DisplayName": "乘血xx",
+    "Desc": "激活期间，每次对拼获胜，对方获得1层出血。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "FaBao"
+    ],
+    "ManaCost": {
+      "Jin": 1
+    },
+    "Tags": [
+      "法宝",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "card_fabao_cheng_du",
+    "DisplayName": "乘毒xx",
+    "Desc": "激活期间，每次对拼获胜，对方获得1层中毒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "FaBao"
+    ],
+    "ManaCost": {
+      "Mu": 1
+    },
+    "Tags": [
+      "法宝",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "card_fabao_cheng_shuang",
+    "DisplayName": "乘霜xx",
+    "Desc": "激活期间，每次对拼获胜，对方获得1层寒意。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "FaBao"
+    ],
+    "ManaCost": {
+      "Shui": 1
+    },
+    "Tags": [
+      "法宝",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "card_fabao_cheng_yan",
+    "DisplayName": "乘焰xx",
+    "Desc": "激活期间，每次对拼获胜，对方获得1层灼烧。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "FaBao"
+    ],
+    "ManaCost": {
+      "Huo": 1
+    },
+    "Tags": [
+      "法宝",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "card_fabao_cheng_yan_tu",
+    "DisplayName": "乘岩xx",
+    "Desc": "激活期间，每次对拼获胜，对方获得1层石化。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "FaBao"
+    ],
+    "ManaCost": {
+      "Tu": 1
+    },
+    "Tags": [
+      "法宝",
+      "对拼"
+    ]
+  }
+]

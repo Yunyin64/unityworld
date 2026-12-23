@@ -40,26 +40,24 @@ namespace UnityWorld.Core
 
         internal void MarkChanged() => Revision++;
 
-        internal bool TryGetFormulaParameter(string statId, bool readOnly, HashSet<string> evaluating, out object value)
+        // 仅有动态贡献的战斗快照需要保留最近一次求得的数值。观察端不会重新调用游戏脚本。
+        private Dictionary<string, float> observedContributions;
+
+        internal bool TryGetFormulaParameter(string statId, bool readOnly, HashSet<string> evaluating, out object value,
+            Func<string, float> contribution = null)
         {
+            // 公式沿用条目的计算值，定义的上下限由最外层读取应用。
             if (_stats.TryGetValue(statId, out var entry))
+                value = entry.ReadFinalValue(readOnly, evaluating, contribution);
+            else if (!_finalCache.TryGetValue(statId, out value))
             {
-                // 公式沿用条目的计算值，定义的上下限由 Get 在返回时应用。
-                value = entry.ReadFinalValue(readOnly, evaluating);
-                return true;
-            }
-
-            if (_finalCache.TryGetValue(statId, out value))
-                return true;
-
-            var define = FindDefinition(statId);
-            if (define != null)
-            {
+                var define = FindDefinition(statId);
+                if (define == null) return false;
                 value = define.DefaultValue;
-                return true;
             }
 
-            return false;
+            if (contribution != null) value = Convert.ToSingle(value) + contribution(statId);
+            return true;
         }
         private readonly Dictionary<string, object> _finalCache = new();
 
@@ -103,19 +101,37 @@ namespace UnityWorld.Core
             return ApplyDefineClamp(statId, rawValue);
         }
 
+        // 同一查询函数既用于当前属性，也用于公式里的属性。保留 Get 作为不含 Hook 的基础读取。
+        internal float GetModified(string statId, Func<string, float> query)
+        {
+            float Read(string id)
+            {
+                float value = query(id);
+                if (value == 0) observedContributions?.Remove(id);
+                else (observedContributions ??= new())[id] = value;
+                return value;
+            }
+
+            return ReadValue(statId, 0f, Read);
+        }
+
         /// <summary>
         /// 观察用只读查询：保留当前缓存有效性，不清脏、不写缓存，也不触发玩法 Hook。
         /// 读取公式及其依赖时也保留缓存状态；缺失条目沿用 Get 的默认值。
         /// </summary>
         public float GetReadOnly(string statId, float defaultValue = 0f)
+            => ReadValue(statId, defaultValue, observedContributions is { Count: > 0 }
+                ? id => observedContributions.GetValueOrDefault(id) : null);
+
+        private float ReadValue(string statId, float defaultValue, Func<string, float> contribution)
         {
             var define = FindDefinition(statId);
             if (define == null) return defaultValue;
 
             var rawValue = _stats.TryGetValue(statId, out var entry)
-                ? entry.GetReadOnlyFinalValue()
+                ? entry.ReadFinalValue(true, contribution: contribution)
                 : define.DefaultValue;
-            return ApplyDefineClamp(statId, rawValue);
+            return ApplyDefineClamp(statId, rawValue + (contribution?.Invoke(statId) ?? 0f));
         }
 
         /// <summary>

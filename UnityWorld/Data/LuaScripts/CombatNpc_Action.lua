@@ -137,10 +137,12 @@ end
 --- @param Domain NpcDomain
 --- @param Size number
 --- @param Exact boolean
-RemoveRandomWound = function(ctx, Domain, Size, Exact)
+--- @param WoundTag string (optional)
+RemoveRandomWound = function(ctx, Domain, Size, Exact, WoundTag)
     ctx:Set("Domain", Domain)
     ctx:Set("Size", tonumber(Size))
     ctx:Set("Exact", Exact)
+    if WoundTag ~= nil then ctx:Set("WoundTag", WoundTag) end
     API:Execute("RemoveRandomWound", ctx)
 end
 

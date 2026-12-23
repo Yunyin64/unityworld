@@ -211,7 +211,7 @@
 
 ### 工作台动作、拼点与属性光环
 
-[主线动作素材](https://github.com/Yunyin64/unityworld/blob/fcb0d9e1bd070788762e0aaa1d5095034ca84c94/UnityWorld/Data/Action/ActionTemplate_Workbench.json) · [拼装回归](../../../../Scripts/Tests/TcaAlignmentTests.Composition.cs) · [CardStatAura](../../../../Data/Modifier/CombatModifierDefines/Lua/CardStatAura.lua)
+[主线动作素材](../../../../Data/Action/ActionTemplate_Workbench.json) · [拼装回归](../../../../Scripts/Tests/TcaAlignmentTests.Composition.cs) · [有效卡和 Buff 的属性汇总](../../../../Scripts/Game/Domain/Combat/CombatScene/CombatSceneData.cs)
 
 | 槽位与 ID / 最终入口 | 参数及效果 | 主线证据 |
 | --- | --- | --- |

@@ -101,13 +101,12 @@ namespace UnityWorld.Core
             _ownerBlock.MarkChanged();
         }
 
-        /// <summary>读取条目及公式依赖，不改变缓存状态。</summary>
-        internal float GetReadOnlyFinalValue() => ReadFinalValue(readOnly: true);
-
-        internal float ReadFinalValue(bool readOnly, HashSet<string> evaluating = null)
+        /// <summary>读取条目及公式依赖，只有常规属性读取才回写基础缓存。</summary>
+        internal float ReadFinalValue(bool readOnly, HashSet<string> evaluating = null, Func<string, float> contribution = null)
         {
             var revision = _ownerBlock.Revision;
-            if (!_isDirty && (!_formulaRevision.HasValue || _formulaRevision == revision))
+            // 公式依赖可能有光环。即使基础值没改，当前阵容也可能已改变。
+            if (!_isDirty && (!_formulaRevision.HasValue || (contribution == null && _formulaRevision == revision)))
                 return _cachedFinalValue;
 
             var define = _ownerBlock.FindDefinition(_statId);
@@ -116,7 +115,7 @@ namespace UnityWorld.Core
             var formula = define?.ExtraBase;
             bool hasFormula = !string.IsNullOrEmpty(formula);
             if (hasFormula)
-                baseValue += EvaluateFormula(formula, readOnly, evaluating ?? new HashSet<string>(StringComparer.Ordinal));
+                baseValue += EvaluateFormula(formula, readOnly, evaluating ?? new HashSet<string>(StringComparer.Ordinal), contribution);
 
             IEnumerable<StatModifier> modifiers = readOnly ? _modifiers.ToArray() : _modifiers;
             float result = Evaluate(baseValue, _addValue, modifiers);
@@ -129,7 +128,7 @@ namespace UnityWorld.Core
             return result;
         }
 
-        private float EvaluateFormula(string formula, bool readOnly, HashSet<string> evaluating)
+        private float EvaluateFormula(string formula, bool readOnly, HashSet<string> evaluating, Func<string, float> contribution)
         {
             if (!evaluating.Add(_statId))
                 throw new InvalidOperationException($"属性公式存在循环依赖：{_statId}");
@@ -140,7 +139,7 @@ namespace UnityWorld.Core
                 expression.EvaluateParameter += (name, args) =>
                 {
                     // 按公式实际使用的参数读取，先重算已经变化的依赖。
-                    if (_ownerBlock.TryGetFormulaParameter(name, readOnly, evaluating, out var value))
+                    if (_ownerBlock.TryGetFormulaParameter(name, readOnly, evaluating, out var value, contribution))
                         args.Result = value;
                 };
                 return Convert.ToSingle(expression.Evaluate());

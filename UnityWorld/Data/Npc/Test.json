@@ -174,18 +174,18 @@
     "InitGongFa": [
       {
         "PlacementIndex": 1,
-        "DefineId": "huo_fa",
+        "DefineId": "Ling_XuanYan",
         "CurrentPoint": 100
       }
     ],
-    "MainGongFaId": "huo_fa",
+    "MainGongFaId": "Ling_XuanYan",
     "InitCardPlacements": [
       {
         "Value": {
           "X": 3,
           "Y": 3
         },
-        "Key": "huo_fa"
+        "Key": "Ling_XuanYan"
       },
       {
         "Value": {

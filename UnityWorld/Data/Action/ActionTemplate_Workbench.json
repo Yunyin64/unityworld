@@ -64,6 +64,6 @@
       { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "Selected"], "Labels": ["己方全场", "所选目标"], "Multiplier": [2, 1] },
       { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [3.5] }
     ],
-    "LuaTemplate": "(caller.definition.Tags:Contains('武器') and caller:matchesCards(API:GetTargetCard(\"{Domain}\", ctx)) and {Amount} or 0)"
+    "LuaTemplate": "(caller:GetObject('EquipmentDefine').Tags:Contains('武器') and MatchWeaponAuraTarget(ctx, \"{Domain}\", caller:GetObject('Owner'), caller:GetObject('ParentCardId')) and {Amount} or 0)"
   }
 ]

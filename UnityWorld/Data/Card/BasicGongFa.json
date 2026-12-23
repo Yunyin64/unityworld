@@ -1,0 +1,547 @@
+[
+  {
+    "ID": "Ling_ShaRui",
+    "DisplayName": "煞锐诀",
+    "Desc": "每轮开始时，对方获得1层出血。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "金",
+      "出血"
+    ]
+  },
+  {
+    "ID": "Ling_ShaSheng",
+    "DisplayName": "煞生诀",
+    "Desc": "每轮开始时，对方获得1层中毒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "木",
+      "中毒"
+    ]
+  },
+  {
+    "ID": "Ling_XuanHai",
+    "DisplayName": "玄海诀",
+    "Desc": "每轮开始时，获得1层浩瀚。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "水",
+      "浩瀚"
+    ]
+  },
+  {
+    "ID": "Ling_ShaHai",
+    "DisplayName": "煞海诀",
+    "Desc": "每轮开始时，对方获得1层寒意。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "水",
+      "寒意"
+    ]
+  },
+  {
+    "ID": "Ling_XuanYan",
+    "DisplayName": "玄炎诀",
+    "Desc": "每轮开始时，获得1层心火。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "火",
+      "心火"
+    ]
+  },
+  {
+    "ID": "Ling_ShaYan",
+    "DisplayName": "煞炎诀",
+    "Desc": "每轮开始时，对方获得1层灼烧。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "火",
+      "灼烧"
+    ]
+  },
+  {
+    "ID": "Ling_XuanDe",
+    "DisplayName": "玄德诀",
+    "Desc": "每轮开始时，获得1层载德。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "土",
+      "载德"
+    ]
+  },
+  {
+    "ID": "Ling_ShaDe",
+    "DisplayName": "煞德诀",
+    "Desc": "每轮开始时，对方获得1层石化。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "土",
+      "石化"
+    ]
+  },
+  {
+    "ID": "Wu_SuiYuQiangGong",
+    "DisplayName": "碎玉强攻诀",
+    "Desc": "每次灵盾耗尽，下次攻击强化3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修",
+      "灵盾",
+      "攻击"
+    ]
+  },
+  {
+    "ID": "Wu_SuiYuQiangZhan",
+    "DisplayName": "碎玉强斩诀",
+    "Desc": "每次灵盾耗尽，下次斩击强化3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修",
+      "灵盾",
+      "斩击"
+    ]
+  },
+  {
+    "ID": "Wu_SuiYuQiangCi",
+    "DisplayName": "碎玉强刺诀",
+    "Desc": "每次灵盾耗尽，下次刺击强化3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修",
+      "灵盾",
+      "刺击"
+    ]
+  },
+  {
+    "ID": "Wu_SuiYuQiangDa",
+    "DisplayName": "碎玉强打诀",
+    "Desc": "每次灵盾耗尽，下次打击强化3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修",
+      "灵盾",
+      "打击"
+    ]
+  },
+  {
+    "ID": "Ling_SuiYuHuiLing",
+    "DisplayName": "碎玉回灵诀",
+    "Desc": "每次灵盾耗尽，回复2点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "灵盾",
+      "回灵"
+    ]
+  },
+  {
+    "ID": "Ling_YuFeng",
+    "DisplayName": "御风诀",
+    "Desc": "每轮开始时，己方背包加速1秒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "加速"
+    ]
+  },
+  {
+    "ID": "Ling_ChengFeng",
+    "DisplayName": "乘风诀",
+    "Desc": "每次对拼获胜，己方背包加速1秒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "Ling_ChengHan",
+    "DisplayName": "乘寒诀",
+    "Desc": "每次对拼获胜，对方背包减速1秒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "Ling_ChengShi",
+    "DisplayName": "乘势诀",
+    "Desc": "每次对拼获胜，己方背包充能10 Tick。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "Ling_ChengLei",
+    "DisplayName": "乘雷诀",
+    "Desc": "每次对拼获胜，对方背包眩晕0.5秒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "Ling_ChengChun",
+    "DisplayName": "乘春诀",
+    "Desc": "每次对拼获胜，回复2点气血。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "Ling_ChengGang",
+    "DisplayName": "乘罡诀",
+    "Desc": "每次对拼获胜，获得2点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "Ling_ChengFengRui",
+    "DisplayName": "乘锋诀",
+    "Desc": "每次对拼获胜，己方下次攻击强化2。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "Ling_ChengXi",
+    "DisplayName": "乘隙诀",
+    "Desc": "每次对拼获胜，对方下次防御强化-2。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修",
+      "对拼"
+    ]
+  },
+  {
+    "ID": "Ling_BaiChuanGuiHai",
+    "DisplayName": "百川归海",
+    "Desc": "每当己方法术卡充满灵元，获得1点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修"
+    ]
+  },
+  {
+    "ID": "Ling_QiLingGongMing",
+    "DisplayName": "器灵共鸣",
+    "Desc": "每当己方法宝激活，抽取2枚灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修"
+    ]
+  },
+  {
+    "ID": "Wu_PingFenQiuSe",
+    "DisplayName": "平分秋色",
+    "Desc": "每次对拼平局，获得4点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修"
+    ]
+  },
+  {
+    "ID": "Wu_TuoTaiHuanGu",
+    "DisplayName": "脱胎换骨",
+    "Desc": "每治愈一张伤势卡，本场战斗体魄+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修"
+    ]
+  },
+  {
+    "ID": "Wu_BaiLianChengGang",
+    "DisplayName": "百炼成钢",
+    "Desc": "每当己方法宝续期，该法宝本场战斗攻击+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修"
+    ]
+  },
+  {
+    "ID": "Ling_XinHuoXiangChuan",
+    "DisplayName": "薪火相传",
+    "Desc": "每当己方法宝失活，抽取2枚灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修"
+    ]
+  },
+  {
+    "ID": "Wu_ChenXuErRu",
+    "DisplayName": "趁虚而入",
+    "Desc": "每当对方灵盾耗尽，己方下次攻击强化3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修"
+    ]
+  },
+  {
+    "ID": "Hun_ShunShiErWei",
+    "DisplayName": "顺势而为",
+    "Desc": "每当己方成功移动对方一张卡牌，己方背包充能10 Tick。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "魂修"
+    ]
+  },
+  {
+    "ID": "Ling_HuangQueZaiHou",
+    "DisplayName": "黄雀在后",
+    "Desc": "每当对方成功补灵，己方背包充能10 Tick。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修"
+    ]
+  },
+  {
+    "ID": "Ling_ChenQiFengSheng",
+    "DisplayName": "尘起风生",
+    "Desc": "己方背包每产生1格软尘，充能2 Tick。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修"
+    ]
+  },
+  {
+    "ID": "Ling_GeAnGuanHuo",
+    "DisplayName": "隔岸观火",
+    "Desc": "每当对方获得灼烧，己方获得1层心火。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "灵修"
+    ]
+  },
+  {
+    "ID": "Wu_JianFengChaZhen",
+    "DisplayName": "见缝插针",
+    "Desc": "每当对方回复气血，对方获得1层出血。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "GongFa",
+      "Passive"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "武修"
+    ]
+  }
+]

@@ -19,9 +19,9 @@
   },
   {
     "ID": "wu_stone_body",
-    "DisplayName": "磐石体",
-    "Desc": "武修防御流功法，身如磐石，坚不可摧。",
-    "Rarity": 1,
+    "DisplayName": "临阵磨枪",
+    "Desc": "每当己方发动招式，对应武器本场战斗攻击+1。",
+    "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
       "GongFa",
@@ -30,9 +30,8 @@
     "ManaCost": {},
     "Tags": [
       "武修",
-      "防御",
-      "磐石",
-      "护甲"
+      "招式",
+      "装备"
     ]
   },
   {
@@ -55,9 +54,9 @@
   },
   {
     "ID": "hun_frost_mind",
-    "DisplayName": "寒冰心经",
-    "Desc": "魂修控制流功法，以冰寒之力冻结敌手行动。",
-    "Rarity": 1,
+    "DisplayName": "后继有人",
+    "Desc": "每当己方卡牌因灵活离场，随机部署一张候补法术。",
+    "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
       "GongFa",
@@ -65,16 +64,13 @@
     ],
     "ManaCost": {},
     "Tags": [
-      "魂修",
-      "控制",
-      "寒冰",
-      "冻结"
+      "魂修"
     ]
   },
   {
     "ID": "jin_fa",
-    "DisplayName": "金法",
-    "Desc": "以金行之力修炼的基础功法，金气锐利，善攻伐。",
+    "DisplayName": "玄锐诀",
+    "Desc": "每轮开始时，获得1层锐意。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -83,15 +79,15 @@
     ],
     "ManaCost": {},
     "Tags": [
+      "灵修",
       "金",
-      "五行",
-      "基础"
+      "锐意"
     ]
   },
   {
     "ID": "mu_fa",
-    "DisplayName": "木法",
-    "Desc": "以木行之力修炼的基础功法，木气生发，善恢复。",
+    "DisplayName": "玄生诀",
+    "Desc": "每轮开始时，获得1层再生。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -100,9 +96,9 @@
     ],
     "ManaCost": {},
     "Tags": [
+      "灵修",
       "木",
-      "五行",
-      "基础"
+      "再生"
     ]
   },
   {

@@ -1,82 +1,94 @@
 [
   {
-    "ID": "Ling_FengRui",
-    "ScanMode": "TopDown",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
-    "DisplayName": "锋锐诀",
-    "Desc": "",
-    "PathType": "Ling",
-    "RealmLevel": 1,
-    "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
-    ],
-    "Tags": ["灵修", "金", "五行", "攻击"]
-  },
-  {
-    "ID": "Ling_JinGang",
+    "ID": "Ling_ChengFengRui",
+    "DisplayName": "乘锋诀",
+    "Desc": "每次对拼获胜，己方下次攻击强化2。",
     "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
-    "DisplayName": "金罡诀",
-    "Desc": "",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "对拼"
     ],
-    "Tags": ["灵修", "金", "五行", "防御"]
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_buff_jin"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_tie_mu_jian"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_wan_ren_qi_fa"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_tie_sha_dan"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_wan_jian_gui_zong"}
+    ]
   },
   {
-    "ID": "Ling_JinYuan",
+    "ID": "Ling_ChengXi",
+    "DisplayName": "乘隙诀",
+    "Desc": "每次对拼获胜，对方下次防御强化-2。",
     "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
-    "DisplayName": "金元诀",
-    "Desc": "",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "对拼"
     ],
-    "Tags": ["灵修", "金", "五行", "运转"]
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_po_mu"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_tie_mu_jian"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_san_yuan"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_hua_tie_wei_ni"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_tie_sha_dan"}
+    ]
   },
   {
-    "ID": "Ling_JinSha",
+    "ID": "Ling_HuangQueZaiHou",
+    "DisplayName": "黄雀在后",
+    "Desc": "每当对方成功补灵，己方背包充能10 Tick。",
     "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
-    "DisplayName": "金煞诀",
-    "Desc": "",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    "Completeness": 1,
+    "Tags": [
+      "灵修"
     ],
-    "Tags": ["灵修", "金", "五行", "Buff"]
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_tu_gu_na_xin"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_dian_hua"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_po_mu"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_tie_sha_dan"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_wan_ren_qi_fa"}
+    ]
+  },
+  {
+    "ID": "Ling_ShaRui",
+    "DisplayName": "煞锐诀",
+    "Desc": "每轮开始时，对方获得1层出血。",
+    "ScanMode": "Outward",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "金",
+      "出血"
+    ],
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_debuff_jin"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_san_yuan"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_san_rui_mie_yuan"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_po_jin"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_tie_sha_dan"}
+    ]
   }
 ]

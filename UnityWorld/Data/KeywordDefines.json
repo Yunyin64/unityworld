@@ -12,6 +12,7 @@
   {"ID": "FaShu", "Script": "Identity.lua"},
   {"ID": "Fixed", "Script": "Fixed.lua"},
   {"ID": "Flexible", "Script": "Flexible.lua"},
+  {"ID": "FuLu", "Script": "FuLu.lua"},
   {"ID": "GongFa", "Script": "GongFa.lua"},
   {"ID": "Item", "Script": "Item.lua"},
   {"ID": "Material", "Script": "Identity.lua"},

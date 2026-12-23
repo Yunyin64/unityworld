@@ -1,0 +1,846 @@
+[
+  {
+    "ID": "card_item_qiang_jin_hu_wan",
+    "DisplayName": "强金护腕",
+    "Desc": "每轮开始时，下次金系攻击强化2。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "金",
+      "强化"
+    ]
+  },
+  {
+    "ID": "card_item_yu_pei_jin",
+    "DisplayName": "白玉佩",
+    "Desc": "战斗开始时，获得1层金系法宝供能。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "金",
+      "法宝供能"
+    ]
+  },
+  {
+    "ID": "card_item_ling_zhu_jin",
+    "DisplayName": "金灵珠",
+    "Desc": "在场时，自身金亲和+3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "金",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_suo_jin_yin",
+    "DisplayName": "锁金印",
+    "Desc": "在场时，对方金亲和-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "金",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_qiang_mu_hu_wan",
+    "DisplayName": "强木护腕",
+    "Desc": "每轮开始时，下次木系攻击强化2。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "木",
+      "强化"
+    ]
+  },
+  {
+    "ID": "card_item_yu_pei_mu",
+    "DisplayName": "青玉佩",
+    "Desc": "战斗开始时，获得1层木系法宝供能。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "木",
+      "法宝供能"
+    ]
+  },
+  {
+    "ID": "card_item_ling_zhu_mu",
+    "DisplayName": "木灵珠",
+    "Desc": "在场时，自身木亲和+3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "木",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_suo_mu_yin",
+    "DisplayName": "锁木印",
+    "Desc": "在场时，对方木亲和-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "木",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_qiang_shui_hu_wan",
+    "DisplayName": "强水护腕",
+    "Desc": "每轮开始时，下次水系攻击强化2。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "水",
+      "强化"
+    ]
+  },
+  {
+    "ID": "card_item_yu_pei_shui",
+    "DisplayName": "黑玉佩",
+    "Desc": "战斗开始时，获得1层水系法宝供能。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "水",
+      "法宝供能"
+    ]
+  },
+  {
+    "ID": "card_item_ling_zhu_shui",
+    "DisplayName": "水灵珠",
+    "Desc": "在场时，自身水亲和+3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "水",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_suo_shui_yin",
+    "DisplayName": "锁水印",
+    "Desc": "在场时，对方水亲和-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "水",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_qiang_huo_hu_wan",
+    "DisplayName": "强火护腕",
+    "Desc": "每轮开始时，下次火系攻击强化2。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "火",
+      "强化"
+    ]
+  },
+  {
+    "ID": "card_item_yu_pei_huo",
+    "DisplayName": "赤玉佩",
+    "Desc": "战斗开始时，获得1层火系法宝供能。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "火",
+      "法宝供能"
+    ]
+  },
+  {
+    "ID": "card_item_ling_zhu_huo",
+    "DisplayName": "火灵珠",
+    "Desc": "在场时，自身火亲和+3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "火",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_suo_huo_yin",
+    "DisplayName": "锁火印",
+    "Desc": "在场时，对方火亲和-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "火",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_qiang_tu_hu_wan",
+    "DisplayName": "强土护腕",
+    "Desc": "每轮开始时，下次土系攻击强化2。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "土",
+      "强化"
+    ]
+  },
+  {
+    "ID": "card_item_yu_pei_tu",
+    "DisplayName": "黄玉佩",
+    "Desc": "战斗开始时，获得1层土系法宝供能。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "土",
+      "法宝供能"
+    ]
+  },
+  {
+    "ID": "card_item_ling_zhu_tu",
+    "DisplayName": "土灵珠",
+    "Desc": "在场时，自身土亲和+3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "土",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_suo_tu_yin",
+    "DisplayName": "锁土印",
+    "Desc": "在场时，对方土亲和-3。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "土",
+      "亲和",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_zhui_feng_xue",
+    "DisplayName": "追风靴",
+    "Desc": "战斗开始时，己方背包加速2秒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品"
+    ]
+  },
+  {
+    "ID": "card_item_fu_feng_ling",
+    "DisplayName": "缚风铃",
+    "Desc": "战斗开始时，对方背包减速2秒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品"
+    ]
+  },
+  {
+    "ID": "card_item_jie_gu_dan",
+    "DisplayName": "接骨丹",
+    "Desc": "移除自身一张占1格的物理伤势卡。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item",
+      "Pill",
+      "Consume"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "物品",
+      "丹药"
+    ],
+    "StackMax": 100
+  },
+  {
+    "ID": "card_item_hui_chun_dan",
+    "DisplayName": "回春丹",
+    "Desc": "回复5点气血。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item",
+      "Pill",
+      "Consume"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "物品",
+      "丹药"
+    ],
+    "StackMax": 100
+  },
+  {
+    "ID": "card_item_shen_xing_dan",
+    "DisplayName": "神行丹",
+    "Desc": "己方背包加速3秒。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item",
+      "Pill",
+      "Consume"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "物品",
+      "丹药"
+    ],
+    "StackMax": 100
+  },
+  {
+    "ID": "card_item_qing_xin_dan",
+    "DisplayName": "清心丹",
+    "Desc": "移除自身5层五行负面状态。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item",
+      "Pill",
+      "Consume"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "物品",
+      "丹药"
+    ],
+    "StackMax": 100
+  },
+  {
+    "ID": "card_item_ju_yuan_dan",
+    "DisplayName": "聚元丹",
+    "Desc": "抽取2枚灵元。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item",
+      "Pill",
+      "Consume"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "物品",
+      "丹药"
+    ],
+    "StackMax": 100
+  },
+  {
+    "ID": "card_item_hui_ling_dan",
+    "DisplayName": "回灵丹",
+    "Desc": "回复3点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item",
+      "Pill",
+      "Consume"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "物品",
+      "丹药"
+    ],
+    "StackMax": 100
+  },
+  {
+    "ID": "card_item_tie_jia_fu",
+    "DisplayName": "铁甲符",
+    "Desc": "战斗开始时，获得4点护甲，随后召回此符。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "FuLu"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "符箓"
+    ]
+  },
+  {
+    "ID": "card_item_xian_ji_fu",
+    "DisplayName": "先机符",
+    "Desc": "战斗开始时，己方背包充能20 Tick，随后召回此符。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "FuLu"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "符箓"
+    ]
+  },
+  {
+    "ID": "card_item_ju_yuan_fu",
+    "DisplayName": "聚元符",
+    "Desc": "战斗开始时，抽取4枚灵元，随后召回此符。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "FuLu"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "符箓"
+    ]
+  },
+  {
+    "ID": "card_item_bing_feng_fu",
+    "DisplayName": "冰封符",
+    "Desc": "战斗开始时，随机冻结对方一张主动卡，随后召回此符。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "FuLu"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "符箓"
+    ]
+  },
+  {
+    "ID": "card_item_zhen_hun_fu",
+    "DisplayName": "镇魂符",
+    "Desc": "战斗开始时，对方背包眩晕0.5秒，随后召回此符。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "FuLu"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "符箓"
+    ]
+  },
+  {
+    "ID": "card_item_chu_ling_jie",
+    "DisplayName": "储灵戒",
+    "Desc": "在场时，自身MP上限+5。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "回灵",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_yang_xue_huan",
+    "DisplayName": "养血环",
+    "Desc": "在场时，自身气血+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "气血",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_gan_qi_huan",
+    "DisplayName": "感气环",
+    "Desc": "在场时，自身气感+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "气感",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_ning_shen_huan",
+    "DisplayName": "凝神环",
+    "Desc": "在场时，自身神识+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "神识",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_jie_yuan_huan",
+    "DisplayName": "结缘环",
+    "Desc": "在场时，自身机缘+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "机缘",
+      "光环"
+    ]
+  },
+  {
+    "ID": "card_item_chang_ming_deng",
+    "DisplayName": "长明灯",
+    "Desc": "与自身共边的法术免疫冻结。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Passive",
+      "Item"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品",
+      "光环",
+      "冻结"
+    ]
+  },
+  {
+    "ID": "card_item_ni_lin",
+    "DisplayName": "逆鳞",
+    "Desc": "每次获得伤势，获得4点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Passive",
+      "Item",
+      "Accessory"
+    ],
+    "ManaCost": {},
+    "Tags": [
+      "物品"
+    ]
+  },
+  {
+    "ID": "card_item_cang_bing_xia",
+    "DisplayName": "藏兵匣",
+    "Desc": "从候补随机部署一件法宝。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "Item"
+    ],
+    "ManaCost": {
+      "Jin": 2
+    },
+    "Tags": [
+      "物品"
+    ]
+  },
+  {
+    "ID": "card_item_jian_nang",
+    "DisplayName": "箭囊",
+    "Desc": "为所有共边卡牌各补充1发弹药。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "Item"
+    ],
+    "ManaCost": {
+      "Mu": 2
+    },
+    "Tags": [
+      "物品"
+    ]
+  },
+  {
+    "ID": "card_item_xiu_nu",
+    "DisplayName": "袖弩",
+    "Desc": "弹药3。发起6点金系射击。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item",
+      "Amount",
+      "SheJi",
+      "Contest"
+    ],
+    "ManaCost": {
+      "Jin": 1
+    },
+    "Tags": [
+      "物品",
+      "攻击",
+      "射击"
+    ],
+    "AmountMax": 3
+  },
+  {
+    "ID": "card_item_shou_bao_hu_lu",
+    "DisplayName": "收宝葫芦",
+    "Desc": "召回左侧共边的一件法宝。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "物品"
+    ]
+  },
+  {
+    "ID": "card_item_ji_guan_tui_gan",
+    "DisplayName": "机关推杆",
+    "Desc": "将右侧共边卡牌向右推动至受阻。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": [
+      "Active",
+      "Item"
+    ],
+    "ManaCost": {
+      "None": 1
+    },
+    "Tags": [
+      "物品"
+    ]
+  },
+  {
+    "ID": "card_item_cui_huo_lu",
+    "DisplayName": "淬火炉",
+    "Desc": "所有共边装备本场战斗攻击+1。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": [
+      "Active",
+      "Item"
+    ],
+    "ManaCost": {
+      "Huo": 2
+    },
+    "Tags": [
+      "物品"
+    ]
+  }
+]

@@ -322,7 +322,8 @@ public static partial class TcaAlignmentTests
         const string setup = "local ctx = sampleContext\nlocal self = {m_Self = templateCard, m_Owner = templateNpc}\n";
         if (action.Tca.APIType == APIType.Aura && action.Tca.Hook.StartsWith("OnModifierStat", StringComparison.Ordinal))
         {
-            const string equipmentQuery = "local caller = {definition = {Tags = {Contains = function() return true end}}, matchesCards = function() return true end}\n";
+            // 与战斗中的装备属性查询相同，模板从上下文读取持有者、父卡和原始装备定义。
+            const string equipmentQuery = "local caller = {GetObject=function(_,key) if key=='EquipmentDefine' then return {Tags={Contains=function() return true end}} elseif key=='ParentCardId' then return 1 end end}\n";
             var result = lua.DoString(setup + equipmentQuery + "return " + template, id);
             Check(result is [double or long], id + " 光环 Lua 返回数值");
         }

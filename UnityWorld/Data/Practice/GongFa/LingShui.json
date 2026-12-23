@@ -1,82 +1,96 @@
 [
   {
-    "ID": "Ling_LiuBian",
-    "ScanMode": "TopDown",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
-    "DisplayName": "流变诀",
-    "Desc": "",
-    "PathType": "Ling",
-    "RealmLevel": 1,
-    "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
-    ],
-    "Tags": ["灵修", "水", "五行", "攻击"]
-  },
-  {
-    "ID": "Ling_ShuiYu",
-    "ScanMode": "TopDown",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
-    "DisplayName": "水御诀",
-    "Desc": "",
-    "PathType": "Ling",
-    "RealmLevel": 1,
-    "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
-    ],
-    "Tags": ["灵修", "水", "五行", "防御"]
-  },
-  {
-    "ID": "Ling_ShuiYuan",
-    "ScanMode": "LeftToRight",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
-    "DisplayName": "水元诀",
-    "Desc": "",
-    "PathType": "Ling",
-    "RealmLevel": 1,
-    "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
-    ],
-    "Tags": ["灵修", "水", "五行", "运转"]
-  },
-  {
-    "ID": "Ling_ShuiLing",
+    "ID": "Ling_ShaHai",
+    "DisplayName": "煞海诀",
+    "Desc": "每轮开始时，对方获得1层寒意。",
     "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
-    "DisplayName": "水灵诀",
-    "Desc": "",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "水",
+      "寒意"
     ],
-    "Tags": ["灵修", "水", "五行", "Buff"]
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_debuff_shui"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_san_yuan"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_san_hai_mie_yuan"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_po_shui"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_ning_lu_jian"}
+    ]
+  },
+  {
+    "ID": "Ling_ChengHan",
+    "DisplayName": "乘寒诀",
+    "Desc": "每次对拼获胜，对方背包减速1秒。",
+    "ScanMode": "LeftToRight",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "对拼"
+    ],
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_debuff_shui"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_ni_zhao"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_bing_zhui"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_bing_bao"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_tian_han_di_dong"}
+    ]
+  },
+  {
+    "ID": "Ling_TuNa",
+    "DisplayName": "吐纳诀",
+    "Desc": "每轮开始时，回复1点MP。",
+    "ScanMode": "Outward",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "资源运转"
+    ],
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_buff_shui"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_tu_gu_na_xin"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_hui_shui_wei_yin"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_ning_lu_jian"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_tian_di_tong_han"}
+    ]
+  },
+  {
+    "ID": "Ling_XuanHai",
+    "DisplayName": "玄海诀",
+    "Desc": "每轮开始时，获得1层浩瀚。",
+    "ScanMode": "TopDown",
+    "BackpackWidth": 5,
+    "BackpackHeight": 5,
+    "PathType": "Ling",
+    "RealmLevel": 1,
+    "MaxPoint": 150,
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "水",
+      "浩瀚"
+    ],
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_buff_shui"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_hua_sha"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_hua_hai_jie_sha"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_po_shui"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_hui_shui_wei_yin"}
+    ]
   }
 ]

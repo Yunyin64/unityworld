@@ -1,82 +1,96 @@
 [
   {
-    "ID": "Ling_ShengFa",
-    "ScanMode": "TopDown",
+    "ID": "Ling_ShaSheng",
+    "DisplayName": "煞生诀",
+    "Desc": "每轮开始时，对方获得1层中毒。",
+    "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
-    "DisplayName": "生发诀",
-    "Desc": "",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "木",
+      "中毒"
     ],
-    "Tags": ["灵修", "木", "五行", "攻击"]
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_debuff_mu"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_san_yuan"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_san_sheng_mie_yuan"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_po_mu"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_lei_ji"}
+    ]
   },
   {
-    "ID": "Ling_QingMu",
+    "ID": "Ling_ChengChun",
+    "DisplayName": "乘春诀",
+    "Desc": "每次对拼获胜，回复2点气血。",
     "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
-    "DisplayName": "青木诀",
-    "Desc": "",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "对拼"
     ],
-    "Tags": ["灵修", "木", "五行", "防御"]
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_buff_mu"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_hua_sha"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_zhong_mu_cheng_lin"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_fei_ji"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_ku_mu_feng_chun"}
+    ]
   },
   {
-    "ID": "Ling_MuYuan",
-    "ScanMode": "Outward",
+    "ID": "Ling_ChengFeng",
+    "DisplayName": "乘风诀",
+    "Desc": "每次对拼获胜，己方背包加速1秒。",
+    "ScanMode": "LeftToRight",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
-    "DisplayName": "木元诀",
-    "Desc": "",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "对拼"
     ],
-    "Tags": ["灵修", "木", "五行", "运转"]
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_buff_mu"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_yi_hua_jie_mu"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_lei_ji"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_zhong_mu_cheng_lin"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_fei_ji"}
+    ]
   },
   {
-    "ID": "Ling_MuLing",
-    "ScanMode": "Outward",
+    "ID": "mu_fa",
+    "DisplayName": "玄生诀",
+    "Desc": "每轮开始时，获得1层再生。",
+    "ScanMode": "TopDown",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
-    "DisplayName": "木灵诀",
-    "Desc": "",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
-    "Completeness": 1.0,
-    "Points": [
-      { "Threshold": 30, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 60, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 90, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 120, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" },
-      { "Threshold": 150, "Type": "Card", "RefId": "card_ling_lun_zhuan_huo_sheng_tu" }
+    "Completeness": 1,
+    "Tags": [
+      "灵修",
+      "木",
+      "再生"
     ],
-    "Tags": ["灵修", "木", "五行", "Buff"]
+    "Points": [
+      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_buff_mu"},
+      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_hua_sha"},
+      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_hua_sheng_jie_sha"},
+      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_po_mu"},
+      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_zhong_mu_cheng_lin"}
+    ]
   }
 ]

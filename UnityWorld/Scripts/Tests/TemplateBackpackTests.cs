@@ -311,7 +311,7 @@ namespace UnityWorld.Tests
             foreach (var scenario in new (string Name, Action<NpcDefine> Change)[]
             {
                 ("缺主功法", d => d.MainGongFaId = ""),
-                ("主功法无实例", d => d.MainGongFaId = "huo_fa"),
+                ("主功法无实例", d => d.MainGongFaId = "Ling_XuanYan"),
                 ("主功法多实例", d => d.InitCardPlacements.Add(new() { Key = "jin_fa", Value = new(5, 5) })),
                 ("主功法错位", d => d.InitCardPlacements[0].Value = new(1, 5)),
                 ("缺坐标", d => d.InitCardPlacements[1].Value = null),

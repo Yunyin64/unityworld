@@ -9,7 +9,7 @@
       { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"] },
       { "Name": "Minimum", "Type": "Int", "Value": [1, 2, 3, 4] }
     ],
-    "LuaTemplate": "backpackMana(self.m_Owner, \"{ManaElement}\") >= {Minimum}"
+    "LuaTemplate": "CountBackpackMana(ctx, \"{ManaElement}\") >= {Minimum}"
   },
   {
     "ID": "scale_backpack_mana",
@@ -20,7 +20,7 @@
     "ParamDefs": [
       { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"] }
     ],
-    "LuaTemplate": "backpackMana(self.m_Owner, \"{ManaElement}\")"
+    "LuaTemplate": "CountBackpackMana(ctx, \"{ManaElement}\")"
   },
   {
     "ID": "scope_select_npcs",

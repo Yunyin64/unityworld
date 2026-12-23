@@ -72,8 +72,10 @@ end
 --- 冻结至下次完整扫描
 --- @param ctx APIContext
 --- @param Domain CardDomain
-Freeze = function(ctx, Domain)
+--- @param FreezeKeyword string (optional)
+Freeze = function(ctx, Domain, FreezeKeyword)
     ctx:Set("Domain", Domain)
+    if FreezeKeyword ~= nil then ctx:Set("FreezeKeyword", FreezeKeyword) end
     API:Execute("Freeze", ctx)
 end
 
