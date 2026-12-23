@@ -127,7 +127,8 @@ public partial class ObserverPresentationLayer : Control
         // 入包时也换算实际格子的大小；设计者缩放整块背包后，飞行卡与最终卡面连续衔接。
         var cells = pack.CardCells(card.Cells).Select(c => packToLayer * c)
             .Select(c => new Rect2(center + (c.Position - targetCenter) * scale, c.Size * scale)).ToArray();
-        ObserverCardPainter.Draw(this, _layout.Art, card, bounds, cells, pack.Grid.MainRow, alpha, p > 0.88f ? (1 - p) / 0.12f : 0);
+        // 入包飞行不是一次成功释放；金色脉冲只来自 Submit 中该角色该实例的 CardUsed。
+        ObserverCardPainter.Draw(this, _layout.Art, card, bounds, cells, pack.Grid.MainRow, alpha);
     }
 
     private void DrawDamage(PresentationCue cue)

@@ -11,7 +11,10 @@ namespace Xianxia.Client.UI;
 /// <summary>在功法进度条下绘制节点，并将点击回传到对应的功法实例。</summary>
 public partial class CultivationRewardMilestones : Control
 {
-    private const float RowHeight = 24;
+    private const float RowHeight = 40;
+    private const float CenterY = 13;
+    private int hovered = -1;
+    private const float MarkWidth = 34;
     private static readonly Color Jade = new("#3d685d");
     private static readonly Color Gold = new("#926740");
     private static readonly Color Ink = new("#263d38");
@@ -23,6 +26,7 @@ public partial class CultivationRewardMilestones : Control
     private int? gongFaId;
     private int currentPoint, maxPoint;
     private bool canClaim;
+    internal bool HasPending => canClaim && pending.Count > 0;
     private float pulse;
 
     /// <summary>待领节点的功法实例 ID 和定义内原序号。</summary>
@@ -56,25 +60,26 @@ public partial class CultivationRewardMilestones : Control
         LayoutMarks();
     }
 
-    private void UpdateAnimation() => SetProcess(IsVisibleInTree() && pending.Count > 0);
+    private void UpdateAnimation() => SetProcess(IsVisibleInTree() && HasPending);
 
     private void LayoutMarks()
     {
         marks.Clear();
         var rowEnds = new List<float>();
-        float inset = Math.Min(10, Size.X / 2);
+        // 首尾节点也要完整容纳数字，点击数字和菱形命中同一个节点。
+        float inset = Math.Min(MarkWidth / 2, Size.X / 2);
         foreach (int index in Enumerable.Range(0, points.Length).OrderBy(i => points[i].Threshold))
         {
             float x = Mathf.Clamp(points[index].Threshold / (float)maxPoint * Size.X, inset, Size.X - inset);
             // 阈值相同或相邻时向下错开，让每个节点都有独立的命中区。
-            int row = rowEnds.FindIndex(end => x - end >= 34);
+            int row = rowEnds.FindIndex(end => x - end >= MarkWidth);
             if (row == -1)
             {
                 row = rowEnds.Count;
                 rowEnds.Add(x);
             }
             else rowEnds[row] = x;
-            marks.Add((index, new Vector2(x, row * RowHeight + 6)));
+            marks.Add((index, new Vector2(x, row * RowHeight + CenterY)));
         }
         CustomMinimumSize = new Vector2(0, Math.Max(1, rowEnds.Count) * RowHeight);
         SetHoveredMark(GetViewport()?.GuiGetHoveredControl() == this ? HitMark(GetLocalMousePosition()) : -1);
@@ -94,29 +99,50 @@ public partial class CultivationRewardMilestones : Control
         foreach (var (index, center) in marks)
         {
             var node = points[index];
-            bool isPending = pending.Contains(index);
-            if (isPending)
-                DrawCircle(center, 6 + glow * 3, new Color(Lit, 0.2f + glow * 0.25f), antialiased: true);
-            Vector2[] diamond = [center + new Vector2(0, -5), center + new Vector2(5, 0),
-                center + new Vector2(0, 5), center + new Vector2(-5, 0)];
-            Color fill = isPending ? Gold.Lerp(Lit, 0.5f + glow * 0.5f)
-                : node.Threshold <= currentPoint ? Gold : new Color("#f6f1e6");
-            DrawColoredPolygon(diamond, fill);
-            DrawPolyline([.. diamond, diamond[0]], Jade, 1, true);
-            DrawString(font, new Vector2(Mathf.Clamp(center.X - 17, 0, Math.Max(0, Size.X - 34)), center.Y + 17),
-                node.Threshold.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center, 34, 12, Ink);
+            if (canClaim && pending.Contains(index))
+                DrawGem(center, glow, hovered == index);
+            else
+            {
+                var diamond = Diamond(center, 5);
+                DrawColoredPolygon(diamond, node.Threshold <= currentPoint ? Gold : new Color("#f6f1e6"));
+                DrawPolyline([.. diamond, diamond[0]], Jade, 1, true);
+            }
+            DrawString(font, new Vector2(center.X - MarkWidth / 2, center.Y + 23),
+                node.Threshold.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center, MarkWidth, 12, Ink);
         }
+    }
+
+    private static Vector2[] Diamond(Vector2 c, float r) =>
+        [c + Vector2.Up * r, c + Vector2.Right * r, c + Vector2.Down * r, c + Vector2.Left * r];
+
+    private void DrawGem(Vector2 center, float glow, bool hot)
+    {
+        float halo = 9 + 3 * glow + (hot ? 1 : 0);
+        DrawCircle(center, halo, new Color(Lit, .2f + .48f * glow + (hot ? .2f : 0)), antialiased: true);
+        DrawArc(center, halo, 0, Mathf.Tau, 40, new Color("#ef9509", .25f + .65f * glow), 1, true);
+        float radius = (hot ? 10 : 8) + glow;
+        var gem = Diamond(center, radius);
+        DrawColoredPolygon(gem, new Color("#ed8704"));
+        DrawColoredPolygon([gem[0], gem[1], gem[3]], hot ? new Color("#fff58b") : Lit);
+        DrawColoredPolygon([gem[0], center, gem[3]], new Color("#fff2a2"));
+        DrawPolyline([.. gem, gem[0]], new Color("#502b10"), 2, true);
+        DrawColoredPolygon(Diamond(center, radius * .44f), hot ? Colors.White : new Color("#fffbd6"));
     }
 
     private int HitMark(Vector2 position)
     {
         foreach (var (index, center) in marks)
-            if (new Rect2(center.X - 10, center.Y - 6, 20, RowHeight).HasPoint(position)) return index;
+            if (new Rect2(center.X - MarkWidth / 2, center.Y - CenterY, MarkWidth, RowHeight).HasPoint(position)) return index;
         return -1;
     }
 
     private void SetHoveredMark(int index)
     {
+        if (hovered != index)
+        {
+            hovered = index;
+            QueueRedraw();
+        }
         MouseDefaultCursorShape = canClaim && pending.Contains(index) ? CursorShape.PointingHand : CursorShape.Arrow;
         if (index < 0)
         {
@@ -133,9 +159,9 @@ public partial class CultivationRewardMilestones : Control
             name = PlayerLoadoutAttributes.RewardName(node, candidates[0]);
         else if (node.Type == CultivationPointType.CardDraw && candidates?.Count == 2)
             name = "抽取卡牌（二选一）";
-        string state = selected != null ? "已领取" : pending.Contains(index) ? "待领取"
+        string state = selected != null ? "已领取"
             : node.Threshold <= currentPoint ? "已解锁" : "待解锁";
-        TooltipText = $"{node.Threshold} 点 · {name} · {state}";
+        TooltipText = pending.Contains(index) ? $"{node.Threshold} 点 · {name}" : $"{node.Threshold} 点 · {name} · {state}";
     }
 
     public override void _GuiInput(InputEvent input)

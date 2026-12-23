@@ -106,8 +106,8 @@ internal static partial class PlayerLoadoutHostCheck
         int slashes = actor.GetAllCards().Count(card => card.DefineId == "card_jin_slash");
         Check(slashes == 1 && marks.IsProcessing(), "25 点待领金斩应在主功法进度条上明灭。");
         Vector2 SlashNode() => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .25f, 6);
-        await HoverUntil(tree, SlashNode, () => marks.TooltipText.EndsWith("待领取"));
-        Check(marks.TooltipText == $"25 点 · {slashName} · 待领取" && marks.MouseDefaultCursorShape == Control.CursorShape.PointingHand,
+        await HoverUntil(tree, SlashNode, () => marks.TooltipText == $"25 点 · {slashName}");
+        Check(marks.TooltipText == $"25 点 · {slashName}" && marks.MouseDefaultCursorShape == Control.CursorShape.PointingHand,
             $"应能悬停待领奖励，实际提示 {marks.TooltipText}。");
         Click(tree.Root, SlashNode());
         await HoverUntil(tree, SlashNode, () => marks.TooltipText.EndsWith("已领取"));
@@ -439,16 +439,16 @@ internal static partial class PlayerLoadoutHostCheck
                 new Vector2(marks.Size.X * threshold / definition.MaxPoint, y);
             Check(first.GetNode<CultivationRewardMilestones>("%RewardMilestones").IsProcessing() &&
                 marks.IsProcessing(), "同名功法分别明灭显示自己的待领节点。");
-            await HoverUntil(tree, () => At(30), () => marks.TooltipText.Contains("金针"));
-            Check(marks.TooltipText == $"{threshold} 点 · 金针 · 待领取", $"同阈值第二节点悬停错误：{marks.TooltipText}。");
+            await HoverUntil(tree, () => At(53), () => marks.TooltipText.Contains("金针"));
+            Check(marks.TooltipText == $"{threshold} 点 · 金针", $"同阈值第二节点悬停错误：{marks.TooltipText}。");
             int count = actor.GetAllCards().Count;
-            Click(tree.Root, At(30));
+            Click(tree.Root, At(53));
             Check(books[1].GetRewards()!.GetSelected(1) == "card_jin_needle" &&
                 books[1].GetRewards()!.GetSelected(0) == null && marks.IsProcessing() &&
                 actor.GetAllCards().Count == count + 1, "点下排节点只领取第二册的第二份奖励。");
             string slashName = CardDefineMgr.Instance.Get("card_jin_slash").DisplayName;
             await HoverUntil(tree, () => At(6), () => marks.TooltipText.Contains(slashName));
-            Check(marks.TooltipText == $"{threshold} 点 · {slashName} · 待领取", "同阈值第一节点仍可悬停。");
+            Check(marks.TooltipText == $"{threshold} 点 · {slashName}", "同阈值第一节点仍可悬停。");
             Click(tree.Root, At(6));
             var firstRewards = books[0].GetRewards()!;
             Check(books[1].GetRewards()!.GetSelected(0) == "card_jin_slash" && !marks.IsProcessing() &&
@@ -494,8 +494,8 @@ internal static partial class PlayerLoadoutHostCheck
         var marks = panel.GetNode<CultivationRewardMilestones>("%RewardMilestones");
         await Frames(tree, 2);
         Vector2 NeedleNode() => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .5f, 6);
-        await HoverUntil(tree, NeedleNode, () => marks.TooltipText == "50 点 · 金针 · 待领取");
-        Check(marks.TooltipText == "50 点 · 金针 · 待领取" && marks.IsProcessing(), "过周后的固定详情应显示待领金针。");
+        await HoverUntil(tree, NeedleNode, () => marks.TooltipText == "50 点 · 金针");
+        Check(marks.TooltipText == "50 点 · 金针" && marks.IsProcessing(), "过周后的固定详情应显示待领金针。");
         Click(tree.Root, NeedleNode());
         await HoverUntil(tree, NeedleNode, () => marks.TooltipText == "50 点 · 金针 · 已领取");
         Check(marks.TooltipText == "50 点 · 金针 · 已领取" && !marks.IsProcessing() &&

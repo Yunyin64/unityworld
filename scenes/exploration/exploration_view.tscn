@@ -8,6 +8,8 @@
 [ext_resource type="Theme" uid="uid://n4uiqj7xb77n" path="res://assets/presentation/test_ui_theme.tres" id="Theme"]
 [ext_resource type="Script" uid="uid://b7t3675ehv73i" path="res://scripts/client/exploration/ExplorationTileThumbnail.cs" id="Tile"]
 [ext_resource type="Script" uid="uid://cola5td0ppent" path="res://scripts/client/ui/exploration/ExplorationView.cs" id="View"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/CharacterCell.tscn" id="CharacterCell"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/BehaviorCardGroup.tscn" id="BehaviorCardGroup"]
 
 [sub_resource type="StyleBoxTexture" id="Paper"]
 content_margin_left = 16.0
@@ -79,6 +81,11 @@ anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("Map")
+
+[node name="CharacterCell" parent="." instance=ExtResource("CharacterCell")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="Hud" type="Control" parent="." unique_id=1401640991]
 anchors_preset = 0
@@ -285,6 +292,11 @@ theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
 theme_override_font_sizes/font_size = 15
 text = "这里显示操作提示"
 autowrap_mode = 3
+
+[node name="BehaviorCardGroup" parent="Hud" instance=ExtResource("BehaviorCardGroup")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="Controls" type="Panel" parent="Hud" unique_id=782712749]
 layout_mode = 0

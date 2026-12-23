@@ -16,6 +16,9 @@ public partial class TemplateCardTile : Control
     private CardTipData? tip;
     private int? occupiedSize;
     private Rect2 ShapeArea => new(6, Size.Y - 25, Size.X * .42f, 22);
+    private Rect2 TileArea => new(5, 5, Math.Max(1, Size.X - 10), Math.Max(1, Size.Y - 29));
+    private SharedCardFace.Cost[] Fees => _card!.ManaCost.Where(c => c.Value > 0)
+        .Select(c => new SharedCardFace.Cost(c.Key, c.Value)).ToArray();
     private bool _transpose, _canDrag, _hovered, _unavailable;
     private readonly StyleBoxFlat _normal = TemplateEditorSkin.Flat(new Color("D5C59E"), new Color("9D8D65"), 1, 5);
     private readonly StyleBoxFlat _hover = TemplateEditorSkin.Flat(new Color("E2D4AE"), new Color("668A68"), 2, 5);
@@ -63,10 +66,13 @@ public partial class TemplateCardTile : Control
         if (!_canDrag || _unavailable || _card == null) return default;
         DetailTips.Hide(this);
         var shape = catalog == null ? _card.GetShape(out var expansion) : _card.GetShape(catalog.GetShape, out expansion);
+        if (shape.Count == 0) return default;
         BackpackCell? grab = null;
-        if (ShapeArea.HasPoint(atPosition))
+        var (content, grid, _) = SharedCardFace.ProjectTile(GetThemeDefaultFont(), TileArea, shape, Fees);
+        bool thumbnail = ShapeArea.HasPoint(atPosition);
+        if (thumbnail || content.HasPoint(atPosition))
         {
-            var grid = BackpackHexGrid.FitCells(ShapeArea, shape.Select(BackpackHexGrid.Local), 14);
+            if (thumbnail) grid = BackpackHexGrid.FitCells(ShapeArea, shape.Select(BackpackHexGrid.Local), 14);
             var (q, r) = BackpackCoordinates.ToAxial(grid.Hit(atPosition));
             grab = new(q, r);
             if (!shape.Contains(grab.Value)) return default;
@@ -94,27 +100,8 @@ public partial class TemplateCardTile : Control
     {
         if (_card == null) return;
         DrawStyleBox(_hovered ? _hover : _normal, new Rect2(Vector2.Zero, Size));
-        var content = new Rect2(5, 5, Math.Max(1, Size.X - 10), Math.Max(1, Size.Y - 29));
-        Color tileColor = _card.ManaCost.Keys.FirstOrDefault() is { } element
-            ? ObserverArtCatalog.ElementColor(element).Lerp(new Color("54655B"), 0.65f)
-            : new Color("6F7563");
-        DrawRect(content, tileColor);
+        SharedCardFace.DrawTile(this, TileArea, NameOf(_card), _texture, _transpose, tip?.Shape ?? [], Fees, _hovered);
         var font = GetThemeDefaultFont();
-        if (_texture != null)
-        {
-            TemplateEditorSkin.DrawFit(this, _texture, new Rect2(content.Position + new Vector2(5, 22), content.Size - new Vector2(10, 25)), _transpose, _canDrag ? 1 : 0.55f);
-            DrawString(font, content.Position + new Vector2(4, 17), ShortName(NameOf(_card), 8), HorizontalAlignment.Center, content.Size.X - 8, 15, new Color("FFF2D0"));
-        }
-        else
-        {
-            string title = NameOf(_card);
-            int count = Math.Max(3, (int)(content.Size.X / 17));
-            var lines = Enumerable.Range(0, Math.Min(3, (title.Length + count - 1) / count)).Select(i =>
-                title.Substring(i * count, Math.Min(count, title.Length - i * count))).ToArray();
-            for (int i = 0; i < lines.Length; i++)
-                DrawString(font, new Vector2(content.Position.X + 3, content.GetCenter().Y - (lines.Length - 1) * 10 + i * 21 + 5),
-                    lines[i], HorizontalAlignment.Center, content.Size.X - 6, 17, new Color("FFF2D0"));
-        }
         string size = occupiedSize is { } cellCount ? $"{cellCount} 格" : "";
         string status = _unavailable ? (size.Length > 0 ? $"{size} · 不可用" : "不可用") : size;
         if (tip?.Shape is { Count: > 0 } shape)
@@ -129,5 +116,4 @@ public partial class TemplateCardTile : Control
     }
 
     internal static string NameOf(CardDefine card) => string.IsNullOrWhiteSpace(card.DisplayName) ? card.ID : card.DisplayName;
-    internal static string ShortName(string value, int count) => value.Length > count ? value[..Math.Max(1, count - 1)] + "…" : value;
 }

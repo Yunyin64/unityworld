@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/exploration/CharacterMenu.cs" id="Menu"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/CharacterMenuButton.tscn" id="Entry"]
+
+[node name="CharacterMenu" type="VBoxContainer"]
+offset_right = 62.0
+offset_bottom = 166.0
+mouse_filter = 1
+theme_override_constants/separation = 6
+script = ExtResource("Menu")
+
+[node name="Info" parent="." instance=ExtResource("Entry")]
+layout_mode = 2
+ActionKey = "info"
+Caption = "信息"
+
+[node name="Zifu" parent="." instance=ExtResource("Entry")]
+layout_mode = 2
+ActionKey = "zifu"
+Caption = "紫府"

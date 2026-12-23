@@ -140,6 +140,16 @@
     "Tags": ["灵修", "灵元", "灵盾"]
   },
   {
+    "ID": "card_ling_lun_zhuan_wan_yong",
+    "DisplayName": "万用转化",
+    "Desc": "支付 1 枚任意灵元，随机生成 1 枚灵元，不消耗 MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "None": 1 },
+    "Tags": ["灵修", "五行", "轮转"]
+  },
+  {
     "ID": "card_ling_lun_zhuan_huo_sheng_tu",
     "DisplayName": "火生土",
     "Desc": "生成1枚土灵元。",

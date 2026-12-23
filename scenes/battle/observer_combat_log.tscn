@@ -4,6 +4,8 @@
 
 [ext_resource type="Texture2D" uid="uid://b2pt0vjebwphv" path="res://assets/art/ui/combat_log_panel.png" id="log"]
 
+[ext_resource type="ShaderMaterial" path="res://scenes/battle/observer_paper.tres" id="ink"]
+
 [sub_resource type="AtlasTexture" id="Texture_log"]
 atlas = ExtResource("log")
 region = Rect2(0, 61, 2172, 598)
@@ -19,22 +21,22 @@ theme = ExtResource("theme")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-self_modulate = Color(0.41, 0.48, 0.57, 1)
+material = ExtResource("ink")
 texture = SubResource("Texture_log")
 expand_mode = 1
 stretch_mode = 0
 
 [node name="Title" type="Label" parent="."]
 anchor_right = 1.0
-offset_left = 50.0
-offset_top = 18.0
-offset_right = -153.0
-offset_bottom = 46.0
+offset_left = 95.0
+offset_top = 20.0
+offset_right = -95.0
+offset_bottom = 49.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.93, 0.89, 0.78, 1)
+theme_override_colors/font_color = Color(1, 0.844, 0.56, 1)
 theme_override_font_sizes/font_size = 21
 text = "战斗记录"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
@@ -42,24 +44,25 @@ clip_text = true
 [node name="Expand" type="Button" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -114.0
+offset_left = -130.0
 offset_top = 21.0
-offset_right = -32.0
-offset_bottom = 47.0
+offset_right = -45.0
+offset_bottom = 51.0
 mouse_filter = 0
 text = "展开"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 17
 
 [node name="Recent" type="RichTextLabel" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 50.0
+offset_left = 60.0
 offset_top = 53.0
-offset_right = -38.0
+offset_right = -56.0
 offset_bottom = -26.0
 mouse_filter = 0
-theme_override_colors/default_color = Color(0.93, 0.89, 0.78, 1)
-theme_override_font_sizes/normal_font_size = 15
+theme_override_colors/default_color = Color(0.969, 0.947, 0.85, 1)
+theme_override_colors/selection_color = Color(0.126, 0.39, 0.319, 1)
+theme_override_font_sizes/normal_font_size = 17
 scroll_active = false
 autowrap_mode = 0
 selection_enabled = true

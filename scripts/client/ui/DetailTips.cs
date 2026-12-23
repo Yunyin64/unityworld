@@ -185,7 +185,7 @@ public partial class DetailTips : CanvasLayer
         var size = _panel.Size * scale;
         var mouse = viewport.GetMousePosition();
         // 虚拟指针触发悬停时系统光标可能仍在窗口外，用触发控件定位。
-        if (_scene == Info && !viewport.GetVisibleRect().HasPoint(mouse))
+        if ((_scene == Info || _scene == Card) && !viewport.GetVisibleRect().HasPoint(mouse))
             mouse = _source!.GetGlobalTransformWithCanvas() * (_source.Size / 2);
         var at = mouse + new Vector2(16, 18);
         if (at.X + size.X > area.End.X) at.X = mouse.X - size.X - 12;

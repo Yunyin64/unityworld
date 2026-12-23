@@ -6,7 +6,7 @@ using Xianxia.Client.Exploration;
 namespace Xianxia.Client.UI.Exploration;
 
 /// <summary>浮在地图上方的身份、日期和地点信息。预留位置直接透出下层地图。</summary>
-internal sealed class ExplorationHud
+internal sealed class ExplorationHud : IDisposable
 {
     private readonly ExplorationArt _art;
     private readonly Label _name, _identity, _date, _where, _title, _coords, _terrain, _distance, _context, _journey, _feedback, _zoom;
@@ -14,11 +14,18 @@ internal sealed class ExplorationHud
     private readonly TextureRect _portrait;
     private readonly ExplorationCalendar _calendar;
     private readonly ExplorationTileThumbnail _preview;
+    private readonly Control placePanel;
+    private readonly Action unbind;
+    private bool disposed;
+    internal BehaviorCardGroup? Cards { get; }
     private ExplorationSnapshot? _displayed;
 
     public ExplorationHud(Control page, ExplorationArt art, ExplorationMap map, Action<bool> setAutomatic, Action continueTrip)
     {
         _art = art;
+        placePanel = page.GetNode<Control>("Hud/Place");
+        if (GameBootstrap.CurrentMode == ClientHostMode.NewGame)
+            Cards = page.GetNode<BehaviorCardGroup>("%BehaviorCardGroup");
         // 固定分区、字体和锚点来自 tscn，代码只写入真实状态并连接交互。
         Label LabelAt(string name) => page.GetNode<Label>("%" + name);
         _name = LabelAt("ActorName");
@@ -40,16 +47,40 @@ internal sealed class ExplorationHud
         _portrait.Texture = art.Portrait;
         _calendar = page.GetNode<ExplorationCalendar>("%Calendar");
         _preview = page.GetNode<ExplorationTileThumbnail>("%Thumbnail");
-        page.GetNode<Button>("%ZoomOut").Pressed += () => map.ChangeZoom(-0.25f);
-        page.GetNode<Button>("%ZoomIn").Pressed += () => map.ChangeZoom(0.25f);
-        _autoMode.Pressed += () => setAutomatic(true);
-        _manualMode.Pressed += () => setAutomatic(false);
+        var zoomOut = page.GetNode<Button>("%ZoomOut");
+        var zoomIn = page.GetNode<Button>("%ZoomIn");
+        void ZoomOut() => map.ChangeZoom(-0.25f);
+        void ZoomIn() => map.ChangeZoom(0.25f);
+        void Auto() => setAutomatic(true);
+        void Manual() => setAutomatic(false);
+        zoomOut.Pressed += ZoomOut;
+        zoomIn.Pressed += ZoomIn;
+        _autoMode.Pressed += Auto;
+        _manualMode.Pressed += Manual;
         _continueTrip.Pressed += continueTrip;
-        BindResponsiveLayout(page);
+        var detachLayout = BindResponsiveLayout(page);
+        unbind = () =>
+        {
+            zoomOut.Pressed -= ZoomOut;
+            zoomIn.Pressed -= ZoomIn;
+            _autoMode.Pressed -= Auto;
+            _manualMode.Pressed -= Manual;
+            _continueTrip.Pressed -= continueTrip;
+            detachLayout();
+        };
         ShowZoom(map.Zoom);
     }
 
-    private void BindResponsiveLayout(Control page)
+    /// <summary>切换场景或新局启动失败时解除界面回调。</summary>
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        unbind();
+        _displayed = null;
+    }
+
+    private Action BindResponsiveLayout(Control page)
     {
         var hud = page.GetNode<Control>("Hud");
         var plate = page.GetNode<Control>("Hud/IdentityPlate");
@@ -66,7 +97,7 @@ internal sealed class ExplorationHud
         void Arrange()
         {
             queued = false;
-            if (!GodotObject.IsInstanceValid(hud) || !hud.IsInsideTree()) return;
+            if (disposed || !GodotObject.IsInstanceValid(hud) || !hud.IsInsideTree()) return;
             // 左上名牌和右上返回保留设计边距。顶栏放不下时，只把居中的历牌换到下一行。
             var top = new Rect2(new Vector2(_calendar.Position.X, calendarY), _calendar.Size);
             var identity = portrait.GetRect().Merge(plate.GetRect()).Grow(6);
@@ -99,9 +130,44 @@ internal sealed class ExplorationHud
         hud.Resized += QueueLayout;
         fields.MinimumSizeChanged += QueueLayout;
         QueueLayout();
+        return () =>
+        {
+            hud.Resized -= QueueLayout;
+            fields.MinimumSizeChanged -= QueueLayout;
+        };
     }
 
     public void ShowZoom(float zoom) => _zoom.Text = $"{zoom:P0}".Replace(" ", "");
+
+    internal void ShowCellBlend(float blend, float mapZoom)
+    {
+        Cards?.SetBlend(blend);
+        if ((blend == 0f || blend == 1f) && _displayed != null) RefreshCards(_displayed);
+        // 邻格详情只留在地图上，近景始终显示本人的所在地。
+        placePanel.Visible = blend < 1f;
+        placePanel.Modulate = new Color(1f, 1f, 1f, 1f - blend);
+        if (blend >= 0.5f) _zoom.Text = "人物格";
+        else ShowZoom(mapZoom);
+    }
+
+    private void RefreshCards(ExplorationSnapshot state)
+    {
+        if (Cards == null) return;
+        int id = state.NpcId;
+        var manager = NpcMgr.Instance;
+        Cards.Bind(BehaviorCardMgr.Instance.GetCards(id),
+            state.CommandsEnabled && state.CanDrawActor && manager.GetById(id) != null,
+            manager.BehaviorSystem.IsIdle(id));
+    }
+
+    internal void SelectCard(ExplorationSnapshot state, int index, string defineId)
+    {
+        if (Cards == null) return;
+        var held = BehaviorCardMgr.Instance.GetCards(state.NpcId);
+        if (index >= 0 && index < held.Count && held[index].DefineId == defineId)
+            Cards.Select(index, held[index]);
+        RefreshCards(state);
+    }
 
     public void Show(ExplorationSnapshot state, TileId selected, bool automatic, bool autoPaused)
     {
@@ -109,6 +175,7 @@ internal sealed class ExplorationHud
         // 会话已停止接收命令时保留故障原因，方便继续查看地图时辨认状态。
         bool showResult = !ReferenceEquals(_displayed, state) || !state.CommandsEnabled;
         _displayed = state;
+        RefreshCards(state);
         _name.Text = state.Name;
         _name.TooltipText = state.Name;
         _autoMode.SetPressedNoSignal(automatic);

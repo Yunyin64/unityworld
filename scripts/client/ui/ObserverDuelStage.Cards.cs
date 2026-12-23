@@ -43,16 +43,50 @@ public partial class ObserverDuelStage
     internal void DrawPreparedCard(Control surface, PendingSnapshot pending, Rect2 bounds, float alpha)
     {
         var element = ObserverArtCatalog.ElementColor(pending.Element);
-        surface.DrawRect(bounds, new Color("122836", alpha * .97f));
-        surface.DrawRect(bounds, new Color(element, alpha * .82f), false, 1.3f);
-        float titleHeight = Mathf.Clamp(bounds.Size.Y * .24f, 13, 20);
-        var art = new Rect2(bounds.Position + new Vector2(3, 3),
-            new Vector2(bounds.Size.X - 6, bounds.Size.Y - titleHeight - 6));
-        DrawCardArt(surface, _layout!.Art, pending.DefineId, pending.ContestType, art, element, alpha);
-        var textAt = new Vector2(bounds.Position.X + 3, bounds.End.Y - 4);
-        int fontSize = Mathf.RoundToInt(Mathf.Clamp(titleHeight - 3, 10, 14));
-        surface.DrawString(surface.GetThemeDefaultFont(), textAt, ObserverArtCatalog.CardName(pending.Name, pending.DefineId),
-            HorizontalAlignment.Center, bounds.Size.X - 6, fontSize, new Color("f0e9d5", alpha));
+        if (bounds.Size.X < 10 || bounds.Size.Y < 10) return;
+        var bronze = new Color("c78e51", alpha);
+        var bright = new Color("ffda95", alpha);
+        var font = surface.GetThemeDefaultFont();
+        float width = bounds.Size.X - 6;
+        surface.DrawRect(bounds.Grow(2), new Color("081519", alpha * .76f));
+        surface.DrawRect(bounds, new Color("10292c", alpha * .98f));
+        surface.DrawRect(bounds, bronze, false, 1.5f);
+        // 同一张待发牌随飞行缩放。只有能容纳两行时才分出“待发·五行”栏，不借用释放光效。
+        bool hasHeader = bounds.Size.Y >= 51 && width >= 31;
+        int tagSize = Math.Clamp((int)(width / 3.5f), 10, 12);
+        float headerHeight = hasHeader ? tagSize + 6 : 0;
+        if (hasHeader)
+        {
+            string tag = "待发";
+            string key = ObserverArtCatalog.ElementName(pending.Element);
+            if (key.Length == 1 && font.GetStringSize($"待发·{key}", fontSize: tagSize).X <= width)
+                tag += "·" + key;
+            surface.DrawRect(new Rect2(bounds.Position + new Vector2(2, 2),
+                new Vector2(bounds.Size.X - 4, headerHeight)), new Color("10453f", alpha));
+            surface.DrawString(font, bounds.Position + new Vector2(3, headerHeight - 1), tag,
+                HorizontalAlignment.Center, width, tagSize, new Color(element, alpha));
+        }
+        string name = ObserverArtCatalog.CardName(pending.Name, pending.DefineId);
+        int size = Math.Clamp((int)(bounds.Size.Y * .18f), 10, 14);
+        while (size > 10 && font.GetStringSize(name, fontSize: size).X > width) size--;
+        if (font.GetStringSize(name, fontSize: size).X > width)
+        {
+            while (name.Length > 1 && font.GetStringSize(name + "…", fontSize: size).X > width) name = name[..^1];
+            name += "…";
+        }
+        var art = new Rect2(bounds.Position + new Vector2(4, headerHeight + 4),
+            new Vector2(bounds.Size.X - 8, bounds.Size.Y - headerHeight - size - 12));
+        if (art.Size.Y > 0)
+            DrawCardArt(surface, _layout!.Art, pending.DefineId, pending.ContestType, art, element, alpha);
+        surface.DrawString(font, new Vector2(bounds.Position.X + 3, bounds.End.Y - 5), name,
+            HorizontalAlignment.Center, width, size, bright);
+        foreach (int x in new[] { -1, 1 })
+            foreach (int y in new[] { -1, 1 })
+            {
+                var corner = bounds.GetCenter() + bounds.Size * new Vector2(x, y) * .5f;
+                surface.DrawLine(corner, corner - new Vector2(x * 5, 0), bright, 2, true);
+                surface.DrawLine(corner, corner - new Vector2(0, y * 5), bright, 2, true);
+            }
     }
 
     private void RefreshContestCards(CombatPresentationEvent? fact)

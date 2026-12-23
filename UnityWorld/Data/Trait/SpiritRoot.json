@@ -1,5 +1,16 @@
 [
     {
+        "id": "root_terrestrial",
+        "displayName": "地灵根",
+        "description": "五行无偏，修炼速度 +100%。",
+        "Type": "Npc",
+        "Category": "spirit_root",
+        "ExclusiveGroup": "spirit_root",
+        "Tags": ["SpiritRoot"],
+        "WorldCount": 0,
+        "Numbers": { "CultivationSpeedPercent": 100 }
+    },
+    {
         "id": "root_metal",
         "displayName": "金灵根",
         "description": "天生亲近金气，握剑时心神格外澄明。",

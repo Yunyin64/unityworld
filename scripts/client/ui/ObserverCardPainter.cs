@@ -6,99 +6,106 @@ using Xianxia.Client.Battle;
 
 namespace Xianxia.Client.UI;
 
-/// <summary>卡面按实际占格裁切，需求份额决定暗亮区域，不推导战斗规则。</summary>
+/// <summary>按每张实例快照分配显示份额。几何、图像、名称和费用标识交给统一卡面。</summary>
 internal static class ObserverCardPainter
 {
     private static readonly string[] ElementOrder = { "Jin", "Mu", "Shui", "Huo", "Tu" };
+    private readonly record struct Segment(string Element, bool Lit);
+
+    internal static SharedCardFace.Cost[] Costs(CardSnapshot card) => Costs(Requirements(card), card.AssignedElements);
+
+    private static IEnumerable<KeyValuePair<string, int>> Requirements(CardSnapshot card) =>
+        card.RequiredElements.Select(e => KeyValuePair.Create(e.Element, e.Amount));
+
+    internal static SharedCardFace.Cost[] Costs(IEnumerable<KeyValuePair<string, int>> mana,
+        IReadOnlyList<string>? assigned) => Project(mana, assigned, null);
+
+    private static SharedCardFace.Cost[] Project(IEnumerable<KeyValuePair<string, int>> mana,
+        IReadOnlyList<string>? assigned, List<Segment>? segments)
+    {
+        // null / 不完整不是零。只有可靠的空清单才能画成 0/N。
+        bool known = assigned != null && !assigned.Any(string.IsNullOrWhiteSpace);
+        var paid = known ? assigned!.GroupBy(e => e).ToDictionary(g => g.Key, g => g.Count()) : new Dictionary<string, int>();
+        var costs = new List<SharedCardFace.Cost>();
+        foreach (var group in mana.Where(e => e.Value > 0).GroupBy(e => e.Key)
+            .OrderBy(g => g.Key == "None").ThenBy(g => Array.IndexOf(ElementOrder, g.Key)))
+        {
+            int required = group.Sum(e => e.Value), current = 0;
+            for (int part = 0; part < required; part++)
+            {
+                // 指定元素先占份额，通用槽只取其余实付颜色。相同元素绝不重复计数。
+                string element = group.Key == "None"
+                    ? ElementOrder.FirstOrDefault(key => paid.GetValueOrDefault(key) > 0) ?? "None"
+                    : group.Key;
+                bool lit = paid.GetValueOrDefault(element) > 0;
+                if (lit)
+                {
+                    paid[element]--;
+                    current++;
+                }
+                segments?.Add(new Segment(element, lit));
+            }
+            costs.Add(new SharedCardFace.Cost(group.Key, required, known ? current : -1));
+        }
+        return costs.ToArray();
+    }
+
     public static void Draw(Control view, ObserverArtCatalog art, CardSnapshot card, Rect2 bounds,
         IReadOnlyList<Rect2> cells, int mainRow, float alpha = 1, float flash = 0)
     {
-        if (cells.Count == 0) return;
-        var requirements = card.RequiredElements.OrderBy(e => e.Element == "None").ThenBy(e => Array.IndexOf(ElementOrder, e.Element))
-            .SelectMany(e => Enumerable.Repeat(e.Element, Math.Max(0, e.Amount))).ToArray();
-        var assigned = card.AssignedElements.GroupBy(e => e).ToDictionary(g => g.Key, g => g.Count());
-        if (requirements.Length == 0)
-            foreach (var cell in cells) view.DrawColoredPolygon(BackpackHexGrid.Corners(cell), new Color(card.IsWound ? new Color("aa7068") : new Color("b6b08b"), alpha));
-        float left = bounds.Position.X;
-        for (int part = 0; part < requirements.Length; part++)
+        if (cells.Count == 0 || alpha <= 0) return;
+        var segments = new List<Segment>();
+        var costs = Project(Requirements(card), card.AssignedElements, segments);
+        if (segments.Count == 0)
         {
-            string element = requirements[part];
-            // 指定色已优先分配，剩余的基础五行按实付颜色点亮通用份额。
-            if (element == "None") element = ElementOrder.FirstOrDefault(e => assigned.GetValueOrDefault(e) > 0) ?? "None";
-            bool lit = assigned.TryGetValue(element, out int count) && count > 0;
-            if (lit) assigned[element] = count - 1;
-            Color color = Bright(element);
-            if (!lit) color = color.Lerp(new Color("586875"), 0.72f).Darkened(0.12f);
-            float right = AreaCut(cells, bounds, (float)(part + 1) / requirements.Length);
+            var ground = card.IsWound ? new Color("341916") : new Color("101b19");
+            foreach (var cell in cells) view.DrawColoredPolygon(BackpackHexGrid.Corners(cell), new Color(ground, alpha));
+        }
+        float left = bounds.Position.X;
+        for (int part = 0; part < segments.Count; part++)
+        {
+            var segment = segments[part];
+            // 实付段保留五行色相，只有段内细带使用亮色，避免满充整格发光。
+            var accent = Bright(segment.Element);
+            var color = new Color("050d10").Lerp(accent, segment.Lit ? .24f : .055f);
+            float right = AreaCut(cells, bounds, (float)(part + 1) / segments.Count);
             foreach (var cell in cells)
             {
                 var slice = ObserverCardSurface.Slice(cell, left, right);
-                if (slice.Length > 0) view.DrawColoredPolygon(slice, new Color(color, alpha));
+                if (slice.Length == 0) continue;
+                view.DrawColoredPolygon(slice, new Color(color, alpha));
+                if (!segment.Lit) continue;
+                float start = left + (right - left) * .18f;
+                var stripe = ObserverCardSurface.Slice(cell, start, start + Mathf.Min(2f, (right - left) * .15f));
+                if (stripe.Length > 0) view.DrawColoredPolygon(stripe, new Color(accent, alpha * .78f));
             }
             left = right;
         }
-        // 卡图随整张牌转向，用格子比例留边，避免小格被固定像素的标题区挤空。
-        var artArea = bounds.Grow(-cells[0].Size.X * .09f);
-        var texture = art.Card(card.DefineId);
-        if (texture != null) BackpackHexGrid.DrawArt(view, texture, artArea, cells, card.Rotation, art.CardTranspose(card.DefineId), alpha * .84f);
-        // 缺图时仍保留实际形状、元素底色及名称，不额外跨空洞画占位图。
-        foreach (var cell in cells)
+
+        // 金色脉冲仅由 CardUsed 驱动。扫光、足额、入包、冻结不触发它，也不改变实付数。
+        string tag = card.IsFrozen ? "冻结" : flash > 0 ? "释放" : card.IsMain ? "主功法" : card.IsWound ? "伤口" :
+            card.IsEquipped ? "装备" : card.IsVital ? "本命" : "";
+        Color edge = card.IsFrozen ? new Color("acf0ff") : card.IsVital ? new Color("83c8b4") :
+            card.IsEquipped ? new Color("f1c56f") : card.IsMain ? new Color("ffdf98") : new Color("be9862");
+        SharedCardFace.Draw(view, bounds, cells, ObserverArtCatalog.CardName(card.Name, card.DefineId),
+            art.Card(card.DefineId), card.Rotation, art.CardTranspose(card.DefineId), costs, alpha,
+            fill: Colors.Transparent, border: edge, tag: tag);
+
+        if (!card.IsFrozen && flash <= 0) return;
+        foreach (var (from, to) in ObserverCardSurface.Outline(card.Cells, cells, mainRow))
         {
-            if (flash > 0) view.DrawColoredPolygon(BackpackHexGrid.Corners(cell), new Color(1, 0.97f, 0.63f, flash * alpha * 0.7f));
+            if (flash > 0)
+            {
+                view.DrawLine(from, to, new Color("ffab33", alpha * flash * .72f), 5, true);
+                view.DrawLine(from, to, new Color("fffbcb", alpha * flash), 2.4f, true);
+            }
             if (card.IsFrozen)
             {
-                view.DrawLine(cell.GetCenter() - cell.Size * .26f, cell.GetCenter() + cell.Size * .26f, new Color("a7e6ff", alpha * 0.55f), 1);
+                // 冰晶沿真实外轮廓断续结霜；不横穿名称或遮住底部的满充数。
+                view.DrawLine(from.Lerp(to, .23f), from.Lerp(to, .77f), new Color("54caff", alpha), 2.6f, true);
+                view.DrawCircle(from, 1.7f, new Color("e8ffff", alpha), true, -1, true);
             }
         }
-        Color outline = card.IsVital ? new Color("83c8b4") : card.IsEquipped ? new Color("f1c56f") :
-            card.IsMain ? new Color("f8df9a") : new Color("637c83");
-        foreach (var edge in ObserverCardSurface.Outline(card.Cells, cells, mainRow))
-        {
-            if (card.IsEquipped || card.IsVital) view.DrawLine(edge.From, edge.To, new Color("334941", alpha), 4, true);
-            view.DrawLine(edge.From, edge.To, new Color(outline, alpha), card.IsMain || card.IsEquipped || card.IsVital ? 2 : 1, true);
-            if (card.IsFrozen) view.DrawLine(edge.From, edge.To, new Color("91dbff", alpha), 2);
-        }
-        var font = view.GetThemeDefaultFont();
-        var nameArea = LabelArea(cells, false);
-        var nameAt = nameArea.Position + new Vector2(2, nameArea.Size.Y * .42f);
-        string name = ObserverArtCatalog.CardName(card.Name, card.DefineId);
-        float labelWidth = nameArea.Size.X - 4;
-        int size = 13;
-        while (size > 10 && font.GetStringSize(name, fontSize: size).X > labelWidth) size--;
-        if (font.GetStringSize(name, fontSize: size).X > labelWidth)
-        {
-            // 只缩短绘制用的文本，详情始终保留全名。按字素截断可保留整字和组合字符。
-            var boundaries = System.Globalization.StringInfo.ParseCombiningCharacters(name);
-            int end = Math.Min(boundaries.Length - 1, Math.Max(0, (int)labelWidth));
-            while (end > 0 && font.GetStringSize(name[..boundaries[end]] + "…", fontSize: size).X > labelWidth) end--;
-            name = name[..boundaries[end]] + "…";
-        }
-        view.DrawStringOutline(font, nameAt, name, HorizontalAlignment.Center, labelWidth, size, 3, new Color("263c43", alpha));
-        view.DrawString(font, nameAt, name, HorizontalAlignment.Center, labelWidth, size, new Color("f5f0d7", alpha));
-        string tag = card.IsFrozen ? "冻结" : card.IsMain ? "主功法" : card.IsWound ? "伤口" :
-            card.IsEquipped ? "装备" : card.IsVital ? "本命" : "";
-        if (tag.Length == 0) return;
-        var tagArea = LabelArea(cells, true);
-        var at = tagArea.Position + new Vector2(2, tagArea.Size.Y * .73f);
-        int tagSize = Math.Clamp((int)((tagArea.Size.X - 4) / tag.Length), 9, 12);
-        view.DrawStringOutline(font, at, tag, HorizontalAlignment.Center, tagArea.Size.X - 4, tagSize, 2, new Color("263c43", alpha));
-        view.DrawString(font, at, tag, HorizontalAlignment.Center, tagArea.Size.X - 4, tagSize, new Color("f5f0d7", alpha));
-    }
-
-    // 标签也选择实际连续占格；L 形底部的冻结标识不能横跨空洞。
-    private static Rect2 LabelArea(IReadOnlyList<Rect2> cells, bool bottom)
-    {
-        float y = bottom ? cells.Max(c => c.Position.Y) : cells.Min(c => c.Position.Y);
-        var row = cells.Where(c => Math.Abs(c.Position.Y - y) < 0.1f).OrderBy(c => c.Position.X).ToArray();
-        var best = row[0];
-        var current = best;
-        foreach (var cell in row.Skip(1))
-        {
-            if (cell.Position.X - current.End.X < cell.Size.X * 0.2f) current = current.Merge(cell);
-            else current = cell;
-            if (current.Size.X > best.Size.X) best = current;
-        }
-        return best;
     }
 
     // 横向面积分位使 L 形等非矩形卡的需求份额相等，空洞不绘制。

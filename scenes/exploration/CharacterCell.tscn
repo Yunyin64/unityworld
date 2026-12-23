@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/exploration/CharacterCell.cs" id="Cell"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/Character.tscn" id="Character"]
+
+[sub_resource type="SystemFont" id="PlaceFont"]
+font_names = PackedStringArray("KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC")
+
+[sub_resource type="StyleBoxFlat" id="PlaceInk"]
+content_margin_left = 18.0
+content_margin_top = 5.0
+content_margin_right = 18.0
+content_margin_bottom = 5.0
+bg_color = Color(0.08, 0.18, 0.15, 0.84)
+border_width_bottom = 1
+border_width_top = 1
+border_color = Color(0.86, 0.73, 0.46, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="CharacterCell" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+clip_contents = true
+mouse_force_pass_scroll_events = false
+script = ExtResource("Cell")
+
+[node name="TerrainColor" type="ColorRect" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.604, 0.718, 0.369, 1)
+mouse_filter = 2
+
+[node name="Landscape" type="TextureRect" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Seat" type="AspectRatioContainer" parent="."]
+anchor_left = 0.1
+anchor_right = 0.34
+anchor_top = 0.46
+anchor_bottom = 0.83
+alignment_vertical = 2
+mouse_filter = 1
+
+[node name="Character" parent="Seat" instance=ExtResource("Character")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PlaceName" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.22
+anchor_right = 0.22
+anchor_top = 0.855
+anchor_bottom = 0.855
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_fonts/font = SubResource("PlaceFont")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(1, 0.93, 0.75, 1)
+theme_override_styles/normal = SubResource("PlaceInk")
+text = "草原"
+horizontal_alignment = 1

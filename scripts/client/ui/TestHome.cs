@@ -24,12 +24,15 @@ public partial class TestHome : Control
     public override void _Ready()
     {
         if (GameBootstrap.CurrentMode != ClientHostMode.TestHome) return;
+        Resized += FitMenu;
+        FitMenu();
         _settings = GetNode<ClientUiScale>("/root/ClientUiScale");
         _slider = GetNode<HSlider>("%ScaleSlider");
         _percent = GetNode<Label>("%ScalePercent");
         _slider.ValueChanged += value => _settings.SetPercent((int)value);
         _settings.Changed += RefreshScale;
         RefreshScale(_settings.Percent);
+        GetNode<Button>("%NewGame").Pressed += () => OpenTool(ClientHostMode.NewGame);
         GetNode<Button>("%Recruitment").Pressed += () => OpenTool(ClientHostMode.Recruitment);
         GetNode<Button>("%MapTest").Pressed += () => OpenTool(ClientHostMode.Exploration);
         GetNode<Button>("%Map3D").Pressed += () => OpenTool(ClientHostMode.Exploration3D);
@@ -56,6 +59,15 @@ public partial class TestHome : Control
             _ = PlayerLoadoutHostCheck.Run(this, cardTipOnly: true);
         else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-cultivation-reward-picker"))
             _ = PlayerLoadoutHostCheck.Run(this, rewardPickerOnly: true);
+    }
+
+    // 放大 UI 后，所有入口仍在窗口内，长菜单可滚动。
+    private void FitMenu()
+    {
+        var menu = GetNode<Control>("Menu");
+        float halfHeight = Mathf.Min(342f, Mathf.Max(0f, Size.Y * 0.5f - 12f));
+        menu.OffsetTop = -halfHeight;
+        menu.OffsetBottom = halfHeight;
     }
 
     private void RefreshScale(int percent)
@@ -150,6 +162,7 @@ public partial class TestHome : Control
     /// <summary>退出首页时释放本页建立的测试世界。</summary>
     public override void _ExitTree()
     {
+        Resized -= FitMenu;
         if (_settings != null) _settings.Changed -= RefreshScale;
         _settings = null;
         if (loadout != null) loadout.Closed -= CloseLoadoutWindow;

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Theme" path="res://assets/presentation/test_ui_theme.tres" id="1"]
+[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="1"]
 [ext_resource type="Script" path="res://scripts/client/ui/CardTip.cs" id="2"]
 [ext_resource type="Script" path="res://scripts/client/ui/loadout/CultivationRewardMilestones.cs" id="3"]
 
@@ -134,8 +134,10 @@ unique_name_in_owner = true
 visible = false
 mouse_filter = 2
 
-[node name="Label" type="Label" parent="Content/BodyScroll/Body/ManaRow"]
+[node name="ManaLabel" type="Label" parent="Content/BodyScroll/Body/ManaRow"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(78, 0)
+size_flags_vertical = 0
 text = "灵元需求"
 theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
 mouse_filter = 2
@@ -143,6 +145,8 @@ mouse_filter = 2
 [node name="Mana" type="HFlowContainer" parent="Content/BodyScroll/Body/ManaRow"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 4
 mouse_filter = 2
 
 [node name="BackpackRow" type="HBoxContainer" parent="Content/BodyScroll/Body"]
@@ -241,5 +245,6 @@ mouse_filter = 2
 
 [node name="Practice" type="CheckButton" parent="Content/BodyScroll/Body"]
 unique_name_in_owner = true
+theme_type_variation = &"EditorToggle"
 visible = false
 text = "修炼"

@@ -4,6 +4,18 @@
 [ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="2"]
 [ext_resource type="Theme" path="res://assets/presentation/test_ui_theme.tres" id="3"]
 
+[sub_resource type="StyleBoxFlat" id="Start"]
+bg_color = Color(0.81, 0.68, 0.42, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.88, 0.65, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
 [node name="TestHome" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -40,86 +52,103 @@ theme_override_constants/margin_right = 20
 theme_override_constants/margin_top = 12
 theme_override_constants/margin_bottom = 16
 
-[node name="Entries" type="VBoxContainer" parent="Menu/Margin"]
-alignment = 1
-theme_override_constants/separation = 5
+[node name="Scroll" type="ScrollContainer" parent="Menu/Margin"]
+horizontal_scroll_mode = 0
+follow_focus = true
 
-[node name="Title" type="Label" parent="Menu/Margin/Entries"]
+[node name="Entries" type="VBoxContainer" parent="Menu/Margin/Scroll"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Menu/Margin/Scroll/Entries"]
 theme_override_font_sizes/font_size = 32
 theme_override_colors/font_color = Color(0.96, 0.91, 0.74, 1)
 text = "测试首页"
 
-[node name="Rule" type="HSeparator" parent="Menu/Margin/Entries"]
-
-[node name="Recruitment" type="Button" parent="Menu/Margin/Entries"]
+[node name="NewGame" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 52)
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.12, 0.21, 0.17, 1)
+theme_override_colors/font_focus_color = Color(0.12, 0.21, 0.17, 1)
+theme_override_colors/font_hover_color = Color(1, 0.93, 0.74, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.93, 0.74, 1)
+theme_override_styles/normal = SubResource("Start")
+text = "开始新游戏"
+
+[node name="Rule" type="HSeparator" parent="Menu/Margin/Scroll/Entries"]
+
+[node name="Recruitment" type="Button" parent="Menu/Margin/Scroll/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
 text = "山门收徒"
 
-[node name="Map3D" type="Button" parent="Menu/Margin/Entries"]
+[node name="Map3D" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 text = "3D 世界探索"
 
-[node name="MapTest" type="Button" parent="Menu/Margin/Entries"]
+[node name="MapTest" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 text = "2D 地图测试"
 
-[node name="BattleTest" type="Button" parent="Menu/Margin/Entries"]
+[node name="BattleTest" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 tooltip_text = "用默认双方进入完整战斗。自选双方请到角色模板编辑器进入试战。"
 text = "战斗测试"
 
-[node name="TemplateEditor" type="Button" parent="Menu/Margin/Entries"]
+[node name="TemplateEditor" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 text = "角色模板编辑器"
 
-[node name="TcaEditor" type="Button" parent="Menu/Margin/Entries"]
+[node name="TcaEditor" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 text = "TCA 制卡工作台"
 
-[node name="AnimationEditor" type="Button" parent="Menu/Margin/Entries"]
+[node name="AnimationEditor" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 text = "动画编辑器"
 
-[node name="ArtLibrary" type="Button" parent="Menu/Margin/Entries"]
+[node name="ArtLibrary" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 text = "素材库"
 
-[node name="MapEditor" type="Button" parent="Menu/Margin/Entries"]
+[node name="MapEditor" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 text = "地图编辑器"
 
-[node name="CardLoadout" type="Button" parent="Menu/Margin/Entries"]
+[node name="CardLoadout" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 42)
 text = "功法背包"
 
-[node name="LeaveLoadoutSession" type="Button" parent="Menu/Margin/Entries"]
+[node name="LeaveLoadoutSession" type="Button" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
 visible = false
 text = "结束功法背包测试"
 
-[node name="LoadoutError" type="Label" parent="Menu/Margin/Entries"]
+[node name="LoadoutError" type="Label" parent="Menu/Margin/Scroll/Entries"]
 unique_name_in_owner = true
 visible = false
 theme_override_colors/font_color = Color(1, 0.6, 0.53, 1)
 autowrap_mode = 2
 
-[node name="ScaleSetting" type="HBoxContainer" parent="Menu/Margin/Entries"]
+[node name="ScaleSetting" type="HBoxContainer" parent="Menu/Margin/Scroll/Entries"]
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="Menu/Margin/Entries/ScaleSetting"]
+[node name="Label" type="Label" parent="Menu/Margin/Scroll/Entries/ScaleSetting"]
 text = "界面缩放"
 
-[node name="ScaleSlider" type="HSlider" parent="Menu/Margin/Entries/ScaleSetting"]
+[node name="ScaleSlider" type="HSlider" parent="Menu/Margin/Scroll/Entries/ScaleSetting"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -132,7 +161,7 @@ tick_count = 4
 ticks_on_borders = true
 tooltip_text = "Ctrl + / − 调整，Ctrl + 0 恢复 100%"
 
-[node name="ScalePercent" type="Label" parent="Menu/Margin/Entries/ScaleSetting"]
+[node name="ScalePercent" type="Label" parent="Menu/Margin/Scroll/Entries/ScaleSetting"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 0)
 horizontal_alignment = 2

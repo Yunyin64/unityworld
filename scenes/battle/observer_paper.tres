@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[sub_resource type="Shader" id="InkOnBronze"]
+code = "shader_type canvas_item;
+
+// Attached only to the three illustrated paper frames, never to the stage or its children.
+void fragment() {
+    vec3 pigment = COLOR.rgb;
+    float value = dot(pigment, vec3(0.26, 0.62, 0.12));
+    // The upright scroll has a second, darker parchment below its heading.
+    float inner = step(TEXTURE_PIXEL_SIZE.y, TEXTURE_PIXEL_SIZE.x)
+        * smoothstep(0.047, 0.060, min(UV.x, 1.0 - UV.x))
+        * smoothstep(0.178, 0.19, UV.y) * (1.0 - smoothstep(0.942, 0.958, UV.y));
+    float grain = value + inner * 0.24;
+    float paper = smoothstep(0.55, 0.70, grain);
+    vec3 ink = vec3(0.021, 0.047, 0.055) + clamp(grain - 0.78, -0.12, 0.18) * vec3(0.085, 0.12, 0.13);
+    vec3 bronze = max(value - 0.07, 0.0) * vec3(0.94, 0.63, 0.34) + vec3(0.038, 0.024, 0.014);
+    COLOR.rgb = mix(bronze, ink, paper);
+}"
+
+[resource]
+shader = SubResource("InkOnBronze")

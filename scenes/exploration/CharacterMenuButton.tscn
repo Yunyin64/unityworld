@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/exploration/CharacterMenuButton.cs" id="Button"]
+
+[sub_resource type="SystemFont" id="Brush"]
+font_names = PackedStringArray("KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC")
+
+[node name="CharacterMenuButton" type="TextureButton"]
+custom_minimum_size = Vector2(62, 80)
+offset_right = 62.0
+offset_bottom = 80.0
+mouse_default_cursor_shape = 2
+ignore_texture_size = true
+script = ExtResource("Button")
+
+[node name="Icon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -29.0
+offset_right = 29.0
+offset_top = 1.0
+offset_bottom = 59.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+offset_top = 58.0
+offset_bottom = 80.0
+theme_override_fonts/font = SubResource("Brush")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.96, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.16, 0.13, 0.98)
+theme_override_constants/outline_size = 5
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "信息"
+mouse_filter = 2

@@ -10,33 +10,39 @@
 
 [ext_resource type="Texture2D" uid="uid://csgwgadfmi5bs" path="res://assets/art/ui/backpack_base.png" id="backpack"]
 
+[ext_resource type="ShaderMaterial" path="res://scenes/battle/observer_paper.tres" id="ink"]
+
 [sub_resource type="AtlasTexture" id="Texture_backpack"]
 atlas = ExtResource("backpack")
 region = Rect2(0, 0, 1122, 1402)
 
 [node name="Backpack" type="Control"]
-offset_right = 270.0
-offset_bottom = 314.0
+offset_right = 348.0
+offset_bottom = 404.0
 mouse_filter = 2
 theme = ExtResource("theme")
 
 [node name="Scroll" type="TextureRect" parent="."]
-offset_right = 270.0
-offset_bottom = 290.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -30.0
 mouse_filter = 2
-self_modulate = Color(0.41, 0.48, 0.57, 1)
+material = ExtResource("ink")
 texture = SubResource("Texture_backpack")
 expand_mode = 1
 stretch_mode = 0
 
 [node name="Title" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 10.0
-offset_right = 254.0
-offset_bottom = 34.0
+anchor_right = 1.0
+offset_left = 44.0
+offset_top = 18.0
+offset_right = -44.0
+offset_bottom = 41.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.93, 0.89, 0.78, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.821, 0.535, 1)
+theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.03, 0.084, 0.084, 0.92)
+theme_override_font_sizes/font_size = 20
 text = "我方 · 储物阵"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -44,13 +50,16 @@ text_overrun_behavior = 3
 clip_text = true
 
 [node name="Scan" type="Label" parent="."]
-offset_left = 18.0
-offset_top = 33.0
-offset_right = 252.0
-offset_bottom = 50.0
+anchor_right = 1.0
+offset_left = 35.0
+offset_top = 41.0
+offset_right = -35.0
+offset_bottom = 62.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.73, 0.76, 0.76, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.884, 0.939, 0.852, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.084, 0.084, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 15
 text = "逐行 · 第1轮 · 1/5批 · 第1行"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -58,10 +67,12 @@ text_overrun_behavior = 3
 clip_text = true
 
 [node name="Grid" type="Control" parent="."]
-offset_left = 20.0
-offset_top = 52.0
-offset_right = 250.0
-offset_bottom = 275.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 23.0
+offset_top = 73.0
+offset_right = -23.0
+offset_bottom = -47.0
 mouse_filter = 0
 clip_contents = true
 script = ExtResource("grid")
@@ -69,15 +80,14 @@ DustIcon = ExtResource("dust")
 DissolveShader = ExtResource("dissolve_shader")
 
 [node name="GridPreview" type="Panel" parent="Grid"]
-offset_right = 230.0
-offset_bottom = 223.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 theme_type_variation = &"CellPanel"
 
 [node name="Caption" type="Label" parent="Grid/GridPreview"]
-offset_top = 89.0
-offset_right = 230.0
-offset_bottom = 136.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 1
 theme_override_colors/font_color = Color(0.73, 0.76, 0.76, 1)
 theme_override_font_sizes/font_size = 20
@@ -103,21 +113,23 @@ clip_children = 1
 [node name="Ring" type="Node2D" parent="Grid/ManaAndScan/RingMask"]
 
 [node name="ScanState" type="Panel" parent="."]
-offset_left = 4.0
-offset_top = 290.0
-offset_right = 266.0
-offset_bottom = 314.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = -30.0
+offset_right = -5.0
 mouse_filter = 2
 theme_type_variation = &"DarkPanel"
 
 [node name="Progress" type="Label" parent="ScanState"]
-offset_left = 8.0
-offset_top = 2.0
-offset_right = 254.0
-offset_bottom = 22.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_right = -6.0
 mouse_filter = 1
 theme_override_colors/font_color = Color(0.9098, 0.8902, 0.80784, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 15
 text = "进度 0/10 Tick  常速"
 horizontal_alignment = 1
 vertical_alignment = 1

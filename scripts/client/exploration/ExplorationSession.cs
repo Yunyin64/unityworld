@@ -15,6 +15,7 @@ public sealed class ExplorationSession : IDisposable
 {
     private readonly int _seed;
     private int _npcId;
+    private Npc? player;
     private bool _ownsWorld;
     private bool _inCommand;
     private bool _weekFaulted;
@@ -23,7 +24,13 @@ public sealed class ExplorationSession : IDisposable
 
     public ExplorationSnapshot Snapshot { get; private set; } = null!;
 
-    public static ExplorationSession Open(int seed = 12345)
+    /// <summary>地图、收徒和三维探索沿用普通角色出生。</summary>
+    public static ExplorationSession Open(int seed = 12345) => Open(seed, newGame: false);
+
+    /// <summary>新局仅在主位面创建模板指定的玩家，落地后才生成首帧。</summary>
+    public static ExplorationSession OpenNewGame(int seed = 12345) => Open(seed, newGame: true);
+
+    private static ExplorationSession Open(int seed, bool newGame)
     {
         var session = new ExplorationSession(seed);
         try
@@ -34,8 +41,10 @@ public sealed class ExplorationSession : IDisposable
                 preparedAppearance: GameBootstrap.Assets.Appearance(dataRoot));
             session._ownsWorld = true;
             WorldMgr.Start();
-            var actor = PlaneMgr.Instance.MainPlane.Spawn(new BirthContext());
+            var plane = PlaneMgr.Instance.MainPlane;
+            var actor = newGame ? plane.SpawnPlayer() : plane.Spawn(new BirthContext());
             session._npcId = actor.Id;
+            if (newGame) session.player = actor;
             session.Snapshot = session.ReadSnapshot("");
             return session;
         }
@@ -44,6 +53,19 @@ public sealed class ExplorationSession : IDisposable
             session.Dispose();
             throw;
         }
+    }
+
+    // 重开时可能复用同一编号。只有本局创建、当前仍登记在所显示位置的本人可以打开窗口。
+    internal Npc? CurrentPlayer()
+    {
+        if (!_ownsWorld || player == null || !Snapshot.CanDrawActor || Snapshot.NpcId != _npcId) return null;
+        var manager = NpcMgr.Instance;
+        var actor = manager?.GetById(Snapshot.NpcId);
+        if (actor == null || !ReferenceEquals(actor, player)) return null;
+        var position = manager!.PositionSystem.GetPosition(actor.Id);
+        return position != null && position.PlaneId == Snapshot.PlaneId && position.TileId == Snapshot.Position &&
+            PlaneMgr.Instance?.GetPlaneById(position.PlaneId)?.ContainsNpc(actor.Id) == true &&
+            manager.BioSystem.GetData(actor.Id).IsAlive ? actor : null;
     }
 
     /// <summary>换代后刷新地图，或切到同一世界中已入门的弟子。刷新失败保留原观察对象。</summary>
@@ -238,6 +260,7 @@ public sealed class ExplorationSession : IDisposable
     {
         if (!_ownsWorld) return;
         _ownsWorld = false;
+        player = null;
         WorldMgr.End();
     }
 }

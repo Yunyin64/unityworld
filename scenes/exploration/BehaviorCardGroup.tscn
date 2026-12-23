@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/exploration/BehaviorCardGroup.cs" id="Script"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/BehaviorCard.tscn" id="Card"]
+
+[node name="BehaviorCardGroup" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("Script")
+CardScene = ExtResource("Card")
+
+[node name="Window" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 0
+follow_focus = true
+mouse_filter = 1
+
+[node name="Row" type="HBoxContainer" parent="Window"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+mouse_filter = 2

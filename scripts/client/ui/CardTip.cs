@@ -33,12 +33,16 @@ public partial class CardTip : PanelContainer
             oldLayout.Level == newLayout.Level && oldLayout.ScanCenter == newLayout.ScanCenter &&
             oldLayout.ValidCells.SequenceEqual(newLayout.ValidCells) && oldLayout.MainCardCells.SequenceEqual(newLayout.MainCardCells) &&
             oldLayout.EquipmentCells.SequenceEqual(newLayout.EquipmentCells);
-        if (prior != null && sameLayout &&
-            prior with { Shape = data.Shape, Keywords = data.Keywords, Mana = data.Mana, Layout = data.Layout } == data &&
+        bool sameCharge = prior?.AssignedElements is { } paidElements
+            ? data.AssignedElements != null && paidElements.SequenceEqual(data.AssignedElements)
+            : data.AssignedElements == null;
+        if (prior != null && sameLayout && sameCharge &&
+            prior with { Shape = data.Shape, Keywords = data.Keywords, Mana = data.Mana,
+                AssignedElements = data.AssignedElements, Layout = data.Layout } == data &&
             prior.Shape.SequenceEqual(data.Shape) && prior.Keywords.SequenceEqual(data.Keywords) && prior.Mana.SequenceEqual(data.Mana))
             return false;
-        // 制卡窗口可以就地改圆心。留一份上次绘制的布局，避免同一引用掩盖变化。
-        current = data with { Layout = data.Layout?.Clone() };
+        // 保留上次绘制的布局与逐项充能，避免原地修改被相同引用掩盖。
+        current = data with { Layout = data.Layout?.Clone(), AssignedElements = data.AssignedElements?.ToArray() };
 
         var title = GetNode<Label>("%Title");
         title.Text = data.Title;
@@ -85,9 +89,13 @@ public partial class CardTip : PanelContainer
         var mana = GetNode<Control>("%Mana");
         ClearChildren(mana);
         GetNode<Control>("%ManaRow").Visible = data.Mana.Count != 0;
+        // 与卡面共用指定／通用份额的分配，详情仍按传入的需求顺序展示。
+        var charged = data.AssignedElements == null ? null : ObserverCardPainter.Costs(data.Mana, data.AssignedElements)
+            .ToDictionary(cost => cost.Element, cost => cost.Current);
+        GetNode<Label>("%ManaLabel").Text = charged == null ? "灵元需求" : "灵元充能";
         foreach (var cost in data.Mana)
         {
-            var item = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            var item = new HBoxContainer { Name = $"Cost_{cost.Key}", MouseFilter = MouseFilterEnum.Ignore };
             var icon = data.Assets?.Mana(cost.Key);
             if (icon != null)
                 item.AddChild(new TextureRect
@@ -95,7 +103,16 @@ public partial class CardTip : PanelContainer
                     Texture = icon, CustomMinimumSize = new Vector2(19, 19), MouseFilter = MouseFilterEnum.Ignore,
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
                 });
-            item.AddChild(MakeLabel(icon == null ? $"{ObserverArtCatalog.CostName(cost.Key)} ×{cost.Value}" : $"{cost.Value}", Ink, 16));
+            string name = ObserverArtCatalog.CostName(cost.Key);
+            string amount = charged?.GetValueOrDefault(cost.Key) switch
+            {
+                null => $"×{cost.Value}",
+                < 0 => $"?/{cost.Value}",
+                int paid => $"{paid}/{cost.Value}"
+            };
+            var label = MakeLabel($"{name} {amount}", Ink, 16);
+            label.Name = "Amount";
+            item.AddChild(label);
             mana.AddChild(item);
         }
 
@@ -214,6 +231,8 @@ internal sealed record CardTipData(string Title, string Description, Texture2D? 
     internal IReadOnlyList<string> Keywords { get; init; } = [];
     internal IReadOnlyList<BackpackCell> Shape { get; init; } = [];
     internal IReadOnlyList<KeyValuePair<string, int>> Mana { get; init; } = [];
+    // null 表示战前或没有可信快照，只列需求；空列表才表示确认未充。
+    internal IReadOnlyList<string>? AssignedElements { get; init; }
     internal ObserverArtCatalog? Assets { get; init; }
     internal BackpackLevelDefine? Layout { get; init; }
     internal BackpackRotation? Rotation { get; init; }

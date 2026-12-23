@@ -19,6 +19,8 @@ public partial class ExplorationMap : Control
     private const float WalkSeconds = 0.46f;
     private const float FollowSeconds = 0.28f;
     private const float ClickSlop = 5f;
+    private const float MaxMapZoom = 2f;
+    private const float CellTransitionSeconds = 0.42f;
 
     private Control _surface = null!, _outgoingRim = null!, _incomingRim = null!;
     private ExplorationArt? _art;
@@ -38,6 +40,20 @@ public partial class ExplorationMap : Control
     public bool IsTravelAnimating => _previous != null;
     public event Action<TileId>? TileSelected;
     public event Action<float>? ZoomChanged;
+    // 只有新游戏订阅。进度与玩家的地图缩放、平移分别保存，反滚可沿原路返回。
+    internal event Action<float>? CellBlendChanged;
+    private float cellProgress;
+    private float cellTarget;
+    private float CellBlend => Mathf.SmoothStep(0f, 1f, cellProgress);
+    internal bool InCharacterCell => cellProgress == 1f && cellTarget == 1f;
+
+    internal void StartInCell()
+    {
+        Zoom = MaxMapZoom;
+        cellProgress = cellTarget = 1f;
+        CellBlendChanged?.Invoke(1f);
+        RedrawMap();
+    }
 
     public override void _Ready()
     {
@@ -119,26 +135,31 @@ public partial class ExplorationMap : Control
             _previous = null;
             _hovered = null;
             _pressedTile = null;
-            SetProcess(false);
+            SetProcess(cellProgress != cellTarget);
         }
         _state = state;
         _selected = selected;
         RedrawMap();
     }
 
+    /// <summary>只推进行走表现和视角渐变，不提交任何世界指令。</summary>
     public override void _Process(double delta)
     {
-        if (_previous == null) return;
-        _travelTime += (float)delta;
-        if (_travelTime >= WalkSeconds + FollowSeconds)
+        if (_previous != null)
         {
-            _previous = null;
-            SetProcess(false);
+            _travelTime += (float)delta;
+            if (_travelTime >= WalkSeconds + FollowSeconds) _previous = null;
         }
+        if (cellProgress != cellTarget)
+        {
+            cellProgress = Mathf.MoveToward(cellProgress, cellTarget, (float)delta / CellTransitionSeconds);
+            CellBlendChanged?.Invoke(CellBlend);
+        }
+        SetProcess(_previous != null || cellProgress != cellTarget);
         RedrawMap();
     }
 
-    public float GetMapEdgeLength() => Math.Max(1f, 45f * Math.Min(Size.X / 1600f, Size.Y / 900f)) * Zoom;
+    public float GetMapEdgeLength() => Math.Max(1f, 45f * Math.Min(Size.X / 1600f, Size.Y / 900f)) * Zoom * (1f + CellBlend);
     private float WalkFraction => Mathf.SmoothStep(0f, 1f, Mathf.Clamp(_travelTime / WalkSeconds, 0f, 1f));
     private float FollowFraction => Mathf.SmoothStep(0f, 1f, Mathf.Clamp((_travelTime - WalkSeconds) / FollowSeconds, 0f, 1f));
     private Vector2 TravelStep => _previous != null && _state != null
@@ -157,7 +178,7 @@ public partial class ExplorationMap : Control
         var offset = FootOffset;
         return (desired + offset).Clamp(-limit, limit) - offset;
     }
-    public Vector2 GetReachedTileCenter() => Size * 0.5f + ClampPan(_pan) + CameraTravelOffset;
+    public Vector2 GetReachedTileCenter() => Size * 0.5f + (ClampPan(_pan) + CameraTravelOffset) * (1f - CellBlend);
     public Vector2 GetActorFootPoint() => GetReachedTileCenter() + ActorRelativeToTarget + GroundToFoot + Vector2.Up * StepLift;
 
     private void OnResize()
@@ -197,7 +218,17 @@ public partial class ExplorationMap : Control
 
     private void ZoomAround(float delta, Vector2 anchor)
     {
-        float next = Mathf.Clamp(Zoom + delta, 0.5f, 2f);
+        if (CellBlendChanged != null && (cellProgress > 0f || cellTarget > 0f || (delta > 0f && Zoom >= MaxMapZoom)))
+        {
+            // 进入时撤销未完成的按压，防止退回地图后松手误发出行指令。
+            _pressedTile = _hovered = null;
+            _dragging = false;
+            MouseDefaultCursorShape = CursorShape.Arrow;
+            cellTarget = delta > 0f ? 1f : 0f;
+            SetProcess(_previous != null || cellProgress != cellTarget);
+            return;
+        }
+        float next = Mathf.Clamp(Zoom + delta, 0.5f, MaxMapZoom);
         if (Mathf.IsEqualApprox(Zoom, next)) return;
         Vector2 worldAnchor = (anchor - GetReachedTileCenter()) / GetMapEdgeLength();
         Zoom = next;
@@ -210,6 +241,16 @@ public partial class ExplorationMap : Control
 
     public override void _GuiInput(InputEvent input)
     {
+        if (cellTarget > 0f || cellProgress > 0f)
+        {
+            // 鼠标按下期间 Godot 仍可能将事件发给原控件。
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown })
+                ChangeZoom(-0.25f);
+            else if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp })
+                ChangeZoom(0.25f);
+            AcceptEvent();
+            return;
+        }
         if (input is InputEventMouseMotion motion)
         {
             if (_pressedTile.HasValue && _pressPoint.DistanceTo(motion.Position) > ClickSlop) _pressedTile = null;

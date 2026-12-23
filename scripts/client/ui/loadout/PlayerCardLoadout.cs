@@ -12,7 +12,7 @@ namespace Xianxia.Client.UI;
 /// <summary>由宿主打开的角色配装窗口。</summary>
 public partial class PlayerCardLoadout : Control
 {
-    internal const int ShelfWidth = 8;
+    internal const int ShelfWidth = 4;
     private static readonly PlayerLoadoutCategory[] LibraryFilters =
         [PlayerLoadoutCategory.Technique, PlayerLoadoutCategory.Spell, PlayerLoadoutCategory.Other];
     private static readonly PlayerLoadoutCategory[] BagFilters =
@@ -108,6 +108,8 @@ public partial class PlayerCardLoadout : Control
         ConfigureTabs(bagTabs, BagFilters);
         library.Configure(this, "library");
         board.Configure(this, "board");
+        board.ClipContents = true;
+        board.MouseForcePassScrollEvents = false;
         bag.Configure(this, "bag");
         Resized += FitLayout;
         libraryScroll.Resized += FitLayout;
@@ -128,13 +130,22 @@ public partial class PlayerCardLoadout : Control
         else Hide();
     }
 
+    // 侧栏只跟随窗口尺寸，不跟随备战布局或滚轮倍率。
+    internal float ShelfCellWidth => board.FitCellWidth(BackpackHexGrid.Extent(8, 8));
+
+    internal void RefreshShelfSizes()
+    {
+        library.ResizeGrid();
+        bag.ResizeGrid();
+    }
+
     private void FitLayout()
     {
-        // 两侧卡栏按八列六行定可见高度，更多卡仍可滚动。
+        // 侧栏视口高度独立于格宽，避免容器排版反过来影响丹田尺寸。
         float shelfCap = Math.Max(36, Size.Y * .93f - 250);
         foreach (var shelf in new[] { libraryScroll, bagScroll })
         {
-            var minimum = new Vector2(0, Math.Min(shelf.Size.X * BackpackHexGrid.Extent(ShelfWidth, 6).Y / (ShelfWidth + .5f), shelfCap));
+            var minimum = new Vector2(0, Math.Min(Size.Y * .48f, shelfCap));
             if (!shelf.CustomMinimumSize.IsEqualApprox(minimum)) shelf.CustomMinimumSize = minimum;
         }
         var stats = GetNode<VBoxContainer>("%StatsBlock");
@@ -233,7 +244,9 @@ public partial class PlayerCardLoadout : Control
         {
             knownCards.Add(card.Id);
             if (card.IsEquipmentForm && !card.HasEquippedParent) continue;
-            DetailTips.UpdatePinnedCard(this, TipKey(card.Id), Describe(card),
+            DetailTips.UpdatePinnedCard(this, TipKey(card.Id),
+                Describe(!card.BoardPosition.HasValue && card.ShelfPosition.HasValue
+                    ? card with { Rotation = card.ShelfRotation } : card),
                 PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id),
                 card.IsGongFa ? RewardMethod(card.Id) : null, OpenRewardNode);
         }
@@ -243,7 +256,6 @@ public partial class PlayerCardLoadout : Control
         library.SetShelf(abstractCards, LibraryFilters[libraryTabs.CurrentTab]);
         bag.SetShelf(physicalCards, BagFilters[bagTabs.CurrentTab]);
         board.SetBoard(snapshot);
-        GetNode<Label>("%ScanSummary").Text = snapshot.Scan?.Summary ?? "拖入功法开启背包";
         GetNode<Label>("%CharacterName").Text = actor.GetName();
         GetNode<PlayerLoadoutAttributes>("%Attributes").ShowCharacter(actor, snapshot);
     }
@@ -261,15 +273,20 @@ public partial class PlayerCardLoadout : Control
         return zone == "board" || card.ShelfPosition.HasValue && (zone == "bag") == card.IsPhysical;
     }
 
-    internal void ShowPlacementConflict(bool needsEdge = false) => notice.Text = needsEdge
-        ? "备战卡须整张在背包外，且至少一格与背包共边。"
-        : "卡牌占格重叠或超出有效范围。";
+    internal void ShowPlacementConflict(bool needsEdge = false, bool onMain = false)
+    {
+        string reason = onMain ? "与主功法重叠，请拖到空格。"
+            : needsEdge ? "备战卡须整张在背包外，且至少一格与背包共边。"
+            : "卡牌占格重叠或超出有效范围。";
+        notice.Text = reason;
+    }
 
     internal void Place(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation = null, bool main = false)
     {
         if (actor == null) return;
         try
         {
+            bool firstBook = main && zone == "board" && snapshot?.MainCardId == null;
             var returning = ApplyPlacement(cardId, position, zone, rotation, main, out var issues);
             if (issues.Count > 0)
             {
@@ -278,7 +295,8 @@ public partial class PlayerCardLoadout : Control
             }
             dirty = true;
             Refresh(returning);
-            notice.Text = draftLayout.PendingWounds.Count > 0 ? PendingWoundNotice() : "未保存";
+            if (firstBook && snapshot?.MainCardId == cardId) RevealClaimedStartSpell(cardId);
+            notice.Text = PendingWoundNotice();
             if (zone == "board" && draftLayout.PendingWounds.Count > 0) Save(replenishWounds: true);
         }
         catch (InvalidOperationException error) { notice.Text = error.Message; }
@@ -292,7 +310,7 @@ public partial class PlayerCardLoadout : Control
             var returning = RemovePlacement(card.Id);
             dirty = true;
             Refresh(returning);
-            notice.Text = draftLayout.PendingWounds.Count > 0 ? PendingWoundNotice() : "未保存";
+            notice.Text = PendingWoundNotice();
             if (draftLayout.PendingWounds.Count > 0) Save(replenishWounds: true);
         }
         catch (InvalidOperationException error) { notice.Text = error.Message; }
@@ -343,9 +361,11 @@ public partial class PlayerCardLoadout : Control
         {
             if (method != null && actor != null && method.TryClaimReward(actor, nodeIndex, cardId))
             {
-                // 领取进入世界持卡，再补到正在编辑的草稿。
+                // 先把已到账的卡补进当前草稿，保留尚未保存的功法和落点。
                 SyncWorldLoadout();
                 Refresh();
+                if (method.GetRewards()?.GetGrantedCardId(nodeIndex) is int grantedId)
+                    RevealRewardSpell(grantedId);
                 if (rewardPicker.Visible) rewardPicker.ConfirmChoice(cardId);
                 return;
             }
@@ -354,6 +374,24 @@ public partial class PlayerCardLoadout : Control
         rewardPicker.Dismiss();
         Refresh();
         if (errorMessage != null) notice.Text = errorMessage;
+    }
+
+    // 详情中提前领过，或放弃摆位后重装时，只定位这一册已发的 0 点法术。
+    private void RevealClaimedStartSpell(int bookId)
+    {
+        var book = RewardMethod(bookId);
+        if (book?.GetRewards() is not { } rewards ||
+            CultivationDefineMgr.Instance.Get(book.DefineId)?.Points is not { } nodes) return;
+        for (int i = 0; i < nodes.Length; i++)
+            if (nodes[i].Threshold == 0 && rewards.GetGrantedCardId(i) is int id && RevealRewardSpell(id)) return;
+    }
+
+    private bool RevealRewardSpell(int id)
+    {
+        if (FindCard(id) is not { Category: PlayerLoadoutCategory.Spell, ShelfPosition: not null }) return false;
+        libraryTabs.CurrentTab = Array.IndexOf(LibraryFilters, PlayerLoadoutCategory.Spell);
+        library.RevealCard(id);
+        return true;
     }
 
     private Action? PracticeAction(PlayerLoadoutCardView card)

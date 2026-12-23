@@ -1,0 +1,132 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/exploration/BehaviorCardView.cs" id="Script"]
+[ext_resource type="Texture2D" path="res://scenes/templates/panel_frame_256.png" id="Paper"]
+[ext_resource type="Theme" path="res://assets/presentation/test_ui_theme.tres" id="Theme"]
+
+[sub_resource type="SystemFont" id="Brush"]
+font_names = PackedStringArray("KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC")
+
+[sub_resource type="StyleBoxTexture" id="Face"]
+texture = ExtResource("Paper")
+texture_margin_left = 19.0
+texture_margin_top = 19.0
+texture_margin_right = 19.0
+texture_margin_bottom = 19.0
+
+[sub_resource type="StyleBoxTexture" id="Hover"]
+texture = ExtResource("Paper")
+texture_margin_left = 19.0
+texture_margin_top = 19.0
+texture_margin_right = 19.0
+texture_margin_bottom = 19.0
+modulate_color = Color(1.1, 1.09, 1.05, 1)
+
+[sub_resource type="StyleBoxFlat" id="Rim"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.86, 0.51, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.14, 0.22, 0.16, 0.55)
+shadow_size = 4
+
+[sub_resource type="StyleBoxFlat" id="Ink"]
+bg_color = Color(0.13, 0.26, 0.22, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="BehaviorCard" type="Button"]
+custom_minimum_size = Vector2(148, 200)
+mouse_default_cursor_shape = 2
+theme = ExtResource("Theme")
+theme_override_styles/normal = SubResource("Face")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+theme_override_styles/disabled = SubResource("Face")
+theme_override_styles/focus = SubResource("Rim")
+script = ExtResource("Script")
+
+[node name="Status" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.1
+anchor_top = 0.09
+anchor_right = 0.9
+anchor_bottom = 0.23
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.47, 0.3, 0.16, 1)
+theme_override_font_sizes/font_size = 14
+text = "可选择"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Rule" type="ColorRect" parent="."]
+anchor_left = 0.27
+anchor_right = 0.73
+anchor_top = 0.26
+anchor_bottom = 0.26
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0.6, 0.44, 0.23, 0.66)
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.075
+anchor_right = 0.925
+anchor_top = 0.29
+anchor_bottom = 0.495
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Brush")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.12, 0.2, 0.16, 1)
+text = "行为名称"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Details" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.095
+anchor_right = 0.905
+anchor_top = 0.495
+anchor_bottom = 0.72
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.31, 0.32, 0.23, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Duration" type="Label" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.16
+anchor_top = 0.745
+anchor_right = 0.84
+anchor_bottom = 0.9
+mouse_filter = 2
+theme_override_styles/normal = SubResource("Ink")
+theme_override_colors/font_color = Color(1, 0.92, 0.71, 1)
+theme_override_font_sizes/font_size = 16
+text = "— 周"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="Selected" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("Rim")
+mouse_filter = 2

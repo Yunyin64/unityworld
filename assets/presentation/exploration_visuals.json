@@ -3,6 +3,16 @@
   "background": {
     "texture": "res://assets/art/exploration/backgrounds/gray_fog.png"
   },
+  "characterCell": {
+    "backgrounds": {
+      "grassland": "art/exploration/character_cell/grassland.png"
+    },
+    "actor": "art/exploration/character_cell/meditating_cultivator.png",
+    "icons": {
+      "info": "art/exploration/character_cell/info.png",
+      "zifu": "art/exploration/character_cell/zifu.png"
+    }
+  },
   "actor": {
     "key": "jade_swordsman",
     "texture": "res://assets/art/characters/jade_swordsman.png",

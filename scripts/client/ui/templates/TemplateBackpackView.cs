@@ -23,7 +23,7 @@ public partial class TemplateBackpackView : Control
     private List<BackpackCell> _previewCells = new();
     private bool _previewValid;
     private string _layoutError = "";
-    private string? _previewKey;
+    private string? _previewKey, _movingEntry;
     private string _previewReason = "";
     private const int AuthoringGridSize = 5;
     private bool authoringShapes;
@@ -239,6 +239,7 @@ public partial class TemplateBackpackView : Control
     private void ClearDragPreview()
     {
         _previewKey = null;
+        _movingEntry = null;
         previewingMain = false;
         _previewCells.Clear();
         expansionPreview.Clear();
@@ -285,7 +286,7 @@ public partial class TemplateBackpackView : Control
             ClearDragPreview();
             _previewKey = mainKey;
             previewingMain = true;
-            _previewCells = _layout?.MainCardCells ?? [];
+            _previewCells = _layout?.MainCardCells.ToList() ?? [];
             var mainCandidate = TemplateJson.Clone(_draft);
             _previewValid = mainCandidate.TryPlaceMainCard(_catalog, id, kind == "card", out _previewReason);
             if (_previewValid) _previewReason = "松手放入主功法";
@@ -305,6 +306,7 @@ public partial class TemplateBackpackView : Control
         if (_previewKey == key) return true;
         ClearDragPreview();
         _previewKey = key;
+        _movingEntry = kind == "entry" ? id : null;
         _previewValid = false;
         if (card != null)
         {
@@ -406,13 +408,11 @@ public partial class TemplateBackpackView : Control
                 HorizontalAlignment.Center, Size.X, 14, new Color("3d5241"));
         }
         foreach (var cell in _problems.Where(InsideGrid))
-            grid.Draw(this, cell, new Color("C45D4340"), new Color("A64136"), 2, 2);
+            SharedCardFace.Landing(this, grid, cell, false, "冲突");
         foreach (var cell in expansionPreview)
             grid.Draw(this, cell, new Color(_previewValid ? "71B7A850" : "CB756450"),
                 new Color(_previewValid ? "438A7C" : "AB473E"), 1.5f, 3);
-        foreach (var cell in _previewCells)
-            grid.Draw(this, cell, new Color(_previewValid ? "75B58B70" : "CB756470"),
-                new Color(_previewValid ? "3F8B5A" : "AB473E"), 2, 1);
+        if (_previewCells.Count > 0) DrawLanding(_previewCells, _previewValid);
         if (authoringShapes && _previewCells.Count == 0 && authoredCard != null && authoredPosition is { } anchor
             && _catalog != null)
         {
@@ -424,13 +424,27 @@ public partial class TemplateBackpackView : Control
             string conflict = ShapeConflict(occupied, cells.Count);
             foreach (var cell in Project(anchor, cells, expansion))
                 grid.Draw(this, cell, new Color("71B7A850"), new Color("438A7C"), 1.5f, 4);
-            foreach (var cell in occupied)
-                grid.Draw(this, cell, new Color(conflict.Length == 0 ? "487E67B0" : "AA554CB0"),
-                    new Color(conflict.Length == 0 ? "D0E2AC" : "FFE0A8"), 2, 2);
+            DrawLanding(occupied, conflict.Length == 0);
             string title = string.IsNullOrWhiteSpace(authoredCard.DisplayName) ? "新卡" : authoredCard.DisplayName;
             DrawPreviewCaption(occupied[0], conflict.Length == 0 ? title : $"{title} · {conflict}");
         }
         if (_previewCells.Count > 0) DrawPreviewCaption(_previewCells[0], _previewReason);
+    }
+
+    private void DrawLanding(IReadOnlyList<BackpackCell> cells, bool valid)
+    {
+        var grid = Grid;
+        if (valid)
+        {
+            foreach (var cell in cells) SharedCardFace.Landing(this, grid, cell, true);
+            return;
+        }
+        // 判定仍来自原草稿校验；这里仅定位冲突，移动中不把自身当作遮挡物。
+        var occupied = _draft?.Entries.Where(e => e.EntryId != _movingEntry).SelectMany(EntryCells).ToHashSet() ?? [];
+        string Issue(BackpackCell c) => previewingMain ? "不可" : occupied.Contains(c) ? "重叠" :
+            !InsideGrid(c) ? "越界" : _layout != null && !_layout.Cells.ContainsKey((c.X, c.Y)) ? "无效" : "";
+        bool localized = cells.Any(c => Issue(c).Length != 0);
+        foreach (var cell in cells) SharedCardFace.Landing(this, grid, cell, false, localized ? Issue(cell) : "冲突");
     }
 
     private void DrawDantian()
@@ -450,12 +464,14 @@ public partial class TemplateBackpackView : Control
     private void DrawPreviewCaption(BackpackCell cell, string caption)
     {
         var rect = CellRect(cell);
-        float labelWidth = Math.Min(240, Size.X - 4);
-        var at = new Vector2(Mathf.Clamp(rect.Position.X, 2, Size.X - labelWidth - 2),
-            Mathf.Clamp(rect.End.Y + 16, 16, Size.Y - 4));
         var font = GetThemeDefaultFont();
-        DrawStringOutline(font, at, caption, HorizontalAlignment.Center, labelWidth, 13, 4, new Color("34463F"));
-        DrawString(font, at, caption, HorizontalAlignment.Center, labelWidth, 13, new Color("FFF5DE"));
+        float labelWidth = Math.Min(font.GetStringSize(caption, fontSize: 14).X + 16, Size.X - 4);
+        float y = rect.End.Y + 28 < Size.Y - 22 ? rect.End.Y + 5 : rect.Position.Y - 28;
+        var at = new Vector2(Mathf.Clamp(rect.GetCenter().X - labelWidth / 2, 2, Size.X - labelWidth - 2),
+            Mathf.Clamp(y, 2, Size.Y - 26));
+        DrawRect(new Rect2(at, new Vector2(labelWidth, 23)), new Color("253f38f5"));
+        DrawRect(new Rect2(at, new Vector2(labelWidth, 23)), new Color("d8b87a"), false);
+        DrawString(font, at + new Vector2(4, 17), caption, HorizontalAlignment.Center, labelWidth - 8, 14, new Color("FFF5DE"));
     }
 
     private string ShapeConflict(IReadOnlyList<BackpackCell> cells, int size)
@@ -477,36 +493,16 @@ public partial class TemplateBackpackView : Control
         var cells = EntryCells(entry).Where(c => c.X >= 0 && c.Y >= 0 && c.X < _layout.Width && c.Y < _layout.Height).ToArray();
         if (cells.Length == 0) return;
         var grid = Grid;
-        var body = cells.ToHashSet();
         bool main = entry.EntryId == _draft.MainEntryId;
         bool equipped = IsEquipped(entry);
-        string? element = card?.ManaCost.Keys.FirstOrDefault();
-        Color color = element == null ? new Color("716e58") : ObserverArtCatalog.ElementColor(element).Lerp(new Color("4F5E5C"), .68f);
-        Color outline = entry.IsVital ? new Color("8AC9B7") : equipped ? new Color("F4CC72") :
-            entry.EntryId == _selected ? new Color("F0CB6B") : main ? new Color("D0B364") : new Color("A89A70");
-        float width = entry.IsVital || equipped || entry.EntryId == _selected || main ? 2.5f : 1.4f;
-        foreach (var cell in cells)
-        {
-            grid.Draw(this, cell, color, outline, width, joined: body);
-            if (equipped) grid.Draw(this, cell, default, outline, 1, 3, body);
-        }
         var boxes = cells.Select(grid.Box).ToArray();
-        var bounds = boxes.Aggregate((a, b) => a.Merge(b));
-        var texture = card == null ? null : _art?.Card(card.ID);
-        if (texture != null)
-            BackpackHexGrid.DrawArt(this, texture, bounds.Grow(-5), boxes, (int)entry.Rotation, _art!.CardTranspose(card!.ID), .96f);
-
-        // 文字放在真实占格内最长的连续横段，不能横跨异形牌的空角。
-        var (first, count) = BackpackHexGrid.LabelRow(body);
-        var at = grid.Center(first);
-        int size = Math.Clamp((int)(grid.Width / 4.3f), 10, 16);
-        float available = grid.Width * count - 5;
-        string name = card == null ? entry.CardDefineId : TemplateCardTile.NameOf(card);
-        string text = TemplateCardTile.ShortName(name, Math.Max(1, (int)(available / size)));
-        at += new Vector2(2.5f - grid.Width / 2, size * .4f);
-        var font = GetThemeDefaultFont();
-        DrawStringOutline(font, at, text, HorizontalAlignment.Center, available, size, 3, new Color("343f37"));
-        DrawString(font, at, text, HorizontalAlignment.Center, available, size, new Color("FFF2D3"));
+        string title = card == null ? entry.CardDefineId : TemplateCardTile.NameOf(card);
+        SharedCardFace.Draw(this, boxes.Aggregate((a, b) => a.Merge(b)), boxes, title,
+            card == null ? null : _art?.Card(card.ID), (int)entry.Rotation, _art?.CardTranspose(entry.CardDefineId) == true,
+            card?.ManaCost.Select(c => new SharedCardFace.Cost(c.Key, c.Value)) ?? [],
+            border: entry.IsVital ? new Color("8ac9b7") : equipped || main ? new Color("ffda82") : null,
+            tag: main ? "主功法" : entry.IsVital ? "本命" : equipped ? "装备" : "",
+            selected: entry.EntryId == _selected || entry.EntryId == _movingEntry);
     }
 
     private bool IsEquipped(TemplateCardEntry entry) => _layout != null && entry.EquipDefineId != null &&

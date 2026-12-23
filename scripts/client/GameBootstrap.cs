@@ -9,7 +9,7 @@ using UnityWorld.Game.World;
 
 namespace Xianxia.Client;
 
-public enum ClientHostMode { World, Observer, TemplateEditor, CoreSmokeTest, Exploration, TestHome, ObserverWorker, Exploration3D, LandmarkEditor, RegionEditor, TcaEditor, MapEditor, AnimationEditor, ArtLibrary, Recruitment }
+public enum ClientHostMode { World, Observer, TemplateEditor, CoreSmokeTest, Exploration, TestHome, ObserverWorker, Exploration3D, LandmarkEditor, RegionEditor, TcaEditor, MapEditor, AnimationEditor, ArtLibrary, Recruitment, NewGame }
 
 /// <summary>Godot 宿主：加载核心 DLL，驱动世界并在退出时释放资源。</summary>
 public partial class GameBootstrap : Node
@@ -112,7 +112,11 @@ public partial class GameBootstrap : Node
             return ClientHostMode.Exploration;
         if (string.Equals(Path.GetFileName(scene), Path.GetFileName(Exploration3DScene), StringComparison.OrdinalIgnoreCase))
             return ClientHostMode.Exploration3D;
-        if (Path.GetFileName(scene) is "test_home.tscn" or "battle_window_check.tscn") return ClientHostMode.TestHome;
+        // 单独预览人物格及其组件时仅准备客户端资源，不启动世界。
+        if (Path.GetFileName(scene) is "test_home.tscn" or "battle_window_check.tscn"
+            or "CharacterCell.tscn" or "Character.tscn" or "BehaviorCard.tscn" or "BehaviorCardGroup.tscn"
+            or "CharacterMenu.tscn" or "CharacterMenuButton.tscn" or "CharacterInfo.tscn")
+            return ClientHostMode.TestHome;
         return ClientHostMode.World;
     }
 
@@ -191,7 +195,7 @@ public partial class GameBootstrap : Node
         string scene = target switch
         {
             ClientHostMode.TestHome => HomeScene,
-            ClientHostMode.Exploration or ClientHostMode.Recruitment => ExplorationScene,
+            ClientHostMode.NewGame or ClientHostMode.Exploration or ClientHostMode.Recruitment => ExplorationScene,
             ClientHostMode.Exploration3D => Exploration3DScene,
             ClientHostMode.TemplateEditor => TemplateScene,
             ClientHostMode.MapEditor or ClientHostMode.LandmarkEditor or ClientHostMode.RegionEditor => MapEditorScene,

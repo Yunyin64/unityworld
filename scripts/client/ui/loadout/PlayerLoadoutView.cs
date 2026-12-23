@@ -97,9 +97,14 @@ internal sealed record PlayerLoadoutView(
             shelfPositions.Remove(stale);
             positions.ShelfRotations.Remove(stale);
         }
-        foreach (var group in cards.Where(card => !card.IsEquipmentForm && (!card.IsPhysical || !card.BoardPosition.HasValue))
-                     .GroupBy(card => card.IsPhysical ? PlayerLoadoutCategory.All : card.Category))
-            ArrangeShelf(group.Select(card => card with { Rotation = card.ShelfRotation }), shelfPositions, returning);
+        foreach (var group in Enumerable.Range(0, cards.Length)
+                     .Where(i => !cards[i].IsEquipmentForm && (!cards[i].IsPhysical || !cards[i].BoardPosition.HasValue))
+                     .GroupBy(i => cards[i].IsPhysical ? PlayerLoadoutCategory.All : cards[i].Category))
+        {
+            int columns = Math.Max(PlayerCardLoadout.ShelfWidth, group.Max(i => RequiredColumns(cards[i])));
+            foreach (int i in group) cards[i] = cards[i] with { ShelfColumns = columns };
+            ArrangeShelf(group.Select(i => cards[i] with { Rotation = cards[i].ShelfRotation }), shelfPositions, returning);
+        }
         for (int i = 0; i < cards.Length; i++)
         {
             var card = cards[i];
@@ -196,6 +201,15 @@ internal sealed record PlayerLoadoutView(
         return card.IsMaterial ? PlayerLoadoutCategory.Material : PlayerLoadoutCategory.Item;
     }
 
+    private static int RequiredColumns(PlayerLoadoutCardView card)
+    {
+        // 错行六边格：只在奇偶两种起始行都放不下时才加列。
+        var shape = (card with { Rotation = card.ShelfRotation }).Shape;
+        int Width(int row) => BackpackCoordinates.GetCells(new BackpackPosition(1, row), shape)
+            .Select(cell => cell.X + 1).DefaultIfEmpty(0).Max();
+        return Math.Min(Width(1), Width(2));
+    }
+
     private static void ArrangeShelf(IEnumerable<PlayerLoadoutCardView> cards, IDictionary<int, BackpackPosition> positions,
         IReadOnlySet<int>? returning)
     {
@@ -218,7 +232,7 @@ internal sealed record PlayerLoadoutView(
             if (FitShelf(card, new(1, 1)) == null && FitShelf(card, new(1, 2)) == null) continue;
             int lastRow = occupied.Count == 0 ? 1 : occupied.Max(cell => cell.Y) + 2;
             for (int row = 1; row <= lastRow + 1 && !positions.ContainsKey(card.Id); row++)
-            for (int column = 1; column <= PlayerCardLoadout.ShelfWidth; column++)
+            for (int column = 1; column <= card.ShelfColumns; column++)
             {
                 var position = new BackpackPosition(column, row);
                 var cells = FitShelf(card, position);
@@ -235,7 +249,7 @@ internal sealed record PlayerLoadoutView(
         if (position.X < 1 || position.Y < 1 || card.Shape.Count == 0) return null;
         // 错行投影可能比局部形状多占一列，摆架和拖动都检查真实占格。
         var cells = BackpackCoordinates.GetCells(position, card.Shape);
-        return cells.All(c => c.X >= 0 && c.X < PlayerCardLoadout.ShelfWidth && c.Y >= 0) ? cells : null;
+        return cells.All(c => c.X >= 0 && c.X < card.ShelfColumns && c.Y >= 0) ? cells : null;
     }
 }
 
@@ -273,6 +287,7 @@ internal sealed record PlayerLoadoutCardView(Card? Card, PlayerLoadoutCategory C
     internal IReadOnlyList<BackpackCell> Shape => BackpackCoordinates.Rotate(InitialShape, InitialShape, Rotation);
     internal IReadOnlyList<BackpackCell> ExpansionCells => BackpackCoordinates.Rotate(InitialShape, InitialExpansion, Rotation);
     internal IReadOnlyDictionary<ElementType, int> ManaCost => Card?.GetManaCost() ?? ElementType.ToDic(Preview!.Definition.ManaCost);
+    internal int ShelfColumns { get; init; } = PlayerCardLoadout.ShelfWidth;
     internal BackpackPosition? ShelfPosition { get; init; }
     internal bool IsEquipped { get; init; }
     internal bool IsVital { get; init; }

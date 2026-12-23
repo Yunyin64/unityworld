@@ -103,7 +103,7 @@ public partial class ObserverBackpackView : Control
             elapsed = 0;
         }
         ringMask.Visible = outward;
-        if (outward && (scan == null || scan.BatchIndex != next.BatchIndex || scan.ScanMode != next.ScanMode))
+        if (outward && (scan == null || scan.BatchIndex != next.BatchIndex || scan.ScanMode != next.ScanMode || !ReferenceEquals(_npc, npc)))
             ringMask.QueueRedraw();
         scan = next;
         bool changed = !ReferenceEquals(_npc, npc);
@@ -228,47 +228,7 @@ public partial class ObserverBackpackView : Control
         if (card != null)
         {
             TooltipText = "";
-            string title = ObserverArtCatalog.CardName(card.Name, card.DefineId);
-            var origin = _npc.Backpack.MainOrigin;
-            var shape = card.Shape;
-            var art = _art?.Card(card.DefineId);
-            var definition = CardDefineMgr.Instance?.Get(card.DefineId);
-            var method = CultivationDefineMgr.Instance?.Get(card.DefineId);
-            var tip = definition == null ? new CardTipData(title, "", art)
-                : CardTipData.Definition(definition, art, _art, shape, method, PlayerLoadoutAttributes.RewardName,
-                    level: card.IsMain ? _npc.Backpack.MainGongFaLevel : 1, points: card.GongFaPoints);
-            var state = new List<string>();
-            int cost = card.RequiredElements.Sum(element => element.Amount);
-            if (cost > 0) state.Add($"点亮 {card.AssignedElements.Count}/{cost}");
-            if (card.Phase == "Active") state.Add("已激活");
-            if (card.IsFrozen) state.Add("冻结");
-            if (card.AmmoRemaining is int ammo)
-                state.Add(card.AmmoCapacity is int capacity ? $"弹药 {ammo}/{capacity}" : $"余弹 {ammo}");
-            if (card.IsVital) state.Add("本命物");
-            if (card.IsMain && method != null)
-                tip = tip with
-                {
-                    Layout = new BackpackLevelDefine
-                    {
-                        Level = _npc.Backpack.MainGongFaLevel, Width = _npc.Backpack.Width, Height = _npc.Backpack.Height,
-                        ValidCells = _npc.Backpack.ValidCells.Select(cell => new BackpackCell(cell.X, cell.Y)).ToList(),
-                        MainCardCells = card.Cells.Select(c => new BackpackCell(c.X, c.Y)).ToList(),
-                        ScanCenter = _npc.Backpack.ScanCenter is { } point ? new(point.X, point.Y) : null,
-                        CellOverrides = _npc.Backpack.EquipmentCells?.Select(cell => new BackpackCellDefine
-                            { X = cell.X, Y = cell.Y, IsEquipCell = true }).ToList() ?? []
-                    }
-                };
-            DetailTips.ShowCard(this, $"{_npc.Id}/{card.Id}", tip with
-            {
-                Title = title, Shape = shape, Assets = _art, Keywords = card.Keywords ?? tip.Keywords,
-                IsMain = card.IsMain, Rotation = (BackpackRotation)card.Rotation, MainRow = card.IsMain ? origin.Y : 0,
-                CurrentMode = _npc.Backpack.ScanMode,
-                Mana = card.RequiredElements.Select(element => new KeyValuePair<string, int>(element.Element, element.Amount)).ToArray(),
-                State = string.Join("　", state),
-                Equipment = card.Equipment is { } equip
-                    ? $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
-                    : card.IsEquipped ? "装备中" : ""
-            });
+            DetailTips.ShowCard(this, $"{_npc.Id}/{card.Id}", CardData(_npc, card, _art!));
         }
         else
         {
@@ -278,6 +238,54 @@ public partial class ObserverBackpackView : Control
                 : _npc.Backpack.ManaDust.Contains(new CellSnapshot(x, y)) ? "软尘 · 扫回此格或减灵抽中时消散" : "";
             TooltipText = detail;
         }
+    }
+
+    // 只投影当前显示快照。短暂的释放和扫光不另存一份充能值。
+    internal static CardTipData CardData(NpcSnapshot npc, CardSnapshot card, ObserverArtCatalog art)
+    {
+        string title = ObserverArtCatalog.CardName(card.Name, card.DefineId);
+        var pack = npc.Backpack;
+        var texture = art.Card(card.DefineId);
+        var definition = CardDefineMgr.Instance?.Get(card.DefineId);
+        var method = CultivationDefineMgr.Instance?.Get(card.DefineId);
+        var tip = definition == null ? new CardTipData(title, "", texture)
+            : CardTipData.Definition(definition, texture, art, card.Shape, method, PlayerLoadoutAttributes.RewardName,
+                level: card.IsMain ? pack.MainGongFaLevel : 1, points: card.GongFaPoints);
+        var state = new List<string>();
+        var costs = ObserverCardPainter.Costs(card);
+        if (costs.Length > 0 && costs.All(c => c.Current >= 0))
+            state.Add($"点亮 {costs.Sum(c => c.Current)}/{costs.Sum(c => c.Required)}");
+        if (card.Phase == "Active") state.Add("已激活");
+        if (card.IsFrozen) state.Add("冻结");
+        if (card.UseCount > 0) state.Add($"已使用 {card.UseCount} 次");
+        if (card.AmmoRemaining is int ammo)
+            state.Add(card.AmmoCapacity is int capacity ? $"弹药 {ammo}/{capacity}" : $"余弹 {ammo}");
+        if (card.IsVital) state.Add("本命物");
+        if (card.IsMain && method != null)
+            tip = tip with
+            {
+                Layout = new BackpackLevelDefine
+                {
+                    Level = pack.MainGongFaLevel, Width = pack.Width, Height = pack.Height,
+                    ValidCells = pack.ValidCells.Select(cell => new BackpackCell(cell.X, cell.Y)).ToList(),
+                    MainCardCells = card.Cells.Select(c => new BackpackCell(c.X, c.Y)).ToList(),
+                    ScanCenter = pack.ScanCenter is { } point ? new(point.X, point.Y) : null,
+                    CellOverrides = pack.EquipmentCells?.Select(cell => new BackpackCellDefine
+                        { X = cell.X, Y = cell.Y, IsEquipCell = true }).ToList() ?? []
+                }
+            };
+        return tip with
+        {
+            Title = title, Shape = card.Shape, Assets = art, Keywords = card.Keywords ?? tip.Keywords,
+            IsMain = card.IsMain, Rotation = (BackpackRotation)card.Rotation, MainRow = card.IsMain ? pack.MainOrigin.Y : 0,
+            CurrentMode = pack.ScanMode,
+            Mana = costs.Select(c => KeyValuePair.Create(c.Element, c.Required)).ToArray(),
+            AssignedElements = card.AssignedElements,
+            State = string.Join("　", state),
+            Equipment = card.Equipment is { } equip
+                ? $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
+                : card.IsEquipped ? "装备中" : ""
+        };
     }
 
     public override void _Draw()
@@ -315,6 +323,10 @@ public partial class ObserverBackpackView : Control
         if (ringMask.Visible) ring.QueueRedraw();
     }
 
+    // 有卡处只透过部分扫光，蓝白光带仍连续，不抹去费用和冻结字。
+    private bool Covered(BackpackCell cell) => _npc != null && _npc.Cards.Any(card =>
+        !_hidden.Contains(card.Id) && card.Cells.Any(c => c.X == cell.X && c.Y == cell.Y));
+
     // 整个可用盘面共用一个遮罩。相邻格之间不裁线，空洞和已扫过的功法本体不受光。
     private void DrawRingMask()
     {
@@ -324,7 +336,7 @@ public partial class ObserverBackpackView : Control
         {
             if (batch.Number == 0 && scan.BatchIndex > 0) continue;
             foreach (var cell in batch.Cells)
-                grid.Draw(ringMask, cell, Colors.White);
+                grid.Draw(ringMask, cell, new Color(Colors.White, Covered(cell) ? .35f : 1f));
         }
     }
 
@@ -363,7 +375,7 @@ public partial class ObserverBackpackView : Control
         if (body)
         {
             foreach (var cell in cells)
-                grid.Draw(foreground, cell, new Color("48bdff", .14f + .24f * glow));
+                grid.Draw(foreground, cell, new Color("48bdff", .08f + .13f * glow));
         }
         else if (batch.Mode != BackpackScanMode.Outward)
         {
@@ -377,7 +389,7 @@ public partial class ObserverBackpackView : Control
                 var uv = new Vector2[6];
                 for (int i = 0; i < points.Length; i++)
                     uv[i] = new(.5f + ((points[i] - middle).Dot(direction) - distance) / (grid.Width * .75f), .5f);
-                foreground.DrawColoredPolygon(points, Colors.White, uv, beam);
+                foreground.DrawColoredPolygon(points, new Color(Colors.White, Covered(cell) ? .35f : 1f), uv, beam);
             }
         }
 
@@ -391,8 +403,9 @@ public partial class ObserverBackpackView : Control
             _ when !body => (first - origin).Normalized().Rotated(Mathf.Pi / 2),
             _ => Vector2.Zero
         };
-        float radius = Math.Min(grid.Width * .15f, 7);
-        var mark = first + new Vector2(-.25f, .19f) * grid.Width;
+        bool occupied = Covered(cells[0]);
+        float radius = Math.Min(grid.Width * (occupied ? .085f : .15f), 7);
+        var mark = first + (occupied ? new Vector2(-.39f, .02f) : new Vector2(-.25f, .19f)) * grid.Width;
         foreground.DrawCircle(mark, radius, new Color("075783"), true, -1, true);
         foreground.DrawCircle(mark, radius, new Color("c4faff"), false, 1.2f, true);
         if (cells.Count == 1 || body) foreground.DrawCircle(mark, radius * .43f, Colors.White);

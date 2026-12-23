@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/UnifiedCardPreview.cs" id="1"]
+[ext_resource type="Theme" path="res://scenes/battle/observer_theme.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/battle/observer_backpack.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/CardTip.tscn" id="4"]
+
+[node name="UnifiedCardPreview" type="ColorRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.028, 0.076, 0.083, 1)
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Page" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 14.0
+offset_right = -18.0
+offset_bottom = -14.0
+theme_override_constants/separation = 12
+
+[node name="Tools" type="HBoxContainer" parent="Page"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Page/Tools"]
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.844, 0.56, 1)
+theme_override_font_sizes/font_size = 22
+text = "卡面对照　/　纯值样例 · 非实战"
+
+[node name="Overlay" type="Button" parent="Page/Tools"]
+toggle_mode = true
+text = "选中与落位 [C]"
+
+[node name="Resolution" type="Button" parent="Page/Tools"]
+text = "1280 × 720 [R]"
+
+[node name="Zoom" type="Button" parent="Page/Tools"]
+text = "100% [S]"
+
+[node name="Samples" type="HBoxContainer" parent="Page"]
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.9
+theme_override_constants/separation = 14
+
+[node name="Steps" type="HBoxContainer" parent="Page"]
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Page/Steps"]
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.844, 0.56, 1)
+theme_override_font_sizes/font_size = 18
+text = "两木一火　/　纯值样例 · 非实战"
+
+[node name="Start" type="Button" parent="Page/Steps"]
+text = "1  初态"
+
+[node name="Scan" type="Button" parent="Page/Steps"]
+text = "2  扫过"
+
+[node name="Use" type="Button" parent="Page/Steps"]
+text = "3  补火并使用"
+
+[node name="After" type="Button" parent="Page/Steps"]
+text = "4  使用后复位"
+
+[node name="Compare" type="HBoxContainer" parent="Page"]
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="First" type="VBoxContainer" parent="Page/Compare"]
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="Page/Compare/First"]
+horizontal_alignment = 1
+text = "甲 · #101"
+
+[node name="Detail" parent="Page/Compare/First" instance=ExtResource("4")]
+
+[node name="Board" parent="Page/Compare" instance=ExtResource("3")]
+size_flags_horizontal = 3
+
+[node name="Second" type="VBoxContainer" parent="Page/Compare"]
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="Page/Compare/Second"]
+horizontal_alignment = 1
+text = "乙 · #102"
+
+[node name="Detail" parent="Page/Compare/Second" instance=ExtResource("4")]
+
+[node name="Hint" type="Label" parent="Page"]
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.73, 0.84, 0.78, 1)
+theme_override_font_sizes/font_size = 15
+text = "逐格悬停看详情　·　同朝向 60°　·　纯值演示，不写入角色或偏好"

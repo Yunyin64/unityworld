@@ -4,6 +4,8 @@
 
 [ext_resource type="Texture2D" uid="uid://r4dmn2qlhllk" path="res://assets/art/ui/character_stats_panel.png" id="stats"]
 
+[ext_resource type="ShaderMaterial" path="res://scenes/battle/observer_paper.tres" id="ink"]
+
 [sub_resource type="AtlasTexture" id="Texture_stats"]
 atlas = ExtResource("stats")
 region = Rect2(48, 107, 2077, 503)
@@ -18,7 +20,7 @@ theme = ExtResource("theme")
 offset_right = 452.0
 offset_bottom = 133.0
 mouse_filter = 2
-self_modulate = Color(0.41, 0.48, 0.57, 1)
+material = ExtResource("ink")
 texture = SubResource("Texture_stats")
 expand_mode = 1
 stretch_mode = 0
@@ -38,8 +40,8 @@ offset_top = 11.0
 offset_right = 405.0
 offset_bottom = 38.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.93, 0.89, 0.78, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(1, 0.841, 0.565, 1)
+theme_override_font_sizes/font_size = 21
 text = "这里显示七个字"
 horizontal_alignment = 0
 vertical_alignment = 1
@@ -57,7 +59,7 @@ mouse_filter = 2
 offset_right = 310.0
 offset_bottom = 22.0
 mouse_filter = 2
-color = Color(0.65882, 0.23922, 0.19216, 0.13)
+color = Color(0.41, 0.134, 0.109, 0.39)
 
 [node name="Stripe" type="ColorRect" parent="Hp"]
 offset_top = 2.0
@@ -103,7 +105,7 @@ mouse_filter = 2
 offset_right = 310.0
 offset_bottom = 22.0
 mouse_filter = 2
-color = Color(0.15686, 0.42353, 0.51765, 0.13)
+color = Color(0.024, 0.294, 0.357, 0.44)
 
 [node name="Stripe" type="ColorRect" parent="Mp"]
 offset_top = 2.0
@@ -149,7 +151,7 @@ mouse_filter = 2
 offset_right = 190.0
 offset_bottom = 22.0
 mouse_filter = 2
-color = Color(0.56863, 0.44314, 0.14118, 0.13)
+color = Color(0.364, 0.239, 0.071, 0.43)
 
 [node name="Stripe" type="ColorRect" parent="Sp"]
 offset_top = 2.0
@@ -195,7 +197,7 @@ mouse_filter = 2
 offset_right = 114.0
 offset_bottom = 22.0
 mouse_filter = 2
-color = Color(0.3451, 0.43137, 0.39608, 0.13)
+color = Color(0.073, 0.339, 0.247, 0.43)
 
 [node name="Stripe" type="ColorRect" parent="Shield"]
 offset_top = 2.0
@@ -218,7 +220,7 @@ text_overrun_behavior = 3
 clip_text = true
 
 [node name="Value" type="Label" parent="Shield"]
-offset_left = 77.0
+offset_left = 46.0
 offset_right = 108.0
 offset_bottom = 22.0
 mouse_filter = 1

@@ -1,5 +1,9 @@
 [
   {
+    "Key": "OpeningNpcId",
+    "StringValue": "opening_farm_son"
+  },
+  {
     "Key": "InitialTraitCounts",
     "ListValue": [{"Category": "personality", "Count": 1}]
   },

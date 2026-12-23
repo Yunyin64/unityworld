@@ -196,6 +196,18 @@ Draw = function(ctx, Domain, Amount)
     API:Execute("Draw", ctx)
 end
 
+--- 在空格生成灵元，None 按目标亲和随机，不消耗 MP
+--- @param ctx APIContext
+--- @param Domain NpcDomain
+--- @param Element string
+--- @param Amount number
+GenerateMana = function(ctx, Domain, Element, Amount)
+    ctx:Set("Domain", Domain)
+    ctx:Set("Element", Element)
+    ctx:Set("Amount", tonumber(Amount))
+    API:Execute("GenerateMana", ctx)
+end
+
 --- 移除格上指定元素灵元（不足部分成功，不触碰卡上点亮）
 --- @param ctx APIContext
 --- @param Domain NpcDomain

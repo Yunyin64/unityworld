@@ -13,18 +13,25 @@ public partial class ExplorationView : Control
     private ExplorationSession? _session;
     private ExplorationArt _art = null!;
     private ExplorationMap _map = null!;
+    private CharacterCell? characterCell;
+    private Control? characterWindow;
+    private ExplorationSnapshot? pausedJourney;
     private ExplorationHud _hud = null!;
     private Timer _weekTimer = null!;
     private ExplorationSnapshot? _scheduledWeek;
     private TileId _selected;
     private bool _submitting, _automatic = true, _autoPaused;
     private Recruitment? recruitment;
+    private Button? recruitmentButton;
     private TemplateSpinePreview? recruitPortrait;
 
+    /// <summary>在新局、地图测试和收徒测试之间复用场景，每次只打开一个会话。</summary>
     public override void _Ready()
     {
-        if (GameBootstrap.CurrentMode is not (ClientHostMode.Exploration or ClientHostMode.Recruitment)) return;
+        if (GameBootstrap.CurrentMode is not (ClientHostMode.NewGame or ClientHostMode.Exploration or ClientHostMode.Recruitment)) return;
+        bool newGame = GameBootstrap.CurrentMode == ClientHostMode.NewGame;
         GetNode<Button>("%ReturnHome").Pressed += GameBootstrap.OpenHome;
+        GetNode<Button>("%OpenRecruitment").Visible = !newGame;
         try
         {
             _art = new ExplorationArt();
@@ -36,16 +43,30 @@ public partial class ExplorationView : Control
             _map.TileSelected += SelectTile;
             _map.ZoomChanged += _hud.ShowZoom;
 
-            _session = ExplorationSession.Open();
+            _session = newGame ? ExplorationSession.OpenNewGame() : ExplorationSession.Open();
             var state = _session.Snapshot;
             _selected = state.Position;
+            if (newGame)
+            {
+                characterCell = GetNode<CharacterCell>("%CharacterCell");
+                characterCell.ZoomRequested += _map.ChangeZoom;
+                characterCell.CharacterRequested += OpenCharacterWindow;
+                _map.CellBlendChanged += ShowCellBlend;
+                _hud.Cards!.CardSelected += SelectBehaviorCard;
+            }
             Present(state);
-            GetNode<Button>("%OpenRecruitment").Pressed += OpenRecruitment;
+            if (newGame) _map.StartInCell();
+            if (!newGame)
+            {
+                recruitmentButton = GetNode<Button>("%OpenRecruitment");
+                recruitmentButton.Pressed += OpenRecruitment;
+            }
             if (GameBootstrap.CurrentMode == ClientHostMode.Recruitment) OpenRecruitment();
             GD.Print($"[Exploration] ready npc={state.NpcId} tile={state.Position} radius={state.Radius} visible={state.Tiles.Count} speed={state.Speed} candidates={state.Candidates.Count}");
         }
         catch (Exception ex)
         {
+            ReleaseSession();
             GD.PushError($"[Exploration] {ex}");
             GetNode<Control>("Hud/Place").Hide();
             GetNode<Control>("Hud/IdentityPlate").Hide();
@@ -57,6 +78,94 @@ public partial class ExplorationView : Control
             diagnostic.Text = "探索启动失败：" + ex.Message;
             diagnostic.Show();
         }
+    }
+
+    private void OpenCharacterWindow(string key)
+    {
+        if (_session == null || characterCell == null || !_map.InCharacterCell ||
+            _submitting || characterWindow != null) return;
+        string path = key switch
+        {
+            "info" => "res://scenes/exploration/CharacterInfo.tscn",
+            "zifu" => "res://scenes/loadout/player_card_loadout.tscn",
+            _ => ""
+        };
+        if (path.Length == 0) return;
+        var diagnostic = GetNode<Label>("%Diagnostic");
+        var actor = _session.CurrentPlayer();
+        if (actor == null)
+        {
+            _weekTimer.Stop();
+            _scheduledWeek = null;
+            diagnostic.Text = "当前修士已不在这里，无法打开人物窗口。";
+            diagnostic.Show();
+            return;
+        }
+
+        // 保留原场景和行程，只暂停已经预约的续行。窗口独占鼠标和键盘焦点。
+        diagnostic.Hide();
+        pausedJourney = _scheduledWeek;
+        _scheduledWeek = null;
+        _weekTimer.Stop();
+        GetNode<Control>("Hud").Hide();
+        characterCell.SetInteractive(false);
+        characterCell.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
+        try
+        {
+            var scene = GD.Load<PackedScene>(path) ?? throw new InvalidOperationException($"找不到场景 {path}");
+            characterWindow = scene.Instantiate<Control>();
+            characterWindow.MouseForcePassScrollEvents = false;
+            AddChild(characterWindow);
+            characterWindow.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            switch (characterWindow)
+            {
+                case CharacterInfo info:
+                    info.Closed += CloseCharacterWindow;
+                    info.Open(actor, _art);
+                    break;
+                case PlayerCardLoadout loadout:
+                    loadout.Closed += CloseCharacterWindow;
+                    loadout.Open(actor);
+                    break;
+                default:
+                    throw new InvalidOperationException($"人物窗口缺少对应脚本 {path}");
+            }
+        }
+        catch (Exception error)
+        {
+            CloseCharacterWindow();
+            diagnostic.Text = "人物窗口打开失败：" + error.Message;
+            diagnostic.Show();
+            GD.PushError(error.ToString());
+        }
+    }
+
+    private void CloseCharacterWindow()
+    {
+        ReleaseCharacterWindow();
+        if (characterCell == null || _session == null) return;
+        characterCell.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
+        characterCell.SetInteractive(_map.InCharacterCell);
+        GetNode<Control>("Hud").Show();
+        if (_session.CurrentPlayer() == null)
+        {
+            var diagnostic = GetNode<Label>("%Diagnostic");
+            diagnostic.Text = "当前修士已离开，人物窗口已关闭。";
+            diagnostic.Show();
+        }
+        else if (ReferenceEquals(pausedJourney, _session.Snapshot))
+            ScheduleNextWeek(_session.Snapshot);
+        pausedJourney = null;
+    }
+
+    private void ReleaseCharacterWindow()
+    {
+        if (characterWindow == null) return;
+        if (characterWindow is CharacterInfo info) info.Closed -= CloseCharacterWindow;
+        if (characterWindow is PlayerCardLoadout loadout) loadout.Closed -= CloseCharacterWindow;
+        characterWindow.Hide();
+        characterWindow.QueueFree();
+        characterWindow = null;
     }
 
     private void OpenRecruitment()
@@ -137,7 +246,7 @@ public partial class ExplorationView : Control
 
     private void SelectTile(TileId tile)
     {
-        if (_session == null || _submitting) return;
+        if (_session == null || _submitting || characterWindow != null) return;
         var state = _session.Snapshot;
         if (!state.Tiles.ContainsKey(tile)) return;
         if (tile != _selected)
@@ -156,7 +265,26 @@ public partial class ExplorationView : Control
     {
         if (!state.Tiles.ContainsKey(_selected)) _selected = state.Position;
         _map.SetState(state, _selected);
+        characterCell?.Present(state, _art);
         _hud.Show(state, _selected, _automatic, _autoPaused);
+    }
+
+    private void ShowCellBlend(float blend)
+    {
+        if (characterCell == null) return;
+        // 人物格的地形底色始终不透明，整层淡入覆盖地图。原来的灰雾仍在地图下方。
+        characterCell.Visible = blend > 0f;
+        characterCell.Modulate = new Color(1f, 1f, 1f, blend);
+        characterCell.SetInteractive(_map.InCharacterCell && characterWindow == null);
+        _map.Visible = blend < 1f;
+        _hud.ShowCellBlend(blend, _map.Zoom);
+    }
+
+    private void SelectBehaviorCard(int npcId, int index, string defineId)
+    {
+        if (_session == null || _submitting || characterWindow != null || _session.Snapshot.NpcId != npcId) return;
+        // 此处只接收选牌。首次修炼的解锁、执行与耗时结算由后续玩法接入。
+        _hud.SelectCard(_session.Snapshot, index, defineId);
     }
 
     private void SetAutomatic(bool enabled)
@@ -196,7 +324,7 @@ public partial class ExplorationView : Control
 
     private void Submit(ExplorationSnapshot expected, TileId? destination)
     {
-        if (_session == null || _submitting) return;
+        if (_session == null || _submitting || characterWindow != null) return;
         _submitting = true;
         try
         {
@@ -214,12 +342,52 @@ public partial class ExplorationView : Control
         finally { _submitting = false; }
     }
 
+    /// <summary>切回首页前解除会话和窗口的订阅。子场景由本页的节点树统一释放。</summary>
     public override void _ExitTree()
     {
+        GetNode<Button>("%ReturnHome").Pressed -= GameBootstrap.OpenHome;
+        ReleaseSession();
+    }
+
+    private void ReleaseSession()
+    {
+        ReleaseCharacterWindow();
+        pausedJourney = null;
+        if (recruitmentButton != null)
+        {
+            recruitmentButton.Pressed -= OpenRecruitment;
+            recruitmentButton = null;
+        }
+        if (characterCell != null)
+        {
+            if (_hud.Cards is { } cards)
+            {
+                cards.CardSelected -= SelectBehaviorCard;
+                cards.Hide();
+            }
+            characterCell.ZoomRequested -= _map.ChangeZoom;
+            characterCell.CharacterRequested -= OpenCharacterWindow;
+            _map.CellBlendChanged -= ShowCellBlend;
+            characterCell.Hide();
+            characterCell = null;
+        }
+        if (IsInstanceValid(recruitment))
+        {
+            recruitment!.ReturnToMap -= ReturnToMap;
+            recruitment.ResetRequested -= ResetRecruitmentWorld;
+            recruitment = null;
+        }
+        if (IsInstanceValid(_map))
+        {
+            _map.TileSelected -= SelectTile;
+            if (_hud != null) _map.ZoomChanged -= _hud.ShowZoom;
+        }
+        _hud?.Dispose();
         if (IsInstanceValid(_weekTimer))
         {
             _weekTimer.Stop();
             _weekTimer.Timeout -= AdvanceScheduledWeek;
+            _weekTimer = null!;
         }
         _scheduledWeek = null;
         _session?.Dispose();

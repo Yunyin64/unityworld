@@ -46,7 +46,8 @@ public partial class PlayerCardLoadout
             }
             cards.MainGongFaCardId = cardId;
             cards.MainGongFaLevel = 1;
-            var method = GongFaMgr.Instance.GetById(cardId);
+            var method = GongFaMgr.Instance.GetById(cardId)
+                ?? throw new InvalidOperationException("找不到这册功法，无法装入丹田。");
             var cultivation = CultivationDefineMgr.Instance.Get(method.DefineId)
                 ?? throw new InvalidOperationException("这门功法缺少布局定义。");
             var previousPath = layout.Path;
@@ -356,7 +357,7 @@ public partial class PlayerCardLoadout
         splitSources.Add(newId, splitSources.GetValueOrDefault(id, id));
         dirty = true;
         Refresh();
-        notice.Text = "未保存";
+        notice.Text = PendingWoundNotice();
         return newId;
     }
 

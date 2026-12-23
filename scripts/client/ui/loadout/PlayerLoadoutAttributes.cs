@@ -24,14 +24,22 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         spMeter.Resized += spMeter.QueueRedraw;
     }
 
+    // 信息窗和紫府共用同一读法。空丹田时只借唯一初始功法的道途查名称，不写入配装。
+    internal static string RealmName(Npc actor, PracticePath path)
+    {
+        int level = actor.PracticeData.CurrentRealmLevel;
+        if (path == PracticePath.None && actor.GetAllSlots() is [var initial])
+            path = CultivationDefineMgr.Instance?.Get(initial.DefineId)?.PathType ?? PracticePath.None;
+        return RealmDefineMgr.Instance?.GetByPathAndLevel(path, level)?.DisplayName
+            ?? (level > 0 ? $"境界 {level}" : "未入境");
+    }
+
     /// <summary>接收可用的角色总修为读数，缺值时保留占位。</summary>
     internal void ShowCharacter(Npc actor, PlayerLoadoutView layout, int? totalCultivation = null, int? target = null)
     {
         var gongfa = layout.MainCardId is int id ? GongFaMgr.Instance?.GetById(id) : null;
         var method = gongfa == null ? null : CultivationDefineMgr.Instance?.Get(gongfa.DefineId);
         int points = gongfa?.CurrentPoint ?? 0;
-        var realmLevel = actor.PracticeData.CurrentRealmLevel;
-        var realm = RealmDefineMgr.Instance?.GetByPathAndLevel(layout.Path, realmLevel);
         // TODO：用按道途与境界配置的专属图标和艺术字替换文字印记。
         GetNode<Label>("%Path").Text = method?.PathType switch
         {
@@ -40,7 +48,7 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
             PracticePath.Hun => "魂",
             _ => "—"
         };
-        GetNode<Label>("%Realm").Text = realm?.DisplayName ?? (realmLevel > 0 ? $"境界 {realmLevel}" : "未入境");
+        GetNode<Label>("%Realm").Text = RealmName(actor, layout.Path);
         var total = GetNode<ProgressBar>("%CultivationBar");
         bool known = totalCultivation is >= 0 && target is > 0;
         total.MaxValue = known ? target!.Value : 1;
@@ -49,10 +57,12 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         var totalLabel = GetNode<Label>("%CultivationValue");
         totalLabel.Visible = known;
         totalLabel.Text = known ? $"总修为 {totalCultivation} / {target}" : "";
-        GetNode<Label>("%MethodValue").Text = method == null ? "未置入功法" : $"{method.DisplayName}   {points} / {method.MaxPoint}";
+        GetNode<Label>("%MethodLabel").Text = method?.DisplayName ?? "未置入功法";
+        GetNode<Label>("%MethodValue").Text = method == null ? "" : $"{points} / {method.MaxPoint}";
         progress.MaxValue = Math.Max(1, method?.MaxPoint ?? 1);
         progress.Value = points;
         progress.Visible = method != null;
+        // 以本次摆放的功法实例绑定奖励，草稿未保存时也能领取同一册的 0 点奖励。
         marks.Bind(gongfa, method,
             NpcMgr.Instance?.CultivationSystem.GetCultivation(actor)?.ChoosesCultivationRewards == true);
 

@@ -1,0 +1,13 @@
+[
+    {
+        "id": "origin_farm_son",
+        "displayName": "农户之子",
+        "description": "出身农家，机缘 +1。",
+        "Type": "Npc",
+        "Category": "origin",
+        "WorldCount": 0,
+        "StatModifiers": [
+            { "statId": "JiYuan", "type": "flat", "value": 1 }
+        ]
+    }
+]

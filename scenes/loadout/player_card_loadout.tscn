@@ -6,39 +6,23 @@
 [ext_resource type="Script" path="res://scripts/client/ui/loadout/CultivationRewardMilestones.cs" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/loadout/cultivation_reward_picker.tscn" id="5"]
 
-[sub_resource type="SystemFont" id="Song"]
-font_names = PackedStringArray("SimSun", "Noto Serif CJK SC", "Microsoft YaHei", "PingFang SC")
-font_weight = 500
+[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
 
-[sub_resource type="StyleBoxFlat" id="Paper"]
-bg_color = Color(0.961, 0.945, 0.906, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.55, 0.49, 0.35, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_left = 3
-corner_radius_bottom_right = 3
-shadow_color = Color(0.04, 0.11, 0.09, 0.42)
-shadow_size = 12
+[sub_resource type="StyleBoxLine" id="Line"]
+color = Color(0.5, 0.344, 0.168, 0.65)
+thickness = 1
 
-[sub_resource type="StyleBoxFlat" id="Line"]
-bg_color = Color(0.76, 0.72, 0.62, 0.55)
-content_margin_top = 0.5
-content_margin_bottom = 0.5
-
-[sub_resource type="StyleBoxFlat" id="VertLine"]
-bg_color = Color(0.76, 0.72, 0.62, 0.55)
-content_margin_left = 1.0
+[sub_resource type="StyleBoxLine" id="VertLine"]
+color = Color(0.5, 0.344, 0.168, 0.55)
+thickness = 1
+vertical = true
 
 [sub_resource type="StyleBoxFlat" id="BarBack"]
-bg_color = Color(0.80, 0.77, 0.68, 1)
+bg_color = Color(0.66, 0.531, 0.337, 0.45)
 
 [sub_resource type="StyleBoxFlat" id="PathSeal"]
-bg_color = Color(0.94, 0.89, 0.77, 1)
-border_color = Color(0.56, 0.42, 0.27, 1)
+bg_color = Color(0.47, 0.162, 0.105, 1)
+border_color = Color(0.748, 0.563, 0.325, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -49,56 +33,10 @@ content_margin_left = 8.0
 content_margin_right = 8.0
 
 [sub_resource type="StyleBoxFlat" id="BarFill"]
-bg_color = Color(0.38, 0.52, 0.44, 1)
+bg_color = Color(0.137, 0.372, 0.285, 1)
 
 [sub_resource type="StyleBoxFlat" id="GoldFill"]
 bg_color = Color(0.68, 0.50, 0.32, 1)
-
-[sub_resource type="StyleBoxFlat" id="TabSelected"]
-bg_color = Color(0.26, 0.42, 0.36, 1)
-content_margin_left = 4.0
-content_margin_top = 5.0
-content_margin_right = 4.0
-content_margin_bottom = 5.0
-
-[sub_resource type="StyleBoxFlat" id="TabOther"]
-bg_color = Color(0.90, 0.873, 0.81, 1)
-content_margin_left = 4.0
-content_margin_top = 5.0
-content_margin_right = 4.0
-content_margin_bottom = 5.0
-
-[sub_resource type="StyleBoxFlat" id="TabHover"]
-bg_color = Color(0.84, 0.85, 0.77, 1)
-content_margin_left = 4.0
-content_margin_top = 5.0
-content_margin_right = 4.0
-content_margin_bottom = 5.0
-
-[sub_resource type="Theme" id="LoadoutTheme"]
-default_font = SubResource("Song")
-default_font_size = 14
-Label/colors/font_color = Color(0.14, 0.23, 0.20, 1)
-Button/colors/font_color = Color(0.14, 0.23, 0.20, 1)
-Button/colors/font_hover_color = Color(0.14, 0.23, 0.20, 1)
-Button/colors/font_pressed_color = Color(0.14, 0.23, 0.20, 1)
-Button/styles/normal = SubResource("TabOther")
-Button/styles/hover = SubResource("TabHover")
-Button/styles/pressed = SubResource("TabHover")
-TabBar/colors/font_selected_color = Color(0.98, 0.96, 0.92, 1)
-TabBar/colors/font_unselected_color = Color(0.22, 0.33, 0.29, 1)
-TabBar/colors/font_hovered_color = Color(0.18, 0.29, 0.24, 1)
-TabBar/colors/font_disabled_color = Color(0.52, 0.51, 0.46, 1)
-TabBar/font_sizes/font_size = 13
-TabBar/styles/tab_selected = SubResource("TabSelected")
-TabBar/styles/tab_unselected = SubResource("TabOther")
-TabBar/styles/tab_hovered = SubResource("TabHover")
-TabBar/styles/tab_disabled = SubResource("TabOther")
-TabBar/styles/tab_focus = SubResource("TabHover")
-ProgressBar/styles/background = SubResource("BarBack")
-ProgressBar/styles/fill = SubResource("BarFill")
-HSeparator/styles/separator = SubResource("Line")
-VSeparator/styles/separator = SubResource("VertLine")
 
 [node name="PlayerCardLoadout" type="Control"]
 layout_mode = 3
@@ -119,7 +57,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.05, 0.12, 0.09, 0.43)
+color = Color(0.036, 0.071, 0.059, 0.62)
 
 [node name="Window" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -127,15 +65,17 @@ anchor_left = 0.035
 anchor_top = 0.035
 anchor_right = 0.965
 anchor_bottom = 0.965
-theme = SubResource("LoadoutTheme")
-theme_override_styles/panel = SubResource("Paper")
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("Theme")
+theme_type_variation = &"EditorPaper"
 
 [node name="Padding" type="MarginContainer" parent="Window"]
 layout_mode = 2
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 9
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 13
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 13
+theme_override_constants/margin_bottom = 8
 
 [node name="Frame" type="VBoxContainer" parent="Window/Padding"]
 layout_mode = 2
@@ -148,32 +88,34 @@ theme_override_constants/separation = 14
 [node name="Title" type="Label" parent="Window/Padding/Frame/Header"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.113, 0.222, 0.181, 1)
 text = "功法背包"
 
 [node name="CharacterName" type="Label" parent="Window/Padding/Frame/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.39, 0.43, 0.34, 1)
+theme_override_colors/font_color = Color(0.39, 0.25, 0.113, 1)
+text_overrun_behavior = 3
 
 [node name="SaveButton" type="Button" parent="Window/Padding/Frame/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(64, 34)
+custom_minimum_size = Vector2(84, 36)
 disabled = true
 text = "保存"
 
 [node name="CloseButton" type="Button" parent="Window/Padding/Frame/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 23
-flat = true
-custom_minimum_size = Vector2(38, 34)
+theme_override_font_sizes/font_size = 18
+custom_minimum_size = Vector2(40, 36)
 text = "×"
 tooltip_text = "关闭功法背包，放弃未保存的改动"
 
 [node name="Rule" type="HSeparator" parent="Window/Padding/Frame"]
 layout_mode = 2
+theme_override_styles/separator = SubResource("Line")
 
 [node name="Columns" type="HBoxContainer" parent="Window/Padding/Frame"]
 layout_mode = 2
@@ -184,24 +126,23 @@ theme_override_constants/separation = 14
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.3333
-theme_override_constants/separation = 10
+theme_override_constants/separation = 7
 
-[node name="Top" type="Control" parent="Window/Padding/Frame/Columns/Library"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 38)
-mouse_filter = 2
 [node name="Heading" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Library"]
 layout_mode = 2
 
 [node name="Title" type="Label" parent="Window/Padding/Frame/Columns/Library/Heading"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"LoadoutSection"
 size_flags_horizontal = 3
+horizontal_alignment = 1
 text = "功法与法术"
 
 [node name="LibraryTabs" type="TabBar" parent="Window/Padding/Frame/Columns/Library"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"LoadoutTab"
+tab_alignment = 1
 
 [node name="Scroll" type="ScrollContainer" parent="Window/Padding/Frame/Columns/Library"]
 layout_mode = 2
@@ -215,12 +156,13 @@ script = ExtResource("2")
 
 [node name="LeftRule" type="VSeparator" parent="Window/Padding/Frame/Columns"]
 layout_mode = 2
+theme_override_styles/separator = SubResource("VertLine")
 
 [node name="Attributes" type="VBoxContainer" parent="Window/Padding/Frame/Columns"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 2.0
+size_flags_stretch_ratio = 2.35
 theme_override_constants/separation = 3
 script = ExtResource("3")
 
@@ -228,11 +170,16 @@ script = ExtResource("3")
 layout_mode = 2
 theme_override_constants/separation = 10
 
+[node name="MainHeading" type="Label" parent="Window/Padding/Frame/Columns/Attributes/RealmHead"]
+layout_mode = 2
+theme_type_variation = &"LoadoutSection"
+text = "丹田"
+
 [node name="Path" type="Label" parent="Window/Padding/Frame/Columns/Attributes/RealmHead"]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.39, 0.29, 0.16, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.927, 0.765, 1)
+theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("PathSeal")
 text = "—"
 
@@ -246,6 +193,7 @@ text = "未入境"
 [node name="CultivationValue" type="Label" parent="Window/Padding/Frame/Columns/Attributes/RealmHead"]
 layout_mode = 2
 unique_name_in_owner = true
+theme_type_variation = &"LoadoutBody"
 text = "总修为 — · 待接入"
 
 [node name="CultivationBar" type="ProgressBar" parent="Window/Padding/Frame/Columns/Attributes"]
@@ -253,9 +201,13 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 5)
 show_percentage = false
+theme_override_styles/background = SubResource("BarBack")
+theme_override_styles/fill = SubResource("BarFill")
 
 [node name="RealmRule" type="HSeparator" parent="Window/Padding/Frame/Columns/Attributes"]
 layout_mode = 2
+theme_override_styles/separator = SubResource("Line")
+
 [node name="BoardGrid" type="Control" parent="Window/Padding/Frame/Columns/Attributes"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -268,14 +220,6 @@ unique_name_in_owner = true
 layout_mode = 0
 mouse_filter = 2
 theme_override_constants/separation = 3
-
-[node name="ScanSummary" type="Label" parent="Window/Padding/Frame/Columns/Attributes/BoardGrid/BoardNotes"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.2, 0.37, 0.31, 1)
 
 [node name="Notice" type="Label" parent="Window/Padding/Frame/Columns/Attributes/BoardGrid/BoardNotes"]
 layout_mode = 2
@@ -291,30 +235,33 @@ theme_override_constants/separation = 9
 
 [node name="AttributeRule" type="HSeparator" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
 layout_mode = 2
-[node name="AttributeHeading" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "主要属性"
+theme_override_styles/separator = SubResource("Line")
 
 [node name="MethodHead" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="MethodLabel" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/MethodHead"]
+unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-text = "修行进度"
+theme_type_variation = &"LoadoutBody"
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.09, 0.28, 0.23, 1)
+text = "未置入功法"
 
 [node name="MethodValue" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/MethodHead"]
 layout_mode = 2
 unique_name_in_owner = true
-text = "未置入功法"
+theme_type_variation = &"LoadoutBody"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.53, 0.33, 0.12, 1)
 
 [node name="MethodBar" type="ProgressBar" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 5)
 show_percentage = false
+theme_override_styles/background = SubResource("BarBack")
 theme_override_styles/fill = SubResource("GoldFill")
 
 [node name="Milestones" type="Control" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
@@ -323,260 +270,151 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 24)
 script = ExtResource("4")
 
-[node name="Vitals" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
+[node name="Legend" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
 layout_mode = 2
-theme_override_constants/separation = 14
+alignment = 1
+theme_override_constants/separation = 10
 
-[node name="HpBlock" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals"]
+[node name="Field" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Legend"]
+layout_mode = 2
+theme_type_variation = &"LoadoutCaption"
+text = "实线 · 上场"
+
+[node name="Divider" type="VSeparator" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Legend"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("VertLine")
+
+[node name="Reserve" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Legend"]
+layout_mode = 2
+theme_type_variation = &"LoadoutCaption"
+text = "虚线 · 备战"
+
+[node name="Vitals" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Library"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 11
+alignment = 1
+
+[node name="VitalsHeading" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals"]
+layout_mode = 2
+theme_type_variation = &"LoadoutSection"
+horizontal_alignment = 1
+text = "战斗属性"
+
+[node name="HpBlock" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Library/Vitals"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-[node name="Numbers" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/HpBlock"]
+[node name="Numbers" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Library/Vitals/HpBlock"]
 layout_mode = 2
 
 
-[node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/HpBlock/Numbers"]
+[node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/HpBlock/Numbers"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"LoadoutBody"
 text = "生命上限"
 
-[node name="Hp" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/HpBlock/Numbers"]
+[node name="Hp" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/HpBlock/Numbers"]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 26
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.49, 0.161, 0.121, 1)
 text = "— / —"
 
-[node name="Line" type="ColorRect" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/HpBlock"]
+[node name="Line" type="ColorRect" parent="Window/Padding/Frame/Columns/Library/Vitals/HpBlock"]
 layout_mode = 2
 mouse_filter = 2
 custom_minimum_size = Vector2(0, 2)
 color = Color(0.66, 0.35, 0.31, 0.82)
 
-[node name="MpBlock" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals"]
+[node name="MpBlock" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Library/Vitals"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-[node name="Numbers" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/MpBlock"]
+[node name="Numbers" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Library/Vitals/MpBlock"]
 layout_mode = 2
 
 
-[node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/MpBlock/Numbers"]
+[node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/MpBlock/Numbers"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"LoadoutBody"
 text = "法力上限"
 
-[node name="Mp" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/MpBlock/Numbers"]
+[node name="Mp" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/MpBlock/Numbers"]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 26
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.115, 0.306, 0.371, 1)
 text = "— / —"
 
-[node name="Line" type="ColorRect" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/MpBlock"]
+[node name="Line" type="ColorRect" parent="Window/Padding/Frame/Columns/Library/Vitals/MpBlock"]
 layout_mode = 2
 mouse_filter = 2
 custom_minimum_size = Vector2(0, 2)
 color = Color(0.27, 0.48, 0.55, 0.82)
 
-[node name="SpBlock" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals"]
+[node name="SpBlock" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Library/Vitals"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-[node name="Numbers" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/SpBlock"]
+[node name="Numbers" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Library/Vitals/SpBlock"]
 layout_mode = 2
+theme_override_constants/separation = 24
 
-
-[node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/SpBlock/Numbers"]
+[node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/SpBlock/Numbers"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_type_variation = &"LoadoutBody"
 text = "SP 占用"
 
-[node name="Sp" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/SpBlock/Numbers"]
+[node name="BaseManaDraw" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/SpBlock/Numbers"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LoadoutCaption"
+
+[node name="Sp" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/SpBlock/Numbers"]
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 21
 theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
 text = "— / —"
 
-[node name="BaseManaDraw" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/SpBlock"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="SpMeter" type="Control" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/Vitals/SpBlock"]
+[node name="SpMeter" type="Control" parent="Window/Padding/Frame/Columns/Library/Vitals/SpBlock"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 custom_minimum_size = Vector2(0, 4)
 
-[node name="StatsRule" type="HSeparator" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
-layout_mode = 2
-
-
-[node name="StatsRow1" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Primary11" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary11"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "气血"
-
-[node name="Value11" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary11"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "—"
-
-[node name="Primary12" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary12"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "体魄"
-
-[node name="Value12" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary12"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "—"
-
-[node name="Primary13" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary13"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "气感"
-
-[node name="Value13" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary13"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "—"
-
-[node name="Primary14" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary14"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "灵机"
-
-[node name="Value14" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow1/Primary14"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "—"
-
-[node name="StatsRow2" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Primary21" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary21"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "神识"
-
-[node name="Value21" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary21"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "—"
-
-[node name="Primary22" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary22"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "悟性"
-
-[node name="Value22" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary22"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "—"
-
-[node name="Primary23" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary23"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "机缘"
-
-[node name="Value23" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary23"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "—"
-
-[node name="Primary24" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary24"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "魅力"
-
-[node name="Value24" type="Label" parent="Window/Padding/Frame/Columns/Attributes/StatsBlock/StatsRow2/Primary24"]
-layout_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
-text = "—"
-
 [node name="RightRule" type="VSeparator" parent="Window/Padding/Frame/Columns"]
 layout_mode = 2
+theme_override_styles/separator = SubResource("VertLine")
 
 [node name="Bag" type="VBoxContainer" parent="Window/Padding/Frame/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.3333
-theme_override_constants/separation = 10
+theme_override_constants/separation = 7
 
-[node name="Top" type="Control" parent="Window/Padding/Frame/Columns/Bag"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 38)
-mouse_filter = 2
 [node name="Heading" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag"]
 layout_mode = 2
 
 [node name="Title" type="Label" parent="Window/Padding/Frame/Columns/Bag/Heading"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"LoadoutSection"
 size_flags_horizontal = 3
+horizontal_alignment = 1
 text = "储物袋"
 
 [node name="BagTabs" type="TabBar" parent="Window/Padding/Frame/Columns/Bag"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"LoadoutTab"
+tab_alignment = 1
 
 [node name="Scroll" type="ScrollContainer" parent="Window/Padding/Frame/Columns/Bag"]
 layout_mode = 2
@@ -587,4 +425,170 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("2")
+
+[node name="Stats" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Bag"]
+layout_mode = 2
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="AttributeHeading" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats"]
+layout_mode = 2
+theme_type_variation = &"LoadoutSection"
+horizontal_alignment = 1
+text = "主要属性"
+
+[node name="Values" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="StatsRow1" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="Primary11" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1/Primary11"]
+theme_type_variation = &"LoadoutBody"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "气血"
+
+[node name="Value11" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1/Primary11"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "—"
+
+[node name="Primary12" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1/Primary12"]
+theme_type_variation = &"LoadoutBody"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "体魄"
+
+[node name="Value12" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1/Primary12"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "—"
+
+[node name="Primary13" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1/Primary13"]
+theme_type_variation = &"LoadoutBody"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "气感"
+
+[node name="Value13" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1/Primary13"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "—"
+
+[node name="Primary14" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1/Primary14"]
+theme_type_variation = &"LoadoutBody"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "灵机"
+
+[node name="Value14" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow1/Primary14"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "—"
+
+[node name="StatsRule" type="VSeparator" parent="Window/Padding/Frame/Columns/Bag/Stats/Values"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("VertLine")
+
+[node name="StatsRow2" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="Primary21" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2/Primary21"]
+theme_type_variation = &"LoadoutBody"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "神识"
+
+[node name="Value21" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2/Primary21"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "—"
+
+[node name="Primary22" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2/Primary22"]
+theme_type_variation = &"LoadoutBody"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "悟性"
+
+[node name="Value22" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2/Primary22"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "—"
+
+[node name="Primary23" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2/Primary23"]
+theme_type_variation = &"LoadoutBody"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "机缘"
+
+[node name="Value23" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2/Primary23"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "—"
+
+[node name="Primary24" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Name" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2/Primary24"]
+theme_type_variation = &"LoadoutBody"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "魅力"
+
+[node name="Value24" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats/Values/StatsRow2/Primary24"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.14, 0.24, 0.21, 1)
+text = "—"
 

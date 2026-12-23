@@ -1,0 +1,283 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/exploration/CharacterInfo.cs" id="Info"]
+[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
+
+[sub_resource type="SystemFont" id="Brush"]
+font_names = PackedStringArray("KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC")
+
+[sub_resource type="StyleBoxFlat" id="PortraitMask"]
+bg_color = Color(0.2, 0.32, 0.27, 1)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_left = 34
+corner_radius_bottom_right = 34
+
+[sub_resource type="StyleBoxFlat" id="Seal"]
+bg_color = Color(0.485, 0.176, 0.119, 1)
+content_margin_left = 10.0
+content_margin_right = 10.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+corner_radius_top_left = 5
+corner_radius_bottom_right = 5
+
+[node name="CharacterInfo" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_force_pass_scroll_events = false
+theme = ExtResource("Theme")
+script = ExtResource("Info")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.036, 0.071, 0.059, 0.62)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Paper" type="PanelContainer" parent="Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(544, 486)
+layout_mode = 2
+theme_type_variation = &"EditorPaper"
+
+[node name="Content" type="VBoxContainer" parent="Center/Paper"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Mask" type="Panel" parent="Center/Paper/Content/Header"]
+custom_minimum_size = Vector2(66, 66)
+layout_mode = 2
+clip_children = 2
+theme_override_styles/panel = SubResource("PortraitMask")
+
+[node name="Portrait" type="TextureRect" parent="Center/Paper/Content/Header/Mask"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="ActorName" type="Label" parent="Center/Paper/Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("Brush")
+theme_override_font_sizes/font_size = 30
+text = "人物信息"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Realm" type="Label" parent="Center/Paper/Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.77, 1)
+theme_override_fonts/font = SubResource("Brush")
+theme_override_styles/normal = SubResource("Seal")
+text = "境界"
+
+[node name="CloseButton" type="Button" parent="Center/Paper/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 34)
+layout_mode = 2
+size_flags_vertical = 4
+text = "关闭"
+tooltip_text = "关闭人物信息（Esc）"
+
+[node name="Rule" type="HSeparator" parent="Center/Paper/Content"]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Paper/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Center/Paper/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Traits" type="GridContainer" parent="Center/Paper/Content/Scroll/Body"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 10
+
+[node name="OriginLabel" type="Label" parent="Center/Paper/Content/Scroll/Body/Traits"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.49, 0.32, 0.19, 1)
+text = "出身"
+
+[node name="Origin" type="Label" parent="Center/Paper/Content/Scroll/Body/Traits"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+autowrap_mode = 3
+
+[node name="PersonalityLabel" type="Label" parent="Center/Paper/Content/Scroll/Body/Traits"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.49, 0.32, 0.19, 1)
+text = "性格"
+
+[node name="Personality" type="Label" parent="Center/Paper/Content/Scroll/Body/Traits"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+autowrap_mode = 3
+
+[node name="SpiritRootLabel" type="Label" parent="Center/Paper/Content/Scroll/Body/Traits"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.49, 0.32, 0.19, 1)
+text = "灵根"
+
+[node name="SpiritRoot" type="Label" parent="Center/Paper/Content/Scroll/Body/Traits"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+autowrap_mode = 3
+
+[node name="StatsTitle" type="Label" parent="Center/Paper/Content/Scroll/Body"]
+layout_mode = 2
+theme_type_variation = &"LoadoutSection"
+text = "人物属性"
+
+[node name="Stats" type="GridContainer" parent="Center/Paper/Content/Scroll/Body"]
+layout_mode = 2
+columns = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="QiXue" type="Label" parent="Center/Paper/Content/Scroll/Body/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "气血　—"
+horizontal_alignment = 1
+
+[node name="TiPo" type="Label" parent="Center/Paper/Content/Scroll/Body/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "体魄　—"
+horizontal_alignment = 1
+
+[node name="QiGan" type="Label" parent="Center/Paper/Content/Scroll/Body/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "气感　—"
+horizontal_alignment = 1
+
+[node name="LingJi" type="Label" parent="Center/Paper/Content/Scroll/Body/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "灵机　—"
+horizontal_alignment = 1
+
+[node name="ShenShi" type="Label" parent="Center/Paper/Content/Scroll/Body/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "神识　—"
+horizontal_alignment = 1
+
+[node name="WuXing" type="Label" parent="Center/Paper/Content/Scroll/Body/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "悟性　—"
+horizontal_alignment = 1
+
+[node name="JiYuan" type="Label" parent="Center/Paper/Content/Scroll/Body/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "机缘　—"
+horizontal_alignment = 1
+
+[node name="MeiLi" type="Label" parent="Center/Paper/Content/Scroll/Body/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "魅力　—"
+horizontal_alignment = 1
+
+[node name="AffinityTitle" type="Label" parent="Center/Paper/Content/Scroll/Body"]
+layout_mode = 2
+theme_type_variation = &"LoadoutSection"
+text = "五行亲和"
+
+[node name="Affinities" type="HBoxContainer" parent="Center/Paper/Content/Scroll/Body"]
+layout_mode = 2
+
+[node name="Jin" type="Label" parent="Center/Paper/Content/Scroll/Body/Affinities"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.52, 0.34, 0.09, 1)
+theme_override_fonts/font = SubResource("Brush")
+theme_override_font_sizes/font_size = 22
+text = "金\n—"
+horizontal_alignment = 1
+
+[node name="Mu" type="Label" parent="Center/Paper/Content/Scroll/Body/Affinities"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.12, 0.34, 0.18, 1)
+theme_override_fonts/font = SubResource("Brush")
+theme_override_font_sizes/font_size = 22
+text = "木\n—"
+horizontal_alignment = 1
+
+[node name="Shui" type="Label" parent="Center/Paper/Content/Scroll/Body/Affinities"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.14, 0.31, 0.49, 1)
+theme_override_fonts/font = SubResource("Brush")
+theme_override_font_sizes/font_size = 22
+text = "水\n—"
+horizontal_alignment = 1
+
+[node name="Huo" type="Label" parent="Center/Paper/Content/Scroll/Body/Affinities"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.58, 0.16, 0.1, 1)
+theme_override_fonts/font = SubResource("Brush")
+theme_override_font_sizes/font_size = 22
+text = "火\n—"
+horizontal_alignment = 1
+
+[node name="Tu" type="Label" parent="Center/Paper/Content/Scroll/Body/Affinities"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.39, 0.25, 0.19, 1)
+theme_override_fonts/font = SubResource("Brush")
+theme_override_font_sizes/font_size = 22
+text = "土\n—"
+horizontal_alignment = 1

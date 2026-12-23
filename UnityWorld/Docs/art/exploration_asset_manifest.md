@@ -1,5 +1,20 @@
 # 探索画面素材
 
+## 新游戏的人物格
+
+在 Godot 打开 [CharacterCell.tscn](../../../scenes/exploration/CharacterCell.tscn) 可独立预览草原构图。调整 `Seat` 的锚点可移动修士，盘坐图和菜单挂点在 [Character.tscn](../../../scenes/exploration/Character.tscn) 内。人物和地点名称都由界面单独叠加。
+
+| 来源 | 随包路径 | 用途 |
+|---|---|---|
+| ImageGen 参考项目已有的[草原格](../../../assets/art/exploration/terrain/tiles/grassland.png)绘制 | [grassland.png](../../../assets/art/exploration/character_cell/grassland.png) | 草原近景，远山、太阳和草地，左下留出盘坐位置 |
+| ImageGen 参考项目已有的[地图修士](../../../assets/art/characters/jade_swordsman.png)绘制 | [meditating_cultivator.png](../../../assets/art/exploration/character_cell/meditating_cultivator.png) | 透明盘坐人物，阴影由场景单独绘制 |
+| ImageGen 独立绘制 | [info.png](../../../assets/art/exploration/character_cell/info.png) | 「信息」圆形图标，人像纹样，供人物菜单使用 |
+| ImageGen 独立绘制 | [zifu.png](../../../assets/art/exploration/character_cell/zifu.png) | 「紫府」圆形图标，莲珠纹样，供人物菜单使用 |
+
+随包图片登记在 [art_library.json](../../../assets/presentation/art_library.json)。[exploration_visuals.json](../../../assets/presentation/exploration_visuals.json) 的 `characterCell` 指定地形、人物和图标的逻辑地址。可在安装根或 Mod 的 `src/art/exploration/character_cell/` 放同名 PNG 覆盖。其他地形优先读取同目录的 `<地形 ID>.png`。没有专属近景时使用本人脚下地块在地图上的同一张地形图和真实名称，图片缺失时保留地形色及地名。拉远后仍使用地图灰雾。
+
+## 地图与 HUD
+
 本文记录 2D 探索的基础地形和 HUD 素材。地标图片使用 [外置地标图片](../../../src/landmarks/) 与地标定义中的显示配置。同格有多个可见地标时，详情读取整组；隐藏地标从观察列表中排除。3D 探索可在导航区开启「水墨模式」。地形样板中选「山门近景」，可看栖霞山门和盘旋的应龙。资源来源见 [三维地形素材](../../../assets/art/exploration/terrain3d/SOURCES.md) 与 [Tideborn 水墨素材](../../../assets/art/exploration/terrain3d/tideborn/SOURCES.md)。 [地标可见性规则](../世界/创世地标生成需求.md)
 
 人物、日期和选中地点的摆位参考[玩家标注图](../../openspec/changes/archive/2026-11-12-add-exploration-core-ui/references/user-blank-regions.png)。地图铺满 HUD 下方。右下缩放、模式与手动「继续」沿用现有边饰；头像下方、右侧状态与底部行为面板仍留白，可见地形或灰雾。

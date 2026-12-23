@@ -29,6 +29,21 @@
     "LuaTemplate": "Draw(ctx, \"{Domain}\", {Amount})"
   },
   {
+    "ID": "action_generate_mana",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "生成灵元",
+    "Desc": "{Domain}生成{Amount}枚{Element}灵元",
+    "Explain": "{Domain}在空格生成至多{Amount}枚{Element}灵元，随机时按自身五行亲和取色，不消耗 MP，不触发抽灵",
+    "Tags": ["灵元", "生成"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["随机五行", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Score": [1, 2, 3, 4] }
+    ],
+    "LuaTemplate": "GenerateMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
+  },
+  {
     "ID": "action_reduce_mana",
     "Tca": { "APIType": "Action", "Weight": 2 },
     "DisplayName": "灵元消耗",

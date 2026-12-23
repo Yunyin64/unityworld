@@ -11,6 +11,7 @@
     "maxPoint": 150,
     "completeness": 1.0,
     "points": [
+      { "threshold": 0, "Type": "Card", "refId": "card_ling_lun_zhuan_wan_yong" },
       { "threshold": 30, "Type": "Card", "refId": "card_ling_lun_zhuan_huo_sheng_tu" },
       { "threshold": 60, "Type": "Card", "refId": "card_ling_lun_zhuan_tu_sheng_jin" },
       { "threshold": 90, "Type": "Card", "refId": "card_ling_lun_zhuan_jin_sheng_shui" },

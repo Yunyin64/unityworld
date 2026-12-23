@@ -13,6 +13,9 @@ public sealed class ExplorationArt
     internal const string Manifest = "res://assets/presentation/exploration_visuals.json";
     private readonly Dictionary<string, Texture2D?> _textures = new(StringComparer.Ordinal);
     private readonly HashSet<string> _warnings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> cellBackgrounds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> cellIcons = new(StringComparer.Ordinal);
+    private readonly string seatedActor;
     private static readonly ConditionalWeakTable<Control, LandmarkShaderLayer> landmarkShaders = new();
 
     public Texture2D? Actor { get; }
@@ -22,6 +25,12 @@ public sealed class ExplorationArt
     {
         using var document = JsonDocument.Parse(FileAccess.GetFileAsString(Manifest));
         var config = document.RootElement;
+        var cell = config.GetProperty("characterCell");
+        foreach (var entry in cell.GetProperty("backgrounds").EnumerateObject())
+            cellBackgrounds[entry.Name] = entry.Value.GetString() ?? "";
+        foreach (var entry in cell.GetProperty("icons").EnumerateObject())
+            cellIcons[entry.Name] = entry.Value.GetString() ?? "";
+        seatedActor = cell.GetProperty("actor").GetString() ?? "";
         var actor = config.GetProperty("actor");
         var actorTexture = Texture(actor);
         Actor = Crop(actorTexture, ReadRegion(actor.GetProperty("region")));
@@ -41,6 +50,28 @@ public sealed class ExplorationArt
     private void Warn(string key, string message)
     {
         if (_warnings.Add(key)) GD.PushWarning(message);
+    }
+
+    // 新局按逻辑地址走共享缓存，允许外置包按地形覆盖单张近景。
+    internal Texture2D? SeatedActor => CellTexture(seatedActor) ?? Actor;
+
+    internal Texture2D? CharacterIcon(string key) =>
+        cellIcons.TryGetValue(key, out var address) ? CellTexture(address) : null;
+
+    internal Texture2D? CellBackground(ExplorationTile tile, int seed, int plane)
+    {
+        string terrain = tile.Tile.TypeId;
+        string path = cellBackgrounds.GetValueOrDefault(terrain, $"art/exploration/character_cell/{terrain}.png");
+        if (GameBootstrap.Assets.Texture(path) is { } landscape) return landscape;
+        Warn(path, $"地形 {terrain} 缺少近景 {path}，沿用脚下格的地形图。");
+        return GameBootstrap.Assets.Terrain.Resolve(terrain, tile.TerrainAssetRef, tile.Tile.Id, seed, plane)?.Texture;
+    }
+
+    private Texture2D? CellTexture(string path)
+    {
+        var texture = GameBootstrap.Assets.Texture(path);
+        if (texture == null) Warn(path, $"无法加载人物格素材 {path}。");
+        return texture;
     }
 
     internal static Rect2 ReadRegion(JsonElement source) =>

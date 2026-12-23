@@ -227,8 +227,8 @@ internal static partial class PlayerLoadoutHostCheck
             await tree.ToSignal(tree.CreateTimer(.90), SceneTreeTimer.SignalName.Timeout);
             await Capture(tree, "reward-week-02-pulse.png");
         }
-        await HoverUntil(tree, () => NodeAt(.80f), () => marks.TooltipText == "80 点 · 抽取卡牌（二选一） · 待领取");
-        Check(marks.TooltipText == "80 点 · 抽取卡牌（二选一） · 待领取", "80 点节点悬停显示双选奖励。");
+        await HoverUntil(tree, () => NodeAt(.80f), () => marks.TooltipText == "80 点 · 抽取卡牌（二选一）");
+        Check(marks.TooltipText == "80 点 · 抽取卡牌（二选一）", "80 点节点悬停显示双选奖励。");
         Click(tree.Root, NodeAt(.80f));
         await Frames(tree, 3);
         Check(picker.Visible && actor.GetAllCards().Count == held, "打开 80 点候选后持卡仍未增加。");
@@ -245,8 +245,8 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(tree, 2);
         Check(ReadView(overlay).MainCardId == book.Id && actor.GetAllCards().Count == held + 1,
             "重开背包仍是原册，并保留已领的卡。");
-        await HoverUntil(tree, () => NodeAt(.50f), () => marks.TooltipText == "50 点 · 金针 · 待领取");
-        Check(marks.TooltipText == "50 点 · 金针 · 待领取", "50 点固定奖励在重开后仍可单独领取。");
+        await HoverUntil(tree, () => NodeAt(.50f), () => marks.TooltipText == "50 点 · 金针");
+        Check(marks.TooltipText == "50 点 · 金针", "50 点固定奖励在重开后仍可单独领取。");
         Click(tree.Root, NodeAt(.50f));
         Click(tree.Root, NodeAt(.50f));
         var complete = book.GetRewards()!;
