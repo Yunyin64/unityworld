@@ -498,6 +498,12 @@ class Audit:
                     self.error("无法读取裁切", site, region[1])
 
     def native_resources(self):
+        # 分件按目录装配，静态引用表无法从一个固定字符串还原出所有路径。
+        spine = "scripts/client/ui/DuelSpineActor.cs"
+        if 'StartsWith("spine/parts/"' in self.code.get(spine, ""):
+            for address, path in self.addresses.items():
+                if address.startswith("spine/parts/") and address.endswith(".png"):
+                    self.refs[path].add(spine + " / LoadAssets 按目录收集")
         # 动作库按客户端实际取用的名字检查，换图不能丢动作、串动作或留下空帧。
         actor = self.code.get("scripts/client/ui/ObserverDuelActor.cs", "")
         actions = set(re.findall(r'\bFrame\((?:nameof\(|")(\w+)', actor))
@@ -812,7 +818,11 @@ class Audit:
                 lines.extend(["清空保留场景结构。下面列出仍在场景中的颜色、字号和裁切位置，重建时按新设计重新核对。", ""])
             lines.extend(["- " + s for s in issues] or ["无。"])
             lines.append("")
-        lines.extend(["## 按玩法定义核对", "", "| 类型 | 独立 | 共用 | 无须单独表现 | 待决定 |",
+        lines.extend(["## 有用途登记、未发现静态引用的原件", "",
+                      "以下原件可能供素材库选取或按运行时数据装配。此处不推断它们已经用于正式画面。", ""])
+        uncertain = sorted(image for image in self.sizes if image in self.roles and not self.refs.get(image))
+        lines.extend(["- " + image for image in uncertain] or ["无。"])
+        lines.extend(["", "## 按玩法定义核对", "", "| 类型 | 独立 | 共用 | 无须单独表现 | 待决定 |",
                       "|---|---:|---:|---:|---:|"])
         for group in SOURCES:
             counts = self.definition_counts[group]
@@ -820,7 +830,10 @@ class Audit:
             lines.append(f"| {group} | " + " | ".join(map(str, values)) + " |")
         lines.extend(["", "共用包括使用名称、通用标记或同类控件。独立按定义核对映射，允许多项复用同一原件。", ""])
         for target, members in self.current["shared"].items():
-            lines.extend([f"- {target} （{len(members)}）　" + "、".join(members)])
+            lines.extend([f"### {target}（{len(members)}）", ""])
+            lines.extend(f"- {key}　{self.needs.get(key, {}).get('name', '')}" for key in members)
+            lines.append("")
+        lines.extend(["### 无须单独表现", ""])
         for key, reason in self.current["omitted"].items():
             lines.append(f"- {key}　{reason}")
         lines.append("")

@@ -45,6 +45,8 @@
 6. 打开立体探索，分别看山门、亭子、树冠、地标、草木与石块，切换水墨、描边和镜头距离。场景应保留自然材质及风动。战斗预览核对姿态切换、头像和卡面裁切。
 7. 覆盖包按 cards/jade_sword.png 或 art/exploration/character_cell/zifu.png 提供图片，游戏中卡面、人物入口应切换成覆盖包素材。取消覆盖后重新加载，原件应恢复。
 
+8. 资源检查入口 `--check-asset-pipeline` 新增共用卡面、长剑预览、人物入口、按钮状态的核对。见 [AssetPipelineCheck.cs](../../../../scripts/client/ui/AssetPipelineCheck.cs)。本轮未运行。
+
 ## 原件归类
 
 | 原路径 | 现路径 |

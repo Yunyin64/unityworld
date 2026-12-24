@@ -36,6 +36,18 @@ internal static class AssetPipelineCheck
                 count++;
             }
             Check(count == 11 && catalog.Card("no-such-card") == null, "正式卡图数量或缺图回退异常。");
+            // 同图不同入口只解码一次。有意共用卡面与未登记的未知 ID 要能区分。
+            var client = GameBootstrap.Assets;
+            Check(client.UsesSharedCardFace("Behavior_practice") && catalog.Card("Behavior_practice") == null &&
+                !client.UsesSharedCardFace("no-such-card"), "共用卡面与未知定义混淆。");
+            Check(ReferenceEquals(catalog.Card("card_fabao_jian"), client.UiImage("preview_sword")),
+                "静态预览和长剑卡没有共用同一张剑图与裁切。");
+            Check(client.UiImage("menu_info") != client.UiImage("menu_zifu") &&
+                ReferenceEquals(client.UiImage("menu_zifu"), client.Texture("art/exploration/character_cell/zifu.png")),
+                "人物菜单的两个入口混淆，或紫府没有读取本次挂载的资源。");
+            Check(ReferenceEquals(client.UiStyle("action").Texture, client.UiStyle("action_hover").Texture) &&
+                client.UiStyle("action").ModulateColor != client.UiStyle("action_hover").ModulateColor,
+                "常规按钮应当共用原件并保留不同的指向状态。");
             string sampleHash = Convert.ToHexString(SHA256.HashData(assets.Find("cards/jin_fa.png")[0].Bytes.Span));
             var wardrobe = GameBootstrap.Assets.Appearance(GameBootstrap.ResolveDataRoot());
             var initialLook = wardrobe.Resolve("male", new System.Collections.Generic.Dictionary<string, string>
