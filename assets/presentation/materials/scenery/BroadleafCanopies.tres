@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/presentation/exploration_foliage_3d.gdshader" id="Shader"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/forest_leaf.webp" id="Image"]
+
+[resource]
+shader = ExtResource("Shader")
+shader_parameter/foliage = ExtResource("Image")
+shader_parameter/wind_strength = 0.049
+shader_parameter/alpha_cut = 0.34

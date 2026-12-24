@@ -2,9 +2,10 @@
   {
     "ID": "ling_qi_refining",
     "DisplayName": "练气期",
+    "Explain": "开局暂定。练满五行轮转功可贡献 600 点修为，余下 400 点可通过其他功法积累。",
     "Type": "Ling",
     "level": 1,
-    "progressRequired": 100,
+    "progressRequired": 1000,
     "lifespanBonus": 0.0,
     "Tags": ["灵修", "练气", "初阶"]
   },

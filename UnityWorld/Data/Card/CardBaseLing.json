@@ -150,64 +150,84 @@
     "Tags": ["灵修", "五行", "轮转"]
   },
   {
+    "ID": "card_ling_lun_zhuan_ling_qi_she_ji",
+    "DisplayName": "灵气射击",
+    "Desc": "支付 1 枚火灵元，发起 5 点火系射击。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
+    "ManaCost": { "Huo": 1 },
+    "Tags": ["灵修", "火", "轮转", "攻击", "射击"]
+  },
+  {
+    "ID": "card_ling_lun_zhuan_ling_dun_shu",
+    "DisplayName": "灵盾术",
+    "Desc": "支付 1 枚水灵元，自身获得 6 点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Shui": 1 },
+    "Tags": ["灵修", "水", "轮转", "防御", "灵盾"]
+  },
+  {
     "ID": "card_ling_lun_zhuan_huo_sheng_tu",
     "DisplayName": "火生土",
-    "Desc": "生成1枚土灵元。",
+    "Desc": "支付 1 枚火灵元，在己方空格生成 1 枚土灵元。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": ["Active", "FaShu"],
     "ManaCost": {
       "Huo": 1
     },
-    "Tags": ["灵修", "火", "土", "轮转"]
+    "Tags": ["灵修", "火", "土", "轮转", "五行转化"]
   },
   {
     "ID": "card_ling_lun_zhuan_tu_sheng_jin",
     "DisplayName": "土生金",
-    "Desc": "生成1枚金灵元。",
+    "Desc": "支付 1 枚土灵元，在己方空格生成 1 枚金灵元。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": ["Active", "FaShu"],
     "ManaCost": {
       "Tu": 1
     },
-    "Tags": ["灵修", "土", "金", "轮转"]
+    "Tags": ["灵修", "土", "金", "轮转", "五行转化"]
   },
   {
     "ID": "card_ling_lun_zhuan_jin_sheng_shui",
     "DisplayName": "金生水",
-    "Desc": "生成1枚水灵元。",
+    "Desc": "支付 1 枚金灵元，在己方空格生成 1 枚水灵元。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": ["Active", "FaShu"],
     "ManaCost": {
       "Jin": 1
     },
-    "Tags": ["灵修", "金", "水", "轮转"]
+    "Tags": ["灵修", "金", "水", "轮转", "五行转化"]
   },
   {
     "ID": "card_ling_lun_zhuan_shui_sheng_mu",
     "DisplayName": "水生木",
-    "Desc": "生成1枚木灵元。",
+    "Desc": "支付 1 枚水灵元，在己方空格生成 1 枚木灵元。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": ["Active", "FaShu"],
     "ManaCost": {
       "Shui": 1
     },
-    "Tags": ["灵修", "水", "木", "轮转"]
+    "Tags": ["灵修", "水", "木", "轮转", "五行转化"]
   },
   {
     "ID": "card_ling_lun_zhuan_mu_sheng_huo",
     "DisplayName": "木生火",
-    "Desc": "生成1枚火灵元。",
+    "Desc": "支付 1 枚木灵元，在己方空格生成 1 枚火灵元。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": ["Active", "FaShu"],
     "ManaCost": {
       "Mu": 1
     },
-    "Tags": ["灵修", "木", "火", "轮转"]
+    "Tags": ["灵修", "木", "火", "轮转", "五行转化"]
   },
   {
     "ID": "card_ling_yu_qi_jin",

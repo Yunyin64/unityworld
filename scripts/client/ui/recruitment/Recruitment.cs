@@ -176,7 +176,7 @@ public partial class Recruitment : Control
             slot.Bind(i < batch.Count ? batch[i].Origin : null, i < batch.Count ? batch[i].Actor : null, batch.Count > 3);
             if (i >= batch.Count) continue;
             slot.Mark(pinned.Contains(batch[i].Origin));
-            slot.Modulate = new Color(1, 1, 1, .42f);
+            slot.Modulate = new Color(Colors.White, .42f);
             reveal?.TweenProperty(slot, "modulate:a", 1f, .16).SetDelay(i * .038f);
         }
         if (batch.Count > 0) SelectPerson(Math.Clamp(selection, 0, batch.Count - 1));
@@ -208,6 +208,11 @@ public partial class Recruitment : Control
             try
             {
                 var npc = Pool.Recruit(chosen);
+                if (npc == null)
+                {
+                    Notice("仙苗已离榜或当前没有可用的出生地点，未完成招募。");
+                    return;
+                }
                 pinned.Remove(chosen);
                 if (pinned.Count == 0) positions.Remove(Roster.Pinned);
                 roster = Roster.Graduates;

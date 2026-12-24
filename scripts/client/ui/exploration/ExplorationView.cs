@@ -1,8 +1,10 @@
 using System;
 using Godot;
+using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using Xianxia.Client.Battle;
 using Xianxia.Client.Exploration;
+using Xianxia.Client.UI.Practice;
 using Xianxia.Client.UI.Templates;
 
 namespace Xianxia.Client.UI.Exploration;
@@ -15,6 +17,9 @@ public partial class ExplorationView : Control
     private ExplorationMap _map = null!;
     private CharacterCell? characterCell;
     private Control? characterWindow;
+    private PracticePreparation? practicePage;
+    private BehaviorCard? practiceCard;
+    private PracticeStage? preparedStage;
     private ExplorationSnapshot? pausedJourney;
     private ExplorationHud _hud = null!;
     private Timer _weekTimer = null!;
@@ -30,6 +35,7 @@ public partial class ExplorationView : Control
     {
         if (GameBootstrap.CurrentMode is not (ClientHostMode.NewGame or ClientHostMode.Exploration or ClientHostMode.Recruitment)) return;
         bool newGame = GameBootstrap.CurrentMode == ClientHostMode.NewGame;
+        GetNode<TextureRect>("Mist").SelfModulate = UiPalette.Get("world.mist");
         GetNode<Button>("%ReturnHome").Pressed += GameBootstrap.OpenHome;
         GetNode<Button>("%OpenRecruitment").Visible = !newGame;
         try
@@ -80,14 +86,18 @@ public partial class ExplorationView : Control
         }
     }
 
-    private void OpenCharacterWindow(string key)
+    private void OpenCharacterWindow(string key) => OpenWindow(key, null);
+
+    // 人物菜单只能在近景使用，修炼卡则由两种视角共用。
+    private void OpenWindow(string key, BehaviorCard? action)
     {
-        if (_session == null || characterCell == null || !_map.InCharacterCell ||
+        if (_session == null || characterCell == null || (action == null && !_map.InCharacterCell) ||
             _submitting || characterWindow != null) return;
         string path = key switch
         {
             "info" => "res://scenes/exploration/CharacterInfo.tscn",
-            "zifu" => "res://scenes/loadout/player_card_loadout.tscn",
+            "zifu" => LoadoutPath,
+            "practice" when action != null => "res://scenes/practice/practice_preparation.tscn",
             _ => ""
         };
         if (path.Length == 0) return;
@@ -112,11 +122,7 @@ public partial class ExplorationView : Control
         characterCell.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
         try
         {
-            var scene = GD.Load<PackedScene>(path) ?? throw new InvalidOperationException($"找不到场景 {path}");
-            characterWindow = scene.Instantiate<Control>();
-            characterWindow.MouseForcePassScrollEvents = false;
-            AddChild(characterWindow);
-            characterWindow.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            MountWindow(path);
             switch (characterWindow)
             {
                 case CharacterInfo info:
@@ -126,6 +132,15 @@ public partial class ExplorationView : Control
                 case PlayerCardLoadout loadout:
                     loadout.Closed += CloseCharacterWindow;
                     loadout.Open(actor);
+                    break;
+                case PracticePreparation page when action != null:
+                    practicePage = page;
+                    practiceCard = action;
+                    page.PrepareRequested += OpenPracticeLoadout;
+                    page.StartRequested += PreparePractice;
+                    page.BackRequested += CloseCharacterWindow;
+                    page.Settled += OnPracticeSettled;
+                    RefreshPractice();
                     break;
                 default:
                     throw new InvalidOperationException($"人物窗口缺少对应脚本 {path}");
@@ -140,13 +155,102 @@ public partial class ExplorationView : Control
         }
     }
 
+    private const string LoadoutPath = "res://scenes/loadout/player_card_loadout.tscn";
+
+    private void MountWindow(string path)
+    {
+        var scene = GD.Load<PackedScene>(path) ?? throw new InvalidOperationException($"找不到场景 {path}");
+        characterWindow = scene.Instantiate<Control>();
+        characterWindow.MouseForcePassScrollEvents = false;
+        AddChild(characterWindow);
+        characterWindow.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+    }
+
+    // 整备只覆盖准备页，不关闭探索会话或恢复行程。紫府保存仍走原来的 SaveDraft。
+    private void OpenPracticeLoadout()
+    {
+        if (practicePage == null || characterWindow != practicePage || preparedStage != null ||
+            _session?.CurrentPlayer() is not { } actor) return;
+        practicePage.Hide();
+        try
+        {
+            MountWindow(LoadoutPath);
+            var loadout = (PlayerCardLoadout)characterWindow!;
+            loadout.Closed += CloseCharacterWindow;
+            loadout.Open(actor);
+        }
+        catch (Exception error)
+        {
+            if (characterWindow != practicePage) ReleaseCharacterWindow();
+            characterWindow = practicePage;
+            RefreshPractice();
+            practicePage?.ShowMessage("无法打开紫府：" + error.Message);
+            GD.PushError(error.ToString());
+        }
+    }
+
+    private void RefreshPractice()
+    {
+        if (practicePage == null || practiceCard == null) return;
+        var actor = _session?.CurrentPlayer();
+        if (actor == null || !ReferenceEquals(BehaviorMgr.Instance.GetCard(actor.Id, practiceCard.Id), practiceCard))
+        {
+            CloseCharacterWindow();
+            return;
+        }
+        var definition = BehaviorCardDataMgr.Instance.Get(practiceCard.DefineId);
+        practicePage.Open(actor, definition.DurationWeeks);
+    }
+
+    private void PreparePractice()
+    {
+        if (practicePage == null || characterWindow != practicePage || practiceCard == null ||
+            preparedStage != null || _session?.CurrentPlayer() is not { } actor) return;
+        // 世界和人物格原地保留。正式配装通过校验后才让现有盘面进入演出。
+        try
+        {
+            var result = CultivationMgr.Instance.PreparePractice(actor, practiceCard.Id);
+            preparedStage = result.Stage;
+            if (preparedStage == null) practicePage.ShowMessage(result.Issue);
+            else practicePage.Begin(preparedStage, _art.Portrait);
+        }
+        catch (Exception error)
+        {
+            ClearPreparedStage();
+            practicePage.ShowMessage(error.Message);
+            GD.PushError(error.ToString());
+        }
+    }
+
+    private void OnPracticeSettled(PracticeResult result)
+    {
+        ClearPreparedStage();
+        if (_session == null) return;
+        _session.PracticeSettled(result);
+        Present(_session.Snapshot);
+    }
+
+    private void ClearPreparedStage()
+    {
+        preparedStage?.Cleanup();
+        preparedStage = null;
+    }
+
     private void CloseCharacterWindow()
     {
         ReleaseCharacterWindow();
+        if (practicePage != null)
+        {
+            // 从紫府回来只读正式配装。未保存退出时，原构筑自然保留。
+            characterWindow = practicePage;
+            RefreshPractice();
+            return;
+        }
         if (characterCell == null || _session == null) return;
         characterCell.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
         characterCell.SetInteractive(_map.InCharacterCell);
         GetNode<Control>("Hud").Show();
+        _hud.RefreshCards(_session.Snapshot);
         if (_session.CurrentPlayer() == null)
         {
             var diagnostic = GetNode<Label>("%Diagnostic");
@@ -163,6 +267,16 @@ public partial class ExplorationView : Control
         if (characterWindow == null) return;
         if (characterWindow is CharacterInfo info) info.Closed -= CloseCharacterWindow;
         if (characterWindow is PlayerCardLoadout loadout) loadout.Closed -= CloseCharacterWindow;
+        if (characterWindow is PracticePreparation page)
+        {
+            page.PrepareRequested -= OpenPracticeLoadout;
+            page.StartRequested -= PreparePractice;
+            page.BackRequested -= CloseCharacterWindow;
+            page.Settled -= OnPracticeSettled;
+            ClearPreparedStage();
+            practicePage = null;
+            practiceCard = null;
+        }
         characterWindow.Hide();
         characterWindow.QueueFree();
         characterWindow = null;
@@ -274,17 +388,20 @@ public partial class ExplorationView : Control
         if (characterCell == null) return;
         // 人物格的地形底色始终不透明，整层淡入覆盖地图。原来的灰雾仍在地图下方。
         characterCell.Visible = blend > 0f;
-        characterCell.Modulate = new Color(1f, 1f, 1f, blend);
+        characterCell.Modulate = new Color(Colors.White, blend);
         characterCell.SetInteractive(_map.InCharacterCell && characterWindow == null);
         _map.Visible = blend < 1f;
         _hud.ShowCellBlend(blend, _map.Zoom);
     }
 
-    private void SelectBehaviorCard(int npcId, int index, string defineId)
+    private void SelectBehaviorCard(int npcId, int cardId)
     {
         if (_session == null || _submitting || characterWindow != null || _session.Snapshot.NpcId != npcId) return;
-        // 此处只接收选牌。首次修炼的解锁、执行与耗时结算由后续玩法接入。
-        _hud.SelectCard(_session.Snapshot, index, defineId);
+        if (_hud.SelectCard(_session.Snapshot, cardId) is not { } selected) return;
+        // 只打开修炼准备。探索与疗伤目前只选中，旧的秒制行为也不在此处启动。
+        if (BehaviorCardDataMgr.Instance.Get(selected.DefineId) is
+            { IsBasicAction: true, BehaviorId: PracticeBehavior.BehaviorIdConstant })
+            OpenWindow("practice", selected);
     }
 
     private void SetAutomatic(bool enabled)
@@ -352,6 +469,12 @@ public partial class ExplorationView : Control
     private void ReleaseSession()
     {
         ReleaseCharacterWindow();
+        if (practicePage != null)
+        {
+            // 结束整个会话时若仍在整备，连同隐藏的准备页一并释放。
+            characterWindow = practicePage;
+            ReleaseCharacterWindow();
+        }
         pausedJourney = null;
         if (recruitmentButton != null)
         {

@@ -91,7 +91,7 @@ internal sealed class ObserverBattleLayout
             _scanStates[i].Text = "";
             Packs[i] = pack.GetNode<ObserverBackpackView>("Grid");
             Packs[i].GetNode<Control>("GridPreview").Visible = false;
-            Packs[i].Configure(Art, Packs[i].GetThemeStylebox("panel", "CellPanel") as StyleBoxFlat);
+            Packs[i].Configure(Art);
             Actors[i] = new ObserverActorPanel(_duel.GetNode<ObserverDuelActor>(side + "Actor"),
                 Canvas.GetNode<Control>(side + "Stats"), malePortrait, femalePortrait);
         }

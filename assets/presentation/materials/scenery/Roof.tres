@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/roof_color.webp" id="Color"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/roof_normal.webp" id="Normal"]
+
+[resource]
+albedo_color = Color(0.6156863, 0.6823529, 0.6901961, 1)
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("Color")
+normal_enabled = true
+normal_texture = ExtResource("Normal")
+roughness = 0.76
+normal_scale = 0.42
+uv1_triplanar = true
+uv1_scale = Vector3(1.45, 1.45, 1.45)
+uv1_world_triplanar = true

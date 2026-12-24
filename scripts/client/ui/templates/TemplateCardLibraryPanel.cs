@@ -203,9 +203,9 @@ public partial class TemplateCardLibraryPanel : Panel
             tile.Draw += () =>
             {
                 foreach (var c in expansion)
-                    grid.Draw(tile, BackpackHexGrid.Local(c), new Color("B8CAB06B"), new Color("7fa690"), 1, .9f);
+                    grid.Draw(tile, BackpackHexGrid.Local(c), UiPalette.Get("shape.expansion"), UiPalette.Get("shape.boundary"), 1, .9f);
                 foreach (var c in cells)
-                    grid.Draw(tile, BackpackHexGrid.Local(c), new Color("80A993"), new Color("3D6554"), 1, .9f);
+                    grid.Draw(tile, BackpackHexGrid.Local(c), UiPalette.Get("shape.body"), UiPalette.Get("pack.edge"), 1, .9f);
             };
             var caption = new Label
             {
@@ -216,8 +216,8 @@ public partial class TemplateCardLibraryPanel : Panel
                 HorizontalAlignment = HorizontalAlignment.Center,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
             };
-            caption.AddThemeColorOverride("font_color", new Color("FFF2D0"));
-            caption.AddThemeFontSizeOverride("font_size", 15);
+            caption.AddThemeColorOverride("font_color", UiPalette.Get("text.onSurface"));
+            caption.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("caption"));
             tile.AddChild(caption);
             tile.SetDragForwarding(Callable.From<Vector2, Variant>(point =>
             {

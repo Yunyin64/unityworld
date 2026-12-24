@@ -5,8 +5,8 @@ namespace Xianxia.Client.UI;
 /// <summary>统一设计画布上的基础控件，不访问战斗数据。</summary>
 internal static class ObserverWidgets
 {
-    public static readonly Color Ink = new("e8e3ce");
-    public static readonly Color Muted = new("afc7c5");
+    public static readonly Color Ink = UiPalette.Get("text.onSurface");
+    public static readonly Color Muted = UiPalette.Get("text.secondary");
 
     public static Label Text(Control parent, string text, Rect2 rect, int size, Color color, HorizontalAlignment align = HorizontalAlignment.Left)
     {
@@ -35,11 +35,4 @@ internal static class ObserverWidgets
         parent.AddChild(image);
         return image;
     }
-
-    public static StyleBoxFlat Style(Color color) => new()
-    {
-        BgColor = color, BorderColor = new Color("9d9267", 0.8f), BorderWidthLeft = 1, BorderWidthTop = 1,
-        BorderWidthRight = 1, BorderWidthBottom = 1, CornerRadiusTopLeft = 9, CornerRadiusTopRight = 9,
-        CornerRadiusBottomLeft = 9, CornerRadiusBottomRight = 9
-    };
 }

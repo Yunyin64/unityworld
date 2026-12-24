@@ -34,9 +34,9 @@ internal partial class RecruitmentSlot : Button
             AddChild(child);
         }
         identity.AddThemeFontOverride("font", titleFace);
-        mark.AddThemeColorOverride("font_color", new Color("ffde92"));
-        mark.AddThemeFontSizeOverride("font_size", 14);
-        specialty.AddThemeColorOverride("font_color", new Color("efdbaf"));
+        mark.AddThemeColorOverride("font_color", UiPalette.Get("text.gold"));
+        mark.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("small"));
+        specialty.AddThemeColorOverride("font_color", UiPalette.Get("text.gold"));
         traits.AddThemeConstantOverride("h_separation", 8);
         traits.AddThemeConstantOverride("v_separation", 3);
         Resized += Arrange;
@@ -88,7 +88,7 @@ internal partial class RecruitmentSlot : Button
     internal void Highlight(bool active)
     {
         selected = active;
-        identity.AddThemeColorOverride("font_color", new Color(active ? "ffde92" : "f1ead7"));
+        identity.AddThemeColorOverride("font_color", active ? UiPalette.Get("text.gold") : UiPalette.Get("text.onSurface"));
         QueueRedraw();
     }
 
@@ -101,8 +101,8 @@ internal partial class RecruitmentSlot : Button
         float portraitHeight = platform * 1.05f;
         actor.Size = new Vector2(width * 1.34f, portraitHeight);
         actor.Position = new Vector2(-width * .17f, platform - portraitHeight * .91f - 12);
-        int nameSize = twoRows ? Mathf.Clamp((int)(Size.Y / 16), 19, 26) : Mathf.Clamp((int)(width / 11), 23, 34);
-        int textSize = twoRows ? Mathf.Clamp((int)(Size.Y / 23), 14, 18) : Mathf.Clamp((int)(width / 16), 15, 20);
+        int nameSize = twoRows ? Mathf.Clamp((int)(Size.Y / 16), UiPalette.FontSize("reading"), UiPalette.FontSize("heading")) : Mathf.Clamp((int)(width / 11), UiPalette.FontSize("subtitle"), UiPalette.FontSize("award"));
+        int textSize = twoRows ? Mathf.Clamp((int)(Size.Y / 23), UiPalette.FontSize("small"), UiPalette.FontSize("reading")) : Mathf.Clamp((int)(width / 16), UiPalette.FontSize("caption"), UiPalette.FontSize("value"));
         identity.AddThemeFontSizeOverride("font_size", nameSize);
         specialty.AddThemeFontSizeOverride("font_size", textSize);
         foreach (var word in temperament.GetChildren().Concat(traits.GetChildren()).OfType<Label>())
@@ -125,25 +125,22 @@ internal partial class RecruitmentSlot : Button
     {
         if (Disabled || platform <= 0) return;
         float cx = Size.X * .5f;
-        var gold = new Color("efce89");
+        var gold = UiPalette.Get("status.selection");
         var tint = rarity >= 4 ? new Color(Recruitment.LightInks[rarity]) : gold;
         if (twoRows)
         {
-            DrawRect(new Rect2(0, 0, Size.X, platform + 2), new Color("0c292f", .30f));
-            DrawRect(new Rect2(0, platform + 2, Size.X, Size.Y - platform - 2), new Color("0c2425", .90f));
+            DrawRect(new Rect2(0, 0, Size.X, platform + 2), new Color(UiPalette.Get("recruit.platform"), .30f));
+            DrawRect(new Rect2(0, platform + 2, Size.X, Size.Y - platform - 2), new Color(UiPalette.Get("recruit.footer"), .90f));
         }
         if (selected || IsHovered() || rarity >= 4)
         {
             var ground = new Vector2(cx, platform - 12);
             float extent = Mathf.Min(cx * .79f, platform * .35f);
-            DrawSetTransform(ground, 0, new Vector2(1, .13f));
-            for (int i = 0; i < 7; i++)
-                DrawCircle(Vector2.Zero, extent * (1 - i * .1f), new Color(tint, .058f));
-            DrawArc(Vector2.Zero, extent, 0, Mathf.Tau, 96, new Color(tint, .76f), 4, true);
-            DrawArc(Vector2.Zero, extent * .92f, 0, Mathf.Tau, 96, new Color(tint, .59f), 2, true);
-            DrawSetTransform(Vector2.Zero);
+            var size = new Vector2(extent * 2, extent * .32f);
+            DrawTextureRect(GameBootstrap.Assets.UiImage("recruitment.target"),
+                new Rect2(ground - size / 2, size), false, new Color(tint, .8f));
         }
-        var line = new Color(selected ? gold : new Color("afc7b9"), selected ? .98f : .40f);
+        var line = new Color(selected ? gold : UiPalette.Get("text.secondary"), selected ? .98f : .40f);
         float y = platform + 3;
         DrawLine(new Vector2(10, y), new Vector2(cx - 11, y), line, 1, true);
         DrawLine(new Vector2(cx + 11, y), new Vector2(Size.X - 10, y), line, 1, true);
@@ -153,7 +150,7 @@ internal partial class RecruitmentSlot : Button
             center + Vector2.Down * radius, center + Vector2.Left * radius], line);
         if (selected || IsHovered())
         {
-            DrawRect(new Rect2(10, y + 3, Size.X - 20, Size.Y - y - 3), new Color("739885", selected ? .16f : .09f));
+            DrawRect(new Rect2(10, y + 3, Size.X - 20, Size.Y - y - 3), new Color(UiPalette.Get("recruit.highlight"), selected ? .16f : .09f));
             DrawLine(new Vector2(10, Size.Y - 1), new Vector2(Size.X - 10, Size.Y - 1), line, 1);
         }
     }

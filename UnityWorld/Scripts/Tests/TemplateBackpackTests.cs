@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Tests
 {
@@ -36,6 +37,7 @@ namespace UnityWorld.Tests
             ConfiguredShapeBattle();
             InstanceAndSnapshotIsolation();
             GeneratedAndPlayerCardSources();
+            OpeningBehaviorCards();
             GlobalInitialTraitCounts();
             PersonalityTraitsPreserveOriginalValues();
             TraitAppearanceUsesBaseLook();
@@ -50,6 +52,142 @@ namespace UnityWorld.Tests
             Console.WriteLine($"TEMPLATE_BACKPACK_TESTS_OK assertions={_assertions}");
         }
 
+        private static void OpeningBehaviorCards()
+        {
+            var actions = BehaviorMgr.Instance;
+            var bindings = BehaviorCardMgr.Instance;
+            int before = bindings.Count;
+            var player = PlaneMgr.Instance.MainPlane.SpawnPlayer();
+            try
+            {
+                // 人物格查询持有卡。起手没有任何摆位，也可以选中修炼。
+                var initial = actions.GetCards(player.Id).ToArray();
+                Check(initial.Select(card => card.DefineId).SequenceEqual(["Behavior_practice", "Behavior_explore", "Behavior_heal"])
+                    && player.GetStageCardSnapshot().AllCards.Count == 0, "空丹田已持有三个基础行为，尚未上场");
+                foreach (var action in initial)
+                {
+                    var held = player.GetAllCards().Single(card => card.Id == action.Id);
+                    Check(action.OwnerId == player.Id && held.DefineId == action.DefineId && held.GetKeywords().Contains("Behavior")
+                        && held.IsBehaviorCard && ReferenceEquals(held.GetBehaviorCard(), action)
+                        && ReferenceEquals(bindings.GetById(held.Id), action), "普通卡和行为数据按同一实例编号绑定");
+                }
+                var practice = initial[0];
+                Check(!actions.UseCard(player.Id, practice.Id) && practice.UsageCount == 0
+                    && NpcMgr.Instance.BehaviorSystem.IsIdle(player.Id), "修炼准备入口不触发秒制行为");
+
+                var extra = player.GainCard(practice.DefineId);
+                var duplicate = actions.GetCard(player.Id, extra.Id) ?? throw new InvalidOperationException("同名修炼卡没有绑定");
+                Check(duplicate.Id != practice.Id && duplicate.DefineId == practice.DefineId
+                    && actions.GetCards(player.Id).SequenceEqual(initial.Append(duplicate)), "再次获得修炼牌保留独立的第二个入口");
+                PracticePreparation(player, practice, duplicate, initial[1]);
+                PracticeSettlement(player, duplicate, practice);
+                Check(actions.RemoveCard(player.Id, extra.Id) && actions.GetCards(player.Id).SequenceEqual(initial)
+                    && !player.GetAllCardIds().Contains(extra.Id) && bindings.GetById(extra.Id) == null
+                    && CardMgr.Instance.GetById(extra.Id) == null, "按实例移除行动不影响同名卡");
+                Check(CultivationMgr.Instance.PreparePractice(player, extra.Id).Stage == null,
+                    "原选择失效后不能改用另一张同名修炼卡");
+            }
+            finally { NpcMgr.Instance.Remove(player.Id); }
+            Check(bindings.Count == before && actions.GetCards(player.Id).Count == 0, "开局修士离开后注销全部行为绑定");
+        }
+
+        private static void PracticePreparation(Npc player, BehaviorCard practice, BehaviorCard duplicate, BehaviorCard explore)
+        {
+            var cultivation = CultivationMgr.Instance;
+            var manager = NpcMgr.Instance;
+            var book = player.GetAllSlots().Single();
+            var date = WorldTime.CurrentDate;
+            var held = player.GetAllCardIds().ToArray();
+            int progress = book.CurrentPoint, realm = player.PracticeData.RealmProgress;
+            var pending = book.GetRewards()!.Nodes.ToArray();
+
+            // 玩家在紫府手动装书，无需领取起手法术。草稿未保存时仍按空丹田处理。
+            var cards = manager.CardSystem.GetData(player.Id).CloneSelection();
+            var layout = player.GetBackpackSnapshot();
+            var definition = CultivationDefineMgr.Instance.Get(book.DefineId);
+            cards.MainGongFaCardId = book.Id;
+            cards.Field.Add(book.Id);
+            layout.Path = definition.PathType;
+            NpcSystemBackpack.ComposeSpace(layout, definition.GetBackpackDefinition(cards.MainGongFaLevel), []);
+            var anchor = new BackpackCell(layout.MainCardCells.Min(cell => cell.X), layout.MainCardCells.Min(cell => cell.Y));
+            NpcSystemBackpack.SetPosition(layout, cards.AllCards.Single(card => card.Id == book.Id), BackpackCoordinates.ToPosition(anchor));
+            var empty = cultivation.PreparePractice(player, practice.Id);
+            Check(empty.Stage == null && !string.IsNullOrWhiteSpace(empty.Issue), "空丹田点开始返回整备提示");
+            Check(manager.BackpackSystem.SaveDraft(player, cards, layout, []).Success, "正式保存开局主功法");
+            Check(cultivation.PreparePractice(player, explore.Id).Stage == null, "探索卡不能发起修炼");
+
+            foreach (var selected in new[] { practice, duplicate })
+            {
+                var prepared = cultivation.PreparePractice(player, selected.Id);
+                var stage = prepared.Stage ?? throw new InvalidOperationException(prepared.Issue);
+                try
+                {
+                    var participant = stage.GetParticipants()[player.Id];
+                    Check(stage.CurrentTick == 0 && participant.Backpack.MainCardId == book.Id
+                        && participant.GetAllCardIds().SequenceEqual([book.Id]), "准备只复制已保存的配装，不自动装上行为卡");
+                }
+                finally { stage.Cleanup(); }
+                var rewards = book.GetRewards()!;
+                Check(player.GetAllCardIds().SequenceEqual(held) && selected.UsageCount == 0 && manager.BehaviorSystem.IsIdle(player.Id)
+                    && WorldTime.CurrentDate == date && book.CurrentPoint == progress && player.PracticeData.RealmProgress == realm
+                    && rewards.Nodes.SequenceEqual(pending) && pending.All(node => rewards.GetSelected(node) == null),
+                    "准备同名修炼牌均不执行行为、不耗时、不增进度、不领取或解锁奖励");
+            }
+        }
+
+        // 同一份正式配装、同一个种子。记录演出和中途跳过都不该改变副本产出的事实。
+        private static void PracticeSettlement(Npc player, BehaviorCard selected, BehaviorCard other)
+        {
+            var cultivation = CultivationMgr.Instance;
+            var book = player.GetAllSlots().Single();
+            var method = CultivationDefineMgr.Instance.Get(book.DefineId);
+            var realm = RealmDefineMgr.Instance.GetByPathAndLevel(method.PathType, player.PracticeData.CurrentRealmLevel);
+            player.PracticeData.RealmProgress = realm.ProgressRequired;
+            int before = book.CurrentPoint;
+            var date = WorldTime.CurrentDate;
+            var prepared = cultivation.PreparePractice(player, selected.Id);
+            var stage = prepared.Stage ?? throw new InvalidOperationException(prepared.Issue);
+            try
+            {
+                var watch = new PracticeStage();
+                Check(watch.Init(stage.Soul.Guid, player, stage.MaxTicks).Success, "同种子闭关副本初始化");
+                watch.EnablePresentationRecording(true);
+                var expected = watch.Run().Single();
+                ExpectInvalid(() => cultivation.SettlePractice(watch), "独立副本不得提交世界结果");
+
+                stage.EnablePresentationRecording(true);
+                stage.PreStart();
+                stage.Start();
+                ExpectInvalid(() => cultivation.SettlePractice(stage), "闭关未完成不能提前收功");
+                stage.Tick();
+                stage.DrainPresentationEvents();
+                stage.EnablePresentationRecording(false);
+                while (!stage.IsFinished) stage.Tick();
+                var actual = stage.GetSettlements().Single();
+                Check(stage.CurrentTick == stage.MaxTicks && stage.CompletedWeeks == stage.DurationWeeks &&
+                    expected.GeneratedManaCount == actual.GeneratedManaCount &&
+                    expected.DirectPracticePoints == actual.DirectPracticePoints &&
+                    expected.Consumption.SequenceEqual(actual.Consumption) &&
+                    expected.GainedWounds.Select(w => (w.DefineId, w.RelativeAnchor))
+                        .SequenceEqual(actual.GainedWounds.Select(w => (w.DefineId, w.RelativeAnchor))),
+                    "中途跳过保持完整 Tick、灵元、消耗与伤口");
+                Check(book.CurrentPoint == before && selected.UsageCount == 0 && WorldTime.CurrentDate == date,
+                    "副本完成尚未提交时不触碰世界");
+
+                var result = cultivation.SettlePractice(stage);
+                int after = book.CurrentPoint;
+                var rewards = book.GetRewards()!;
+                Check(after > before && after - before == result.MethodGain && after <= method.MaxPoint &&
+                    player.PracticeData.RealmProgress == realm.ProgressRequired && result.RealmGain == 0 &&
+                    rewards.Nodes.All(node => rewards.GetSelected(node) == null),
+                    "境界已满仍然修炼主功法，节点留给玩家领取");
+                Check(ReferenceEquals(cultivation.SettlePractice(stage), result) && book.CurrentPoint == after &&
+                    selected.UsageCount == 1 && other.UsageCount == 0 && WorldTime.CurrentDate == date,
+                    "重复收功只记录一次选中的行为，未触发世界过周");
+            }
+            finally { stage.Cleanup(); }
+        }
+
         private static void PracticeSelection()
         {
             var manager = NpcMgr.Instance;
@@ -59,12 +197,13 @@ namespace UnityWorld.Tests
             var npc = manager.Assemble(template);
             try
             {
-                Check(npc.GetNowGongFaData()?.DefineId == "jin_fa" && npc.GetAllCards().Count == 4,
+                Check(npc.GetNowGongFaData()?.DefineId == "jin_fa" && npc.GetAllCards().Count ==
+                    template.InitCardPlacements.Count + GlobalSettingMgr.Instance!.GetList("InitialCardIds").GetArrayLength(),
                     "模板按显式主功法补选，与功法列表顺序无关，初始卡不重复发放");
                 var gold = npc.GetNowGongFaData();
                 var wood = npc.GetAllSlots().Single(method => method.DefineId == "mu_fa");
                 Check(npc.TrySetPracticeGongFa(null), "清空修炼选择");
-                ExpectInvalid(() => npc.SelectMainGongFa(int.MaxValue), "无效主功法无法设置");
+                ExpectRejected(npc.SelectMainGongFa(int.MaxValue), "无效主功法无法设置");
                 Check(npc.GetNowGongFaData() == null, "正式换装失败保留空选择");
                 npc.SelectMainGongFa(gold.Id);
                 Check(npc.GetNowGongFaData() == gold, "正式设置主功法补选空列表");
@@ -94,12 +233,12 @@ namespace UnityWorld.Tests
                 var instance = CardMgr.Instance.InstantiateFromDefine(card);
                 Check(instance.GetSize() == size && instance.BaseData.Shape.SequenceEqual(ShapeDefineMgr.Instance.Get(id).Cells),
                     $"正式 {id} 配置解析为独立占格并计入 Size");
-                NpcSystemCard.ValidateCard(instance);
+                Check(NpcSystemCard.ValidateCard(instance).Success, $"合法卡 {instance.DefineId} 通过校验");
                 if (id == "L3")
                 {
                     var copy = instance.CreateDataSnapshot();
                     copy.BaseData.ExpansionCells.Add(new(0, 0));
-                    ExpectInvalid(() => NpcSystemCard.ValidateCard(copy), "快照中扩展不得覆盖本体", "L3", "扩展格");
+                    ExpectRejected(NpcSystemCard.ValidateCard(copy), "快照中扩展不得覆盖本体", "L3", "扩展格");
                     copy.BaseData.Shape.Clear();
                     Check(instance.BaseData.ExpansionCells.Count == 3 && instance.BaseData.ExpansionCells.Contains(new(0, -1))
                         && instance.GetSize() == 3, "负偏移保留，快照的本体和扩展均与实例隔离");
@@ -222,10 +361,10 @@ namespace UnityWorld.Tests
             Check(horizontal.BaseData.Shape.SequenceEqual(new[] { new BackpackCell(0, 0), new(1, 0), new(2, 0) }), "三格横条定义");
             Check(npc.GetBackpackPlacements()[horizontal.Id].SequenceEqual(new[] { new BackpackCell(1, 3), new(2, 3), new(3, 3) }), "横条派生占格");
             var before = npc.GetBackpackPlacements()[horizontal.Id].ToList();
-            ExpectInvalid(() => npc.PlaceBackpackCard(horizontal.Id, 4, 2), "越界");
+            ExpectRejected(npc.PlaceBackpackCard(horizontal.Id, 4, 2), "越界");
             Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4) && npc.GetBackpackPlacements()[horizontal.Id].SequenceEqual(before), "失败不修改装配与派生索引");
-            ExpectInvalid(() => npc.PlaceBackpackCard(horizontal.Id, 0, 4), "公开零坐标");
-            ExpectInvalid(() => npc.PlaceBackpackCard(horizontal.Id, 2, 3), "覆盖主功法");
+            ExpectRejected(npc.PlaceBackpackCard(horizontal.Id, 0, 4), "公开零坐标");
+            ExpectRejected(npc.PlaceBackpackCard(horizontal.Id, 2, 3), "覆盖主功法");
             var one = npc.GainCard("card_jin_slash");
             npc.PlaceBackpackCard(one.Id, 5, 5);
             Check(npc.GetBackpackCardPosition(one.Id) == new BackpackPosition(5, 5), "右下角摆放");
@@ -238,7 +377,7 @@ namespace UnityWorld.Tests
                 "无形状引用的卡不能登记", "no-shape", "SizeShape");
             Check(CardMgr.Instance.Count == registered, "形状校验发生在实例登记之前");
             var missingMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "missing-main", SizeShape = "1", Keywords = ["Fixed"] });
-            ExpectInvalid(() => NpcSystemCard.ValidateCard(missingMain), "装配时拒绝零 Main", "missing-main", "缺少 Main");
+            ExpectRejected(NpcSystemCard.ValidateCard(missingMain), "装配时拒绝零 Main", "missing-main", "缺少 Main");
             int cardCount = CardMgr.Instance.Count;
             int itemCount = ItemMgr.Instance.Count;
             ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine
@@ -247,20 +386,20 @@ namespace UnityWorld.Tests
             }), "创建物品前必须有同 ID 的定义", "缺定义的物品", "missing-item-define", "ItemDefine");
             Check(CardMgr.Instance.Count == cardCount && ItemMgr.Instance.Count == itemCount, "缺定义时不会登记卡或物品");
             var twoMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "two-main", SizeShape = "1", Keywords = ["Active", "FaBao"] });
-            ExpectInvalid(() => NpcSystemCard.ValidateCard(twoMain), "装配时拒绝多 Main", "two-main", "Active", "FaBao");
+            ExpectRejected(NpcSystemCard.ValidateCard(twoMain), "装配时拒绝多 Main", "two-main", "Active", "FaBao");
             var passive = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "passive-size-three", SizeShape = "3", Keywords = ["Passive"] });
-            NpcSystemCard.ValidateCard(passive);
+            Check(NpcSystemCard.ValidateCard(passive).Success, $"合法卡 {passive.DefineId} 通过校验");
             Check(!passive.BaseData.HasActiveAbility && passive.GetManaCost().Count == 0, "纯被动不强制主动费用");
             var eventOnly = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "event-fee", SizeShape = "2", Keywords = ["FaBao"], ManaCost = new() { ["Jin"] = 1 } });
-            NpcSystemCard.ValidateCard(eventOnly);
+            Check(NpcSystemCard.ValidateCard(eventOnly).Success, $"合法卡 {eventOnly.DefineId} 通过校验");
             eventOnly.GetManaCost().Clear();
-            ExpectInvalid(() => NpcSystemCard.ValidateCard(eventOnly), "主动卡费用不能为空");
+            ExpectRejected(NpcSystemCard.ValidateCard(eventOnly), "主动卡费用不能为空");
             var badCost = CardMgr.Instance.InstantiateFromDefine(new CardDefine
             {
                 ID = "bad-key", SizeShape = "1", Keywords = ["FaBao"], ManaCost = new() { ["None"] = 1, ["Hou"] = 1 }
             });
             npc.GainCard(badCost);
-            ExpectInvalid(() => npc.PlaceBackpackCardInternal(badCost.Id, 0, 1), "摆卡时报告未知费用键", "bad-key", "Hou");
+            ExpectRejected(npc.PlaceBackpackCardInternal(badCost.Id, 0, 1), "摆卡时报告未知费用键", "bad-key", "Hou");
             npc.RemoveCard(badCost);
         }
 
@@ -346,12 +485,13 @@ namespace UnityWorld.Tests
         private static int[] RegistrationCounts() => [NpcMgr.Instance.BioSystem.RegisteredCount, NpcMgr.Instance.CardSystem.RegisteredCount,
             NpcMgr.Instance.CultivationSystem.RegisteredCount, NpcMgr.Instance.PositionSystem.RegisteredCount,
             NpcMgr.Instance.TraitSystem.RegisteredCount, NpcMgr.Instance.PersonalitySystem.RegisteredCount,
-            NpcMgr.Instance.BehaviorSystem.RegisteredCount, CardMgr.Instance.DataSystem.RegisteredCount,
+            NpcMgr.Instance.BehaviorSystem.RegisteredCount, BehaviorCardMgr.Instance.Count, CardMgr.Instance.DataSystem.RegisteredCount,
             CardMgr.Instance.GongFaSystem.RegisteredCount, CardMgr.Instance.EquipSystem.RegisteredCount, CardMgr.Instance.ItemSystem.RegisteredCount];
 
         private static void FormalTemplates()
         {
             Check(CardDefineMgr.Instance.GetAll().All(c => c.GetShape().Count > 0), "所有正式卡引用有效的非空本体形状");
+            var initial = GlobalSettingMgr.Instance!.GetList("InitialCardIds").EnumerateArray().Select(item => item.GetString()!).ToArray();
             foreach (var definition in NpcDefineMgr.Instance.GetAll())
             {
                 var npc = NpcMgr.Instance.Assemble(definition);
@@ -359,7 +499,10 @@ namespace UnityWorld.Tests
                 var expectedLayout = CultivationDefineMgr.Instance.Get(definition.MainGongFaId).GetBackpackDefinition(1);
                 Check(layout.Width == expectedLayout.Width && layout.Height == expectedLayout.Height &&
                     layout.GetValidCells().ToHashSet().SetEquals(expectedLayout.GetValidCells()), definition.ID + "装配空间符合主功法配置");
-                Check(npc.GetAllCards().Count == definition.InitCardPlacements.Count && npc.GetReserveIds().Count == 0, definition.ID + "仅显式卡上场");
+                var placed = definition.InitCardPlacements.Select(entry => entry.Key).ToArray();
+                Check(npc.GetAllCards().Select(card => card.DefineId).Order().SequenceEqual(placed.Concat(initial).Order())
+                    && npc.GetStageCardSnapshot().AllCards.Select(card => card.DefineId).SequenceEqual(placed)
+                    && npc.GetReserveIds().Count == 0, definition.ID + "初始卡进入持有栏，只有模板显式卡进入本场");
                 var combat = StageNpc.CreateStageNpc(npc); combat.InitDeck();
                 Check(combat.Backpack.Width == expectedLayout.Width && combat.Backpack.Height == expectedLayout.Height &&
                     combat.Backpack.GetCardCells(combat.Backpack.MainCardId).ToHashSet().SetEquals(expectedLayout.MainCardCells),
@@ -375,7 +518,7 @@ namespace UnityWorld.Tests
                 }
                 var free = combat.Backpack.EmptyCells().ToHashSet();
                 Check(free.Any(c => free.Contains(new(c.X + 1, c.Y))), definition.ID + "保留完整两格伤口位置");
-                Console.WriteLine($"TEMPLATE_LAYOUT_OK id={definition.ID} cards={npc.GetAllCards().Count} sp={npc.GetFieldSize()}/{npc.GetSpMax()} cells={layout.GetValidCells().Count}");
+                Console.WriteLine($"TEMPLATE_LAYOUT_OK id={definition.ID} cards={combat.GetField().Count} sp={npc.GetFieldSize()}/{npc.GetSpMax()} cells={layout.GetValidCells().Count}");
             }
         }
 
@@ -403,8 +546,14 @@ namespace UnityWorld.Tests
             try
             {
                 martialTrait.DurationWeeks = 0;
-                ExpectInvalid(() => manager.Assemble(NpcDefineMgr.Instance.Get("test_npc_a")),
-                    "无效道途 Trait 直接报错", "PracticePath_Wu");
+                int count = CardMgr.Instance.Count;
+                Check(manager.Assemble(NpcDefineMgr.Instance.Get("test_npc_a")) == null && CardMgr.Instance.Count == count,
+                    "无效道途拒绝装配且不留下新卡牌");
+                var previous = spirit.GetStageCardSnapshot().MainGongFaCardId;
+                ExpectRejected(spirit.SelectMainGongFa(method.Id), "切换主功法时保留失败原因", "PracticePath_Wu");
+                Check(spirit.GetStageCardSnapshot().MainGongFaCardId == previous && spirit.GetPath() == PracticePath.Ling &&
+                    spirit.HasTrait("PracticePath_Ling") && !spirit.HasTrait("PracticePath_Wu") && spirit.GetBaseManaDraw() == 6 &&
+                    CardMgr.Instance.Count == count, "切换道途失败保留旧背包、灵修特质和属性，不残留新卡牌");
             }
             finally
             {
@@ -427,6 +576,12 @@ namespace UnityWorld.Tests
             emptyDraft.EquippedFaBao.Clear();
             Check(manager.BackpackSystem.SaveDraft(spirit, emptyDraft, new NpcBackpackData(), []).Success &&
                 spirit.GetPath() == PracticePath.None && !spirit.HasTrait("PracticePath_Wu"), "清空主功法后撤销道途 Trait");
+        }
+
+        private static void ExpectRejected((bool Success, List<string> Issues) result, string detail, params string[] diagnostic)
+        {
+            var message = string.Join("、", result.Issues);
+            Check(!result.Success && result.Issues.Count > 0 && diagnostic.All(message.Contains), detail + "，实际提示：" + message);
         }
 
         private static void ExpectInvalid(Action action, string detail, params string[] diagnostic)

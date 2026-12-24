@@ -43,9 +43,9 @@ public partial class ObserverDuelStage
         DrawSetTransform(actor.Foot + new Vector2(0, 3), 0, new Vector2(_unit, _unit * .23f));
         DrawArc(Vector2.Zero, 23 + 39 * spread, 0, Mathf.Tau, 6, new Color(color, alpha * .50f), 1.7f, true);
         DrawSetTransform(hand, p * 1.9f, new Vector2(.67f, 1));
-        DrawCircle(Vector2.Zero, radius * .81f, new Color(color, alpha * .18f), true, -1, true);
-        DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 6, new Color(light, alpha), 2.8f, true);
-        DrawArc(Vector2.Zero, radius + 9, Mathf.Pi / 6, Mathf.Tau + Mathf.Pi / 6, 6, new Color(color, alpha * .52f), 1.4f, true);
+        var sealSize = Vector2.One * (radius + 9) * 2;
+        DrawTextureRect(GameBootstrap.Assets.UiImage("effect.cast"), new Rect2(-sealSize / 2, sealSize), false,
+            new Color(light, alpha));
         for (int i = 0; i < 6; i++)
         {
             var ray = Vector2.FromAngle(i * Mathf.Tau / 6);
@@ -54,8 +54,8 @@ public partial class ObserverDuelStage
         }
         DrawSetTransform(hand + new Vector2(direction * 34 * spread * _unit, 0), -direction * .14f);
         float release = Smooth(p, .37f, CastRelease) * (1 - Smooth(p, .46f, .67f));
-        DrawColoredPolygon(new Vector2[] { new(0, -22), new(7, -3), new(29, 0), new(7, 4), new(0, 22), new(-7, 4), new(-29, 0), new(-7, -3) },
-            new Color(light, release));
+        DrawTextureRect(GameBootstrap.Assets.UiImage("effect.spark"), new Rect2(-31, -24, 62, 48),
+            false, new Color(light, release));
         DrawSetTransform(Vector2.Zero);
     }
 
@@ -80,7 +80,7 @@ public partial class ObserverDuelStage
                 var winner = DuelExchange.Winner(contest);
                 bool blocked = winner?.ContestType is "Block" or "Parry" ||
                     exchange.ContestImpact is { HpDamage: 0, ShieldAbsorbed: > 0 };
-                var hue = blocked ? new Color("a5e3ff") : ObserverArtCatalog.ElementColor(winner?.Element ?? contest.Left.Element);
+                var hue = blocked ? UiPalette.Get("battle.block") : ObserverArtCatalog.ElementColor(winner?.Element ?? contest.Left.Element);
                 DrawImpact(point, hue, impact, 0);
             }
             if (cue.IsCloseUp)
@@ -92,7 +92,7 @@ public partial class ObserverDuelStage
             if (damage.DamageType == "SheJi") DrawShot(first, point, progress, contact, hue);
             else DrawTechnique(point, Facing(first), damage.DamageType, hue, sweep);
             if (damage.HpDamage > 0 || damage.ShieldAbsorbed > 0)
-                DrawImpact(point, damage.HpDamage > 0 ? hue : new Color("a5e3ff"), impact, Facing(first));
+                DrawImpact(point, damage.HpDamage > 0 ? hue : UiPalette.Get("battle.block"), impact, Facing(first));
         }
         if (exchange.FinishingNpcId is int id && IndexOf(id) is int defeated && defeated >= 0)
             DrawDefeat(defeated, progress);
@@ -138,35 +138,17 @@ public partial class ObserverDuelStage
     {
         if (strength <= 0) return;
         DrawSetTransform(point, 0, new Vector2(direction, 1) * _unit);
-        var glow = new Color(hue, strength * .44f);
-        var edge = new Color(hue.Lerp(Colors.White, .68f), strength);
-        // 横扫、刺射、守御使用不同轮廓，以便碰撞瞬间仍能辨认招式。
-        switch (kind)
+        // 每个切片以接触点对齐。位置、朝向、五行和出招时间仍由当前对招决定。
+        string image = kind switch
         {
-            case "Ci":
-                DrawColoredPolygon(new Vector2[] { new(-153, 34), new(-21, -9), new(28, -4), new(-10, 9) }, glow);
-                DrawLine(new Vector2(-143, 32), new Vector2(29, -5), edge, 3.2f, true);
-                break;
-            case "Da":
-                DrawColoredPolygon(new Vector2[] { new(-92, -5), new(-38, -16), new(14, -7), new(21, 6), new(-16, 19) }, glow);
-                DrawArc(new Vector2(-25, 1), 41, -.95f, 1.02f, 14, glow, 9, true);
-                DrawArc(new Vector2(-25, 1), 41, -.71f, .87f, 12, edge, 3.4f, true);
-                break;
-            case "Block":
-            case "Parry":
-                DrawArc(new Vector2(-42, 0), 51, -1.14f, 1.14f, 10, glow, 10, true);
-                DrawArc(new Vector2(-42, 0), 51, -1.14f, 1.14f, 10, edge, 2, true);
-                break;
-            case "Dodge":
-                DrawLine(new Vector2(5, 36), new Vector2(-103, 12), glow, 5, true);
-                DrawLine(new Vector2(-16, 45), new Vector2(-115, 25), edge, 1.4f, true);
-                break;
-            default:
-                DrawArc(new Vector2(-50, -9), 70, -.97f, .95f, 26, glow, 11, true);
-                DrawArc(new Vector2(-50, -9), 70, -.97f, .95f, 26, edge, 3, true);
-                DrawArc(new Vector2(-56, -8), 81, -.73f, .48f, 20, glow, 2.6f, true);
-                break;
-        }
+            "Ci" => "effect.Ci",
+            "Da" => "effect.Da",
+            "Block" or "Parry" => "effect.Block",
+            "Dodge" => "effect.Dodge",
+            _ => "effect.Zhan"
+        };
+        var edge = new Color(hue.Lerp(Colors.White, .45f), strength);
+        DrawTextureRect(GameBootstrap.Assets.UiImage(image), new Rect2(-156, -72, 192, 144), false, edge);
         DrawSetTransform(Vector2.Zero);
     }
 
@@ -175,10 +157,12 @@ public partial class ObserverDuelStage
         if (strength <= 0) return;
         float expansion = 1 - strength;
         DrawSetTransform(point, 0, Vector2.One * _unit);
-        DrawCircle(Vector2.Zero, 32 + expansion * 32, new Color(color, strength * .21f), true, -1, true);
+        var size = Vector2.One * (84 + expansion * 75);
+        DrawTextureRect(GameBootstrap.Assets.UiImage("effect.glow"), new Rect2(-size / 2, size), false,
+            new Color(color, strength));
         DrawArc(Vector2.Zero, 22 + expansion * 72, 0, Mathf.Tau, 8, new Color(color, strength * .48f), 2.2f, true);
-        DrawColoredPolygon(new Vector2[] { new(-20, 0), new(0, -25), new(20, 0), new(0, 25) },
-            new Color("fff5df", strength * .93f));
+        DrawTextureRect(GameBootstrap.Assets.UiImage("effect.spark"), new Rect2(-23, -27, 46, 54),
+            false, new Color(UiPalette.Get("battle.flash"), strength * .93f));
         for (int i = 0; i < 13; i++)
         {
             var ray = Vector2.FromAngle(i * Mathf.Tau / 13 + .22f);
@@ -250,8 +234,8 @@ public partial class ObserverDuelStage
         {
             var tip = new Vector2(14 - i * 13, -3 - i % 3 * 5);
             DrawLine(tip, tip - new Vector2(18 + i * 4, i % 3 * 6),
-                new Color("f2d4a0", skid * (.80f - i * .078f)), i % 2 + 1, true);
-            if (i % 2 == 0) DrawCircle(tip + new Vector2(-15, -7), 1.6f, new Color("ead4ad", skid * .76f), true, -1, true);
+                new Color(UiPalette.Get("battle.skid"), skid * (.80f - i * .078f)), i % 2 + 1, true);
+            if (i % 2 == 0) DrawCircle(tip + new Vector2(-15, -7), 1.6f, new Color(UiPalette.Get("battle.dust"), skid * .76f), true, -1, true);
         }
         DrawSetTransform(Vector2.Zero);
     }
@@ -261,7 +245,7 @@ public partial class ObserverDuelStage
         float collapse = Smooth(p, .68f, .85f);
         if (collapse <= .27f) return;
         var actor = actors[side];
-        var ink = Ink[Facing(side) == 1 ? 0 : 1].Lerp(new Color("ffe5a7"), .68f);
+        var ink = Ink[Facing(side) == 1 ? 0 : 1].Lerp(UiPalette.Get("battle.finish"), .68f);
         float tail = 1 - Smooth(p, .90f, .999f);
         float dissolve = Smooth(p, .80f, .99f);
         float glow = collapse * tail;
@@ -288,7 +272,7 @@ public partial class ObserverDuelStage
         float x = Mathf.Clamp(actor.Foot.X, TextLimits.X + width / 2 + 6, TextLimits.Y - width / 2 - 6);
         float y = actor.Foot.Y - actor.Height - 15;
         var atLabel = new Vector2(x - width / 2, y);
-        DrawStringOutline(font, atLabel, label, fontSize: size, size: 6, modulate: new Color("091421", glow));
+        DrawStringOutline(font, atLabel, label, fontSize: size, size: 6, modulate: new Color(UiPalette.Get("surface.ink"), glow));
         DrawString(font, atLabel, label, fontSize: size, modulate: new Color(ink, glow));
     }
 
@@ -301,7 +285,7 @@ public partial class ObserverDuelStage
         var font = GetThemeDefaultFont();
         int size = Math.Max(14, (int)(18 * _unit));
         var position = ContestReadoutAt + new Vector2(-font.GetStringSize(verdict, fontSize: size).X * .5f, size * .34f);
-        DrawStringOutline(font, position, verdict, fontSize: size, size: 4, modulate: new Color("0a121e", alpha));
-        DrawString(font, position, verdict, fontSize: size, modulate: new Color("ffe7ad", alpha));
+        DrawStringOutline(font, position, verdict, fontSize: size, size: 4, modulate: new Color(UiPalette.Get("surface.ink"), alpha));
+        DrawString(font, position, verdict, fontSize: size, modulate: new Color(UiPalette.Get("text.gold"), alpha));
     }
 }

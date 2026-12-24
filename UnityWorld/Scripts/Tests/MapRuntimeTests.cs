@@ -80,7 +80,7 @@ public static class MapRuntimeTests
             // 用内部建格步骤做单坐标夹具，公共主大陆入口仍执行完整生成。
             var a = CreateUnpublishedPlane(planes, new PlaneId(0), new PlaneConfig { Kind = PlaneTypes.PlaneKind.MainPlane,
                 Width = 1, Height = 1, InitialTiles = new[] { new Tile(TileId.Zero, Fire(2)) } });
-            dao.TakeSnapshot(a);
+            Check(dao.TakeSnapshot(a), "首次快照应成功登记");
             var b = planes.CreatePlane(new PlaneConfig { Width = 1, Height = 1,
                 InitialTiles = new[] { new Tile(TileId.Zero, Fire(7)) } });
             Check(dao.GetOrigin(TileId.Zero).Huo == 2 && dao.GetOrigin(b.Id, TileId.Zero).Huo == 7, "同坐标按位面隔离，旧查询只查主世界");
@@ -89,7 +89,7 @@ public static class MapRuntimeTests
             a.GetTile(TileId.Zero).CurrentAura.Huo = 5;
             b.GetTile(TileId.Zero).CurrentAura.Huo = 6;
             Check(dao.CalculateBalance()[BaseElementType.Huo] == 2, "两位面差额分别为3和-1");
-            Reject(() => dao.TakeSnapshot(a), "已有快照不可覆盖");
+            Check(!dao.TakeSnapshot(a) && dao.GetOrigin(a.Id, TileId.Zero).Huo == 2, "已有快照不可覆盖");
             Check(dao.GetOrigin(a.Id, TileId.Zero).Huo == 2, "重复登记失败保留旧原初值");
 
             var source = Fire(5);
@@ -201,7 +201,7 @@ public static class MapRuntimeTests
             Check(plane.GetTile(new TileId(0, 0)).CurrentAura.Huo == 4 && plane.GetTile(new TileId(2, 0)).CurrentAura.Huo == 1, "创世人工地标生成时不立即改变浓度");
             Check(plane.GetTile(new TileId(1, 0)).RegionId == null, "孔洞无地区归属");
             Check(catalog.Tiles["mountain"].InitialAura.Huo == 1, "实体元气未修改定义");
-            dao.RegisterSnapshot(plane, snapshot);
+            Check(dao.RegisterSnapshot(plane, snapshot), "手工地图的原初快照应成功登记");
             snapshot[new TileId(0, 0)].Huo = 999;
             Check(dao.GetOrigin(plane.Id, TileId.Zero).Huo == 4 && dao.CalculateBalance()[BaseElementType.Huo] == 0, "发布时当前值等于创世快照，人工影响尚未累积");
             new TileSystemAura().Tick(plane, 0.5f);

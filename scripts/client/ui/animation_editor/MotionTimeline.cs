@@ -15,8 +15,8 @@ public partial class MotionTimeline : Control
     /// <summary>显示选段和当前帧，三个手柄在各自的可点击轨道。</summary>
     public override void _Draw()
     {
-        var rail = new Color("8e8068");
-        var accent = new Color("d3ad67");
+        var rail = UiPalette.Get("surface.edge");
+        var accent = UiPalette.Get("status.selection");
         float x = PositionOf(Current);
         DrawLine(new(Padding, 37), new(Size.X - Padding, 37), rail, 2);
         if (!Available) return;
@@ -28,8 +28,8 @@ public partial class MotionTimeline : Control
             DrawRect(new Rect2(start - 4, 5, 8, 14), accent);
             DrawRect(new Rect2(end - 4, 19, 8, 9), accent);
         }
-        DrawLine(new(x, 30), new(x, 53), new Color("3f5b50"), 3);
-        DrawCircle(new(x, 37), 5, new Color("3f5b50"));
+        DrawLine(new(x, 30), new(x, 53), UiPalette.Get("status.accent"), 3);
+        DrawCircle(new(x, 37), 5, UiPalette.Get("status.accent"));
     }
 
     /// <summary>时间轴接受拖动与左右键逐帧定位。</summary>

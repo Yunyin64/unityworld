@@ -86,7 +86,7 @@ internal sealed partial class BackpackDragPreview : Control
         foreach (var cell in body.Concat(BackpackCoordinates.Rotate(initial, expansion, rotation)))
         {
             var local = BackpackHexGrid.Local(new(cell.X - grab.X, cell.Y - grab.Y));
-            grid.Draw(this, local, new Color(body.Contains(cell) ? "80A99385" : "B8CAB052"), new Color("3D6554"), 1, 1);
+            grid.Draw(this, local, body.Contains(cell) ? UiPalette.Get("pack.drag") : UiPalette.Get("pack.expansion"), UiPalette.Get("pack.edge"), 1, 1);
         }
     }
 }

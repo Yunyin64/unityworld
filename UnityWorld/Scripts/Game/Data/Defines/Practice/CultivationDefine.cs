@@ -52,6 +52,12 @@ namespace UnityWorld.Game.Data
         /// <summary>功法描述</summary>
         public string Desc { get; set; } = "";
 
+        /// <summary>作为主功法时在闭关准备页展示的修炼规则，与功法本体的发动效果分开。</summary>
+        public string PracticeDescription { get; set; } = "";
+
+        /// <summary>闭关时每枚实际生成并落格的灵元贡献的运转点数。未配置的功法不计此项。</summary>
+        public int PracticePointsPerGeneratedMana { get; set; }
+
         /// <summary>所属道途类型</summary>
         public PracticePath PathType { get; set; } = PracticePath.None;
 

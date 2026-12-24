@@ -6,11 +6,6 @@
   "characterCell": {
     "backgrounds": {
       "grassland": "art/exploration/character_cell/grassland.png"
-    },
-    "actor": "art/exploration/character_cell/meditating_cultivator.png",
-    "icons": {
-      "info": "art/exploration/character_cell/info.png",
-      "zifu": "art/exploration/character_cell/zifu.png"
     }
   },
   "actor": {
@@ -30,7 +25,7 @@
     ]
   },
   "panel": {
-    "texture": "res://assets/art/ui/template_editor/panel_frame.png",
+    "texture": "res://assets/art/ui/common/panel_frame.png",
     "sourceMargins": [
       150,
       150,
@@ -51,9 +46,42 @@
     "r"
   ],
   "fallback": {
-    "terrain": "core-color-and-symbol",
+    "terrain": "legend",
     "actor": "bound-npc-name",
     "reportMissing": true
+  },
+  "legend": {
+    "alpine_meadow": {"color": "#9da884", "symbol": "高"},
+    "bamboo_forest": {"color": "#658e4c", "symbol": "竹"},
+    "barren_mountain": {"color": "#a59480", "symbol": "荒"},
+    "basin": {"color": "#a0b379", "symbol": "盆"},
+    "coast": {"color": "#b9c3a5", "symbol": "滨"},
+    "cold_forest": {"color": "#456e68", "symbol": "寒"},
+    "desert": {"color": "#d7b36a", "symbol": "沙"},
+    "dry_valley": {"color": "#b29567", "symbol": "干"},
+    "forest": {"color": "#4b8250", "symbol": "森"},
+    "forest_mountain": {"color": "#496b4e", "symbol": "林"},
+    "frozen_ground": {"color": "#a4aaa6", "symbol": "冻"},
+    "gobi": {"color": "#bba88a", "symbol": "戈"},
+    "grassland": {"color": "#9ab75e", "symbol": "草"},
+    "great_wall": {"color": "#514f56", "symbol": "绝"},
+    "hill": {"color": "#9caa67", "symbol": "丘"},
+    "island": {"color": "#9eb975", "symbol": "岛"},
+    "karst": {"color": "#769580", "symbol": "喀"},
+    "lake": {"color": "#559aaf", "symbol": "湖"},
+    "loess_hill": {"color": "#c2a15e", "symbol": "黄"},
+    "mountain": {"color": "#8a907c", "symbol": "山"},
+    "oasis": {"color": "#6eba86", "symbol": "洲"},
+    "ocean": {"color": "#356a97", "symbol": "东"},
+    "plain": {"color": "#b9c77c", "symbol": "平"},
+    "plateau": {"color": "#b2a47c", "symbol": "高"},
+    "rainforest": {"color": "#285b42", "symbol": "雨"},
+    "red_cliff": {"color": "#b47a5c", "symbol": "丹"},
+    "river": {"color": "#509bb6", "symbol": "河"},
+    "sea_ice": {"color": "#a3d6e6", "symbol": "冰"},
+    "snow_mountain": {"color": "#d9e2e0", "symbol": "雪"},
+    "volcano": {"color": "#9c5547", "symbol": "火"},
+    "wetland": {"color": "#608f7e", "symbol": "湿"}
   },
   "terrain": {
     "plain": {

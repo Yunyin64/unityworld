@@ -47,10 +47,10 @@ public partial class ArtImageCanvas : Control
     /// <summary>按屏幕尺寸绘制棋盘，并使用同一变换绘制贴图、边界和关节。</summary>
     public override void _Draw()
     {
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color("182420"));
+        DrawRect(new Rect2(Vector2.Zero, Size), UiPalette.Get("surface.canvas"));
         for (int y = 0; y < Size.Y; y += 16)
         for (int x = (y / 16 % 2) * 16; x < Size.X; x += 32)
-            DrawRect(new Rect2(x, y, 16, 16), new Color("23332c"));
+            DrawRect(new Rect2(x, y, 16, 16), UiPalette.Get("surface.field"));
 
         if (Texture != null && !HideTexture)
         {
@@ -61,10 +61,10 @@ public partial class ArtImageCanvas : Control
         }
 
         if (cropPreview is { } preview)
-            DrawRect(new Rect2(Display(preview.Position), preview.Size * zoom), new Color("e4ce95"), false, 2);
+            DrawRect(new Rect2(Display(preview.Position), preview.Size * zoom), UiPalette.Get("status.selection"), false, 2);
         if (ShowFrame)
-            DrawRect(new Rect2(Display(Frame.Position), Frame.Size * zoom), new Color(Overflow ? "f28471" : "cfb577"), false, 2);
-        var accent = new Color("efcf83");
+            DrawRect(new Rect2(Display(Frame.Position), Frame.Size * zoom), Overflow ? UiPalette.Get("status.errorLight") : UiPalette.Get("surface.edge"), false, 2);
+        var accent = UiPalette.Get("status.selection");
         if (Points[0] is { } a && Points[1] is { } b)
         {
             Vector2 start = Display(a), end = Display(b);
@@ -81,8 +81,8 @@ public partial class ArtImageCanvas : Control
             if (Points[i] is not { } point) continue;
             var display = Display(point);
             DrawCircle(display, i == Selected ? 8 : 6, accent, true, -1, true);
-            DrawCircle(display, 3, new Color("172721"));
-            DrawString(GetThemeDefaultFont(), display + new Vector2(10, -10), Labels[i], fontSize: 17, modulate: accent);
+            DrawCircle(display, 3, UiPalette.Get("surface.ink"));
+            DrawString(GetThemeDefaultFont(), display + new Vector2(10, -10), Labels[i], fontSize: UiPalette.FontSize("body"), modulate: accent);
         }
     }
 

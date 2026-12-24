@@ -1,0 +1,7 @@
+[gd_resource type="CanvasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_face.png" id="Source"]
+
+[resource]
+resource_name = "art/battle/poses/swordsman_face.png"
+diffuse_texture = ExtResource("Source")

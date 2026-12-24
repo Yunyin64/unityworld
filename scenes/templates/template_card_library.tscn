@@ -1,31 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/client/ui/templates/TemplateCardLibraryPanel.cs" id="Library"]
-[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
-
-[sub_resource type="StyleBoxFlat" id="PreviewBox"]
-bg_color = Color(0.4627, 0.4353, 0.3373, 0.5647)
-border_color = Color(0.5176, 0.4824, 0.3804, 1)
-border_width_left = 1
-border_width_right = 1
-border_width_top = 1
-border_width_bottom = 1
-
-[sub_resource type="StyleBoxFlat" id="AuthoringSectionBox"]
-content_margin_left = 14.0
-content_margin_top = 12.0
-content_margin_right = 14.0
-content_margin_bottom = 12.0
-bg_color = Color(0.78, 0.724, 0.569, 0.28)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.50, 0.45, 0.31, 0.62)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/preview_box.tres" id="SkinPreviewBox"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/form_section.tres" id="SkinAuthoringSectionBox"]
 
 [node name="CardLibrary" type="Panel"]
 offset_right = 430.0
@@ -43,19 +21,19 @@ offset_bottom = 50.0
 theme_override_constants/separation = 8
 
 [node name="CardHeading" type="Label" parent="Header"]
+theme_type_variation = &"TextHeading"
 layout_mode = 2
 size_flags_horizontal = 3
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 25
 text = "卡牌库"
 vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 
 [node name="CardCount" type="Label" parent="Header"]
+theme_type_variation = &"TextCaption"
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 15
 text = "999 张"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -102,10 +80,10 @@ placeholder_text = "搜索名称 / ID / 描述"
 layout_mode = 2
 
 [node name="KeywordHeading" type="Label" parent="LibraryBody/CatalogControls/KeywordHeader"]
+theme_type_variation = &"TextReading"
 layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 0)
-theme_override_font_sizes/font_size = 18
 text = "关键词"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -119,11 +97,10 @@ custom_minimum_size = Vector2(0, 32)
 text = "全部关键词"
 
 [node name="MatchAll" type="Label" parent="LibraryBody/CatalogControls/KeywordHeader"]
+theme_type_variation = &"SecondaryNote"
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
 text = "同时满足"
 vertical_alignment = 1
-theme_override_colors/font_color = Color(0.3843, 0.4, 0.3098, 1)
 
 [node name="ClearFilters" type="Button" parent="LibraryBody/CatalogControls/KeywordHeader"]
 layout_mode = 2
@@ -135,9 +112,9 @@ layout_mode = 2
 theme_override_constants/h_separation = 6
 
 [node name="ElementHeading" type="Label" parent="LibraryBody/CatalogControls/Filters"]
+theme_type_variation = &"TextBody"
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 16
 text = "需求"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -151,9 +128,9 @@ custom_minimum_size = Vector2(83, 28)
 text = "全部元素"
 
 [node name="SizeHeading" type="Label" parent="LibraryBody/CatalogControls/Filters"]
+theme_type_variation = &"TextBody"
 layout_mode = 2
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 16
 text = "占格"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -189,15 +166,15 @@ theme_override_constants/v_separation = 8
 [node name="SampleCard0" type="Panel" parent="LibraryBody/CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
 layout_mode = 2
 custom_minimum_size = Vector2(132, 102)
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="SampleTitle" type="Label" parent="LibraryBody/CatalogControls/CardResults/CardList/SampleCard0"]
+theme_type_variation = &"TextCaption"
 layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
 offset_right = 128.0
 offset_bottom = 28.0
-theme_override_font_sizes/font_size = 15
 text = "这里显示七个字"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -207,15 +184,15 @@ horizontal_alignment = 1
 [node name="SampleCard1" type="Panel" parent="LibraryBody/CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
 layout_mode = 2
 custom_minimum_size = Vector2(132, 102)
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="SampleTitle" type="Label" parent="LibraryBody/CatalogControls/CardResults/CardList/SampleCard1"]
+theme_type_variation = &"TextCaption"
 layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
 offset_right = 128.0
 offset_bottom = 28.0
-theme_override_font_sizes/font_size = 15
 text = "这里显示七个字"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -225,15 +202,15 @@ horizontal_alignment = 1
 [node name="SampleCard2" type="Panel" parent="LibraryBody/CatalogControls/CardResults/CardList" groups=["template_layout_preview"]]
 layout_mode = 2
 custom_minimum_size = Vector2(132, 102)
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="SampleTitle" type="Label" parent="LibraryBody/CatalogControls/CardResults/CardList/SampleCard2"]
+theme_type_variation = &"TextCaption"
 layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
 offset_right = 128.0
 offset_bottom = 28.0
-theme_override_font_sizes/font_size = 15
 text = "这里显示七个字"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -266,7 +243,7 @@ theme_override_constants/v_separation = 8
 [node name="AuthoringExtraPanel" type="PanelContainer" parent="LibraryBody"]
 visible = false
 layout_mode = 2
-theme_override_styles/panel = SubResource("AuthoringSectionBox")
+theme_override_styles/panel = ExtResource("SkinAuthoringSectionBox")
 
 [node name="AuthoringSections" type="VBoxContainer" parent="LibraryBody/AuthoringExtraPanel"]
 unique_name_in_owner = true

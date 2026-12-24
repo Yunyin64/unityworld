@@ -11,7 +11,7 @@ public partial class RegionTileCard : Button
     internal TileDefine Tile { get; set; } = null!;
     internal bool ShowTerrainArt { get; set; }
 
-    internal static Color TileColor(TileDefine tile) => Color.FromString(tile.Color, new Color("737a72"));
+    internal static Color TileColor(TileDefine tile) => Color.FromString(GameBootstrap.Assets.Terrain.Legend(tile).Color, UiPalette.Get("region.unassigned"));
 
     /// <summary>创建带 Tile ID 的拖放负载和光标预览。</summary>
     public override Variant _GetDragData(Vector2 atPosition)
@@ -22,7 +22,10 @@ public partial class RegionTileCard : Button
             MouseFilter = MouseFilterEnum.Ignore,
             CustomMinimumSize = new Vector2(112, 38)
         };
-        preview.AddThemeStyleboxOverride("panel", RegionEditorView.Surface(TileColor(Tile).Darkened(0.58f), new Color("d3c291"), 5));
+        // 预览轮廓来自共用图片，只在拖动时按实际地块染色。
+        var skin = (StyleBoxTexture)GameBootstrap.Assets.UiStyle("drag_preview").Duplicate();
+        skin.ModulateColor = UiPalette.Get("region.dragEdge").Lerp(TileColor(Tile), .35f);
+        preview.AddThemeStyleboxOverride("panel", skin);
         var content = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         preview.AddChild(content);
         if (ShowTerrainArt && GameBootstrap.Assets.Terrain.Resolve(Tile.ID, Tile.AssetRef) is { } material)
@@ -58,9 +61,10 @@ public partial class RegionTileCard : Button
             DrawColoredPolygon(points, terrain);
             DrawPolyline([.. points, points[0]], terrain.Lightened(0.34f), 1, true);
             var font = GetThemeDefaultFont();
-            float width = font.GetStringSize(Tile.Symbol, fontSize: 16).X;
-            DrawString(font, area.GetCenter() + new Vector2(-width / 2, 6), Tile.Symbol, fontSize: 16,
-                modulate: terrain.Luminance > 0.4f ? new Color("13201a") : new Color("f4eddd"));
+            string symbol = GameBootstrap.Assets.Terrain.Legend(Tile).Symbol;
+            float width = font.GetStringSize(symbol, fontSize: UiPalette.FontSize("body")).X;
+            DrawString(font, area.GetCenter() + new Vector2(-width / 2, 6), symbol, fontSize: UiPalette.FontSize("body"),
+                modulate: terrain.Luminance > 0.4f ? UiPalette.Get("surface.ink") : UiPalette.Get("text.onSurface"));
         }
     }
 }

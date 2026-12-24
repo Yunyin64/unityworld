@@ -196,6 +196,16 @@ Draw = function(ctx, Domain, Amount)
     API:Execute("Draw", ctx)
 end
 
+--- 只在闭关中计入本场运转收益。
+--- @param ctx APIContext
+--- @param Domain NpcDomain
+--- @param Amount number
+GainCultivation = function(ctx, Domain, Amount)
+    ctx:Set("Domain", Domain)
+    ctx:Set("Amount", tonumber(Amount))
+    API:Execute("GainCultivation", ctx)
+end
+
 --- 在空格生成灵元，None 按目标亲和随机，不消耗 MP
 --- @param ctx APIContext
 --- @param Domain NpcDomain

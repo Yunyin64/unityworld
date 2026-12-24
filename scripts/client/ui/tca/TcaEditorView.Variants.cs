@@ -101,7 +101,7 @@ public partial class TcaEditorView
             row.AddChild(clear);
             var list = new ItemList { Name = name, ThemeTypeVariation = "EditorList", SelectMode = ItemList.SelectModeEnum.Toggle,
                 SizeFlagsVertical = SizeFlags.ExpandFill };
-            list.AddThemeFontSizeOverride("font_size", 16);
+            list.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("body"));
             list.AddThemeConstantOverride("v_separation", 6);
             column.AddChild(list);
             if (feeList)

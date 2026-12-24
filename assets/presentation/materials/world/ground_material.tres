@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/presentation/exploration_ground_3d.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/rock_color.webp" id="5"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/rock_normal.webp" id="6"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/rock_surface.webp" id="7"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/grass_color.webp" id="8"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/grass_normal.webp" id="9"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/litter_color.webp" id="10"]
+
+[resource]
+shader = ExtResource("3")
+shader_parameter/rock_albedo = ExtResource("5")
+shader_parameter/rock_normal = ExtResource("6")
+shader_parameter/rock_surface = ExtResource("7")
+shader_parameter/grass_albedo = ExtResource("8")
+shader_parameter/grass_normal = ExtResource("9")
+shader_parameter/litter_albedo = ExtResource("10")

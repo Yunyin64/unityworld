@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Xianxia.Client.UI;
 
 namespace Xianxia.Client.Exploration;
 
@@ -9,7 +10,7 @@ internal sealed class ExplorationInkMode
     private const string SurfaceShader = "res://assets/presentation/exploration_ink_surface_3d.gdshader";
     private const string FoliageShader = "res://assets/presentation/exploration_foliage_3d.gdshader";
     private const string CliffBrush = "res://assets/art/exploration/terrain3d/tideborn/chapter-cliff-ink-c76.webp";
-    private static readonly Color Paper = new("#f3ecdc");
+    private static readonly Color Paper = UiPalette.Get("terrain.paper");
 
     private readonly WorldEnvironment _world;
     private readonly Godot.Environment _naturalEnvironment;
@@ -45,12 +46,12 @@ internal sealed class ExplorationInkMode
         _outline = outline;
         _terrain = new[]
         {
-            new Surface(land, land.MaterialOverride, MaterialFor(SurfaceKind.Terrain, new("#303638"), new("#647c6b"))),
-            new Surface(water, water.MaterialOverride, MaterialFor(SurfaceKind.Water, new("#435658"), new("#718c85"))),
-            new Surface(ocean, ocean.MaterialOverride, MaterialFor(SurfaceKind.OuterWater, new("#435658"), new("#718c85"))),
-            new Surface(rim, rim.MaterialOverride, MaterialFor(SurfaceKind.Object, new("#414544"), new("#85857b")))
+            new Surface(land, land.MaterialOverride, MaterialFor(SurfaceKind.Terrain, UiPalette.Get("terrain.contour"), UiPalette.Get("terrain.ground"))),
+            new Surface(water, water.MaterialOverride, MaterialFor(SurfaceKind.Water, UiPalette.Get("terrain.waterEdge"), UiPalette.Get("terrain.water"))),
+            new Surface(ocean, ocean.MaterialOverride, MaterialFor(SurfaceKind.OuterWater, UiPalette.Get("terrain.waterEdge"), UiPalette.Get("terrain.water"))),
+            new Surface(rim, rim.MaterialOverride, MaterialFor(SurfaceKind.Object, UiPalette.Get("terrain.rimEdge"), UiPalette.Get("terrain.rim")))
         };
-        _distantInk = MaterialFor(SurfaceKind.DistantPeak, new("#454e52"), new("#6c8380"));
+        _distantInk = MaterialFor(SurfaceKind.DistantPeak, UiPalette.Get("terrain.distantEdge"), UiPalette.Get("terrain.distant"));
     }
 
     internal bool Enabled { get; private set; }
@@ -110,8 +111,8 @@ internal sealed class ExplorationInkMode
                 var key = (material.AlbedoColor, material.VertexColorUseAsAlbedo);
                 if (!_objectInks.TryGetValue(key, out var ink))
                 {
-                    var tint = new Color("#929385").Lerp(key.AlbedoColor, .50f);
-                    ink = MaterialFor(SurfaceKind.Object, new("#262e2c"), tint);
+                    var tint = UiPalette.Get("terrain.objectBase").Lerp(key.AlbedoColor, .50f);
+                    ink = MaterialFor(SurfaceKind.Object, UiPalette.Get("terrain.objectEdge"), tint);
                     ink.SetShaderParameter("use_vertex_color", key.VertexColorUseAsAlbedo);
                     _objectInks.Add(key, ink);
                 }

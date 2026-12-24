@@ -46,6 +46,7 @@ public partial class ExplorationWorld3D : Node3D
         if (GameBootstrap.CurrentMode != ClientHostMode.Exploration3D) return;
         _camera = GetNode<Camera3D>("MapCamera");
         _sun = GetNode<DirectionalLight3D>("Sun");
+        _sun.LightColor = UiPalette.Get("world.sun");
         _sunAngle = _sun.RotationDegrees;
         _sunColor = _sun.LightColor;
         var worldEnvironment = GetNode<WorldEnvironment>("WorldEnvironment");
@@ -339,7 +340,7 @@ public partial class ExplorationWorld3D : Node3D
         _environment.FogDepthEnd = enabled ? 45f : _fogFar;
         _environment.FogDensity = enabled ? .61f : _fogDensity;
         _sun.RotationDegrees = enabled ? new Vector3(-25, -56, 0) : _sunAngle;
-        _sun.LightColor = enabled ? new Color("#ffc797") : _sunColor;
+        _sun.LightColor = enabled ? UiPalette.Get("world.selection") : _sunColor;
         _scenic.Text = enabled ? "返回全景" : "山门近景";
         if (!enabled)
         {

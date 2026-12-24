@@ -1,0 +1,7 @@
+[gd_resource type="CanvasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/loadout/cultivator.png" id="Source"]
+
+[resource]
+resource_name = "art/ui/loadout/cultivator.png"
+diffuse_texture = ExtResource("Source")

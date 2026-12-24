@@ -12,8 +12,8 @@ internal static class SharedCardFace
 {
     // null 是装配需求；负数是未知快照，不能画成未充。
     internal readonly record struct Cost(string Element, int Required, int? Current = null);
-    private static readonly Color Ink = new("162f2c"), Paper = new("fff1cd"), Brass = new("d7b679");
-    private static readonly Color Jade = new("286453"), Rust = new("973f2c");
+    private static readonly Color Ink = UiPalette.Get("card.ink"), Paper = UiPalette.Get("text.onSurface"), Brass = UiPalette.Get("card.edge");
+    private static readonly Color Jade = UiPalette.Get("status.success"), Rust = UiPalette.Get("status.error");
 
     internal static void Draw(Control view, Rect2 bounds, IReadOnlyList<Rect2> cells, string name,
         Texture2D? texture, int rotation, bool transpose, IEnumerable<Cost> costs, float alpha = 1f,
@@ -107,7 +107,7 @@ internal static class SharedCardFace
                 if (font.GetStringSize(tag, fontSize: tagSize).X > tagWidth && !tag.StartsWith('×')) tag = tag[..1];
             }
         }
-        Label(view, font, tag, tagAt, tagWidth, tagSize, tag.StartsWith('冻') ? new Color("bcefff") : new Color("ffda81"), alpha);
+        Label(view, font, tag, tagAt, tagWidth, tagSize, tag.StartsWith('冻') ? UiPalette.Get("card.frozen") : UiPalette.Get("text.gold"), alpha);
     }
 
     // 标题与费用行会改变主图的可用高度；取格和绘制必须使用同一次投影规则。
@@ -126,8 +126,7 @@ internal static class SharedCardFace
         IReadOnlyList<BackpackCell> shape, Cost[] fees, bool selected)
     {
         var font = view.GetThemeDefaultFont();
-        view.DrawRect(area, new Color("2a433d"));
-        view.DrawRect(area, selected ? new Color("ffdb87") : new Color("947445"), false, selected ? 2 : 1);
+        view.DrawStyleBox(GameBootstrap.Assets.UiStyle(selected ? "contest_won" : "contest"), area);
         var (_, grid, rows) = ProjectTile(font, area, shape, fees);
         if (grid.Width > 0)
         {
@@ -140,8 +139,8 @@ internal static class SharedCardFace
                 area.Size.X - 6, 16 * rows, 13, 1, rows);
     }
 
-    private static Color Ground(Cost[] costs) => costs.Length == 0 ? new Color("515f50") :
-        new Color("344e46").Lerp(ObserverArtCatalog.ElementColor(costs[0].Element), .19f);
+    private static Color Ground(Cost[] costs) => costs.Length == 0 ? UiPalette.Get("text.muted") :
+        UiPalette.Get("text.primary").Lerp(ObserverArtCatalog.ElementColor(costs[0].Element), .19f);
 
     private static void Body(Control view, Rect2 bounds, IReadOnlyList<Rect2> cells, Texture2D? texture,
         int rotation, bool transpose, float alpha, Color fill, Color edge, bool dashed, bool selected)
@@ -176,8 +175,8 @@ internal static class SharedCardFace
                 }
                 if (!selected) continue;
                 var inset = (cell.GetCenter() - (a + b) / 2).Normalized() * Math.Min(3, w * .08f);
-                if (dashed) view.DrawDashedLine(a + inset, b + inset, new Color("ffe08c"), 2.2f, Math.Clamp(w * .11f, 2.5f, 6));
-                else view.DrawLine(a + inset, b + inset, new Color("ffe08c"), 2.2f, true);
+                if (dashed) view.DrawDashedLine(a + inset, b + inset, UiPalette.Get("status.selection"), 2.2f, Math.Clamp(w * .11f, 2.5f, 6));
+                else view.DrawLine(a + inset, b + inset, UiPalette.Get("status.selection"), 2.2f, true);
                 view.DrawCircle(a + inset, 1.8f, Paper);
             }
         }
@@ -255,19 +254,14 @@ internal static class SharedCardFace
 
     private static void Mark(Control view, Vector2 center, float radius, Cost cost, Color color)
     {
-        Vector2[] points = cost.Element switch
-        {
-            "Jin" => [new(0,-1), new(1,0), new(0,1), new(-1,0)],
-            "Mu" => [new(0,-1), new(1,.8f), new(-1,.8f)],
-            "Shui" => [new(0,-1), new(.8f,.15f), new(.6f,.8f), new(0,1), new(-.6f,.8f), new(-.8f,.15f)],
-            "Huo" => [new(-.7f,-.65f), new(0,0), new(.5f,-1), new(1,.4f), new(0,1), new(-1,.4f)],
-            "Tu" => [new(-.85f,-.85f), new(.85f,-.85f), new(.85f,.85f), new(-.85f,.85f)],
-            _ => [new(-.5f,-1), new(.5f,-1), new(1,0), new(.5f,1), new(-.5f,1), new(-1,0)]
-        };
-        for (int i = 0; i < points.Length; i++) points[i] = center + points[i] * radius;
-        view.DrawColoredPolygon(points, cost.Current > 0 ? color : new Color(Ink, color.A));
-        for (int i = 0; i < points.Length; i++)
-            view.DrawLine(points[i], points[(i + 1) % points.Length], color, 1.1f, true);
+        string key = cost.Element is "Jin" or "Mu" or "Shui" or "Huo" or "Tu" ? cost.Element : "None";
+        var size = Vector2.One * (radius * 2 + 1);
+        var rect = new Rect2(center - size / 2, size);
+        var solid = GameBootstrap.Assets.UiImage("cost." + key + ".full");
+        bool charged = cost.Current > 0;
+        view.DrawTextureRect(solid, rect, false, charged ? color : new Color(Ink, color.A));
+        if (!charged)
+            view.DrawTextureRect(GameBootstrap.Assets.UiImage("cost." + key + ".empty"), rect, false, color);
     }
 
     /// <summary>合法格打勾，失败时仅把确定有冲突的格画上斜纹；其余预览格保留轮廓。</summary>
@@ -276,14 +270,14 @@ internal static class SharedCardFace
         float w = grid.Width;
         if (w < 5) return;
         bool conflict = !valid && issue.Length != 0;
-        var color = valid ? Jade : conflict ? Rust : new Color("9a6c39");
+        var color = valid ? Jade : conflict ? Rust : UiPalette.Get("placement.other");
         grid.Draw(view, cell, new Color(color, conflict ? .46f : .22f), color, 2, 1);
         var center = grid.Center(cell);
         if (valid)
         {
-            var tick = new[] { center + new Vector2(-.19f, 0) * w, center + new Vector2(-.04f, .14f) * w, center + new Vector2(.22f, -.16f) * w };
-            view.DrawPolyline(tick, Jade, 5, true);
-            view.DrawPolyline(tick, Paper, 2, true);
+            var sizeMarker = Vector2.One * (w * .55f);
+            view.DrawTextureRect(GameBootstrap.Assets.UiImage("placement.valid"),
+                new Rect2(center - sizeMarker / 2, sizeMarker), false);
         }
         if (!conflict) return;
         var p = BackpackHexGrid.Corners(grid.Box(cell).Grow(-2));
@@ -294,11 +288,11 @@ internal static class SharedCardFace
             float t = (float)(i % stripes) / stripes;
             var from = p[4 - side].Lerp(p[3 - side], t);
             var to = p[(5 + side) % 6].Lerp(p[side], t);
-            view.DrawLine(from, to, new Color("ffc78e"), 1.7f, true);
+            view.DrawLine(from, to, UiPalette.Get("placement.stripe"), 1.7f, true);
         }
         int size = Math.Clamp((int)(w * .31f), 9, 15);
         var band = new Vector2(Math.Min(w - 3, issue.Length * size + 8), Math.Min(w * .56f, size + 5));
-        view.DrawRect(new Rect2(center - band / 2, band), new Color("61291e"));
+        view.DrawRect(new Rect2(center - band / 2, band), UiPalette.Get("placement.warning"));
         Label(view, view.GetThemeDefaultFont(), issue, center, w - 4, size, Paper, 1);
     }
 }

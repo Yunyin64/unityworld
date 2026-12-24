@@ -1,0 +1,20 @@
+[gd_resource type="StyleBoxTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/common/detail.svg" id="Image"]
+
+[resource]
+resource_name = "art/ui/common/detail.png"
+content_margin_left = 9
+content_margin_top = 5
+content_margin_right = 9
+content_margin_bottom = 5
+texture_margin_left = 13
+texture_margin_top = 13
+texture_margin_right = 13
+texture_margin_bottom = 13
+expand_margin_left = 1
+expand_margin_top = 1
+expand_margin_right = 1
+expand_margin_bottom = 1
+texture = ExtResource("Image")
+modulate_color = Color(1.05, 1.04, 1.0, 1.0)

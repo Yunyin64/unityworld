@@ -1,0 +1,8 @@
+[gd_resource type="AtlasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/characters/crimson_cultivator.png" id="Source"]
+
+[resource]
+resource_name = "art/characters/crimson_cultivator.png"
+atlas = ExtResource("Source")
+region = Rect2(205, 200, 500, 460)

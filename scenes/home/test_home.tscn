@@ -1,20 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/client/ui/TestHome.cs" id="1"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="2"]
-[ext_resource type="Theme" path="res://assets/presentation/test_ui_theme.tres" id="3"]
-
-[sub_resource type="StyleBoxFlat" id="Start"]
-bg_color = Color(0.81, 0.68, 0.42, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.98, 0.88, 0.65, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="2"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="3"]
 
 [node name="TestHome" type="Control"]
 anchor_right = 1.0
@@ -30,10 +18,10 @@ expand_mode = 1
 stretch_mode = 6
 mouse_filter = 2
 
-[node name="Wash" type="ColorRect" parent="."]
+[node name="Wash" type="Panel" parent="."]
+theme_type_variation = &"FillLayerScene"
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.06, 0.12, 0.1, 0.35)
 mouse_filter = 2
 
 [node name="Menu" type="PanelContainer" parent="."]
@@ -63,19 +51,13 @@ alignment = 1
 theme_override_constants/separation = 4
 
 [node name="Title" type="Label" parent="Menu/Margin/Scroll/Entries"]
-theme_override_font_sizes/font_size = 32
-theme_override_colors/font_color = Color(0.96, 0.91, 0.74, 1)
+theme_type_variation = &"AccentTitle"
 text = "测试首页"
 
 [node name="NewGame" type="Button" parent="Menu/Margin/Scroll/Entries"]
+theme_type_variation = &"PrimaryActionValue"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(0.12, 0.21, 0.17, 1)
-theme_override_colors/font_focus_color = Color(0.12, 0.21, 0.17, 1)
-theme_override_colors/font_hover_color = Color(1, 0.93, 0.74, 1)
-theme_override_colors/font_pressed_color = Color(1, 0.93, 0.74, 1)
-theme_override_styles/normal = SubResource("Start")
 text = "开始新游戏"
 
 [node name="Rule" type="HSeparator" parent="Menu/Margin/Scroll/Entries"]
@@ -137,9 +119,9 @@ visible = false
 text = "结束功法背包测试"
 
 [node name="LoadoutError" type="Label" parent="Menu/Margin/Scroll/Entries"]
+theme_type_variation = &"InverseErrorReading"
 unique_name_in_owner = true
 visible = false
-theme_override_colors/font_color = Color(1, 0.6, 0.53, 1)
 autowrap_mode = 2
 
 [node name="ScaleSetting" type="HBoxContainer" parent="Menu/Margin/Scroll/Entries"]

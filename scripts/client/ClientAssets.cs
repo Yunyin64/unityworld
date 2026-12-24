@@ -18,7 +18,15 @@ internal sealed class ClientAssets
 {
     private const string PackedSpine = "res://assets/art/battle/spine/";
     private Dictionary<string, string> packedArt = new(StringComparer.Ordinal);
+    private Dictionary<string, string> sharedArt = new(StringComparer.Ordinal);
+    private Dictionary<string, string> artAddresses = new(StringComparer.Ordinal);
     private readonly Dictionary<string, byte[]> importedArt = new(StringComparer.Ordinal);
+    // 保存共享的九宫格资源，场景、Theme 和自绘控件都使用这批实例。
+    private readonly Dictionary<string, StyleBoxTexture> uiStyles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (string Address, Rect2? Region, Texture2D? Image)> uiImages = new(StringComparer.Ordinal);
+    // 强引用仅保留实际被外部包替换的场景资源，未覆盖的页面仍由 Godot 按需加载。
+    private readonly Dictionary<string, Texture2D> sceneOverrides = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, float> uiLayout = new(StringComparer.Ordinal);
     internal IReadOnlyList<NpcAppearanceCatalog.DataSource> EnabledMods => enabledMods;
     internal const string AuthorSource = "author-library";
     internal static string AuthorRoot => OS.GetCmdlineUserArgs().FirstOrDefault(arg =>
@@ -42,6 +50,8 @@ internal sealed class ClientAssets
     {
         installationRoot = installRoot;
         packedArt = JsonSerializer.Deserialize<Dictionary<string, string>>(FileAccess.GetFileAsString("res://assets/presentation/art_library.json")) ?? new();
+        sharedArt = JsonSerializer.Deserialize<Dictionary<string, string>>(FileAccess.GetFileAsString("res://assets/presentation/art_shared.json")) ?? new();
+        artAddresses = packedArt.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
         var sources = new List<AssetMgr.Source>
         {
             new("game", () => packedArt.Keys.Concat(PackedFiles(PackedSpine, "spine/").Where(path => path.EndsWith(".json", StringComparison.Ordinal))), ReadPacked),
@@ -86,10 +96,85 @@ internal sealed class ClientAssets
         crops.Clear();
         wardrobes.Clear();
         terrain = null;
+        LoadUiStyles();
         foreach (string message in Catalog.Diagnostics)
             GD.Print($"[AssetMgr] {message}");
         // 正式美术全库可检索，选中或实际绘制时再创建完整纹理。
     }
+
+    private void LoadUiStyles()
+    {
+        const string directory = "res://assets/presentation/ui/";
+        uiStyles.Clear();
+        uiImages.Clear();
+        uiLayout.Clear();
+        using var config = JsonDocument.Parse(FileAccess.GetFileAsString("res://assets/presentation/ui_visuals.json"));
+        foreach (var item in config.RootElement.GetProperty("layout").EnumerateObject())
+            uiLayout.Add(item.Name, item.Value.GetSingle());
+        foreach (var item in config.RootElement.GetProperty("sceneImages").EnumerateObject())
+        {
+            string address = item.Value.GetProperty("texture").GetString()!;
+            var source = Catalog.Find(address).FirstOrDefault();
+            bool external = source != null && source.SourceId != "game";
+            Rect2? bounds = item.Value.TryGetProperty("region", out var region) ? ExplorationArt.ReadRegion(region) : null;
+            uiImages.Add(item.Name, (address, bounds, null));
+            if (!external && !sceneOverrides.ContainsKey(item.Name)) continue;
+            // 首次挂载时场景还没有进入树。修改的是场景稍后会复用的原生资源。
+            var asset = GD.Load<Texture2D>($"res://assets/presentation/textures/{item.Name}.tres");
+            if (asset == null) continue;
+            Vector2? minimum = asset is AtlasTexture part ? part.Region.End : null;
+            var image = external ? Texture(address, minimumSize: minimum) : GD.Load<Texture2D>(packedArt[address]);
+            if (image == null) continue;
+            if (asset is AtlasTexture crop) crop.Atlas = image;
+            else if (asset is CanvasTexture surface) surface.DiffuseTexture = image;
+            if (external) sceneOverrides[item.Name] = asset;
+            else sceneOverrides.Remove(item.Name);
+        }
+        // 图集如何切分只属于本代素材。同一功能下一代可以直接绑定独立图片。
+        foreach (var item in config.RootElement.GetProperty("images").EnumerateObject())
+        {
+            string path = item.Value.GetProperty("texture").GetString()!;
+            if (!item.Value.TryGetProperty("regions", out var regions))
+            {
+                uiImages.Add(item.Name, (path, null, null));
+                continue;
+            }
+            foreach (var region in regions.EnumerateObject())
+            {
+                uiImages.Add(region.Name, (path, ExplorationArt.ReadRegion(region.Value), null));
+            }
+        }
+        foreach (string file in ResourceLoader.ListDirectory(directory))
+        {
+            if (!file.EndsWith(".tres", StringComparison.Ordinal)) continue;
+            var style = GD.Load<StyleBoxTexture>(directory + file);
+            if (style == null) continue;
+            // 编辑器由资源自带的纹理预览，游戏中同地址的外部 PNG 也能覆盖公共皮肤。
+            if (Texture(style.ResourceName) is { } texture) style.Texture = texture;
+            else GD.PushWarning($"[UI] {file} 未找到纹理 {style.ResourceName}");
+            uiStyles[Path.GetFileNameWithoutExtension(file)] = style;
+        }
+    }
+
+    internal StyleBoxTexture UiStyle(string name) => uiStyles[name];
+
+    // 编辑器中的原生资源和运行时使用同一个用途键。大图只在首次需要时加载。
+    internal Texture2D UiImage(string name)
+    {
+        var entry = uiImages[name];
+        if (entry.Image != null) return entry.Image;
+        entry.Image = Texture(entry.Address, entry.Region, entry.Region?.End)
+            ?? throw new InvalidDataException($"[UI] {name} 无法取得素材 {entry.Address} {entry.Region}");
+        uiImages[name] = entry;
+        return entry.Image;
+    }
+
+    internal bool IsInterfaceArt(string address) =>
+        packedArt.TryGetValue(address, out string? path) && path.StartsWith("res://assets/art/ui/", StringComparison.Ordinal);
+
+    internal bool UsesSharedCardFace(string id) => sharedArt.GetValueOrDefault("card." + id) == "cards.mapping";
+
+    internal float UiLayout(string name) => uiLayout[name];
 
     // 校验的是外观候选实际依赖的图片与本次启用包。卡图仍可单独替换。
     internal string AppearanceFingerprint(string dataRoot)
@@ -136,6 +221,8 @@ internal sealed class ClientAssets
 
     internal Texture2D? Texture(string path, Rect2? region = null, Vector2? minimumSize = null)
     {
+        // 场景用的随包路径也按相同地址查找，避免绕过作者包和 Mod。
+        path = artAddresses.GetValueOrDefault(path, path);
         // 若覆盖包的图片无法解码，继续查前一来源。
         foreach (var asset in Catalog.Find(path))
         {
@@ -186,6 +273,12 @@ internal sealed class ClientAssets
         terrain = null;
         enabledMods.Clear();
         importedArt.Clear();
+        sharedArt.Clear();
+        sceneOverrides.Clear();
+        artAddresses.Clear();
+        uiStyles.Clear();
+        uiImages.Clear();
+        uiLayout.Clear();
         Catalog.End();
     }
 
@@ -198,10 +291,12 @@ internal sealed class ClientAssets
     {
         int separator = path.IndexOf('/');
         string resource = packedArt.GetValueOrDefault(path) ?? PackedSpine + path[(separator + 1)..];
-        if (FileAccess.FileExists(resource)) return FileAccess.GetFileAsBytes(resource);
+        // SVG 只取 Godot 对随包原稿的导入结果，外部包依然只解码 PNG、WebP。
+        bool vector = resource.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+        if (!vector && FileAccess.FileExists(resource)) return FileAccess.GetFileAsBytes(resource);
         // 发布包中的导入纹理是只读的。刷新作者包时复用已还原的字节。
         if (importedArt.TryGetValue(resource, out var bytes)) return bytes;
-        if ((resource.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || resource.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)) &&
+        if ((vector || resource.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || resource.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)) &&
             ResourceLoader.Exists(resource) && GD.Load<Texture2D>(resource) is { } texture)
         {
             using var image = texture.GetImage();

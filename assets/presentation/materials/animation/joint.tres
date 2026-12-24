@@ -1,0 +1,10 @@
+[gd_resource type="SphereMesh" format=3]
+
+[sub_resource type="StandardMaterial3D" id="Material"]
+albedo_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+roughness = 0.85
+
+[resource]
+material = SubResource("Material")
+radial_segments = 16
+rings = 8

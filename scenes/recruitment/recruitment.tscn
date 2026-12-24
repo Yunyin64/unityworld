@@ -1,49 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/client/ui/recruitment/Recruitment.cs" id="Page"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="Mountain"]
-[ext_resource type="Texture2D" path="res://scenes/templates/panel_frame_256.png" id="Paper"]
-[ext_resource type="Theme" path="res://assets/presentation/test_ui_theme.tres" id="Theme"]
-
-[sub_resource type="SystemFont" id="Title"]
-font_names = PackedStringArray("KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC")
-
-[sub_resource type="Gradient" id="Wash"]
-offsets = PackedFloat32Array(0, 0.18, 0.38, 0.53, 0.63, 0.86, 1)
-colors = PackedColorArray(0.038, 0.12, 0.14, 0.96, 0.06, 0.13, 0.16, 0.25, 0.1, 0.18, 0.21, 0.03, 0.12, 0.19, 0.22, 0.24, 0.04, 0.13, 0.145, 0.87, 0.028, 0.102, 0.11, 0.98, 0.02, 0.071, 0.08, 1)
-
-[sub_resource type="GradientTexture2D" id="Shade"]
-gradient = SubResource("Wash")
-width = 4
-height = 768
-fill_to = Vector2(0, 1)
-
-[sub_resource type="StyleBoxTexture" id="Frame"]
-texture = ExtResource("Paper")
-texture_margin_left = 32
-texture_margin_top = 32
-texture_margin_right = 32
-texture_margin_bottom = 32
-content_margin_left = 31
-content_margin_top = 30
-content_margin_right = 31
-content_margin_bottom = 30
-
-[sub_resource type="StyleBoxFlat" id="Vermilion"]
-content_margin_left = 20
-content_margin_right = 20
-content_margin_top = 8
-content_margin_bottom = 8
-bg_color = Color(0.59, 0.206, 0.154, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.73, 0.45, 0.24, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="Mountain"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/folio.tres" id="SkinFrame"]
+[ext_resource type="GradientTexture2D" path="res://assets/presentation/materials/recruitment/shade.tres" id="VisualShade"]
 
 [node name="Recruitment" type="Control"]
 anchor_right = 1.0
@@ -75,7 +36,7 @@ stretch_mode = 6
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = SubResource("Shade")
+texture = ExtResource("VisualShade")
 expand_mode = 1
 
 [node name="Court" type="Control" parent="Bounds/Stage"]
@@ -94,20 +55,14 @@ offset_bottom = 77
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Bounds/Stage/Court/Top"]
+theme_type_variation = &"HeroDisplayAccentBanner"
 unique_name_in_owner = true
-theme_override_fonts/font = SubResource("Title")
-theme_override_font_sizes/font_size = 38
-theme_override_colors/font_color = Color(1, 0.915, 0.728, 1)
-theme_override_colors/font_shadow_color = Color(0.02, 0.07, 0.09, 0.72)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 2
 text = "山门收徒"
 
 [node name="Era" type="Label" parent="Bounds/Stage/Court/Top"]
+theme_type_variation = &"InverseBody"
 unique_name_in_owner = true
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.96, 0.93, 0.79, 1)
-theme_override_font_sizes/font_size = 16
 text = "第一代"
 clip_text = true
 
@@ -142,14 +97,12 @@ theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 12
 
 [node name="Empty" type="Label" parent="Bounds/Stage/Court"]
+theme_type_variation = &"DisplayAccentHeading"
 unique_name_in_owner = true
 visible = false
 anchor_top = 0.68
 anchor_bottom = 0.75
 anchor_right = 1.0
-theme_override_fonts/font = SubResource("Title")
-theme_override_font_sizes/font_size = 26
-theme_override_colors/font_color = Color(1, 0.915, 0.728, 1)
 horizontal_alignment = 1
 
 [node name="Bottom" type="HBoxContainer" parent="Bounds/Stage/Court"]
@@ -161,9 +114,9 @@ offset_bottom = -23
 theme_override_constants/separation = 14
 
 [node name="Count" type="Label" parent="Bounds/Stage/Court/Bottom"]
+theme_type_variation = &"InverseSecondaryReading"
 unique_name_in_owner = true
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.74, 0.824, 0.77, 1)
 clip_text = true
 
 [node name="BatchSize" type="OptionButton" parent="Bounds/Stage/Court/Bottom"]
@@ -177,15 +130,15 @@ custom_minimum_size = Vector2(97, 44)
 text = "上一批"
 
 [node name="Page" type="Label" parent="Bounds/Stage/Court/Bottom"]
+theme_type_variation = &"InverseSecondaryReading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(87, 0)
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.9, 0.84, 0.7, 1)
 
 [node name="NextBatch" type="Button" parent="Bounds/Stage/Court/Bottom"]
+theme_type_variation = &"ActionValue"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(137, 44)
-theme_override_font_sizes/font_size = 20
 text = "再看一批"
 
 [node name="Folio" type="PanelContainer" parent="Bounds/Stage"]
@@ -196,7 +149,7 @@ offset_left = 15
 offset_top = 14
 offset_right = -13
 offset_bottom = -14
-theme_override_styles/panel = SubResource("Frame")
+theme_override_styles/panel = ExtResource("SkinFrame")
 
 [node name="Column" type="VBoxContainer" parent="Bounds/Stage/Folio"]
 theme_override_constants/separation = 10
@@ -212,9 +165,9 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 9
 
 [node name="Notice" type="Label" parent="Bounds/Stage/Folio/Column"]
+theme_type_variation = &"ErrorReading"
 unique_name_in_owner = true
 visible = false
-theme_override_colors/font_color = Color(0.53, 0.14, 0.08, 1)
 autowrap_mode = 2
 
 [node name="Actions" type="HBoxContainer" parent="Bounds/Stage/Folio/Column"]
@@ -227,29 +180,28 @@ text = "留意"
 tooltip_text = "标记后可在留意名单中一起比较，换代后清除。"
 
 [node name="Recruit" type="Button" parent="Bounds/Stage/Folio/Column/Actions"]
+theme_type_variation = &"PrimaryActionValue"
 unique_name_in_owner = true
 size_flags_horizontal = 3
 clip_text = true
 custom_minimum_size = Vector2(0, 51)
-theme_override_styles/normal = SubResource("Vermilion")
-theme_override_font_sizes/font_size = 21
 text = "收入门下"
 
 [node name="InspectWorld" type="Button" parent="Bounds/Stage/Folio/Column/Actions"]
+theme_type_variation = &"ActionValue"
 unique_name_in_owner = true
 size_flags_horizontal = 3
 visible = false
 custom_minimum_size = Vector2(0, 51)
-theme_override_font_sizes/font_size = 21
 text = "随行入世"
 
-[node name="Overlay" type="ColorRect" parent="."]
+[node name="Overlay" type="Panel" parent="."]
+theme_type_variation = &"FillLayerModal"
 unique_name_in_owner = true
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_force_pass_scroll_events = false
-color = Color(0.03, 0.08, 0.09, 0.77)
 
 [node name="Ledger" type="PanelContainer" parent="Overlay"]
 unique_name_in_owner = true
@@ -258,7 +210,7 @@ anchor_left = 0.1
 anchor_top = 0.07
 anchor_right = 0.9
 anchor_bottom = 0.93
-theme_override_styles/panel = SubResource("Frame")
+theme_override_styles/panel = ExtResource("SkinFrame")
 
 [node name="LedgerBody" type="VBoxContainer" parent="Overlay/Ledger"]
 unique_name_in_owner = true
@@ -268,10 +220,8 @@ theme_override_constants/separation = 12
 theme_override_constants/separation = 14
 
 [node name="Heading" type="Label" parent="Overlay/Ledger/LedgerBody/LedgerTop"]
+theme_type_variation = &"DisplayTextTitle"
 unique_name_in_owner = true
-theme_override_fonts/font = SubResource("Title")
-theme_override_colors/font_color = Color(0.15, 0.22, 0.18, 1)
-theme_override_font_sizes/font_size = 30
 size_flags_horizontal = 3
 text = "天道簿"
 clip_text = true
@@ -281,13 +231,13 @@ unique_name_in_owner = true
 text = "合卷"
 
 [node name="LedgerSummary" type="Label" parent="Overlay/Ledger/LedgerBody"]
+theme_type_variation = &"SecondaryReading"
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.24, 0.28, 0.24, 1)
 autowrap_mode = 2
 
 [node name="Allocation" type="Label" parent="Overlay/Ledger/LedgerBody"]
+theme_type_variation = &"SecondaryReading"
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.24, 0.28, 0.24, 1)
 autowrap_mode = 2
 
 [node name="Tools" type="HFlowContainer" parent="Overlay/Ledger/LedgerBody"]
@@ -334,8 +284,8 @@ theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 6
 
 [node name="TestWorld" type="Label" parent="Overlay/Ledger/LedgerBody/Debug"]
+theme_type_variation = &"SecondaryReading"
 text = "测试世界种子"
-theme_override_colors/font_color = Color(0.24, 0.28, 0.24, 1)
 custom_minimum_size = Vector2(0, 40)
 
 [node name="Seed" type="LineEdit" parent="Overlay/Ledger/LedgerBody/Debug"]
@@ -351,13 +301,13 @@ text = "按种子重置"
 unique_name_in_owner = true
 text = "推进至下一代"
 
-[node name="Confirmation" type="ColorRect" parent="."]
+[node name="Confirmation" type="Panel" parent="."]
+theme_type_variation = &"FillLayerModal"
 unique_name_in_owner = true
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_force_pass_scroll_events = false
-color = Color(0.026, 0.06, 0.065, 0.67)
 
 [node name="Center" type="CenterContainer" parent="Confirmation"]
 anchor_right = 1.0
@@ -365,16 +315,14 @@ anchor_bottom = 1.0
 
 [node name="MessageBox" type="PanelContainer" parent="Confirmation/Center"]
 custom_minimum_size = Vector2(450, 0)
-theme_override_styles/panel = SubResource("Frame")
+theme_override_styles/panel = ExtResource("SkinFrame")
 
 [node name="Message" type="VBoxContainer" parent="Confirmation/Center/MessageBox"]
 theme_override_constants/separation = 18
 
 [node name="Prompt" type="Label" parent="Confirmation/Center/MessageBox/Message"]
+theme_type_variation = &"DisplayTextHeading"
 unique_name_in_owner = true
-theme_override_fonts/font = SubResource("Title")
-theme_override_font_sizes/font_size = 26
-theme_override_colors/font_color = Color(0.14, 0.22, 0.18, 1)
 autowrap_mode = 2
 horizontal_alignment = 1
 
@@ -388,7 +336,7 @@ custom_minimum_size = Vector2(138, 44)
 text = "再想想"
 
 [node name="Accept" type="Button" parent="Confirmation/Center/MessageBox/Message/Choices"]
+theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(138, 44)
-theme_override_styles/normal = SubResource("Vermilion")
 text = "确认"

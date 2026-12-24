@@ -41,7 +41,7 @@ public partial class TcaEditorView
             label.Text = $"空间 {FormatScore(price.Space)}    费用 {price.Adjustment:+0.##;-0.##;0}    预算 {FormatScore(price.Total)}    ·    {difference}";
         }
         catch (InvalidDataException error) { label.Text = error.Message; }
-        label.AddThemeColorOverride("font_color", withinBudget ? new Color("365e4e") : Red);
+        label.AddThemeColorOverride("font_color", withinBudget ? UiPalette.Get("status.success") : Red);
         UpdateAdopt();
     }
 
@@ -106,7 +106,7 @@ public partial class TcaEditorView
         equal.Toggled += on => Run(() => { equalCost = on; RenderProperties(); RefreshBudget(); });
 
         var shapePicker = new OptionButton { Name = "CardShape", FitToLongestItem = false };
-        var popupPaper = TemplateEditorSkin.Flat(new Color("303e39"), new Color("937e54"));
+        var popupPaper = GetThemeStylebox("panel", "PopupMenu");
         shapePicker.GetPopup().AddThemeStyleboxOverride("panel", popupPaper);
         var available = shapes.Where(s => !filterSize.HasValue || s.Cells.Count == filterSize).ToArray();
         foreach (var shape in available)

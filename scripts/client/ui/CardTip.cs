@@ -9,15 +9,15 @@ namespace Xianxia.Client.UI;
 /// <summary>按共享场景的区块展示卡牌数据，窗口层统一管理位置和操作。</summary>
 public partial class CardTip : PanelContainer
 {
-    private static readonly Color Ink = new("514935");
-    private static readonly Color Paper = new("ddcba7");
-    private static readonly Color Grid = new("baa480");
-    private static readonly Color Dantian = new("c96f60");
-    private static readonly Color Equipment = new("cfa66a");
+    private static readonly Color Ink = UiPalette.Get("text.primary");
+    private static readonly Color Paper = UiPalette.Get("surface.paper");
+    private static readonly Color Grid = UiPalette.Get("detail.grid");
+    private static readonly Color Dantian = UiPalette.Get("detail.method");
+    private static readonly Color Equipment = UiPalette.Get("detail.equipment");
     private static readonly Dictionary<string, string> KeywordNames = new(StringComparer.Ordinal)
     {
         ["Active"] = "主动", ["Passive"] = "被动", ["SubPassive"] = "附带被动", ["FaShu"] = "法术", ["FaBao"] = "法宝",
-        ["GongFa"] = "功法", ["ZhaoShi"] = "招式", ["Amount"] = "弹药", ["Consume"] = "消耗",
+        ["GongFa"] = "功法", ["Behavior"] = "行为", ["ZhaoShi"] = "招式", ["Amount"] = "弹药", ["Consume"] = "消耗",
         ["Resident"] = "常驻", ["Fixed"] = "固定", ["Item"] = "物品", ["Material"] = "材料",
         ["Pill"] = "丹药", ["Wound"] = "伤口", ["Parry"] = "招架", ["Dodge"] = "闪避", ["Shield"] = "盾牌"
     };
@@ -63,19 +63,13 @@ public partial class CardTip : PanelContainer
         foreach (string keyword in data.Keywords)
         {
             bool main = keyword is "Active" or "Passive" or "FaBao";
-            var chip = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
-            chip.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+            var chip = new PanelContainer
             {
-                BgColor = new Color(main ? "365447" : "d9c9a6"),
-                ContentMarginLeft = 6,
-                ContentMarginRight = 6,
-                CornerRadiusTopLeft = 2,
-                CornerRadiusTopRight = 2,
-                CornerRadiusBottomLeft = 2,
-                CornerRadiusBottomRight = 2
-            });
+                MouseFilter = MouseFilterEnum.Ignore,
+                ThemeTypeVariation = main ? "MainKeyword" : "CardKeyword"
+            };
             chip.AddChild(MakeLabel(KeywordNames.GetValueOrDefault(keyword, keyword),
-                main ? new Color("f8eedc") : Ink, 14));
+                main ? UiPalette.Get("rank.common") : Ink, 14));
             heading.AddChild(chip);
         }
 
@@ -96,11 +90,13 @@ public partial class CardTip : PanelContainer
         foreach (var cost in data.Mana)
         {
             var item = new HBoxContainer { Name = $"Cost_{cost.Key}", MouseFilter = MouseFilterEnum.Ignore };
-            var icon = data.Assets?.Mana(cost.Key);
+            // 通用费用没有对应的五行灵元，使用与卡面相同的通用标识。
+            var icon = cost.Key == "None" ? GameBootstrap.Assets.UiImage("cost.None.full") : data.Assets?.Mana(cost.Key);
             if (icon != null)
                 item.AddChild(new TextureRect
                 {
-                    Texture = icon, CustomMinimumSize = new Vector2(19, 19), MouseFilter = MouseFilterEnum.Ignore,
+                    Texture = icon, SelfModulate = cost.Key == "None" ? Ink : Colors.White,
+                    CustomMinimumSize = new Vector2(19, 19), MouseFilter = MouseFilterEnum.Ignore,
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
                 });
             string name = ObserverArtCatalog.CostName(cost.Key);
@@ -122,7 +118,7 @@ public partial class CardTip : PanelContainer
             PaintGrid(GetNode<Control>("%Backpack"), layout.GetValidCells(), layout, data.MainRow);
             GetNode<Label>("%BackpackLabel").Text = $"背包布局\n{layout.Width} × {layout.Height}";
             var legend = new List<string> { "丹田" };
-            if (layout.ScanCenter.HasValue) legend.Add("◆ 圆心");
+            if (layout.ScanCenter.HasValue) legend.Add("扫描中心");
             if (layout.EquipmentCells.Any()) legend.Add("装备格");
             GetNode<Label>("%EquipmentLegend").Text = string.Join("\n", legend);
         }
@@ -171,7 +167,7 @@ public partial class CardTip : PanelContainer
             if (!solid && !extra.Contains(cell)) continue;
             var delta = (pixel - grid.Center(cell)).Abs();
             float inset = grid.Width / 2 - Math.Max(delta.X, delta.X / 2 + delta.Y * .8660254f);
-            if (inset > .3f) image.SetPixel(x, y, inset < 1.3f ? Ink : solid ? Grid : new Color("91b8a48a"));
+            if (inset > .3f) image.SetPixel(x, y, inset < 1.3f ? Ink : solid ? Grid : UiPalette.Get("detail.expansion"));
         }
         return ImageTexture.CreateFromImage(image);
     }
@@ -197,11 +193,12 @@ public partial class CardTip : PanelContainer
             host.AddChild(tile);
             if (layout?.ScanCenter == cell)
             {
-                float r = grid.Width * .31f;
-                tile.AddChild(new Polygon2D
+                // 扫描中心的形状可整图替换；位置来自该功法自己的盘面配置。
+                var icon = GameBootstrap.Assets.UiImage("scan.origin");
+                tile.AddChild(new Sprite2D
                 {
-                    Name = "Center", Color = new Color("fff2a7"), Position = grid.Center(cell),
-                    Polygon = [new(0, -r), new(r, 0), new(0, r), new(-r, 0)], Antialiased = true
+                    Name = "Center", Texture = icon, SelfModulate = UiPalette.Get("detail.value"),
+                    Position = grid.Center(cell), Scale = Vector2.One * (grid.Width * .62f) / icon.GetSize()
                 });
             }
         }

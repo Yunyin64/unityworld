@@ -1,14 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/client/ui/UnifiedCardPreview.cs" id="1"]
-[ext_resource type="Theme" path="res://scenes/battle/observer_theme.tres" id="2"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/battle.tres" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/battle/observer_backpack.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CardTip.tscn" id="4"]
 
-[node name="UnifiedCardPreview" type="ColorRect"]
+[node name="UnifiedCardPreview" type="Panel"]
+theme_type_variation = &"FillSurfaceCanvas"
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.028, 0.076, 0.083, 1)
 theme = ExtResource("2")
 script = ExtResource("1")
 
@@ -25,9 +25,8 @@ theme_override_constants/separation = 12
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Page/Tools"]
+theme_type_variation = &"AccentSubtitle"
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.844, 0.56, 1)
-theme_override_font_sizes/font_size = 22
 text = "卡面对照　/　纯值样例 · 非实战"
 
 [node name="Overlay" type="Button" parent="Page/Tools"]
@@ -49,9 +48,8 @@ theme_override_constants/separation = 14
 theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Page/Steps"]
+theme_type_variation = &"AccentReading"
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.844, 0.56, 1)
-theme_override_font_sizes/font_size = 18
 text = "两木一火　/　纯值样例 · 非实战"
 
 [node name="Start" type="Button" parent="Page/Steps"]
@@ -96,7 +94,6 @@ text = "乙 · #102"
 [node name="Detail" parent="Page/Compare/Second" instance=ExtResource("4")]
 
 [node name="Hint" type="Label" parent="Page"]
+theme_type_variation = &"InverseSecondaryCaption"
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.73, 0.84, 0.78, 1)
-theme_override_font_sizes/font_size = 15
 text = "逐格悬停看详情　·　同朝向 60°　·　纯值演示，不写入角色或偏好"

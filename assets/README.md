@@ -1,5 +1,17 @@
 # Godot 美术资源
 
+## 当前管理入口
+
+维护前先查[功能要求](../tools/art/requirements.json)、[玩法定义](../tools/art/definitions.json)和[当前绑定](../tools/art/current.json)。换代时只将[功能交接清单](../tools/art/README.md)和本轮设计交给制作者。下文旧图的生成记录属于历史资料。
+
+- `art/ui/common/` 放公共原件，`icons/` 放界面标记，其余按探索、配装、修炼和战斗分目录。信息、紫府入口原件均在 `art/ui/exploration/`。
+- [主题源配置](presentation/ui_theme.json)定义控件状态、文字层级和九宫格。[配色](presentation/ui_colors.json)由场景与运行时控件共用。[图片表](presentation/ui_visuals.json)管理完整图片和图集切片。
+- 修改源配置后从仓库根运行 `python -X utf8 tools/build_art_manifest.py`。它更新 `presentation/themes/`、`presentation/textures/`、`presentation/ui/*.tres` 和三个索引 `art_library.json`、`art_usage.json`、`art_shared.json`。不要手改派生文件。
+- 贴图目录和 Mod 地址可分别调整。以 `art_library.json` 的键为实际覆盖地址。内置 SVG 经 Godot 导入，包作者可提供 PNG。长剑的两个使用场景共用 `cards/jade_sword.png`。
+- `presentation/actors/` 是战斗姿态库，`presentation/materials/` 是环境和材质。山门、亭子和地表小物在 `art/exploration/terrain3d/`。地表模型按网格名称分批放置，建筑分区同名的材质放在 `presentation/materials/scenery/`。
+
+## 原有素材及制作记录
+
 - `art/backgrounds/`：完整场景背景，不含 UI 或角色。
 - `art/characters/`：带透明通道的示例人物立绘（静态单帧）。
 - `art/battle/`：正式战斗的月门论剑台、李铁柱和苏灵儿的动作及结印素材。各姿势、头像和角色分件均引用独立 PNG。

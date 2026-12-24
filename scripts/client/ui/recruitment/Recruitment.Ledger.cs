@@ -96,7 +96,7 @@ public partial class Recruitment
         void Amount(int normal, int? bonus = null)
         {
             string text = bonus.HasValue ? $"{normal} + {bonus}" : normal.ToString();
-            var color = bonus > 0 ? new Color("965023") : normal > 0 ? Ink : Subtle;
+            var color = bonus > 0 ? UiPalette.Get("text.umber") : normal > 0 ? Ink : Subtle;
             Write(grid, text, color, 16).SizeFlagsHorizontal = SizeFlags.ExpandFill;
         }
         foreach (var row in inventory)
@@ -140,19 +140,17 @@ public partial class Recruitment
 
     private void AdvanceEra()
     {
-        // 走同一个世界的逐周结算，故障时保留已提交的周数，绝不直接改年号。
+        // 每周都让角色正常行动，直到换代。
         int remaining = EraMgr.Instance.WeeksUntilNextEra;
         try
         {
             for (long week = 0; week < remaining; week++)
-            {
-                var result = WorldMgr.AdvanceWeek();
-                if (!result.Complete) throw new InvalidOperationException(result.Error);
-            }
+                WorldMgr.AdvanceWeek();
             Open(reset: true);
         }
         catch (Exception error)
         {
+            GD.PushError(error.ToString());
             GetNode<Label>("%LedgerSummary").Text = $"推进停在 {WorldTime.CurrentDate}。{error.Message.Split('\n')[0]}";
         }
     }

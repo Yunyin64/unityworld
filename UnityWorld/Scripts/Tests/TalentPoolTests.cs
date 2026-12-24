@@ -61,7 +61,7 @@ namespace UnityWorld.Tests
                         if (era == 1) FailedBirth(pool, people.First(p => p.Traits.Any(t => t.Cards.Count > 0)));
                         var selected = pool.Candidates.FirstOrDefault(HasRed) ?? pool.Candidates.First();
                         var actor = Recruit(pool, selected);
-                        Reject(() => pool.Recruit(selected), "重复招募");
+                        Check(pool.Recruit(selected) == null, "重复招募");
                         var ordinary = Recruit(pool, pool.Candidates.First(p => !HasRed(p)));
                         foreach (var unique in selected.Traits.Where(t => t.WorldCount == 1 && !selected.BonusTraits.Contains(t)))
                             Check(!NpcMgr.Instance.TraitSystem.AddTrait(ordinary, unique.ID), "手动授予复制了唯一份额");
@@ -69,7 +69,7 @@ namespace UnityWorld.Tests
                         if (era == eras.Length) break;
                         var stale = pool.Candidates.First();
                         AdvanceEra(pool);
-                        Reject(() => pool.Recruit(stale), "旧榜仙苗仍可招募");
+                        Check(pool.Recruit(stale) == null, "旧榜仙苗仍可招募");
                         Check(pool.Recruits.Contains(actor) && PlaneMgr.Instance.MainPlane.ContainsNpc(actor.Id), "换代丢失角色");
                     }
                     foreach (var npc in pool.Recruits) NpcMgr.Instance.Remove(npc.Id);
@@ -267,17 +267,19 @@ namespace UnityWorld.Tests
             var npc = Spawn();
             var other = Spawn();
             VerifyWeights(npc, definitions);
+            // 撤销某个词条时只回收该词条实际授予的实例，原持卡必须逐张保留。
+            var originalCards = npc.GetAllCardIds().ToArray();
             foreach (var trait in definitions)
             {
                 var before = trait.StatModifiers.ToDictionary(mod => mod.StatId, mod => npc.Stats.Get(mod.StatId));
                 Check(system.AddTrait(npc, trait.ID), $"授予失败 {trait.ID}");
                 if (trait.WorldCount == 1) Check(!system.AddTrait(other, trait.ID), "同种唯一特质重复授予");
-                var cards = npc.GetAllCards().ToArray();
+                var cards = npc.GetAllCards().Where(card => !originalCards.Contains(card.Id)).ToArray();
                 Check(cards.Select(c => c.DefineId).Order().SequenceEqual(trait.Cards.Order()), $"附卡错误 {trait.ID}");
-                foreach (var card in cards) NpcSystemCard.ValidateCard(card);
+                foreach (var card in cards) Check(NpcSystemCard.ValidateCard(card).Success, $"附卡 {card.DefineId} 校验通过");
                 Check(cards.Length != 0 || before.Any(pair => npc.Stats.Get(pair.Key) != pair.Value),
                     $"无实际效果 {trait.ID}");
-                Check(system.RemoveTrait(npc, trait.ID) && !npc.GetAllCards().Any() &&
+                Check(system.RemoveTrait(npc, trait.ID) && npc.GetAllCardIds().SequenceEqual(originalCards) &&
                     before.All(pair => npc.Stats.Get(pair.Key) == pair.Value), $"撤销失败 {trait.ID}");
             }
             VerifyCountedGrants(npc, other, definitions.First(t => t.Numbers["Rarity"] == 5));
@@ -437,7 +439,8 @@ namespace UnityWorld.Tests
                 {
                     Check(manager.WeeksUntilNextEra == remaining && pool.Era == era && changes.Count == 0, "提前换代");
                     var step = WorldMgr.AdvanceWeek();
-                    Check(step.Complete, step.ToString());
+                    Check(step.After.ElapsedWeeks == step.Before.ElapsedWeeks + 1 && step.After == WorldTime.CurrentDate,
+                        "换代按完整世界周逐次推进");
                 }
             }
             finally { manager.EraChanged -= changes.Add; }
@@ -450,14 +453,14 @@ namespace UnityWorld.Tests
             var roster = pool.Candidates.ToArray();
             var actors = roster.Select(person => Recruit(pool, person)).ToArray();
             Check(pool.Candidates.Count == 0 && pool.Recruits.Count == roster.Length, "招完后空榜被补满或人数有误");
-            foreach (var person in roster) Reject(() => pool.Recruit(person), "空榜可以复招");
+            foreach (var person in roster) Check(pool.Recruit(person) == null, "空榜可以复招");
             var held = pool.Stock.ToArray();
             Check(held.All(t => t.Pending == 0 && t.Allocated == t.Recruited), "招完后预留份额没有全部转交角色");
             Audit(pool);
             AdvanceEra(pool);
             int expected = TalentPoolDefineMgr.Instance.Get(EraMgr.Instance.Current.PoolId).Population;
             Check(pool.Candidates.Count == expected, "空榜换代后名册与小池不符");
-            Reject(() => pool.Recruit(roster[0]), "新榜同号允许复招旧人");
+            Check(pool.Recruit(roster[0]) == null, "新榜同号允许复招旧人");
             Check(pool.Recruits.SequenceEqual(actors) && actors.All(npc => PlaneMgr.Instance.MainPlane.ContainsNpc(npc.Id)),
                 "空榜换代后已招募角色丢失");
             Check(pool.Stock.All(t => t.Pending == t.Allocated) &&
@@ -551,7 +554,7 @@ namespace UnityWorld.Tests
 
         private static Npc Recruit(TalentMgr pool, TalentCandidate person)
         {
-            var npc = pool.Recruit(person);
+            var npc = pool.Recruit(person) ?? throw new InvalidOperationException("合法仙苗未能入世");
             Check(PlaneMgr.Instance.MainPlane.ContainsNpc(npc.Id) && !pool.Candidates.Contains(person), "入世登记");
             Check(npc.GetName() == person.Name && npc.GetGender() == person.Gender && pool.OriginOf(npc) == person, "身份改变");
             var look = npc.AppearanceData;
@@ -564,8 +567,10 @@ namespace UnityWorld.Tests
             foreach (var pair in person.Stats)
                 Check(npc.Stats.Get(pair.Key) == pair.Value, $"属性改变 {pair.Key}");
             var cards = npc.GetAllCards().ToArray();
-            Check(cards.Select(c => c.DefineId).Order().SequenceEqual(person.Traits.SelectMany(t => t.Cards).Order()), "附卡改变");
-            foreach (var card in cards) NpcSystemCard.ValidateCard(card);
+            var initial = GlobalSettingMgr.Instance!.GetList("InitialCardIds").EnumerateArray().Select(item => item.GetString()!);
+            Check(cards.Select(c => c.DefineId).Order().SequenceEqual(initial.Concat(person.Traits.SelectMany(t => t.Cards)).Order()),
+                "招募后应持有全部初始牌及候选人的特质附卡");
+            foreach (var card in cards) Check(NpcSystemCard.ValidateCard(card).Success, $"附卡 {card.DefineId} 校验通过");
             return npc;
         }
 

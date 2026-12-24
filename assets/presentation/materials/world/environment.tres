@@ -1,0 +1,44 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://assets/presentation/exploration_sky_3d.gdshader" id="11"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("11")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[resource]
+resource_local_to_scene = true
+background_mode = 1
+background_color = Color(0.075, 0.129, 0.149, 1)
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.78, 0.91, 1)
+ambient_light_energy = 0.42
+ambient_light_sky_contribution = 0.24
+reflected_light_source = 2
+tonemap_mode = 3
+ssr_enabled = true
+ssr_max_steps = 42
+ssr_fade_in = 0.06
+ssr_fade_out = 1.8
+ssr_depth_tolerance = 0.18
+ssao_enabled = true
+ssao_radius = 0.53
+ssao_intensity = 1.25
+ssao_power = 1.1
+ssil_enabled = true
+ssil_radius = 0.52
+ssil_intensity = 0.32
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.42, 0.57, 0.59, 1)
+fog_density = 0.16
+fog_depth_curve = 1.46
+fog_depth_begin = 34.0
+fog_depth_end = 59.0
+volumetric_fog_density = 0.012
+volumetric_fog_length = 64.0
+volumetric_fog_anisotropy = 0.42
+volumetric_fog_sky_affect = 0.75

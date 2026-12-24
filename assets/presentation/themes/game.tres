@@ -1,0 +1,448 @@
+[gd_resource type="Theme" format=3 uid="uid://n4uiqj7xb77n"]
+
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/action.tres" id="action"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/action_hover.tres" id="action_hover"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/action_pressed.tres" id="action_pressed"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/cell.tres" id="cell"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/detail_penalty.tres" id="detail_penalty"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/detail_temperament.tres" id="detail_temperament"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/detail_trait.tres" id="detail_trait"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/disabled.tres" id="disabled"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_layer_modal.tres" id="fill_layer_modal"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_layer_practice.tres" id="fill_layer_practice"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_layer_scene.tres" id="fill_layer_scene"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_layer_shade.tres" id="fill_layer_shade"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_layer_shadow.tres" id="fill_layer_shadow"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_layer_wash.tres" id="fill_layer_wash"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_panel_icon.tres" id="fill_panel_icon"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_panel_line.tres" id="fill_panel_line"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_panel_rule.tres" id="fill_panel_rule"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_ally.tres" id="fill_state_ally"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_enemy.tres" id="fill_state_enemy"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_guard.tres" id="fill_state_guard"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_guard_track.tres" id="fill_state_guard_track"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_health.tres" id="fill_state_health"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_health_rule.tres" id="fill_state_health_rule"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_health_track.tres" id="fill_state_health_track"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_mana.tres" id="fill_state_mana"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_mana_rule.tres" id="fill_state_mana_rule"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_mana_track.tres" id="fill_state_mana_track"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_stamina.tres" id="fill_state_stamina"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_state_stamina_track.tres" id="fill_state_stamina_track"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_surface_canvas.tres" id="fill_surface_canvas"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/fill_world_preview.tres" id="fill_world_preview"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/focus.tres" id="focus"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/input.tres" id="input"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/panel.tres" id="panel"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/preview_cell.tres" id="preview_cell"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/primary.tres" id="primary"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/primary_hover.tres" id="primary_hover"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/primary_pressed.tres" id="primary_pressed"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/slot_penalty.tres" id="slot_penalty"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/slot_temperament.tres" id="slot_temperament"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/slot_trait.tres" id="slot_trait"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/tip_active.tres" id="tip_active"]
+[ext_resource type="SystemFont" path="res://assets/presentation/ui/parts/body_text.tres" id="parts_body_text"]
+[ext_resource type="SystemFont" path="res://assets/presentation/ui/parts/heading_text.tres" id="parts_heading_text"]
+
+[resource]
+default_font = ExtResource("parts_body_text")
+default_font_size = 18
+Button/font_sizes/font_size = 16
+Button/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+Button/colors/font_hover_color = Color(1, 0.9882353, 0.9019608, 1)
+Button/colors/font_focus_color = Color(1, 0.8627451, 0.5843137, 1)
+Button/colors/font_pressed_color = Color(1, 0.8941176, 0.6784314, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.8941176, 0.6784314, 1)
+Button/colors/font_disabled_color = Color(0.8, 0.7960784, 0.7254902, 1)
+Button/styles/normal = ExtResource("action")
+Button/styles/hover = ExtResource("action_hover")
+Button/styles/pressed = ExtResource("action_pressed")
+Button/styles/hover_pressed = ExtResource("action_pressed")
+Button/styles/disabled = ExtResource("disabled")
+Button/styles/focus = ExtResource("focus")
+OptionButton/font_sizes/font_size = 16
+OptionButton/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+OptionButton/colors/font_hover_color = Color(1, 0.9882353, 0.9019608, 1)
+OptionButton/colors/font_focus_color = Color(1, 0.8627451, 0.5843137, 1)
+OptionButton/colors/font_pressed_color = Color(1, 0.8941176, 0.6784314, 1)
+OptionButton/colors/font_hover_pressed_color = Color(1, 0.8941176, 0.6784314, 1)
+OptionButton/colors/font_disabled_color = Color(0.8, 0.7960784, 0.7254902, 1)
+OptionButton/styles/normal = ExtResource("action")
+OptionButton/styles/hover = ExtResource("action_hover")
+OptionButton/styles/pressed = ExtResource("action_pressed")
+OptionButton/styles/hover_pressed = ExtResource("action_pressed")
+OptionButton/styles/disabled = ExtResource("disabled")
+OptionButton/styles/focus = ExtResource("focus")
+PrimaryButton/base_type = &"Button"
+PrimaryButton/font_sizes/font_size = 16
+PrimaryButton/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+PrimaryButton/colors/font_hover_color = Color(1, 0.9882353, 0.9019608, 1)
+PrimaryButton/colors/font_focus_color = Color(1, 0.8627451, 0.5843137, 1)
+PrimaryButton/colors/font_pressed_color = Color(1, 0.8941176, 0.6784314, 1)
+PrimaryButton/colors/font_hover_pressed_color = Color(1, 0.8941176, 0.6784314, 1)
+PrimaryButton/colors/font_disabled_color = Color(0.8, 0.7960784, 0.7254902, 1)
+PrimaryButton/styles/normal = ExtResource("primary")
+PrimaryButton/styles/hover = ExtResource("primary_hover")
+PrimaryButton/styles/pressed = ExtResource("primary_pressed")
+PrimaryButton/styles/hover_pressed = ExtResource("primary_pressed")
+PrimaryButton/styles/disabled = ExtResource("disabled")
+PrimaryButton/styles/focus = ExtResource("focus")
+TextureButton/colors/icon_hot = Color(1.18, 1.18, 1.12, 1)
+TextureButton/colors/icon_pressed = Color(0.83, 0.87, 0.79, 1)
+TextureButton/colors/icon_disabled = Color(0.68, 0.68, 0.68, 0.7)
+TextureButton/constants/pressed_percent = 95
+TextureButton/constants/hot_percent = 104
+TextureButton/constants/menu_width = 62
+TextureButton/constants/menu_height = 80
+TextureButton/constants/menu_icon_size = 58
+TextureButton/constants/menu_icon_top = 1
+TextureButton/constants/menu_caption_top = 58
+LineEdit/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+LineEdit/colors/font_placeholder_color = Color(0.7490196, 0.8, 0.7294118, 1)
+LineEdit/colors/caret_color = Color(1, 0.8627451, 0.5843137, 1)
+LineEdit/colors/selection_color = Color(0.2196078, 0.4039216, 0.3215686, 1)
+LineEdit/styles/focus = ExtResource("focus")
+LineEdit/styles/normal = ExtResource("input")
+LineEdit/styles/read_only = ExtResource("disabled")
+TextEdit/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+TextEdit/colors/font_placeholder_color = Color(0.7490196, 0.8, 0.7294118, 1)
+TextEdit/styles/focus = ExtResource("focus")
+TextEdit/styles/normal = ExtResource("input")
+TextEdit/styles/read_only = ExtResource("disabled")
+PopupMenu/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+PopupMenu/styles/panel = ExtResource("input")
+PopupMenu/styles/hover = ExtResource("action_hover")
+CellPanel/base_type = &"Panel"
+CellPanel/styles/panel = ExtResource("cell")
+CellPanel/colors/fill = Color(0.01960784, 0.04313725, 0.05098039, 0.9490196)
+CellPanel/colors/border = Color(0.4392157, 0.4, 0.3098039, 0.8784314)
+CellPanel/constants/stroke = 1
+CardDetails/base_type = &"PanelContainer"
+CardDetails/styles/panel = ExtResource("tip_active")
+FillLayerScene/base_type = &"Panel"
+FillLayerScene/styles/panel = ExtResource("fill_layer_scene")
+AccentHeading/base_type = &"Label"
+AccentHeading/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+AccentHeading/font_sizes/font_size = 24
+AccentReading/base_type = &"Label"
+AccentReading/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+AccentReading/font_sizes/font_size = 18
+InverseReading/base_type = &"Label"
+InverseReading/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+InverseReading/font_sizes/font_size = 18
+InverseSecondaryReading/base_type = &"Label"
+InverseSecondaryReading/colors/font_color = Color(0.7647059, 0.827451, 0.7882353, 1)
+InverseSecondaryReading/font_sizes/font_size = 18
+FillSurfaceCanvas/base_type = &"Panel"
+FillSurfaceCanvas/styles/panel = ExtResource("fill_surface_canvas")
+TextHeading/base_type = &"Label"
+TextHeading/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+TextHeading/font_sizes/font_size = 24
+AccentScore/base_type = &"Label"
+AccentScore/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+AccentScore/font_sizes/font_size = 28
+InverseBody/base_type = &"Label"
+InverseBody/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+InverseBody/font_sizes/font_size = 16
+InverseNote/base_type = &"Label"
+InverseNote/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+InverseNote/font_sizes/font_size = 13
+OverlayInverseBody/base_type = &"Label"
+OverlayInverseBody/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+OverlayInverseBody/font_sizes/font_size = 16
+OverlayInverseBody/colors/font_outline_color = Color(0.04705882, 0.1254902, 0.1137255, 0.9098039)
+OverlayInverseBody/constants/outline_size = 3
+OverlayInverseValue/base_type = &"Label"
+OverlayInverseValue/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+OverlayInverseValue/font_sizes/font_size = 20
+OverlayInverseValue/colors/font_outline_color = Color(0.04705882, 0.1254902, 0.1137255, 0.9098039)
+OverlayInverseValue/constants/outline_size = 3
+InverseCaption/base_type = &"Label"
+InverseCaption/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+InverseCaption/font_sizes/font_size = 15
+OverlayAccentValue/base_type = &"Label"
+OverlayAccentValue/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+OverlayAccentValue/font_sizes/font_size = 20
+OverlayAccentValue/colors/font_outline_color = Color(0.04705882, 0.1254902, 0.1137255, 0.9098039)
+OverlayAccentValue/constants/outline_size = 3
+OverlayInverseCaption/base_type = &"Label"
+OverlayInverseCaption/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+OverlayInverseCaption/font_sizes/font_size = 15
+OverlayInverseCaption/colors/font_outline_color = Color(0.04705882, 0.1254902, 0.1137255, 0.9098039)
+OverlayInverseCaption/constants/outline_size = 3
+InverseSecondaryValue/base_type = &"Label"
+InverseSecondaryValue/colors/font_color = Color(0.7647059, 0.827451, 0.7882353, 1)
+InverseSecondaryValue/font_sizes/font_size = 20
+AccentValue/base_type = &"Label"
+AccentValue/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+AccentValue/font_sizes/font_size = 20
+BattleLog/base_type = &"RichTextLabel"
+BattleLog/colors/default_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+BattleLog/colors/selection_color = Color(0.2196078, 0.4039216, 0.3215686, 1)
+BattleLog/font_sizes/normal_font_size = 16
+BattleLog/font_sizes/bold_font_size = 16
+FillLayerModal/base_type = &"Panel"
+FillLayerModal/styles/panel = ExtResource("fill_layer_modal")
+FillPanelRule/base_type = &"Panel"
+FillPanelRule/styles/panel = ExtResource("fill_panel_rule")
+FillLayerShadow/base_type = &"Panel"
+FillLayerShadow/styles/panel = ExtResource("fill_layer_shadow")
+FillStateAlly/base_type = &"Panel"
+FillStateAlly/styles/panel = ExtResource("fill_state_ally")
+FillStateEnemy/base_type = &"Panel"
+FillStateEnemy/styles/panel = ExtResource("fill_state_enemy")
+InverseSubtitle/base_type = &"Label"
+InverseSubtitle/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+InverseSubtitle/font_sizes/font_size = 22
+InverseSecondaryBody/base_type = &"Label"
+InverseSecondaryBody/colors/font_color = Color(0.7647059, 0.827451, 0.7882353, 1)
+InverseSecondaryBody/font_sizes/font_size = 16
+InverseScore/base_type = &"Label"
+InverseScore/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+InverseScore/font_sizes/font_size = 28
+InverseSmall/base_type = &"Label"
+InverseSmall/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+InverseSmall/font_sizes/font_size = 14
+FillStateHealthTrack/base_type = &"Panel"
+FillStateHealthTrack/styles/panel = ExtResource("fill_state_health_track")
+FillStateHealth/base_type = &"Panel"
+FillStateHealth/styles/panel = ExtResource("fill_state_health")
+HealthBody/base_type = &"Label"
+HealthBody/colors/font_color = Color(0.9882353, 0.5803922, 0.5098039, 1)
+HealthBody/font_sizes/font_size = 16
+FillStateManaTrack/base_type = &"Panel"
+FillStateManaTrack/styles/panel = ExtResource("fill_state_mana_track")
+FillStateMana/base_type = &"Panel"
+FillStateMana/styles/panel = ExtResource("fill_state_mana")
+ManaBody/base_type = &"Label"
+ManaBody/colors/font_color = Color(0.5803922, 0.8392157, 0.9490196, 1)
+ManaBody/font_sizes/font_size = 16
+FillStateGuardTrack/base_type = &"Panel"
+FillStateGuardTrack/styles/panel = ExtResource("fill_state_guard_track")
+FillStateGuard/base_type = &"Panel"
+FillStateGuard/styles/panel = ExtResource("fill_state_guard")
+GuardBody/base_type = &"Label"
+GuardBody/colors/font_color = Color(0.9803922, 0.8, 0.4901961, 1)
+GuardBody/font_sizes/font_size = 16
+FillStateStaminaTrack/base_type = &"Panel"
+FillStateStaminaTrack/styles/panel = ExtResource("fill_state_stamina_track")
+FillStateStamina/base_type = &"Panel"
+FillStateStamina/styles/panel = ExtResource("fill_state_stamina")
+StaminaBody/base_type = &"Label"
+StaminaBody/colors/font_color = Color(0.6588235, 0.8588235, 0.7803922, 1)
+StaminaBody/font_sizes/font_size = 16
+EmphasisSmall/base_type = &"Label"
+EmphasisSmall/colors/font_color = Color(0.4627451, 0.2823529, 0.1215686, 1)
+EmphasisSmall/font_sizes/font_size = 14
+FillPanelLine/base_type = &"Panel"
+FillPanelLine/styles/panel = ExtResource("fill_panel_line")
+DisplayTextHeading/base_type = &"Label"
+DisplayTextHeading/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+DisplayTextHeading/font_sizes/font_size = 24
+DisplayTextHeading/fonts/font = ExtResource("parts_heading_text")
+SecondarySmall/base_type = &"Label"
+SecondarySmall/colors/font_color = Color(0.3176471, 0.3372549, 0.2627451, 1)
+SecondarySmall/font_sizes/font_size = 14
+AccentBody/base_type = &"Label"
+AccentBody/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+AccentBody/font_sizes/font_size = 16
+DisplayAccentValue/base_type = &"Label"
+DisplayAccentValue/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+DisplayAccentValue/font_sizes/font_size = 20
+DisplayAccentValue/fonts/font = ExtResource("parts_heading_text")
+FillLayerShade/base_type = &"Panel"
+FillLayerShade/styles/panel = ExtResource("fill_layer_shade")
+DisplayTextTitle/base_type = &"Label"
+DisplayTextTitle/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+DisplayTextTitle/font_sizes/font_size = 30
+DisplayTextTitle/fonts/font = ExtResource("parts_heading_text")
+DisplayAccentReading/base_type = &"Label"
+DisplayAccentReading/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+DisplayAccentReading/font_sizes/font_size = 18
+DisplayAccentReading/fonts/font = ExtResource("parts_heading_text")
+EmphasisReading/base_type = &"Label"
+EmphasisReading/colors/font_color = Color(0.4627451, 0.2823529, 0.1215686, 1)
+EmphasisReading/font_sizes/font_size = 18
+TextBody/base_type = &"Label"
+TextBody/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+TextBody/font_sizes/font_size = 16
+DisplayElementJinSubtitle/base_type = &"Label"
+DisplayElementJinSubtitle/colors/font_color = Color(0.5294118, 0.3372549, 0.09019608, 1)
+DisplayElementJinSubtitle/font_sizes/font_size = 22
+DisplayElementJinSubtitle/fonts/font = ExtResource("parts_heading_text")
+DisplayElementMuSubtitle/base_type = &"Label"
+DisplayElementMuSubtitle/colors/font_color = Color(0.1411765, 0.4039216, 0.2705882, 1)
+DisplayElementMuSubtitle/font_sizes/font_size = 22
+DisplayElementMuSubtitle/fonts/font = ExtResource("parts_heading_text")
+DisplayElementShuiSubtitle/base_type = &"Label"
+DisplayElementShuiSubtitle/colors/font_color = Color(0.1568627, 0.3647059, 0.4862745, 1)
+DisplayElementShuiSubtitle/font_sizes/font_size = 22
+DisplayElementShuiSubtitle/fonts/font = ExtResource("parts_heading_text")
+DisplayElementHuoSubtitle/base_type = &"Label"
+DisplayElementHuoSubtitle/colors/font_color = Color(0.6431373, 0.2156863, 0.1490196, 1)
+DisplayElementHuoSubtitle/font_sizes/font_size = 22
+DisplayElementHuoSubtitle/fonts/font = ExtResource("parts_heading_text")
+DisplayElementTuSubtitle/base_type = &"Label"
+DisplayElementTuSubtitle/colors/font_color = Color(0.4745098, 0.3019608, 0.1882353, 1)
+DisplayElementTuSubtitle/font_sizes/font_size = 22
+DisplayElementTuSubtitle/fonts/font = ExtResource("parts_heading_text")
+MenuCaption/base_type = &"Label"
+MenuCaption/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+MenuCaption/font_sizes/font_size = 16
+MenuCaption/fonts/font = ExtResource("parts_heading_text")
+MenuCaption/colors/font_outline_color = Color(0.04705882, 0.1254902, 0.1137255, 0.9098039)
+MenuCaption/constants/outline_size = 3
+TextCaption/base_type = &"Label"
+TextCaption/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+TextCaption/font_sizes/font_size = 15
+DisplayAccentHeading/base_type = &"Label"
+DisplayAccentHeading/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+DisplayAccentHeading/font_sizes/font_size = 24
+DisplayAccentHeading/fonts/font = ExtResource("parts_heading_text")
+TextSmall/base_type = &"Label"
+TextSmall/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+TextSmall/font_sizes/font_size = 14
+DisplayTextScore/base_type = &"Label"
+DisplayTextScore/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+DisplayTextScore/font_sizes/font_size = 28
+DisplayTextScore/fonts/font = ExtResource("parts_heading_text")
+FillWorldPreview/base_type = &"Panel"
+FillWorldPreview/styles/panel = ExtResource("fill_world_preview")
+AccentTitle/base_type = &"Label"
+AccentTitle/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+AccentTitle/font_sizes/font_size = 30
+InverseSecondaryCaption/base_type = &"Label"
+InverseSecondaryCaption/colors/font_color = Color(0.7647059, 0.827451, 0.7882353, 1)
+InverseSecondaryCaption/font_sizes/font_size = 15
+InverseSecondarySmall/base_type = &"Label"
+InverseSecondarySmall/colors/font_color = Color(0.7647059, 0.827451, 0.7882353, 1)
+InverseSecondarySmall/font_sizes/font_size = 14
+PrimaryActionValue/base_type = &"PrimaryButton"
+PrimaryActionValue/font_sizes/font_size = 20
+InverseErrorReading/base_type = &"Label"
+InverseErrorReading/colors/font_color = Color(1, 0.6196078, 0.5490196, 1)
+InverseErrorReading/font_sizes/font_size = 18
+ActionReading/base_type = &"Button"
+ActionReading/font_sizes/font_size = 18
+TextSubtitle/base_type = &"Label"
+TextSubtitle/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+TextSubtitle/font_sizes/font_size = 22
+PositiveHeading/base_type = &"Label"
+PositiveHeading/colors/font_color = Color(0.1254902, 0.3764706, 0.2627451, 1)
+PositiveHeading/font_sizes/font_size = 24
+EmphasisSubtitle/base_type = &"Label"
+EmphasisSubtitle/colors/font_color = Color(0.4627451, 0.2823529, 0.1215686, 1)
+EmphasisSubtitle/font_sizes/font_size = 22
+HealthOnPaperValue/base_type = &"Label"
+HealthOnPaperValue/colors/font_color = Color(0.4901961, 0.1607843, 0.1215686, 1)
+HealthOnPaperValue/font_sizes/font_size = 20
+FillStateHealthRule/base_type = &"Panel"
+FillStateHealthRule/styles/panel = ExtResource("fill_state_health_rule")
+ManaOnPaperValue/base_type = &"Label"
+ManaOnPaperValue/colors/font_color = Color(0.1137255, 0.3058824, 0.372549, 1)
+ManaOnPaperValue/font_sizes/font_size = 20
+FillStateManaRule/base_type = &"Panel"
+FillStateManaRule/styles/panel = ExtResource("fill_state_mana_rule")
+TextValue/base_type = &"Label"
+TextValue/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+TextValue/font_sizes/font_size = 20
+TextReading/base_type = &"Label"
+TextReading/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+TextReading/font_sizes/font_size = 18
+FillLayerWash/base_type = &"Panel"
+FillLayerWash/styles/panel = ExtResource("fill_layer_wash")
+FillLayerPractice/base_type = &"Panel"
+FillLayerPractice/styles/panel = ExtResource("fill_layer_practice")
+OverlayDisplayAccentTitle/base_type = &"Label"
+OverlayDisplayAccentTitle/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+OverlayDisplayAccentTitle/font_sizes/font_size = 30
+OverlayDisplayAccentTitle/fonts/font = ExtResource("parts_heading_text")
+OverlayDisplayAccentTitle/colors/font_outline_color = Color(0.04705882, 0.1254902, 0.1137255, 0.9098039)
+OverlayDisplayAccentTitle/constants/outline_size = 3
+DisplayPositiveBanner/base_type = &"Label"
+DisplayPositiveBanner/colors/font_color = Color(0.1254902, 0.3764706, 0.2627451, 1)
+DisplayPositiveBanner/font_sizes/font_size = 36
+DisplayPositiveBanner/fonts/font = ExtResource("parts_heading_text")
+DisplayPositiveTitle/base_type = &"Label"
+DisplayPositiveTitle/colors/font_color = Color(0.1254902, 0.3764706, 0.2627451, 1)
+DisplayPositiveTitle/font_sizes/font_size = 30
+DisplayPositiveTitle/fonts/font = ExtResource("parts_heading_text")
+PositiveReading/base_type = &"Label"
+PositiveReading/colors/font_color = Color(0.1254902, 0.3764706, 0.2627451, 1)
+PositiveReading/font_sizes/font_size = 18
+OverlayInverseReading/base_type = &"Label"
+OverlayInverseReading/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+OverlayInverseReading/font_sizes/font_size = 18
+OverlayInverseReading/colors/font_outline_color = Color(0.04705882, 0.1254902, 0.1137255, 0.9098039)
+OverlayInverseReading/constants/outline_size = 3
+DisplayPrimaryActionHeading/base_type = &"PrimaryButton"
+DisplayPrimaryActionHeading/font_sizes/font_size = 24
+DisplayPrimaryActionHeading/fonts/font = ExtResource("parts_heading_text")
+DisplayActionHeading/base_type = &"Button"
+DisplayActionHeading/font_sizes/font_size = 24
+DisplayActionHeading/fonts/font = ExtResource("parts_heading_text")
+HeroDisplayAccentBanner/base_type = &"Label"
+HeroDisplayAccentBanner/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+HeroDisplayAccentBanner/font_sizes/font_size = 36
+HeroDisplayAccentBanner/fonts/font = ExtResource("parts_heading_text")
+HeroDisplayAccentBanner/colors/font_shadow_color = Color(0.02352941, 0.08627451, 0.06666667, 0.7490196)
+HeroDisplayAccentBanner/constants/shadow_offset_x = 1
+HeroDisplayAccentBanner/constants/shadow_offset_y = 2
+ActionValue/base_type = &"Button"
+ActionValue/font_sizes/font_size = 20
+ErrorReading/base_type = &"Label"
+ErrorReading/colors/font_color = Color(0.5764706, 0.1843137, 0.1372549, 1)
+ErrorReading/font_sizes/font_size = 18
+SecondaryReading/base_type = &"Label"
+SecondaryReading/colors/font_color = Color(0.3176471, 0.3372549, 0.2627451, 1)
+SecondaryReading/font_sizes/font_size = 18
+TextScore/base_type = &"Label"
+TextScore/colors/font_color = Color(0.1254902, 0.2313725, 0.1960784, 1)
+TextScore/font_sizes/font_size = 28
+SecondaryNote/base_type = &"Label"
+SecondaryNote/colors/font_color = Color(0.3176471, 0.3372549, 0.2627451, 1)
+SecondaryNote/font_sizes/font_size = 13
+PreviewBoundary/base_type = &"Panel"
+PreviewBoundary/styles/panel = ExtResource("focus")
+FillPanelIcon/base_type = &"Panel"
+FillPanelIcon/styles/panel = ExtResource("fill_panel_icon")
+AccentSubtitle/base_type = &"Label"
+AccentSubtitle/colors/font_color = Color(1, 0.8627451, 0.5843137, 1)
+AccentSubtitle/font_sizes/font_size = 22
+EmphasisNote/base_type = &"Label"
+EmphasisNote/colors/font_color = Color(0.4627451, 0.2823529, 0.1215686, 1)
+EmphasisNote/font_sizes/font_size = 13
+PositiveCaption/base_type = &"Label"
+PositiveCaption/colors/font_color = Color(0.1254902, 0.3764706, 0.2627451, 1)
+PositiveCaption/font_sizes/font_size = 15
+PositiveSmall/base_type = &"Label"
+PositiveSmall/colors/font_color = Color(0.1254902, 0.3764706, 0.2627451, 1)
+PositiveSmall/font_sizes/font_size = 14
+PracticeGrid/base_type = &"Control"
+PracticeGrid/colors/fill = Color(0.01960784, 0.04313725, 0.05098039, 0.5019608)
+PracticeGrid/colors/border = Color(0.4392157, 0.4, 0.3098039, 0.8784314)
+PracticeGrid/constants/stroke = 1
+PracticeGrid/styles/normal = ExtResource("preview_cell")
+InverseValue/base_type = &"Label"
+InverseValue/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+InverseValue/font_sizes/font_size = 20
+SecondaryBody/base_type = &"Label"
+SecondaryBody/colors/font_color = Color(0.3176471, 0.3372549, 0.2627451, 1)
+SecondaryBody/font_sizes/font_size = 16
+PanelContainer/styles/panel = ExtResource("panel")
+SlotTemperament/base_type = &"Label"
+SlotTemperament/styles/normal = ExtResource("slot_temperament")
+DetailTemperament/base_type = &"Label"
+DetailTemperament/styles/normal = ExtResource("detail_temperament")
+SlotTrait/base_type = &"Label"
+SlotTrait/styles/normal = ExtResource("slot_trait")
+DetailTrait/base_type = &"Label"
+DetailTrait/styles/normal = ExtResource("detail_trait")
+SlotPenalty/base_type = &"Label"
+SlotPenalty/styles/normal = ExtResource("slot_penalty")
+DetailPenalty/base_type = &"Label"
+DetailPenalty/styles/normal = ExtResource("detail_penalty")
+Label/colors/font_color = Color(0.9568627, 0.9215686, 0.8235294, 1)
+CharacterMenu/base_type = &"VBoxContainer"
+CharacterMenu/constants/separation = 6

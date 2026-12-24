@@ -10,27 +10,20 @@ namespace Xianxia.Client.UI;
 /// <summary>两侧卡栏与中央格盘使用相同的形状、命中和拖放逻辑。</summary>
 public partial class PlayerLoadoutGrid : Control
 {
-    private static readonly Color Paper = new("#eee8d9");
-    private static readonly Color ShelfLines = new("#cbc3ae");
-    private static readonly Color Jade = new("#3f7062");
-    private static readonly Color Gold = new("#916641");
-    private static readonly Color Brass = new("#805c2e");
-    private static readonly Color Soul = new("#39766d");
-    private static readonly Texture2D Portrait = GD.Load<Texture2D>("res://assets/art/ui/loadout/cultivator.png");
-    private static Bitmap? portraitMask;
+    private static readonly Color Soul = UiPalette.Get("status.accent");
+    private Texture2D Portrait => GameBootstrap.Assets.UiImage("loadout.actor");
+    private Texture2D? maskSource;
+    private Bitmap? portraitMask;
 
     private PlayerCardLoadout owner = null!;
     private string zone = "";
     private PlayerLoadoutView? layout;
-    private readonly Dictionary<Vector2I, PlayerLoadoutCardView> occupied = new();
-    private readonly List<(PlayerLoadoutCardView Card, Vector2I Anchor)> placements = new();
-    private HashSet<Vector2I> field = new();
+    // 编辑只保存实例对应的草稿对象。悬停、卸下、拖动和判重均查询公共盘面的同一份占格。
+    private readonly Dictionary<string, PlayerLoadoutCardView> byKey = new();
     private int columns = PlayerCardLoadout.ShelfWidth;
-    private PlayerLoadoutCardView? pressed;
-    private int? dragSource, previewCard;
+    private int? previewCard;
     private int? revealedCard;
     private bool needsEdge;
-    private Vector2I? hoverCell;
     private Vector2I[] preview = [];
     private bool previewValid;
     private Vector2I[] expansionPreview = [];
@@ -42,40 +35,37 @@ public partial class PlayerLoadoutGrid : Control
     private const float NotesHeight = 62;
     internal float FitCellWidth(Vector2 span) => Math.Max(1, Math.Min(BoardSize.X / span.X, BoardSize.Y / span.Y));
     private float DefaultCellWidth => FitCellWidth(boardBounds.Size);
-    private float zoom = 1;
     private Vector2 contentSpan;
     private Vector2 BoardSize => new(Size.X, Math.Max(0, Size.Y - NotesHeight));
     // 以真实轮廓限制倍率，给边缘落点留出余量，不把逻辑盘的空白算进去。
     private float MaxZoom => Mathf.Clamp(Math.Min(BoardSize.X / (contentSpan.X + .6f),
         BoardSize.Y / (contentSpan.Y + .6f)) / DefaultCellWidth, 1, 1.6f);
-    private float Unit => IsBoard ? DefaultCellWidth * zoom :
-        Math.Min(owner.ShelfCellWidth, Math.Max(1, Size.X / Extent.X));
-    private Control? surface;
-    private Control CanvasTarget => surface ?? this;
+    private BackpackView surface = null!;
+    private float Unit => Grid.Width;
     private Vector2 Extent => BackpackHexGrid.Extent(columns, Rows);
-    private BackpackHexGrid Grid
+    private BackpackHexGrid Grid => surface.Grid;
+
+    private BackpackHexGrid FitGrid()
     {
-        get
-        {
-            if (!IsBoard) return new(Vector2.Zero, Unit);
-            var center = BoardSize / 2;
-            var start = center - boardBounds.GetCenter() * Unit;
-            return new(start, Unit, layout?.MainOrigin.Y ?? 0);
-        }
+        if (!IsBoard) return new(Vector2.Zero, Math.Min(owner.ShelfCellWidth, Math.Max(1, Size.X / Extent.X)));
+        float width = DefaultCellWidth;
+        return new(BoardSize / 2 - boardBounds.GetCenter() * width, width, layout?.MainOrigin.Y ?? 0);
     }
+
     private Vector2I Dantian => layout == null ? Vector2I.Zero : Point(layout.Dantian);
     private Vector2 Socket => Grid.Center(new(Dantian.X, Dantian.Y));
     private float SocketRadius => Math.Max(18, Unit * .92f);
 
-    // 剪影和拖放共用同一个矩形，丹田始终在图高的 57% 处。
+    // 剪影和拖放共用位置。重新设计人物比例时，只在当代资源中校准丹田锚点。
     private Rect2 PortraitRect
     {
         get
         {
             var center = Socket;
-            float fit = Math.Min(center.Y / .57f, (Size.Y - 60 - center.Y) / .43f);
+            float anchor = GameBootstrap.Assets.UiLayout("methodAnchorY");
+            float fit = Math.Min(center.Y / anchor, (Size.Y - 60 - center.Y) / (1 - anchor));
             float side = Math.Max(0, Math.Min(Math.Max(columns, Rows) * Unit * 1.18f, fit));
-            return new Rect2(center - new Vector2(side * .5f, side * .57f), new Vector2(side, side));
+            return new Rect2(center - new Vector2(side * .5f, side * anchor), new Vector2(side, side));
         }
     }
 
@@ -85,10 +75,11 @@ public partial class PlayerLoadoutGrid : Control
         var rect = PortraitRect;
         if (!rect.HasArea() || !rect.HasPoint(point)) return false;
         // 首次拖入时建立透明度掩码，排除图片边角的留白。读不到像素时仍按绘制范围接收。
-        if (portraitMask == null)
+        if (portraitMask == null || maskSource != Portrait)
         {
-            using var image = Portrait?.GetImage();
+            using var image = Portrait.GetImage();
             if (image == null || image.IsEmpty()) return true;
+            maskSource = Portrait;
             portraitMask = new Bitmap();
             portraitMask.CreateFromImageAlpha(image, .1f);
         }
@@ -100,44 +91,51 @@ public partial class PlayerLoadoutGrid : Control
     {
         owner = window;
         zone = area;
+        surface = GetNode<BackpackView>("BoardSurface");
+        surface.Configure(owner.Art, FitGrid);
+        surface.IsShelf = !IsBoard;
+        surface.EnableEditing(this);
+        surface.EditorInput = EditInput;
+        surface.OpenDetails = piece =>
+        {
+            if (byKey.TryGetValue(piece.Key, out var card)) owner.ShowDetails(surface, card, true);
+        };
         if (IsBoard)
         {
-            // 说明区仍由原节点排版，盘面和长卡预览单独裁剪。
-            surface = new Control { Name = "BoardSurface", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
-            AddChild(surface);
-            surface.Draw += DrawGrid;
+            surface.ZoomLimit = () => MaxZoom;
+            surface.DrawBackground += DrawPortrait;
         }
+        surface.DrawOverlay += DrawEditing;
         Resized += ResizeGrid;
-        MouseExited += () =>
+        surface.MouseExited += () =>
         {
-            hoverCell = null;
-            DetailTips.Hide(this);
             preview = [];
             expansionPreview = [];
-            QueueRedraw();
+            surface.QueueRedraw();
         };
     }
 
-    private static bool IsPlacedReserve(PlayerLoadoutCardView card) =>
-        card.BoardPosition.HasValue && card.IsReserve && !card.IsField;
+    internal void HideDetails()
+    {
+        surface?.ClearHover();
+        DetailTips.Hide(this);
+    }
 
     internal void SetBoard(PlayerLoadoutView value)
     {
         layout = value;
-        hoverCell = null;
         columns = value.BoardWidth;
         Rows = value.BoardHeight;
-        field = value.FieldCells.Select(cell => new Vector2I(cell.X, cell.Y)).ToHashSet();
-        Fill(value.Cards, card => card.BoardPosition);
+        BindCards(value.Cards.Where(card => card.BoardPosition.HasValue));
+        var pieces = value.BoardPieces(owner.ActorId!.Value, owner.Describe);
         // 逻辑盘含长卡拖放余量；仅在换布局时计算显示轮廓，拖动中保持坐标稳定。
         var basis = new BackpackHexGrid(Vector2.Zero, 1, value.MainOrigin.Y);
-        var cells = new HashSet<Vector2I>(field);
+        var cells = value.FieldCells.Select(cell => new Vector2I(cell.X, cell.Y)).ToHashSet();
         bool hasReserve = false;
-        foreach (var (card, anchor) in placements)
+        foreach (var piece in pieces.Where(piece => piece.Face.IsReserve))
         {
-            if (!IsPlacedReserve(card)) continue;
             hasReserve = true;
-            cells.UnionWith(Cells(card, anchor));
+            cells.UnionWith(piece.Cells.Select(c => new Vector2I(c.X, c.Y)));
         }
         if (cells.Count == 0) cells.Add(Dantian);
         // 格数按含端点的坐标范围计；中心按实际错行外框计，避免偏心或负坐标被截断。
@@ -154,37 +152,47 @@ public partial class PlayerLoadoutGrid : Control
         int extra = hasReserve ? 1 : 3;
         var span = BackpackHexGrid.Extent(max.X - min.X + 1 + extra, max.Y - min.Y + 1 + extra);
         boardBounds = new(bounds.GetCenter() - span / 2, span);
+        surface.Present(value.BoardField(), pieces);
         ResizeGrid();
     }
 
     internal void SetShelf(IReadOnlyList<PlayerLoadoutCardView> cards, PlayerLoadoutCategory category)
     {
-        Fill(category == PlayerLoadoutCategory.All ? cards : cards.Where(card => category switch
+        var filtered = category == PlayerLoadoutCategory.All ? cards : cards.Where(card => category switch
         {
             PlayerLoadoutCategory.Pill or PlayerLoadoutCategory.Accessory or PlayerLoadoutCategory.Material or PlayerLoadoutCategory.SpiritStone
                 => card.Card?.GetKeywords().Contains(category.ToString()) == true,
             _ => card.Category == category
-        }),
-            card => card.ShelfPosition);
-        columns = placements.Select(entry => entry.Card.ShelfColumns).DefaultIfEmpty(PlayerCardLoadout.ShelfWidth).Max();
-        // 原 8 × 6 格为下限，末件下方仍留空行供拖放。
-        Rows = Math.Max((48 + columns - 1) / columns, occupied.Keys.Select(cell => cell.Y + 2).DefaultIfEmpty(0).Max());
-        if (revealedCard is int id && !placements.Any(entry => entry.Card.Id == id)) revealedCard = null;
+        });
+        var shelf = filtered.Where(card => card.ShelfPosition.HasValue)
+            .Select(card => card with { Rotation = card.ShelfRotation }).ToArray();
+        BindCards(shelf);
+        var pieces = shelf.Select(card => card.Piece(owner.ActorId!.Value, card.ShelfPosition!.Value,
+            default, false, true, owner.Describe)).ToArray();
+        columns = shelf.Select(card => card.ShelfColumns).DefaultIfEmpty(PlayerCardLoadout.ShelfWidth).Max();
+        // 保留一行空位用于向下拖放。
+        Rows = Math.Max((48 + columns - 1) / columns,
+            pieces.SelectMany(piece => piece.Cells).Select(cell => cell.Y + 2).DefaultIfEmpty(0).Max());
+        if (revealedCard is int id && !byKey.ContainsKey(owner.TipKey(id))) revealedCard = null;
+        surface.SelectedKey = revealedCard is int key ? owner.TipKey(key) : null;
+        var cells = Enumerable.Range(0, columns * Rows).Select(i => new BackpackCell(i % columns, i / columns)).ToArray();
+        surface.Present(cells, pieces);
         ResizeGrid();
     }
 
     internal void RevealCard(int id)
     {
         revealedCard = id;
+        surface.SelectedKey = owner.TipKey(id);
         // 换页会改变卡栏高度，等容器重新排版后再使用真实占格定位。
         Callable.From(ScrollToRevealedCard).CallDeferred();
-        QueueRedraw();
+        surface.QueueRedraw();
     }
 
     private void ScrollToRevealedCard()
     {
         if (revealedCard is not int id || !IsVisibleInTree() || GetParent() is not ScrollContainer scroll) return;
-        var boxes = occupied.Where(pair => pair.Value.Id == id).Select(pair => Box(pair.Key)).ToArray();
+        var boxes = surface.FindByKey(owner.TipKey(id))?.Cells.Select(Grid.Box).ToArray() ?? [];
         if (boxes.Length == 0) return;
         var bounds = boxes.Aggregate((a, b) => a.Merge(b));
         var height = scroll.GetVScrollBar().Page;
@@ -196,8 +204,6 @@ public partial class PlayerLoadoutGrid : Control
     {
         if (IsBoard)
         {
-            surface!.Size = BoardSize;
-            if (BoardSize.Y > 0) zoom = Math.Min(zoom, MaxZoom);
             var notes = GetNode<Control>("%BoardNotes");
             owner.RefreshShelfSizes();
             notes.Position = new Vector2(0, Size.Y - NotesHeight + 5);
@@ -205,27 +211,21 @@ public partial class PlayerLoadoutGrid : Control
         }
         else
         {
+            // 侧栏格宽还取决于中央丹田的尺寸，侧栏自身不一定触发 Resized。
+            surface.Refit();
             var minimum = new Vector2(0, Extent.Y * Unit);
             if (!CustomMinimumSize.IsEqualApprox(minimum)) CustomMinimumSize = minimum;
             if (revealedCard.HasValue) Callable.From(ScrollToRevealedCard).CallDeferred();
         }
-        QueueRedraw();
+        surface.QueueRedraw();
     }
 
-    private void Fill(IEnumerable<PlayerLoadoutCardView> cards, Func<PlayerLoadoutCardView, BackpackPosition?> position)
+    private void BindCards(IEnumerable<PlayerLoadoutCardView> cards)
     {
-        occupied.Clear();
-        placements.Clear();
+        byKey.Clear();
         preview = [];
-        foreach (var source in cards)
-        {
-            if (position(source) is not { } anchor) continue;
-            var card = IsBoard ? source : source with { Rotation = source.ShelfRotation };
-            var start = Point(anchor);
-            placements.Add((card, start));
-            foreach (var cell in Cells(card, start)) occupied[cell] = card;
-        }
-        QueueRedraw();
+        expansionPreview = [];
+        foreach (var card in cards) byKey.Add(owner.TipKey(card.Id), card);
     }
 
     private static Vector2I Point(BackpackPosition position) => new(position.X - 1, position.Y - 1);
@@ -244,81 +244,46 @@ public partial class PlayerLoadoutGrid : Control
         return new(cell.X, cell.Y);
     }
 
-    private PlayerLoadoutCardView? CardAt(Vector2 position)
-    {
-        if (!InGrid(position) || Unit <= 0 || !occupied.TryGetValue(Hit(position), out var card)) return null;
-        return card;
-    }
+    private PlayerLoadoutCardView? AtCell(Vector2I cell) =>
+        surface.Find(new BackpackCell(cell.X, cell.Y)) is { } piece ? byKey.GetValueOrDefault(piece.Key) : null;
 
-    public override void _GuiInput(InputEvent @event)
-    {
-        if (@event is InputEventMouseMotion motion && !GetViewport().GuiIsDragging())
-        {
-            hoverCell = InGrid(motion.Position) && Unit > 0 ? Hit(motion.Position) : null;
-            if (CardAt(motion.Position) is { } card) owner.ShowDetails(this, card, false);
-            else DetailTips.Hide(this);
-            QueueRedraw();
-        }
+    private PlayerLoadoutCardView? CardAt(Vector2 position) =>
+        InGrid(position) && Unit > 0 ? AtCell(Hit(position)) : null;
 
-        if (GetViewport().GuiIsDragging() || @event is not InputEventMouseButton button) return;
-        if (IsBoard && button.Pressed && InGrid(button.Position) &&
-            button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.Middle)
-        {
-            float step = .1f * (button.Factor > 0 ? button.Factor : 1);
-            zoom = button.ButtonIndex == MouseButton.Middle ? 1 :
-                Mathf.Clamp(zoom + (button.ButtonIndex == MouseButton.WheelUp ? step : -step), .6f, MaxZoom);
-            hoverCell = Hit(button.Position);
-            DetailTips.Hide(this);
-            QueueRedraw();
-            AcceptEvent();
-            return;
-        }
-        if (button.Pressed && revealedCard.HasValue)
+    // 盘面负责通用的悬停、左键和缩放。紫府只处理卸下、拆分和新卡定位。
+    private bool EditInput(InputEventMouse input)
+    {
+        if (input is not InputEventMouseButton { Pressed: true } button) return false;
+        if (revealedCard.HasValue)
         {
             revealedCard = null;
-            QueueRedraw();
+            surface.SelectedKey = null;
+            surface.QueueRedraw();
         }
-        var hit = CardAt(button.Position);
-        if (button.ButtonIndex == MouseButton.Left)
+        if (button.ButtonIndex != MouseButton.Right) return false;
+        if (CardAt(button.Position) is { } hit)
         {
-            if (button.Pressed) pressed = hit;
-            else
-            {
-                if (hit != null && pressed?.Id == hit.Id && !GetViewport().GuiIsDragging())
-                    owner.ShowDetails(this, hit, true);
-                pressed = null;
-            }
-            QueueRedraw();
-            AcceptEvent();
+            if (button.ShiftPressed) owner.ShowSplit(hit);
+            else owner.TakeOff(hit);
         }
-        if (button.ButtonIndex == MouseButton.Right && button.Pressed)
-        {
-            if (hit != null)
-            {
-                if (button.ShiftPressed) owner.ShowSplit(hit);
-                else owner.TakeOff(hit);
-            }
-            DetailTips.Hide(this);
-            AcceptEvent();
-        }
+        return true;
     }
 
+    /// <summary>使用公共背包的命中结果开始一次紫府拖动。</summary>
     public override Variant _GetDragData(Vector2 atPosition)
     {
-        var card = CardAt(atPosition);
-        if (card == null || owner.ActorId is not int actorId ||
+        if (!InGrid(atPosition) || Unit <= 0 || owner.ActorId is not int actorId) return default;
+        var hit = Grid.Hit(atPosition);
+        if (surface.Find(hit) is not { } piece || !byKey.TryGetValue(piece.Key, out var card) ||
             IsBoard && card.Id == layout?.MainCardId || card.Card?.IsFixed == true && card.BoardPosition.HasValue)
             return default;
-        pressed = null;
-        DetailTips.Hide(this);
-        var anchor = IsBoard ? card.BoardPosition : card.ShelfPosition;
-        if (anchor == null) return default;
-        // 投影保留格子顺序，按索引找回局部抓取格，跨奇偶行时不能直接减行列。
-        int index = Array.IndexOf(Cells(card, Point(anchor.Value)).ToArray(), Hit(atPosition));
-        if (index < 0) return default;
-        dragSource = card.Id;
-        QueueRedraw();
-        return BackpackDragPreview.Start(this, new()
+        // 直接从画在屏幕上的格序还原抓取格，跨奇偶行时不能直接减行列。
+        int index = 0;
+        while (index < piece.Cells.Count && piece.Cells[index] != hit) index++;
+        if (index == piece.Cells.Count) return default;
+        surface.MovingKey = owner.TipKey(card.Id);
+        surface.QueueRedraw();
+        return BackpackDragPreview.Start(surface, new()
         {
             ["player_loadout_actor"] = actorId,
             ["player_loadout_card"] = card.Id,
@@ -353,7 +318,7 @@ public partial class PlayerLoadoutGrid : Control
         var hit = Hit(point);
         if (hit.X < 0 || hit.Y < 0 || hit.X >= columns || hit.Y >= Rows) return false;
         // 已有主功法时只接受其实际占格，保留多格功法外接框里的空位。
-        if (IsBoard && card.IsGongFa && occupied.TryGetValue(hit, out var placed) && placed.Id == layout?.MainCardId)
+        if (IsBoard && card.IsGongFa && AtCell(hit) is { } placed && placed.Id == layout?.MainCardId)
         {
             atDantian = true;
             anchor = Dantian;
@@ -366,6 +331,7 @@ public partial class PlayerLoadoutGrid : Control
         return true;
     }
 
+    /// <summary>查看紫府草稿中某个落点的占格和冲突。</summary>
     public override bool _CanDropData(Vector2 atPosition, Variant data) =>
         PreviewDrop(atPosition, data, out _, out _, out _, out _);
 
@@ -375,7 +341,7 @@ public partial class PlayerLoadoutGrid : Control
         bool accepts = ReadDrop(atPosition, data, out id, out var dropAnchor, out atDantian);
         anchor = dropAnchor;
         preparation = null;
-        if (accepts) BackpackDragPreview.TrackTarget(data, this, Unit);
+        if (accepts) BackpackDragPreview.TrackTarget(data, surface, Unit);
         previewCard = accepts ? id : null;
         previewValid = false;
         preview = [];
@@ -409,14 +375,15 @@ public partial class PlayerLoadoutGrid : Control
             }
             previewValid = atDantian ||
                 fitsBoard && preview.All(cell => cell.X >= 0 && cell.Y >= 0 && cell.X < columns && cell.Y < Rows &&
-                    (!occupied.TryGetValue(cell, out var item) || item.Id == card.Id)) &&
-                (!expansionAttached || expansionPreview.All(cell => !occupied.TryGetValue(cell, out var item) || item.Id == card.Id || item.IsField));
+                    (AtCell(cell) is not { } item || item.Id == card.Id)) &&
+                (!expansionAttached || expansionPreview.All(cell => AtCell(cell) is not { } item || item.Id == card.Id || item.IsField));
         }
         needsEdge = preparation is { Success: false };
-        QueueRedraw();
+        surface.QueueRedraw();
         return accepts;
     }
 
+    /// <summary>按确认时的朝向提交给紫府草稿。</summary>
     public override void _DropData(Vector2 atPosition, Variant data)
     {
         if (PreviewDrop(atPosition, data, out int id, out var anchor, out bool atDantian, out var preparation))
@@ -430,69 +397,49 @@ public partial class PlayerLoadoutGrid : Control
                 owner.ShowPlacementConflict(needsEdge: true);
             }
             else owner.ShowPlacementConflict(onMain: IsBoard && layout?.MainCardId is int mainId &&
-                preview.Any(cell => occupied.TryGetValue(cell, out var placed) && placed.Id == mainId));
+                preview.Any(cell => AtCell(cell)?.Id == mainId));
         }
         preview = [];
-        QueueRedraw();
+        surface.QueueRedraw();
     }
 
+    /// <summary>完成或取消拖动后撤掉落点预览。</summary>
     public override void _Notification(int what)
     {
         if (what != NotificationDragEnd) return;
-        dragSource = previewCard = null;
-        pressed = null;
+        if (surface == null) return;
+        surface.MovingKey = null;
+        previewCard = null;
         preview = [];
         expansionPreview = [];
-        QueueRedraw();
+        surface.QueueRedraw();
     }
 
     private Rect2 Box(Vector2I cell) => Grid.Box(new(cell.X, cell.Y));
 
     internal Vector2 GetCellCenter(BackpackPosition position) => Box(Point(position)).GetCenter();
 
-    public override void _Draw()
+    private void DrawPortrait()
     {
-        if (surface != null) surface.QueueRedraw();
-        else DrawGrid();
+        if (layout == null) return;
+        surface.DrawTextureRect(Portrait, PortraitRect, false,
+            new Color(Colors.White, layout.MainCardId.HasValue ? .28f : .94f));
+        if (!layout.MainCardId.HasValue) DrawSocket();
     }
 
-    private void DrawGrid()
+    private void DrawEditing()
     {
-        if (owner == null || Size.X <= 0 || Size.Y <= 0) return;
         var grid = Grid;
-        if (IsBoard && layout != null)
+        if (IsBoard && layout?.MainCardId == null)
         {
-            CanvasTarget.DrawTextureRect(Portrait, PortraitRect, false,
-                new Color(1, 1, 1, layout.MainCardId.HasValue ? .28f : .94f));
-            if (!layout.MainCardId.HasValue)
-            {
-                DrawSocket();
-                if (previewValid && preview.Length > 0) SharedCardFace.Landing(CanvasTarget, grid, new(Dantian.X, Dantian.Y), true);
-                return;
-            }
+            if (previewValid && preview.Length > 0) SharedCardFace.Landing(surface, grid, new(Dantian.X, Dantian.Y), true);
+            return;
         }
-
-        for (int y = 0; y < Rows; y++)
-        for (int x = 0; x < columns; x++)
-        {
-            var cell = new BackpackCell(x, y);
-            if (IsBoard && !field.Contains(new(x, y))) continue;
-            var tile = layout?.SpecialCells.GetValueOrDefault(cell) ?? default;
-            var fill = tile.IsExpansionCell ? new Color("#dbeae0") :
-                tile.IsEquipCell ? new Color("#ecddba") : new Color(Paper, .77f);
-            grid.Draw(CanvasTarget, cell, IsBoard ? fill : default, IsBoard ? Jade : ShelfLines, IsBoard ? 1.2f : .8f);
-            if (tile.IsEquipCell || tile.IsExpansionCell)
-                grid.Draw(CanvasTarget, cell, default, tile.IsEquipCell ? Brass : Soul, 1.6f, 3);
-        }
-        foreach (var (card, anchor) in placements) DrawCard(card, anchor);
         if (layout?.Scan is { } scan)
         {
-            BackpackCell? last = null;
-            if (preview.Length > 0)
-                last = scan.Last(preview.Select(c => new BackpackCell(c.X - layout.FieldOffset.X, c.Y - layout.FieldOffset.Y)));
-            else if (hoverCell is { } hit && occupied.TryGetValue(hit, out var focused) && focused.IsField)
-                last = focused.LastCell;
-            scan.Draw(CanvasTarget, grid, layout.FieldOffset, last);
+            var last = preview.Length == 0 ? surface.Hovered?.LastCell :
+                scan.Last(preview.Select(c => new BackpackCell(c.X - layout.FieldOffset.X, c.Y - layout.FieldOffset.Y)));
+            scan.Draw(surface, grid, layout.FieldOffset, last);
         }
         if (preview.Length != 0) DrawPreview(grid);
     }
@@ -500,13 +447,13 @@ public partial class PlayerLoadoutGrid : Control
     private void DrawPreview(BackpackHexGrid grid)
     {
         bool Outside(Vector2I c) => c.X < 0 || c.Y < 0 || c.X >= columns || c.Y >= Rows;
-        bool Overlap(Vector2I c) => occupied.TryGetValue(c, out var item) && item.Id != previewCard;
-        bool ExpansionBlocked(Vector2I c) => expansionAttached && Overlap(c) && !occupied[c].IsField;
+        bool Overlap(Vector2I c) => AtCell(c) is { } item && item.Id != previewCard;
+        bool ExpansionBlocked(Vector2I c) => expansionAttached && Overlap(c) && AtCell(c)?.IsField == false;
         foreach (var cell in expansionPreview)
         {
             if (!previewValid && ExpansionBlocked(cell))
-                SharedCardFace.Landing(CanvasTarget, grid, new(cell.X, cell.Y), false, "重叠");
-            else grid.Draw(CanvasTarget, new(cell.X, cell.Y), expansionAttached ? new Color(Soul, .24f) : default, Soul, 1.5f, 2);
+                SharedCardFace.Landing(surface, grid, new(cell.X, cell.Y), false, "重叠");
+            else grid.Draw(surface, new(cell.X, cell.Y), expansionAttached ? new Color(Soul, .24f) : default, Soul, 1.5f, 2);
         }
         // 只标识原校验给出的结果，不以可视范围代替上场/贴边备战判定。
         bool overlap = !previewValid && (preview.Any(Overlap) || expansionPreview.Any(ExpansionBlocked));
@@ -516,46 +463,14 @@ public partial class PlayerLoadoutGrid : Control
             if (Outside(cell)) continue;
             string issue = previewValid ? "" : Overlap(cell) ? "重叠" : overlap ? "" :
                 overflow ? "越界" : needsEdge ? "贴边" : "冲突";
-            SharedCardFace.Landing(CanvasTarget, grid, new(cell.X, cell.Y), previewValid, issue);
+            SharedCardFace.Landing(surface, grid, new(cell.X, cell.Y), previewValid, issue);
         }
     }
 
     private void DrawSocket()
     {
-        float radius = SocketRadius * .23f;
-        CanvasTarget.DrawCircle(Socket, radius, Paper);
-        CanvasTarget.DrawArc(Socket, radius, 0, Mathf.Tau, 48, Gold, 2, true);
-        CanvasTarget.DrawArc(Socket, radius - 4, 0, Mathf.Tau, 48, Gold, 1, true);
-        var left = new Vector2(-12, -7);
-        var right = new Vector2(12, -7);
-        CanvasTarget.DrawPolyline([Socket + left, Socket + new Vector2(-4, -8), Socket + new Vector2(0, -5),
-            Socket + new Vector2(4, -8), Socket + right, Socket + new Vector2(12, 6),
-            Socket + new Vector2(4, 5), Socket + new Vector2(0, 8), Socket + new Vector2(-4, 5),
-            Socket + new Vector2(-12, 6), Socket + left], Gold, 1.5f, true);
-        CanvasTarget.DrawLine(Socket + new Vector2(0, -5), Socket + new Vector2(0, 8), Gold, 1.5f, true);
-    }
-
-    private void DrawCard(PlayerLoadoutCardView card, Vector2I anchor)
-    {
-        var cells = Cells(card, anchor).ToHashSet();
-        if (cells.Count == 0) return; // 世界卡可能刚在战后移除，等待界面重读。
-        bool selected = revealedCard == card.Id || pressed?.Id == card.Id || dragSource == card.Id ||
-            (!GetViewport().GuiIsDragging() && hoverCell is { } h && cells.Contains(h));
-        bool placedOnShelf = !IsBoard && card.BoardPosition.HasValue;
-        bool reserve = IsPlacedReserve(card);
-        bool main = card.Id == layout?.MainCardId;
-        var grid = Grid;
-        var boxes = cells.Select(cell => grid.Box(new(cell.X, cell.Y))).ToArray();
-        string tag = placedOnShelf ? (reserve ? "备战" : "出战") : main ? "主功法" : reserve ? "备战" :
-            card.IsVital ? "本命" : card.IsEquipped ? "装备" : "";
-        if (card.Stack > 1) tag += $"×{card.Stack}";
-        SharedCardFace.Draw(CanvasTarget, boxes.Aggregate((a, b) => a.Merge(b)), boxes, card.Name,
-            owner.TextureFor(card), (int)card.Rotation, owner.TransposeArt(card),
-            card.ManaCost.Select(c => new SharedCardFace.Cost(c.Key.ToString(), c.Value)),
-            alpha: placedOnShelf && !selected ? .74f : 1f,
-            border: reserve ? new Color("f4c18d") : card.IsVital ? new Color("8ac9b7") :
-                main || card.IsEquipped ? new Color("ffda82") : null,
-            dashed: reserve, tag: tag, selected: selected);
+        // 引导标记随主功法装入而消失，拖放仍按实际丹田及人物命中范围判断。
+        var size = Vector2.One * SocketRadius * GameBootstrap.Assets.UiLayout("methodSize");
+        surface.DrawTextureRect(GameBootstrap.Assets.UiImage("loadout.method"), new Rect2(Socket - size / 2, size), false);
     }
 }
-

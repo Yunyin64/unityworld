@@ -2,22 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/client/ui/exploration/Character.cs" id="Character"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/CharacterMenu.tscn" id="Menu"]
-[ext_resource type="Shader" path="res://assets/presentation/character_highlight.gdshader" id="Outline"]
-
-[sub_resource type="ShaderMaterial" id="Highlight"]
-shader = ExtResource("Outline")
-
-[sub_resource type="Gradient" id="GroundFalloff"]
-offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1, 0.15, 0.09, 0.65, 0.1, 0.15, 0.09, 0.4, 0.1, 0.15, 0.09, 0)
-
-[sub_resource type="GradientTexture2D" id="Shadow"]
-gradient = SubResource("GroundFalloff")
-width = 256
-height = 48
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
+[ext_resource type="ShaderMaterial" path="res://assets/presentation/materials/exploration/highlight.tres" id="VisualHighlight"]
+[ext_resource type="GradientTexture2D" path="res://assets/presentation/materials/exploration/shadow.tres" id="VisualShadow"]
 
 [node name="Character" type="Control"]
 offset_right = 320.0
@@ -31,12 +17,12 @@ anchor_top = 0.84
 anchor_right = 1.06
 anchor_bottom = 1.02
 mouse_filter = 2
-texture = SubResource("Shadow")
+texture = ExtResource("VisualShadow")
 expand_mode = 1
 
 [node name="Figure" type="TextureRect" parent="."]
 unique_name_in_owner = true
-material = SubResource("Highlight")
+material = ExtResource("VisualHighlight")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
@@ -53,6 +39,4 @@ mouse_filter = 2
 
 [node name="CharacterMenu" parent="MenuAnchor" instance=ExtResource("Menu")]
 unique_name_in_owner = true
-offset_top = -83.0
-offset_bottom = 83.0
 grow_vertical = 2

@@ -1,0 +1,15 @@
+[gd_resource type="StyleBoxTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/common/notification.svg" id="Image"]
+
+[resource]
+resource_name = "art/ui/common/notification.png"
+content_margin_left = 0
+content_margin_top = 0
+content_margin_right = 0
+content_margin_bottom = 0
+texture_margin_left = 62
+texture_margin_top = 24
+texture_margin_right = 62
+texture_margin_bottom = 24
+texture = ExtResource("Image")

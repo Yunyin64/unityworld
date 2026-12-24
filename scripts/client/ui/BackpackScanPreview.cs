@@ -71,13 +71,14 @@ internal sealed class BackpackScanPreview
             foreach (var cell in batch)
             {
                 var at = new BackpackCell(cell.X + offset.X, cell.Y + offset.Y);
-                var edge = new Color(cell == end ? "ffe19c" : cell == batch[0] ? "3f856c" : "ad8855");
-                grid.Draw(view, at, new Color("f7d97d28"), edge, cell == end ? 3 : 1.4f, 1.5f);
+                var edge = cell == end ? UiPalette.Get("scan.end") : cell == batch[0] ? UiPalette.Get("scan.start") : UiPalette.Get("scan.edge");
+                grid.Draw(view, at, UiPalette.Get("scan.fill"), edge, cell == end ? 3 : 1.4f, 1.5f);
             }
         }
         if (Center is not { } center) return;
         var mark = grid.Center(new(center.X + offset.X, center.Y + offset.Y)) + Vector2.Down * grid.Width * .26f;
-        view.DrawCircle(mark, Math.Min(6, grid.Width * .13f), new Color("ffda79"));
-        view.DrawCircle(mark, Math.Min(3, grid.Width * .06f), new Color("604127"));
+        var size = Vector2.One * Math.Min(14, grid.Width * .29f);
+        view.DrawTextureRect(GameBootstrap.Assets.UiImage("scan.origin"), new Rect2(mark - size / 2, size),
+            false, UiPalette.Get("detail.value"));
     }
 }

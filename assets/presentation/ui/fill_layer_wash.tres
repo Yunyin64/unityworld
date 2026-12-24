@@ -1,0 +1,16 @@
+[gd_resource type="StyleBoxTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/common/wash.svg" id="Image"]
+
+[resource]
+resource_name = "art/ui/common/wash.png"
+content_margin_left = 0
+content_margin_top = 0
+content_margin_right = 0
+content_margin_bottom = 0
+texture_margin_left = 0
+texture_margin_top = 0
+texture_margin_right = 0
+texture_margin_bottom = 0
+texture = ExtResource("Image")
+modulate_color = Color(0.03921569, 0.1098039, 0.09803922, 0.2)

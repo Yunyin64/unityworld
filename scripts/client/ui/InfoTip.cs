@@ -25,7 +25,7 @@ public partial class InfoTip : PanelContainer
         var caption = GetNode<Label>("%Caption");
         caption.Text = data.Caption;
         caption.Visible = data.Caption.Length > 0;
-        caption.AddThemeColorOverride("font_color", data.Accent ?? new Color("e4ca91"));
+        caption.AddThemeColorOverride("font_color", data.Accent ?? UiPalette.Get("status.selection"));
         var image = GetNode<TextureRect>("%Image");
         image.Texture = data.Art;
         image.Visible = data.Art != null;
@@ -47,7 +47,7 @@ public partial class InfoTip : PanelContainer
         {
             var label = new Label { Text = text, MouseFilter = MouseFilterEnum.Ignore };
             label.AddThemeColorOverride("font_color", tone);
-            label.AddThemeFontSizeOverride("font_size", 18);
+            label.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("reading"));
             values.AddChild(label);
         }
         values.Visible = data.Values.Count > 0;

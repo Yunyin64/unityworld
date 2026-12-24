@@ -150,13 +150,10 @@ public static partial class TcaAlignmentTests
             Check(reserve.GetStack() == 2 && StageCard.CreateFromData(reserve).ConsumeStack == 2,
                 "实战保留剩余两份，下场从实际库存开始");
 
-            bool RejectZero(Action attempt)
-            {
-                try { attempt(); return false; }
-                catch (InvalidOperationException ex) { return ex.Message.Contains("不能加入备战"); }
-            }
-            Check(RejectZero(() => a.PlaceBackpackCardInternal(flexible.Id, 1, 0))
-                && RejectZero(() => a.AssignToReserve(flexible.Id)), "零次消耗卡不能放回上场或候补");
+            bool RejectZero((bool Success, List<string> Issues) result) =>
+                !result.Success && result.Issues.Any(issue => issue.Contains("不能加入备战"));
+            Check(RejectZero(a.PlaceBackpackCardInternal(flexible.Id, 1, 0))
+                && RejectZero(a.AssignToReserve(flexible.Id)), "零次消耗卡不能放回上场或候补");
         }
         finally
         {

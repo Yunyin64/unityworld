@@ -31,8 +31,8 @@ internal sealed class MotionFinder
         {
             Environment = new Godot.Environment
             {
-                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new("223131"),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new("c9d7d9"), AmbientLightEnergy = .75f
+                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = UiPalette.Get("surface.field"),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = UiPalette.Get("text.secondary"), AmbientLightEnergy = .75f
             }
         });
         Viewport.AddChild(SourceHost);
@@ -40,11 +40,10 @@ internal sealed class MotionFinder
         Viewport.AddChild(Camera);
         var light = new DirectionalLight3D { RotationDegrees = new(-32, -60, 0), LightEnergy = .88f };
         Viewport.AddChild(light);
-        var primitive = new SphereMesh { RadialSegments = 16, Rings = 8 };
-        var material = new StandardMaterial3D { AlbedoColor = new("efeee7"), Roughness = .85f };
+        var primitive = GD.Load<Mesh>("res://assets/presentation/materials/animation/joint.tres");
         for (int i = 0; i < mesh.Length; i++)
         {
-            mesh[i] = new() { Mesh = primitive, MaterialOverride = material };
+            mesh[i] = new() { Mesh = primitive };
             mannequin.AddChild(mesh[i]);
         }
     }

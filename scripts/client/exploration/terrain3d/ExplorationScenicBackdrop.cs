@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Xianxia.Client.UI;
 
 namespace Xianxia.Client.Exploration;
 
@@ -44,7 +45,7 @@ internal static class ExplorationScenicBackdrop
             vertices.Add(new Vector3(p.X, h, p.Y));
             normals.Add(new Vector3(left - right, 2 * step, back - front).Normalized());
             float hue = .5f + noise.GetNoise2D(p.X * .35f, p.Y * .44f) * .5f;
-            colors.Add(new Color("#404a41").SrgbToLinear().Lerp(new Color("#666e56").SrgbToLinear(), hue));
+            colors.Add(UiPalette.Get("backdrop.start").SrgbToLinear().Lerp(UiPalette.Get("backdrop.end").SrgbToLinear(), hue));
             uv.Add(new Vector2(.81f, Mathf.SmoothStep(4f, 12f, h) * .57f));
             uv2.Add(new Vector2(0, -.2f));
         }

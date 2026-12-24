@@ -21,13 +21,7 @@ internal static class TemplateEditorWidgets
         SetKeywordMenuText(button, selected, emptyText, definitionFor);
 
         var popup = new PopupPanel { Name = "KeywordPopup" };
-        if (button.GetThemeStylebox("normal", "Button").Duplicate() is StyleBoxFlat background)
-        {
-            var color = background.BgColor;
-            color.A = 1;
-            background.BgColor = color;
-            popup.AddThemeStyleboxOverride("panel", background);
-        }
+        popup.AddThemeStyleboxOverride("panel", button.GetThemeStylebox("panel", "PopupMenu"));
         button.AddChild(popup);
         var body = new VBoxContainer();
         popup.AddChild(body);
@@ -154,7 +148,7 @@ internal static class TemplateEditorWidgets
             AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off
         };
         label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_color", new Color("33382b"));
+        label.AddThemeColorOverride("font_color", UiPalette.Get("text.primary"));
         parent.AddChild(label);
         return label;
     }

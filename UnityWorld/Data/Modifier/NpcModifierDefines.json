@@ -5,5 +5,15 @@
     "Duration": -1,
     "MaxStack": 0,
     "StatModifiers": []
+  },
+  {
+    "ID": "npc_mod_lun_zhuan_mana_draw",
+    "DisplayName": "每轮基础抽灵 +1",
+    "Explain": "五行轮转功 200 点奖励。玩家在紫府领取后生效。",
+    "Duration": -1,
+    "MaxStack": 1,
+    "StatModifiers": [
+      { "StatId": "ManaDrawCost", "Type": "Flat", "Value": 1 }
+    ]
   }
 ]

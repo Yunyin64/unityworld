@@ -17,7 +17,7 @@ public sealed record WorldCalendarTransition
 }
 
 /// <summary>
-/// 单线程世界周历。显式提交一周只修改日期，不执行 NPC、元气、故事或其他世界结算。
+/// 单线程世界周历。公开入口只推进日期，世界周的结算顺序由 WorldMgr 决定。
 /// </summary>
 public sealed class WorldCalendar
 {
@@ -41,10 +41,13 @@ public sealed class WorldCalendar
     /// <summary>
     /// 明确推进一周。范围检查在提交之前完成；通知异常不将成功推进伪报为失败。
     /// </summary>
-    public WorldCalendarTransition AdvanceWeek()
+    public WorldCalendarTransition AdvanceWeek() => AdvanceWeek(null);
+
+    // 只防同一份周历在同步回调中递归推进。普通世界操作无需查询周历状态。
+    internal WorldCalendarTransition AdvanceWeek(Action<WorldCalendarTransition>? settle)
     {
         if (_isAdvancing)
-            throw new InvalidOperationException("周历通知期间不能重入推进时间。");
+            throw new InvalidOperationException("不能在同一次过周中递归推进日期。");
 
         _isAdvancing = true;
         try
@@ -60,6 +63,8 @@ public sealed class WorldCalendar
             Notify(weekObservers, transition, nameof(WeekAdvanced));
             if (transition.SolarTermChanged)
                 Notify(termObservers, transition, nameof(SolarTermChanged));
+            // 世界结算与通知订阅者分开，结算异常原样传回调用方。
+            settle?.Invoke(transition);
             return transition;
         }
         finally { _isAdvancing = false; }

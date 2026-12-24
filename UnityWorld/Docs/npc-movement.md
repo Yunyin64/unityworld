@@ -73,7 +73,11 @@ var position = NpcMgr.Instance.PositionSystem.GetPosition(npc.Id);
 
 数字例子：开局4000年新年无普通月相，过一周为一月新月，再过一周为上弦。直接读取WorldDate.MoonPhase，不能用总周数模4覆盖特殊周。
 
-规则：必需配置错误和周数溢出在提交前失败；单NPC非法属性独立返回，不阻断其他NPC。日期提交后的内部故障返回Complete=false并禁止继续周结算，需结束重建，不能重试同一周。没有通用事务或进程恢复框架。
+`WorldMgr.AdvanceWeek()` 在当前线程依次确定周初成员和限时特质、推进日期、处理角色行动与修炼、结算特质期限，最后发出完成通知。周历只拒绝在同一次过周里递归推进日期。角色出生、发卡和位置变更都沿用各自的玩法规则。
+
+例如，某位面周初有 20 人。探索中又出生 1 人，位面当场就能查到 21 人，本周仍按原来的 20 人处理。新成员从下一周参加行动。
+
+行动属性定义缺失或周数溢出时，日期保持不变。单个角色受阻或行动速度非法时，其他角色照常结算。结算代码抛出的异常直接交给调用方，已发生的变化保留，不自动重试，也不锁住后续操作。`LastWeekResult` 只记录最近一次完整结果。
 
 ## 运行
 
@@ -95,7 +99,7 @@ dotnet run --no-build --project Console/UnityWorld.Console.csproj -- --world-cal
 - NpcSystemPosition.cs / NpcPositionData.cs：统一实际位置、位面同步、出生序号、候选与显示查询，消费现有属性。
 - NpcSystemBehavior.cs / MoveBehavior.cs：原行为槽执行周移动，保留注释空方法，隔离秒Tick。
 - NpcMgr.cs：去掉World包装，保留统一创建失败和删除清理。
-- WorldMgr.cs：直接遍历Plane过周，管理完成通知与保护状态；天道只在Initialize创建，避免独立位面调用触发静态实例替换。
+- WorldMgr.cs 按位面同步过周并发送完成通知。天道只在 Initialize 创建，独立位面沿用现有实例。
 - Tile.cs：复用Tile提供独立观察副本，明确权限缺省与显式禁止的区别。
 - 基础DomainMgrBase.Remove：保持虚分派，基类删除同样走NPC清理。
 - Program.cs及控制台：独立测试／演示改用真实位面与NPC系统。

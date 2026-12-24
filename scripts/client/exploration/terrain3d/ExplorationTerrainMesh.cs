@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using UnityWorld.Game.Domain;
+using Xianxia.Client.UI;
 
 namespace Xianxia.Client.Exploration;
 
@@ -107,9 +108,9 @@ internal sealed class ExplorationTerrainMesh
         baseHeight -= .52f;
         var vertices = new List<Vector3>();
         var colors = new List<Color>();
-        var soil = new Color("#676451").SrgbToLinear();
-        var stone = new Color("#464c49").SrgbToLinear();
-        var baseColor = new Color("#242f32").SrgbToLinear();
+        var soil = UiPalette.Get("mesh.soil").SrgbToLinear();
+        var stone = UiPalette.Get("mesh.stone").SrgbToLinear();
+        var baseColor = UiPalette.Get("mesh.base").SrgbToLinear();
         foreach (var id in _source.Visible)
         {
             for (int edge = 0; edge < 6; edge++)

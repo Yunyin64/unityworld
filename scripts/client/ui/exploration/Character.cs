@@ -19,7 +19,7 @@ public partial class Character : Control
         if (Engine.IsEditorHint())
         {
             GetNode<TextureRect>("%Figure").Texture = GD.Load<Texture2D>(
-                "res://assets/art/exploration/character_cell/meditating_cultivator.png");
+                "res://assets/presentation/textures/seated.tres");
             return;
         }
         menu = GetNode<CharacterMenu>("%CharacterMenu");

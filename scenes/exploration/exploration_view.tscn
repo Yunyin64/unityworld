@@ -1,57 +1,18 @@
 [gd_scene format=3 uid="uid://4asq4w5skyhx"]
 
-[ext_resource type="Texture2D" uid="uid://jkgy44wet68s" path="res://assets/art/characters/jade_swordsman.png" id="Actor"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/portrait.tres" id="Actor"]
 [ext_resource type="Script" uid="uid://cn0ha8pxxfw0r" path="res://scripts/client/ui/exploration/ExplorationCalendar.cs" id="Calendar"]
-[ext_resource type="Texture2D" uid="uid://bjhnix02i2jqp" path="res://assets/art/exploration/backgrounds/gray_fog.png" id="Fog"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/mist.tres" id="Fog"]
 [ext_resource type="Script" uid="uid://ctg83rl634y0f" path="res://scripts/client/exploration/ExplorationMap.cs" id="Map"]
-[ext_resource type="Texture2D" uid="uid://u6h5lktn5rpl" path="res://scenes/templates/panel_frame_256.png" id="PaperArt"]
-[ext_resource type="Theme" uid="uid://n4uiqj7xb77n" path="res://assets/presentation/test_ui_theme.tres" id="Theme"]
+[ext_resource type="Theme" uid="uid://n4uiqj7xb77n" path="res://assets/presentation/themes/game.tres" id="Theme"]
 [ext_resource type="Script" uid="uid://b7t3675ehv73i" path="res://scripts/client/exploration/ExplorationTileThumbnail.cs" id="Tile"]
 [ext_resource type="Script" uid="uid://cola5td0ppent" path="res://scripts/client/ui/exploration/ExplorationView.cs" id="View"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/CharacterCell.tscn" id="CharacterCell"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/BehaviorCardGroup.tscn" id="BehaviorCardGroup"]
-
-[sub_resource type="StyleBoxTexture" id="Paper"]
-content_margin_left = 16.0
-content_margin_top = 16.0
-content_margin_right = 16.0
-content_margin_bottom = 16.0
-texture = ExtResource("PaperArt")
-texture_margin_left = 19.0
-texture_margin_top = 19.0
-texture_margin_right = 19.0
-texture_margin_bottom = 19.0
-
-[sub_resource type="SystemFont" id="Titles"]
-font_names = PackedStringArray("KaiTi", "STKaiti", "SimSun", "Noto Serif CJK SC")
-
-[sub_resource type="StyleBoxFlat" id="PortraitRim"]
-bg_color = Color(0.27, 0.24, 0.19, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.71, 0.6, 0.39, 1)
-corner_radius_top_left = 45
-corner_radius_top_right = 45
-corner_radius_bottom_right = 45
-corner_radius_bottom_left = 45
-
-[sub_resource type="StyleBoxFlat" id="PortraitMask"]
-bg_color = Color(0.39, 0.45, 0.42, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.86, 0.79, 0.57, 1)
-corner_radius_top_left = 40
-corner_radius_top_right = 40
-corner_radius_bottom_right = 40
-corner_radius_bottom_left = 40
-
-[sub_resource type="AtlasTexture" id="Portrait"]
-atlas = ExtResource("Actor")
-region = Rect2(450, 260, 480, 445)
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/avatar.tres" id="SkinPortraitRim"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/calendar.tres" id="CalendarArt"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/identity.tres" id="SkinPaper"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/portrait_clip.tres" id="SkinPortraitMask"]
 
 [sub_resource type="ButtonGroup" id="Modes"]
 
@@ -65,7 +26,6 @@ theme = ExtResource("Theme")
 script = ExtResource("View")
 
 [node name="Mist" type="TextureRect" parent="." unique_id=732959716]
-self_modulate = Color(0.84, 0.84, 0.85, 1)
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -100,31 +60,28 @@ offset_top = 39.0
 offset_right = 294.0
 offset_bottom = 116.0
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = SubResource("Paper")
+theme_override_styles/panel = ExtResource("SkinPaper")
 
 [node name="ActorName" type="Label" parent="Hud/IdentityPlate" unique_id=1198799581]
+theme_type_variation = &"DisplayTextHeading"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 60.0
 offset_top = 17.0
 offset_right = 233.0
 offset_bottom = 51.0
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_fonts/font = SubResource("Titles")
-theme_override_font_sizes/font_size = 24
 text = "这里显示七个字"
 clip_text = true
 text_overrun_behavior = 3
 
 [node name="Identity" type="Label" parent="Hud/IdentityPlate" unique_id=1133332973]
+theme_type_variation = &"TextCaption"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 65.0
 offset_top = 41.0
 offset_right = 235.0
 offset_bottom = 63.0
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_font_sizes/font_size = 15
 text = "这里显示七个字"
 clip_text = true
 
@@ -135,7 +92,7 @@ offset_top = 31.0
 offset_right = 109.0
 offset_bottom = 120.0
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = SubResource("PortraitRim")
+theme_override_styles/panel = ExtResource("SkinPortraitRim")
 
 [node name="Mask" type="Panel" parent="Hud/PortraitFrame" unique_id=1299996732]
 clip_children = 2
@@ -147,7 +104,7 @@ offset_top = 5.0
 offset_right = -5.0
 offset_bottom = -5.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PortraitMask")
+theme_override_styles/panel = ExtResource("SkinPortraitMask")
 
 [node name="Portrait" type="TextureRect" parent="Hud/PortraitFrame/Mask" unique_id=1209530350]
 unique_name_in_owner = true
@@ -155,7 +112,7 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = SubResource("Portrait")
+texture = ExtResource("Actor")
 expand_mode = 1
 stretch_mode = 6
 
@@ -169,9 +126,11 @@ offset_top = 24.0
 offset_right = 205.0
 offset_bottom = 76.0
 mouse_force_pass_scroll_events = false
+theme_override_styles/panel = ExtResource("CalendarArt")
 script = ExtResource("Calendar")
 
 [node name="WorldDate" type="Label" parent="Hud/Calendar" unique_id=1701738072]
+theme_type_variation = &"DisplayAccentHeading"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -183,9 +142,6 @@ offset_right = -18.0
 offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.96, 0.91, 0.77, 1)
-theme_override_fonts/font = SubResource("Titles")
-theme_override_font_sizes/font_size = 24
 text = "这里显示日期和月相文字"
 horizontal_alignment = 1
 
@@ -200,7 +156,7 @@ offset_right = 310.0
 offset_bottom = 191.0
 grow_vertical = 2
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = SubResource("Paper")
+theme_override_styles/panel = ExtResource("SkinPaper")
 
 [node name="PlaceScroll" type="ScrollContainer" parent="Hud/Place" unique_id=1561882773]
 unique_name_in_owner = true
@@ -220,76 +176,67 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="Where" type="Label" parent="Hud/Place/PlaceScroll/Fields/Heading" unique_id=412965903]
+theme_type_variation = &"TextSmall"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_font_sizes/font_size = 14
 text = "四字占位"
 
 [node name="Coordinates" type="Label" parent="Hud/Place/PlaceScroll/Fields/Heading" unique_id=1828430690]
+theme_type_variation = &"TextCaption"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_font_sizes/font_size = 15
 text = "(—, —)"
 horizontal_alignment = 2
 
 [node name="PlaceTitle" type="Label" parent="Hud/Place/PlaceScroll/Fields" unique_id=357302127]
+theme_type_variation = &"DisplayTextScore"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_fonts/font = SubResource("Titles")
-theme_override_font_sizes/font_size = 28
 text = "这里显示七个字"
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="Thumbnail" type="ColorRect" parent="Hud/Place/PlaceScroll/Fields" unique_id=734246085]
+[node name="Thumbnail" type="Panel" parent="Hud/Place/PlaceScroll/Fields" unique_id=734246085]
+theme_type_variation = &"FillWorldPreview"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 101)
 layout_mode = 2
 mouse_filter = 2
-color = Color(0.43, 0.45, 0.36, 1)
 script = ExtResource("Tile")
 
 [node name="Terrain" type="Label" parent="Hud/Place/PlaceScroll/Fields" unique_id=1497269675]
+theme_type_variation = &"TextBody"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_font_sizes/font_size = 16
 text = "这里显示通行信息"
 autowrap_mode = 3
 
 [node name="Distance" type="Label" parent="Hud/Place/PlaceScroll/Fields" unique_id=1159889234]
+theme_type_variation = &"TextBody"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_font_sizes/font_size = 16
 text = "这里显示距离信息"
 autowrap_mode = 3
 
 [node name="Region" type="Label" parent="Hud/Place/PlaceScroll/Fields" unique_id=1255943003]
+theme_type_variation = &"TextCaption"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_font_sizes/font_size = 15
 text = "这里显示地区和路程"
 autowrap_mode = 3
 
 [node name="Journey" type="Label" parent="Hud/Place/PlaceScroll/Fields" unique_id=2091832540]
+theme_type_variation = &"TextCaption"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_font_sizes/font_size = 15
 text = "这里显示行程文字"
 autowrap_mode = 3
 
 [node name="Feedback" type="Label" parent="Hud/Place/PlaceScroll/Fields" unique_id=582665883]
+theme_type_variation = &"TextCaption"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.18, 0.19, 0.16, 1)
-theme_override_font_sizes/font_size = 15
 text = "这里显示操作提示"
 autowrap_mode = 3
 
@@ -354,14 +301,13 @@ button_group = SubResource("Modes")
 text = "手动"
 
 [node name="Zoom" type="Label" parent="Hud/Controls" unique_id=1576858440]
+theme_type_variation = &"AccentReading"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 42.0
 offset_top = 8.0
 offset_right = 107.0
 offset_bottom = 34.0
-theme_override_colors/font_color = Color(0.96, 0.91, 0.77, 1)
-theme_override_font_sizes/font_size = 18
 text = "100%"
 horizontal_alignment = 1
 

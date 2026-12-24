@@ -23,10 +23,7 @@ public sealed class ObserverArtCatalog
             (id, address, crop) => _cards.Add(id, (address, crop)), _transposed, _casts);
         Load("res://assets/presentation/mana_visuals.json", "elements", (id, address, crop) =>
         {
-            if (!ResourceLoader.Exists(address)) return;
-            var texture = GD.Load<Texture2D>(address);
-            if (texture != null)
-                _mana[id] = crop is { } rect ? new AtlasTexture { Atlas = texture, Region = rect } : texture;
+            if (GameBootstrap.Assets.Texture(address, crop) is { } texture) _mana[id] = texture;
         }, auraColors: manaColors);
     }
 
@@ -39,11 +36,15 @@ public sealed class ObserverArtCatalog
         "Block" => "格挡", "Parry" => "招架", "Dodge" => "闪避", _ => kind
     };
 
-    /// <summary>返回卡图，缺图返回空并保留文字回退。</summary>
+    /// <summary>共用卡面按名称和玩法信息显示。专用图缺失时仍输出来源并保留名称回退。</summary>
     public Texture2D? Card(string id)
     {
-        if (_cards.TryGetValue(id, out var card) && GameBootstrap.Assets.Texture(card.Path, card.Crop) is { } texture)
-            return texture;
+        var assets = GameBootstrap.Assets;
+        if (_cards.TryGetValue(id, out var card))
+        {
+            if (assets.Texture(card.Path, card.Crop, card.Crop?.End) is { } texture) return texture;
+        }
+        else if (assets.UsesSharedCardFace(id)) return null;
         if (_missing.Add("card:" + id)) GD.Print($"[ObserverArt] 缺图，使用名称回退：card/{id} ({card.Path})");
         return null;
     }
@@ -72,9 +73,9 @@ public sealed class ObserverArtCatalog
     /// <summary>元素形色提示，名称仍由 UI 显示。</summary>
     public static Color ElementColor(string element) => element switch
     {
-        "Jin" => new Color("ecd486"), "Mu" => new Color("83cf9a"),
-        "Shui" => new Color("85cce9"), "Huo" => new Color("f19872"),
-        "Tu" => new Color("c8aa75"), _ => new Color("d4dbdf")
+        "Jin" => UiPalette.Get("element.Jin"), "Mu" => UiPalette.Get("element.Mu"),
+        "Shui" => UiPalette.Get("element.Shui"), "Huo" => UiPalette.Get("element.Huo"),
+        "Tu" => UiPalette.Get("element.Tu"), _ => UiPalette.Get("element.None")
     };
 
     /// <summary>费用键 None 在费用栏中显示为通用。</summary>

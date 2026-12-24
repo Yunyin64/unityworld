@@ -19,13 +19,13 @@ public partial class CharacterCell : Control
         if (Engine.IsEditorHint())
         {
             GetNode<TextureRect>("%Landscape").Texture = GD.Load<Texture2D>(
-                "res://assets/art/exploration/character_cell/grassland.png");
+                "res://assets/presentation/textures/cell_preview.tres");
             return;
         }
         character.Requested += ForwardRequest;
         if (GetParent() == GetTree().Root)
         {
-            GetNode<TextureRect>("%Landscape").Texture = GameBootstrap.Assets.Texture("art/exploration/character_cell/grassland.png");
+            GetNode<TextureRect>("%Landscape").Texture = GameBootstrap.Assets.UiImage("cell_preview");
             character.Bind("", new ExplorationArt());
         }
     }
@@ -49,7 +49,7 @@ public partial class CharacterCell : Control
         if (!state.CanDrawActor || !state.Tiles.TryGetValue(state.Position, out var tile))
         {
             character.Hide();
-            terrain.Color = new Color("43544D");
+            terrain.Color = UiPalette.Get("world.cell");
             landscape.Texture = null;
             title.Text = "当前位置不可用";
             return;

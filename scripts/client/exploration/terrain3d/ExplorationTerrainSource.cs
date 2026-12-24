@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using Xianxia.Client.UI;
 
 namespace Xianxia.Client.Exploration;
 
@@ -139,8 +140,8 @@ internal readonly record struct TerrainCell3D(string Name, Color Color, float El
         float trees = Has("林木") ? 1f : Has("湿润") ? .34f : Has("干旱") || Has("炎热") ? .02f : .16f;
         float snow = Has("寒冷") && mountain >= 1f ? 1f : (float)Mathf.Clamp((.34 - environment.Temperature) * 1.5, 0, .48);
         // 河水沿水文边生成，格内剩余的区域仍是带植被的河岸。
-        var color = water.Kind == "river" ? new Color("#9ba66a").SrgbToLinear()
-            : Color.FromString(define?.Color ?? "", new Color("#91a16e")).SrgbToLinear();
+        var color = water.Kind == "river" ? UiPalette.Get("terrain.river").SrgbToLinear()
+            : Color.FromString(GameBootstrap.Assets.Terrain.Legend(define).Color, UiPalette.Get("terrain.unspecified")).SrgbToLinear();
         return new(define?.DisplayName ?? "地块", color, (float)environment.Elevation, mountain, trees, snow, water, landmark);
     }
 }

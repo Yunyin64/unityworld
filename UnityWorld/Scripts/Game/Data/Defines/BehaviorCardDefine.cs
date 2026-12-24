@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace UnityWorld.Game.Data
 {
     /// <summary>
-    /// 行为卡定义：个体持有的可主动使用的行为意图卡
-    /// 使用时创建 Behavior 实例并填入 NPC 行为槽，在行为生命周期中触发 Story
+    /// 带「行为」关键词的普通卡按相同定义 ID 读取此配置。
+    /// 基础行为交给相应玩法处理，秒制行为进入角色行为槽并按生命周期触发 Story。
     /// </summary>
     public class BehaviorCardDefine : DefineBase
     {
@@ -18,6 +18,15 @@ namespace UnityWorld.Game.Data
         /// </summary>
         [JsonPropertyName("BehaviorId")]
         public string BehaviorId { get; set; } = "";
+
+        /// <summary>基础行为通过人物格选择，由对应玩法接管，不进入秒制行为工厂。</summary>
+        public bool IsBasicAction { get; set; }
+
+        /// <summary>准备界面展示的行动周数，未设置时不推算耗时。</summary>
+        public int DurationWeeks { get; set; }
+
+        /// <summary>局内背包的整段运行时长，独立于行动周数。</summary>
+        public int RunTicks { get; set; }
 
         /// <summary>
         /// 行为持续时间（秒），0 表示无限持续（需手动打断）

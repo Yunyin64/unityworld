@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/client/ui/loadout/CultivationRewardPicker.cs" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CardTip.tscn" id="2"]
 
+[ext_resource type="Script" path="res://scripts/client/ui/UiFill.cs" id="FillColor"]
+
 [node name="CultivationRewardPicker" type="CanvasLayer"]
 layer = 40
 visible = false
@@ -16,13 +18,14 @@ anchor_bottom = 1.0
 focus_mode = 2
 
 [node name="Backdrop" type="ColorRect" parent="Modal"]
+script = ExtResource("FillColor")
+ColorRole = "layer.choice"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_force_pass_scroll_events = false
-color = Color(0.09, 0.11, 0.10, 0.43)
 
 [node name="Center" type="CenterContainer" parent="Modal"]
 layout_mode = 1

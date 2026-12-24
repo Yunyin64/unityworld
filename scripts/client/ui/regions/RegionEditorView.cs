@@ -6,10 +6,10 @@ namespace Xianxia.Client.UI.Regions;
 /// <summary>区域模板编辑器的三栏工作区。</summary>
 public partial class RegionEditorView : VBoxContainer
 {
-    private static readonly Color Ink = new("33382b");
-    private static readonly Color Muted = new("515648");
-    private static readonly Color Accent = new("73592c");
-    internal static readonly Color OnDark = new("e8e3ce");
+    private static readonly Color Ink = UiPalette.Get("text.primary");
+    private static readonly Color Muted = UiPalette.Get("text.muted");
+    private static readonly Color Accent = UiPalette.Get("text.umber");
+    internal static readonly Color OnDark = UiPalette.Get("text.onSurface");
 
     private LineEdit regionSearch = null!;
     private OptionButton regionPicker = null!;
@@ -253,15 +253,6 @@ public partial class RegionEditorView : VBoxContainer
         column.AddThemeConstantOverride("separation", 9);
         panel.AddChild(column);
         return column;
-    }
-
-    internal static StyleBoxFlat Surface(Color fill, Color outline, int radius, int padding = 0)
-    {
-        var style = new StyleBoxFlat { BgColor = fill, BorderColor = outline };
-        style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(radius);
-        foreach (var side in new[] { Side.Left, Side.Right, Side.Top, Side.Bottom }) style.SetContentMargin(side, padding);
-        return style;
     }
 
     private static Label Text(string value, int fontSize, Color color)

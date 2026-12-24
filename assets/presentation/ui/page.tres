@@ -1,0 +1,15 @@
+[gd_resource type="StyleBoxTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/common/page.png" id="Image"]
+
+[resource]
+resource_name = "scenes/templates/panel_frame_256.png"
+content_margin_left = 18
+content_margin_top = 18
+content_margin_right = 18
+content_margin_bottom = 18
+texture_margin_left = 31
+texture_margin_top = 31
+texture_margin_right = 31
+texture_margin_bottom = 31
+texture = ExtResource("Image")

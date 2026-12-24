@@ -1,0 +1,8 @@
+[gd_resource type="AtlasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/icons/artifacts/bronze_bell.png" id="Source"]
+
+[resource]
+resource_name = "art/icons/artifacts/bronze_bell.png"
+atlas = ExtResource("Source")
+region = Rect2(121, 70, 1117, 1087)

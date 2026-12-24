@@ -2,12 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/client/ui/exploration/CharacterMenu.cs" id="Menu"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/CharacterMenuButton.tscn" id="Entry"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Skin"]
 
 [node name="CharacterMenu" type="VBoxContainer"]
-offset_right = 62.0
-offset_bottom = 166.0
 mouse_filter = 1
-theme_override_constants/separation = 6
+theme = ExtResource("Skin")
+theme_type_variation = &"CharacterMenu"
 script = ExtResource("Menu")
 
 [node name="Info" parent="." instance=ExtResource("Entry")]

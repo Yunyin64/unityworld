@@ -312,7 +312,7 @@ internal sealed class ObserverVerificationDriver
     {
         var gallery = new Control { Position = new Vector2(70, 110), Size = new Vector2(1460, 740) };
         _canvas.AddChild(gallery);
-        Panel(gallery, new Rect2(0, 0, 1460, 740), Style(new Color("172f33")));
+        Panel(gallery, new Rect2(0, 0, 1460, 740), GameBootstrap.Assets.UiStyle("panel"));
         Text(gallery, "素材核验 · 静态容器预览（非战斗实例）", new Rect2(28, 16, 1400, 40), 26, Ink);
         // 使用实际卡图映射，项目和发布包都能检查同一批外部资源。
         using var manifest = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://assets/presentation/card_visuals.json"));
@@ -325,7 +325,7 @@ internal sealed class ObserverVerificationDriver
             int cells = Math.Max(1, definition?.GetShape().Count ?? 1);
             var origin = new Vector2(30 + (index % 6) * 237, 80 + (index / 6) * 210);
             var size = new Vector2(86 * Math.Min(cells, 2), 86);
-            Panel(gallery, new Rect2(origin, size), Style(new Color("cfc49e")));
+            Panel(gallery, new Rect2(origin, size), GameBootstrap.Assets.UiStyle("workspace"));
             var image = new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Texture = _art.Card(id), Position = origin + new Vector2(5, 5), Size = size - new Vector2(10, 10), StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore };
             gallery.AddChild(image);
             Text(gallery, ObserverArtCatalog.CardName(definition?.DisplayName, id) + $" · {cells} 格", new Rect2(origin + new Vector2(0, 94), new Vector2(230, 28)), 18, Ink);

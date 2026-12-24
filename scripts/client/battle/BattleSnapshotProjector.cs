@@ -17,10 +17,10 @@ internal sealed class BattleSnapshotProjector
     private readonly Dictionary<int, (float? Hp, float? Mp, float? Sp, BattleActorLook? Appearance)> _initialReferences = new();
     private readonly Dictionary<int, BackpackSnapshot> layouts = new();
 
-    public void CaptureInitial(CombatStage scene)
+    public void CaptureInitial(Stage scene)
     {
         layouts.Clear();
-        foreach (var npc in scene.GetCombatants().Values)
+        foreach (var npc in scene.GetParticipants().Values)
         {
             var cache = npc.Stats.GetFinalCache();
             _initialReferences[npc.Id] = (Existing(cache, "HpMax"), Existing(cache, "MpMax"), Existing(cache, "SpMax"),

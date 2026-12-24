@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/client/ui/MapEditorView.cs" id="Editor"]
-[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="Background"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="Background"]
 
 [node name="MapEditor" type="Control"]
 layout_mode = 3
@@ -24,13 +24,13 @@ texture = ExtResource("Background")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Shade" type="ColorRect" parent="."]
+[node name="Shade" type="Panel" parent="."]
+theme_type_variation = &"FillLayerWash"
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.05, 0.1, 0.12, 0.16)
 
 [node name="PageScroll" type="ScrollContainer" parent="."]
 layout_mode = 1
@@ -75,11 +75,11 @@ offset_right = 126.0
 offset_bottom = 70.0
 
 [node name="Heading" type="Label" parent="PageScroll/Margin/Workspace/Header/TitlePanel"]
+theme_type_variation = &"TextHeading"
 layout_mode = 1
 anchor_right = 1.0
 offset_top = 3.0
 offset_bottom = 36.0
-theme_override_font_sizes/font_size = 25
 text = "地图编辑器"
 horizontal_alignment = 1
 vertical_alignment = 1

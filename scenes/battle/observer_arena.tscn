@@ -1,25 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/client/ui/ObserverArena.cs" id="arena"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/moon_gate_arena_wide.png" id="stage"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/moon_gate_stage_matte.png" id="stage_matte"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/moon_gate_sky_plate.png" id="sky"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/moon_gate_mountain_panorama.png" id="mountains"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/moon_gate_original_cloud_matte.png" id="cloud_matte"]
-[ext_resource type="Shader" path="res://assets/presentation/observer_arena_sky.gdshader" id="sky_shader"]
-[ext_resource type="Shader" path="res://assets/presentation/observer_arena_panorama.gdshader" id="mountain_shader"]
-[ext_resource type="Shader" path="res://assets/presentation/observer_arena_stage_alpha.gdshader" id="stage_shader"]
-
-[sub_resource type="ShaderMaterial" id="SkyMaterial"]
-shader = ExtResource("sky_shader")
-shader_parameter/cloud_matte = ExtResource("cloud_matte")
-
-[sub_resource type="ShaderMaterial" id="MountainsMaterial"]
-shader = ExtResource("mountain_shader")
-
-[sub_resource type="ShaderMaterial" id="StageMaterial"]
-shader = ExtResource("stage_shader")
-shader_parameter/stage_matte = ExtResource("stage_matte")
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/arena.tres" id="stage"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/sky.tres" id="sky"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/mountains.tres" id="mountains"]
+[ext_resource type="ShaderMaterial" path="res://assets/presentation/materials/arena/sky_material.tres" id="VisualSkyMaterial"]
+[ext_resource type="ShaderMaterial" path="res://assets/presentation/materials/arena/mountains_material.tres" id="VisualMountainsMaterial"]
+[ext_resource type="ShaderMaterial" path="res://assets/presentation/materials/arena/stage_material.tres" id="VisualStageMaterial"]
 
 [node name="Arena" type="TextureRect"]
 anchor_right = 1.0
@@ -29,7 +16,7 @@ script = ExtResource("arena")
 GroundDepth = Vector2(0.69, 0.85)
 
 [node name="Sky" type="TextureRect" parent="."]
-material = SubResource("SkyMaterial")
+material = ExtResource("VisualSkyMaterial")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
@@ -39,7 +26,7 @@ stretch_mode = 6
 
 [node name="Mountains" type="TextureRect" parent="."]
 texture_repeat = 2
-material = SubResource("MountainsMaterial")
+material = ExtResource("VisualMountainsMaterial")
 anchor_top = 0.282
 anchor_right = 1.0
 anchor_bottom = 0.675
@@ -48,7 +35,7 @@ texture = ExtResource("mountains")
 expand_mode = 1
 
 [node name="Stage" type="TextureRect" parent="."]
-material = SubResource("StageMaterial")
+material = ExtResource("VisualStageMaterial")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2

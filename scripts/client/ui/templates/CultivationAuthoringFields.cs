@@ -129,11 +129,13 @@ internal static class CultivationAuthoringFields
                 var cell = new BackpackCell(x, y);
                 var position = grid.Center(cell);
                 bool first = body.Contains(cell);
-                grid.Draw(board, cell, cell == center ? new Color("e3b35a") : first ? new Color("287974") : new Color("364856"), inset: 1);
-                if (cell == center) board.DrawCircle(position, 5, new Color("54360e"), true, -1, true);
+                grid.Draw(board, cell, cell == center ? UiPalette.Get("shape.center") : first ? UiPalette.Get("shape.first") : UiPalette.Get("shape.cell"), inset: 1);
+                if (cell == center)
+                    board.DrawTextureRect(GameBootstrap.Assets.UiImage("scan.origin"),
+                        new Rect2(position - Vector2.One * 7, Vector2.One * 14), false, UiPalette.Get("detail.value"));
                 else if (!first && center is { } origin)
                     board.DrawString(font, position + new Vector2(-14, 5), BackpackCoordinates.Distance(origin, cell).ToString(),
-                        HorizontalAlignment.Center, 28, 13, new Color("c8d6dd"));
+                        HorizontalAlignment.Center, 28, UiPalette.FontSize("note"), UiPalette.Get("text.secondary"));
             }
         };
         board.GuiInput += input =>

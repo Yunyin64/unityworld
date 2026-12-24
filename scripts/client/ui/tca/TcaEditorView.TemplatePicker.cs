@@ -30,7 +30,7 @@ public partial class TcaEditorView
         };
         body.AddChild(search);
         var results = new ItemList { Name = "TemplateResults", SizeFlagsVertical = SizeFlags.ExpandFill };
-        results.AddThemeFontSizeOverride("font_size", 15);
+        results.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("caption"));
         results.AddThemeConstantOverride("v_separation", 5);
         results.AddThemeColorOverride("font_color", GetThemeColor("font_color", "Label"));
         results.AddThemeColorOverride("font_selected_color", GetThemeColor("font_color", "SelectedButton"));

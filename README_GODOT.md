@@ -1,6 +1,21 @@
 # Godot 探索、模板编辑与战斗观察客户端
 
-项目文档统一放在 [UnityWorld/Docs](UnityWorld/Docs/File.md)，素材台账位于其中的 `art` 目录。
+项目文档统一放在 [UnityWorld/Docs](UnityWorld/Docs/File.md)，历史素材台账位于其中的 `art` 目录。
+
+## 美术管理与整代重建
+
+首页打开「素材库」，可以按名称、中文用途和地址搜索。搜索「紫府入口」「月相」「拼点类型」查看当前生效的来源和共用关系。
+
+| 目的 | 入口 |
+|---|---|
+| 查需要表达的功能和交互 | [跨代制作要求](tools/art/requirements.json)和[玩法定义清单](tools/art/definitions.json) |
+| 改控件、配色和场景用图 | [公共主题](assets/presentation/ui_theme.json)、[配色](assets/presentation/ui_colors.json)、[场景与图集](assets/presentation/ui_visuals.json) |
+| 查本代文件、场景和程序绘制理由 | [当前绑定](tools/art/current.json) |
+| 检查漏登、引用、切片和新增自绘 | `python -X utf8 tools/art.py audit --report` |
+| 给下一位制作者交接 | `python -X utf8 tools/art.py brief --report` |
+| 预览清空范围、备份恢复和重建 | [美术操作说明](tools/art/README.md) |
+
+更新绑定或设计配置后用 `python -X utf8 tools/build_art_manifest.py` 生成主题、九宫格、场景用图和资源索引。只改现有地址下的图片时沿用原有功能要求。清空后的中间版本允许加载失败，实际重建完成后再做全量验收。
 
 ## 测试首页与可视布局
 
@@ -231,18 +246,21 @@ godot --path . res://scenes/battle/battle_observer.tscn -- --battle-observer "--
 
 | 路径 | 内容 |
 | --- | --- |
-| `src/cards/` | 外置正式卡图目录，含 10 张独立卡图与长剑卡用的玉剑副本 |
+| `src/cards/` | 外置正式卡图目录，含 10 张独立卡图 |
+| `assets/art/ui/` | 公共原件和探索、战斗、紫府、修炼等界面用图 |
+| `assets/presentation/actors/` | 每名战斗示例角色的动作库，各姿态仍可分别替换 |
+| `assets/presentation/materials/` | 战场、探索、收徒、动作预览与三维地表材质 |
 | `assets/art/icons/mana/` | 金、木、水、火、土 5 张灵元图标 |
-| `assets/art/icons/artifacts/jade_sword.png` | 原有玉剑供旧素材预览使用，正式长剑映射使用外置副本 |
+| `assets/art/icons/artifacts/jade_sword.png` | 长剑卡与静态素材预览复用同一张原件，包内地址为 `cards/jade_sword.png` |
 | `assets/presentation/card_visuals.json` | Card 定义 ID → 图片/裁切/朝向；状态仍按实例 ID 管理 |
 | `assets/presentation/mana_visuals.json` | 既有元素 ID → 图标；激活亮度由客户端绘制 |
-| `UnityWorld/Docs/art/card_asset_manifest.json` | 全量 88 个 Card 和独立 5 元素台账、提示词、来源及检查状态 |
+| `UnityWorld/Docs/art/card_asset_manifest.json` | 历史批次的卡牌和五行原稿记录。现行范围以玩法定义清单和盘点结果为准 |
 | `UnityWorld/Docs/art/battle_asset_gaps.md` | 其余卡图、UI、动作帧和特效缺口；后续批次待确认 |
 | `UnityWorld/Docs/art/battle_observer_integration.md` | 字段白名单、事件缺口、案例覆盖及详细基线 |
 | `UnityWorld/Docs/art/observer-evidence/` | 本次结构化验证摘要、源码边界与复核记录 |
 | `.local-verification/battle-observer/` | 本机完整运行日志、逐 Tick 大文件和画面证据 |
 
-缺图时保留卡名、元素名和真实布局。首批范围为 15 张新增图片和 1 张复用长剑。生成、落盘、加载和格内可读性分别记在台账中。原人物姿态贴图仍供非人形模板及资源回退使用。
+已登记共用卡面的牌按名称、费用、实际占格和招式类型显示。专用图或未知映射缺失时记录来源并保留名称回退。通用费用与五行费用使用同一组图集。
 
 ## 当前验证与保留事项
 
@@ -256,9 +274,9 @@ godot --path . res://scenes/battle/battle_observer.tscn -- --battle-observer "--
 
 旧素材预览曾于 2026-10-14 完成 Godot .NET 运行和 10 张原素材加载验证，截图保留在 `UnityWorld/Docs/art/battle_assets_preview.png`，来源见 `asset_manifest.json`、`generation_prompts.md`。旧预览的 5×6 示例布局、数值和日志不是本观察器的战斗数据。
 
-## 旧预览视觉组件复用
+## 战斗素材预览与观察器
 
-观察器现复用 `scenes/tests/battle_assets_preview.tscn` 的 Theme、卷轴背包、画像属性框、战报框、待发牌面和人物 Atlas 裁切。`ObserverPreviewSkin` 只提取资源，不把预览节点加入场景树，也不运行其静态示例脚本。原预览文件保留原样。
+静态素材预览和正式观察器共用战斗主题、背包、属性框、战报及头像裁切。预览页保留原来的节点路径和静态示例，正式场景从本代资源区引用外观。
 
 两侧背包、中央人物、上方待发与底部信息沿用旧构图，真实数据仍是当前五乘五布局。顶部提供播放/暂停/单步/当前案例重开。小格保留名称、分段底色点亮与冻结/使用反馈，悬停查看完整实例信息；属性框显示当前值/真实上限。
 

@@ -154,7 +154,9 @@ public partial class ArtLibraryView : Control
         var query = search.Text.Trim();
         string? address = selected?.Address;
         results = catalog.Entries.Where(e => (category == "全部" || category == e.Category) &&
-            (query.Length == 0 || e.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)) &&
+            (query.Length == 0 || e.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                e.Usage.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                e.Address.Contains(query, StringComparison.OrdinalIgnoreCase)) &&
             (partId.Length == 0 || e.Part == partId && e.Side == side) &&
             (sourceId.Length == 0 || e.Sources.Any(a => a.SourceId == sourceId) && catalog.EffectiveSource(e) == sourceId)).ToArray();
         selected = results.FirstOrDefault(e => e.Address == address) ?? results.FirstOrDefault(e => e.Address == openedAddress);
@@ -168,7 +170,8 @@ public partial class ArtLibraryView : Control
         Clear(tiles);
         foreach (var entry in results)
         {
-            var button = new Button { CustomMinimumSize = new Vector2(142, 120), TooltipText = entry.Name, ClipText = true };
+            var button = new Button { CustomMinimumSize = new Vector2(142, 120),
+                TooltipText = entry.Usage.Length == 0 ? entry.Name : entry.Name + "\n" + entry.Usage, ClipText = true };
             tiles.AddChild(button);
             if (entry == selected) button.ThemeTypeVariation = "SelectedButton";
             var item = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -182,7 +185,7 @@ public partial class ArtLibraryView : Control
             item.AddChild(thumb);
             var caption = new Label { Text = entry.Name, HorizontalAlignment = HorizontalAlignment.Center,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Ignore };
-            caption.AddThemeColorOverride("font_color", new Color("ebe6cc"));
+            caption.AddThemeColorOverride("font_color", UiPalette.Get("text.onSurface"));
             item.AddChild(caption);
             loading.Add((thumb, entry));
             button.Pressed += () =>
@@ -218,7 +221,8 @@ public partial class ArtLibraryView : Control
             AddLabel(properties, $"{image.GetWidth()} × {image.GetHeight()}  {Path.GetExtension(entry.Address).TrimStart('.').ToUpperInvariant()}");
         }
         else AddLabel(properties, "图片无法读取");
-        AddLabel(properties, $"用途  {entry.Category}");
+        AddLabel(properties, $"分类  {entry.Category}");
+        if (entry.Usage.Length != 0) AddLabel(properties, $"用途  {entry.Usage}");
         AddLabel(properties, $"当前来源  {asset?.SourceId ?? "无"}");
         AddLabel(properties, entry.Address);
         var skipped = entry.Sources.TakeWhile(candidate => candidate != asset).Select(candidate => candidate.SourceId).ToArray();

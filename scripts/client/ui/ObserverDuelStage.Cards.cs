@@ -44,13 +44,11 @@ public partial class ObserverDuelStage
     {
         var element = ObserverArtCatalog.ElementColor(pending.Element);
         if (bounds.Size.X < 10 || bounds.Size.Y < 10) return;
-        var bronze = new Color("c78e51", alpha);
-        var bright = new Color("ffda95", alpha);
+        var bright = new Color(UiPalette.Get("text.gold"), alpha);
         var font = surface.GetThemeDefaultFont();
         float width = bounds.Size.X - 6;
-        surface.DrawRect(bounds.Grow(2), new Color("081519", alpha * .76f));
-        surface.DrawRect(bounds, new Color("10292c", alpha * .98f));
-        surface.DrawRect(bounds, bronze, false, 1.5f);
+        // 飞行和待发共用同一张底图，位置、淡入淡出和内容仍取本次出牌。
+        surface.DrawTextureRect(GameBootstrap.Assets.UiStyle("pending").Texture, bounds, false, new Color(Colors.White, alpha));
         // 同一张待发牌随飞行缩放。只有能容纳两行时才分出“待发·五行”栏，不借用释放光效。
         bool hasHeader = bounds.Size.Y >= 51 && width >= 31;
         int tagSize = Math.Clamp((int)(width / 3.5f), 10, 12);
@@ -61,8 +59,6 @@ public partial class ObserverDuelStage
             string key = ObserverArtCatalog.ElementName(pending.Element);
             if (key.Length == 1 && font.GetStringSize($"待发·{key}", fontSize: tagSize).X <= width)
                 tag += "·" + key;
-            surface.DrawRect(new Rect2(bounds.Position + new Vector2(2, 2),
-                new Vector2(bounds.Size.X - 4, headerHeight)), new Color("10453f", alpha));
             surface.DrawString(font, bounds.Position + new Vector2(3, headerHeight - 1), tag,
                 HorizontalAlignment.Center, width, tagSize, new Color(element, alpha));
         }
@@ -80,13 +76,6 @@ public partial class ObserverDuelStage
             DrawCardArt(surface, _layout!.Art, pending.DefineId, pending.ContestType, art, element, alpha);
         surface.DrawString(font, new Vector2(bounds.Position.X + 3, bounds.End.Y - 5), name,
             HorizontalAlignment.Center, width, size, bright);
-        foreach (int x in new[] { -1, 1 })
-            foreach (int y in new[] { -1, 1 })
-            {
-                var corner = bounds.GetCenter() + bounds.Size * new Vector2(x, y) * .5f;
-                surface.DrawLine(corner, corner - new Vector2(x * 5, 0), bright, 2, true);
-                surface.DrawLine(corner, corner - new Vector2(0, y * 5), bright, 2, true);
-            }
     }
 
     private void RefreshContestCards(StagePresentationEvent? fact)
@@ -181,46 +170,8 @@ public partial class ObserverDuelStage
 
     internal static void DrawContestGlyph(Control surface, string type, Vector2 position, float scale, Color color)
     {
-        surface.DrawSetTransform(position, 0, Vector2.One * (scale / 10));
-        // 七类图标以轮廓区分，着色只取当前拼点的元素。
-        switch (type)
-        {
-            case "Zhan":
-                surface.DrawColoredPolygon(new Vector2[] { new(-8, 9), new(-6, 2), new(3, -8), new(9, -9), new(5, -2), new(0, 3) }, color);
-                surface.DrawLine(new Vector2(-8, 3), new Vector2(-1, 9), color, 1.5f, true);
-                break;
-            case "Da":
-                surface.DrawLine(new Vector2(-7, 8), new Vector2(2, -3), color, 2.5f, true);
-                surface.DrawColoredPolygon(new Vector2[] { new(-5, -5), new(-1, -10), new(9, -2), new(5, 3) }, color);
-                break;
-            case "Ci":
-                surface.DrawLine(new Vector2(-9, 8), new Vector2(5, -5), color, 1.8f, true);
-                surface.DrawColoredPolygon(new Vector2[] { new(9, -9), new(6, 1), new(-1, -6) }, color);
-                break;
-            case "SheJi":
-                surface.DrawArc(new Vector2(-7, 0), 10, -1.27f, 1.27f, 16, color, 1.8f, true);
-                surface.DrawLine(new Vector2(-4, -10), new Vector2(-10, 0), color, 1.3f, true);
-                surface.DrawLine(new Vector2(-10, 0), new Vector2(-4, 10), color, 1.3f, true);
-                surface.DrawLine(new Vector2(-6, 0), new Vector2(9, 0), color, 1.5f, true);
-                surface.DrawColoredPolygon(new Vector2[] { new(10, 0), new(5, -3), new(5, 3) }, color);
-                break;
-            case "Block":
-                surface.DrawPolyline(new Vector2[] { new(-8, -7), new(0, -10), new(8, -7), new(7, 3), new(0, 9), new(-7, 3), new(-8, -7) }, color, 1.8f, true);
-                surface.DrawLine(new Vector2(0, -6), new Vector2(0, 4), color, 1.3f, true);
-                break;
-            case "Parry":
-                surface.DrawLine(new Vector2(-8, 8), new Vector2(8, -8), color, 2.8f, true);
-                surface.DrawLine(new Vector2(-8, -8), new Vector2(8, 8), color, 2.8f, true);
-                surface.DrawLine(new Vector2(-9, 2), new Vector2(-2, 9), color, 1.4f, true);
-                break;
-            case "Dodge":
-                surface.DrawPolyline(new Vector2[] { new(-8, -7), new(-2, 0), new(-8, 7) }, color, 1.9f, true);
-                surface.DrawPolyline(new Vector2[] { new(-1, -7), new(6, 0), new(-1, 7) }, color, 1.9f, true);
-                break;
-            default:
-                surface.DrawCircle(Vector2.Zero, 4, color);
-                break;
-        }
-        surface.DrawSetTransform(Vector2.Zero);
+        string key = type is "Zhan" or "Da" or "Ci" or "SheJi" or "Block" or "Parry" or "Dodge" ? type : "default";
+        var size = Vector2.One * scale * 2;
+        surface.DrawTextureRect(GameBootstrap.Assets.UiImage("contest." + key), new Rect2(position - size / 2, size), false, color);
     }
 }

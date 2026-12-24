@@ -9,7 +9,7 @@ namespace Xianxia.Client.UI;
 /// <summary>角色境界、资源和单门功法的修行进度。</summary>
 public partial class PlayerLoadoutAttributes : VBoxContainer
 {
-    private static readonly Color Gold = new("#926740");
+    private static readonly Color Gold = UiPalette.Get("text.umber");
     private CultivationRewardMilestones marks = null!;
     private ProgressBar progress = null!;
     private Control spMeter = null!;
@@ -74,7 +74,7 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         maxSp = layout.SpMax;
         var sp = GetNode<Label>("%Sp");
         sp.Text = $"{usedSp} / {maxSp}";
-        sp.AddThemeColorOverride("font_color", usedSp > maxSp ? new Color("#a53d34") : new Color(0.14f, 0.24f, 0.21f));
+        sp.AddThemeColorOverride("font_color", usedSp > maxSp ? UiPalette.Get("status.error") : UiPalette.Get("text.primary"));
         spMeter.QueueRedraw();
         int[] values = [actor.GetQiXue(), actor.GetTiPo(), actor.GetQiGan(), actor.GetLingJi(),
             actor.GetShenShi(), actor.GetWuXing(), actor.GetJiYuan(), actor.GetMeiLi()];
@@ -90,7 +90,7 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         for (int i = 0; i < segments; i++)
         {
             float x = i * pitch, width = Math.Max(1, pitch - 2);
-            spMeter.DrawRect(new Rect2(x, 0, width, 4), new Color("#d9d0bb"));
+            spMeter.DrawRect(new Rect2(x, 0, width, 4), UiPalette.Get("loadout.track"));
             if (fill > x) spMeter.DrawRect(new Rect2(x, 0, Math.Min(width, fill - x), 4), Gold);
         }
     }

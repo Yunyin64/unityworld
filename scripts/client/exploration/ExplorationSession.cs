@@ -17,8 +17,11 @@ public sealed class ExplorationSession : IDisposable
     private int _npcId;
     private Npc? player;
     private bool _ownsWorld;
-    private bool _inCommand;
-    private bool _weekFaulted;
+    private long tutorialPracticeWeeks;
+
+    // 教程里的闭关只占用本局培养时间。移动仍按原世界日期推进，不能补跑闭关期间的世界周。
+    private WorldDate DisplayDate => tutorialPracticeWeeks == 0 ? WorldTime.CurrentDate :
+        new WorldDate(checked(WorldTime.CurrentDate.ElapsedWeeks + tutorialPracticeWeeks));
 
     private ExplorationSession(int seed) => _seed = seed;
 
@@ -68,6 +71,14 @@ public sealed class ExplorationSession : IDisposable
             manager.BioSystem.GetData(actor.Id).IsAlive ? actor : null;
     }
 
+    /// <summary>收功后更新教程日期与当前快照。闭关内不触发世界移动、招募或日常练功。</summary>
+    internal void PracticeSettled(PracticeResult result)
+    {
+        if (player == null || player.Id != result.Stage.NpcId) return;
+        tutorialPracticeWeeks = checked(tutorialPracticeWeeks + result.DurationWeeks);
+        Refresh($"闭关 {result.DurationWeeks} 周，功法进度 +{result.MethodGain}，修为 +{result.RealmGain}。");
+    }
+
     /// <summary>换代后刷新地图，或切到同一世界中已入门的弟子。刷新失败保留原观察对象。</summary>
     internal ExplorationSnapshot Observe(Npc? actor)
     {
@@ -78,13 +89,7 @@ public sealed class ExplorationSession : IDisposable
         try
         {
             if (actor != null) _npcId = actor.Id;
-            // 名册内的快速换代也提交真实世界周，故障后地图同样要禁用行程并保留原因。
-            if (WorldMgr.LastWeekResult is { Complete: false } fault)
-            {
-                _weekFaulted = true;
-                return Refresh($"本周已提交，世界结算未完成。{fault.Error.Split('\n', 2)[0].Trim()}");
-            }
-            if (_npcId == previous && Snapshot.Date == WorldTime.CurrentDate) return Snapshot;
+            if (_npcId == previous && Snapshot.Date == DisplayDate) return Snapshot;
             return Snapshot = ReadSnapshot("");
         }
         catch
@@ -104,13 +109,12 @@ public sealed class ExplorationSession : IDisposable
     {
         ObjectDisposedException.ThrowIf(!_ownsWorld, this);
         // 结算后拒绝基于旧快照的命令，确保一次地图点击只处理一周。
-        if (_inCommand || _weekFaulted || !ReferenceEquals(expected, Snapshot)) return Snapshot;
-        _inCommand = true;
+        if (!ReferenceEquals(expected, Snapshot)) return Snapshot;
         try
         {
             var mgr = NpcMgr.Instance;
             var action = mgr.BehaviorSystem.GetAction(_npcId);
-            if (!expected.CommandsEnabled || expected.Date != WorldTime.CurrentDate || action != expected.Action ||
+            if (!expected.CommandsEnabled || expected.Date != DisplayDate || action != expected.Action ||
                 !action.IsPlaced || action.PlaneId != expected.PlaneId || action.CurrentTile != expected.Position ||
                 mgr.GetById(_npcId) == null || PlaneMgr.Instance.GetPlaneById(expected.PlaneId)?.ContainsNpc(_npcId) != true)
                 return Refresh("角色或行程已经变化，请重新确认。");
@@ -130,25 +134,16 @@ public sealed class ExplorationSession : IDisposable
 
             // 一次调用处理整个世界；返回后才读取受控角色的终态。普通绘制和点击查看只消费 Snapshot。
             var week = WorldMgr.AdvanceWeek();
-            _weekFaulted = !week.Complete;
             var outcome = week.Npcs.FirstOrDefault(item => item.NpcId == _npcId);
-            string feedback = WeekMessage(outcome);
-            if (_weekFaulted)
-            {
-                GD.PushError(week.Error);
-                // 完整异常保留在日志中；地点栏只显示错误原因，给实际日期和行动结果留出空间。
-                var reason = week.Error.Split('\n', 2)[0].Trim();
-                feedback = Join(feedback, $"本周已提交，世界结算未完成。{reason}");
-            }
-            GD.Print($"[Exploration] settled week={week.After.ElapsedWeeks} npc={_npcId} outcome={outcome?.Kind} tile={outcome?.After.CurrentTile} progress={outcome?.CompletedProgress} complete={week.Complete}");
-            return Refresh(feedback, outcome);
+            GD.Print($"[Exploration] settled week={week.After.ElapsedWeeks} npc={_npcId} outcome={outcome?.Kind} tile={outcome?.After.CurrentTile} progress={outcome?.CompletedProgress}");
+            return Refresh(WeekMessage(outcome), outcome);
         }
         catch (Exception ex)
         {
-            // 启动移动与过周是两个提交点。后者预检失败时仍可能有一个 0/100 的真实行动。
+            // 日期和位置可能已经变化。重读实际状态，缺少本周移动结果时停止自动续行。
+            GD.PushError(ex.ToString());
             return Refresh($"行走未能完成：{ex.Message}");
         }
-        finally { _inCommand = false; }
     }
 
     private static string WeekMessage(NpcWeekResult? outcome) => outcome?.Kind switch
@@ -177,9 +172,9 @@ public sealed class ExplorationSession : IDisposable
             NpcTypes.NpcType.Human => "人族", NpcTypes.NpcType.Monster => "妖族", NpcTypes.NpcType.Animal => "兽类", _ => ""
         };
         return new(_seed, _npcId, string.IsNullOrWhiteSpace(name) ? $"修士 #{_npcId}" : name, identity,
-            plane.Id.Value, position.TileId, WorldTime.CurrentDate, mgr.BehaviorSystem.GetAction(_npcId),
+            plane.Id.Value, position.TileId, DisplayDate, mgr.BehaviorSystem.GetAction(_npcId),
             mgr.PositionSystem.GetActionSpeed(npc), mgr.PositionSystem.GetDisplayRadius(npc), tiles, candidates,
-            !_weekFaulted && bio.IsAlive && plane.State == PlaneTypes.PlaneState.Active, true, message);
+            bio.IsAlive && plane.State == PlaneTypes.PlaneState.Active, true, message);
     }
 
     private static ExplorationTile DescribeTile(Plane plane, MapCatalog catalog, Tile tile)
@@ -209,8 +204,9 @@ public sealed class ExplorationSession : IDisposable
             (additionalImages ??= new()).Add(definition?.ImagePath ?? "");
             (additionalDrawTypes ??= new()).Add(definition?.DrawType ?? "Icon");
         }
+        var label = GameBootstrap.Assets.Terrain.Legend(terrain);
         return new(tile, string.IsNullOrWhiteSpace(terrain?.DisplayName) ? tile.TypeId : terrain.DisplayName,
-            terrain?.Symbol ?? "", terrain?.Color ?? "#888888", regionName, landmarkName, plane.CanWalk(tile.Id))
+            label.Symbol, label.Color, regionName, landmarkName, plane.CanWalk(tile.Id))
         {
             LandmarkImage = landmarkImage, LandmarkDrawType = landmarkDrawType, TerrainAssetRef = terrain?.AssetRef ?? "",
             AdditionalLandmarkNames = additionalNames == null ? Array.Empty<string>() : additionalNames.AsReadOnly(),
@@ -242,13 +238,13 @@ public sealed class ExplorationSession : IDisposable
             return Snapshot = Snapshot with
             {
                 CanDrawActor = located,
-                Date = WorldTime.CurrentDate,
+                Date = DisplayDate,
                 Action = current ?? outcome?.After ?? Snapshot.Action,
                 Position = tile ?? Snapshot.Position,
                 Speed = float.NaN,
                 Candidates = FrozenSet<TileId>.Empty,
                 MadeTravelProgress = false,
-                CommandsEnabled = !_weekFaulted && located && current?.State == "move",
+                CommandsEnabled = located && current?.State == "move",
                 Message = Join(message, $"角色视野读取失败：{ex.Message}")
             };
         }

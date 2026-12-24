@@ -59,7 +59,7 @@ public partial class TemplateSpinePreview : Control
         var (height, foot) = Framing(Size);
         DrawSetTransform(foot, 0, new Vector2(1, .18f));
         for (int i = 0; i < 3; i++)
-            DrawCircle(Vector2.Zero, height * (.37f - i * .058f), new Color("2e2a20", .085f), true, -1, true);
+            DrawCircle(Vector2.Zero, height * (.37f - i * .058f), new Color(UiPalette.Get("template.shadow"), .085f), true, -1, true);
         DrawSetTransform(foot);
         float cycle = _seconds % 1.25f;
         actor.Sample(_pose != "Ready" && cycle < .68f ? _pose : "Ready", _pose == "Ready" ? _seconds % 2.4f : cycle);

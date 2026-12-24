@@ -1,47 +1,16 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer.png" id="Texture_pyromancer"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_strike.png" id="Texture_pyromancer_strike"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_guard.png" id="Texture_pyromancer_guard"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_recoil.png" id="Texture_pyromancer_recoil"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_cast.png" id="Texture_pyromancer_cast"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_advance.png" id="Texture_pyromancer_advance"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_withdraw.png" id="Texture_pyromancer_withdraw"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_slash.png" id="Texture_pyromancer_slash"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_smash.png" id="Texture_pyromancer_smash"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_shot.png" id="Texture_pyromancer_shot"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_evade.png" id="Texture_pyromancer_evade"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_defeat.png" id="Texture_pyromancer_defeat"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_windup.png" id="Texture_pyromancer_windup"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_follow.png" id="Texture_pyromancer_follow"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_brace.png" id="Texture_pyromancer_brace"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_land.png" id="Texture_pyromancer_land"]
-
+[ext_resource type="SpriteFrames" path="res://assets/presentation/actors/second.tres" id="Poses"]
 [ext_resource type="PackedScene" path="res://scenes/battle/observer_actor.tscn" id="base"]
 
 [node name="VermilionCultivator" instance=ExtResource("base")]
+Poses = ExtResource("Poses")
 offset_right = 219.0
 offset_bottom = 184.0
-Strike = ExtResource("Texture_pyromancer_strike")
-Guard = ExtResource("Texture_pyromancer_guard")
-Recoil = ExtResource("Texture_pyromancer_recoil")
-Cast = ExtResource("Texture_pyromancer_cast")
-Advance = ExtResource("Texture_pyromancer_advance")
-Withdraw = ExtResource("Texture_pyromancer_withdraw")
-Slash = ExtResource("Texture_pyromancer_slash")
-Smash = ExtResource("Texture_pyromancer_smash")
-Shot = ExtResource("Texture_pyromancer_shot")
-Evade = ExtResource("Texture_pyromancer_evade")
-Kneel = ExtResource("Texture_pyromancer_defeat")
-Windup = ExtResource("Texture_pyromancer_windup")
-FollowThrough = ExtResource("Texture_pyromancer_follow")
-Brace = ExtResource("Texture_pyromancer_brace")
-Land = ExtResource("Texture_pyromancer_land")
 
 [node name="Image" parent="." index="0"]
 offset_right = 219.0
 offset_bottom = 184.0
-texture = ExtResource("Texture_pyromancer")
 
 [node name="HeadAnchor" parent="." index="1"]
 position = Vector2(105, 19)

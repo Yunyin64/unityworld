@@ -8,12 +8,12 @@ namespace Xianxia.Client.Exploration;
 /// <summary>树木、岩石和草丛使用共享的立体模型。格心和邻域共同控制布点密度。</summary>
 internal static class ExplorationTerrainProps
 {
-    private const string TerrainAssets = "res://assets/art/exploration/terrain3d/";
-    private const string FoliageShader = "res://assets/presentation/exploration_foliage_3d.gdshader";
+    private const string Materials = "res://assets/presentation/materials/scenery/";
 
     internal static Node3D Build(ExplorationTerrainSource source, ExplorationTerrainSurface surface)
     {
         var props = new Node3D { Name = "Scenery" };
+        var meshes = ExplorationBotany.LoadMeshes();
         var firs = new List<Prop>();
         var trees = new List<Prop>();
         var rocks = new List<Prop>();
@@ -74,25 +74,24 @@ internal static class ExplorationTerrainProps
                 else props.AddChild(new MeshInstance3D
                 {
                     Name = "Landmark",
-                    Mesh = LandmarkStone(),
+                    Mesh = meshes["Landmark"],
                     MaterialOverride = PropMaterial(),
                     Position = ExplorationTerrainSurface.At(center, height - .07f)
                 });
             }
         }
-        var fir = ExplorationBotany.Fir();
-        var broadleaf = ExplorationBotany.Broadleaf();
-        AddBatch(props, "FirTrunks", fir.Wood, firs);
-        AddBatch(props, "FirBoughs", fir.Foliage, firs, material: Leaves("fir_bough.webp", .028f, .29f));
-        AddBatch(props, "BroadleafTrunks", broadleaf.Wood, trees);
-        AddBatch(props, "BroadleafCanopies", broadleaf.Foliage, trees, material: Leaves("forest_leaf.webp", .049f, .34f));
-        AddBatch(props, "Stones", Rock(), rocks, material: Stone(), outline: OutlineProfile.Stone);
-        AddBatch(props, "Grass", Grass(false), grass, false, outline: OutlineProfile.Off);
-        AddBatch(props, "Flowers", Grass(true), flowers, false, outline: OutlineProfile.Off);
+        // 同一模型多次使用仍然只提交一批实例，保留坐标、遮挡类别和关卡随机数顺序。
+        AddBatch(props, "FirTrunks", meshes["FirTrunks"], firs);
+        AddBatch(props, "FirBoughs", meshes["FirBoughs"], firs, material: GD.Load<ShaderMaterial>(Materials + "FirBoughs.tres"));
+        AddBatch(props, "BroadleafTrunks", meshes["BroadleafTrunks"], trees);
+        AddBatch(props, "BroadleafCanopies", meshes["BroadleafCanopies"], trees, material: GD.Load<ShaderMaterial>(Materials + "BroadleafCanopies.tres"));
+        AddBatch(props, "Stones", meshes["Stones"], rocks, material: GD.Load<StandardMaterial3D>(Materials + "Masonry.tres"), outline: OutlineProfile.Stone);
+        AddBatch(props, "Grass", meshes["Grass"], grass, false, outline: OutlineProfile.Off);
+        AddBatch(props, "Flowers", meshes["Flowers"], flowers, false, outline: OutlineProfile.Off);
         return props;
     }
 
-    private static void AddBatch(Node3D parent, string name, ArrayMesh mesh, List<Prop> props, bool shadow = true,
+    private static void AddBatch(Node3D parent, string name, Mesh mesh, List<Prop> props, bool shadow = true,
         Material? material = null, OutlineProfile outline = OutlineProfile.Foliage)
     {
         if (props.Count == 0) return;
@@ -117,133 +116,7 @@ internal static class ExplorationTerrainProps
         parent.AddChild(instance);
     }
 
-    private static StandardMaterial3D PropMaterial() => new()
-    {
-        VertexColorUseAsAlbedo = true, Roughness = .89f, CullMode = BaseMaterial3D.CullModeEnum.Disabled
-    };
-
-    private static ShaderMaterial Leaves(string filename, float wind, float alphaCut)
-    {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(FoliageShader) };
-        material.SetShaderParameter("foliage", GD.Load<Texture2D>(TerrainAssets + filename));
-        material.SetShaderParameter("wind_strength", wind);
-        material.SetShaderParameter("alpha_cut", alphaCut);
-        return material;
-    }
-
-    internal static StandardMaterial3D Stone()
-    {
-        return new StandardMaterial3D
-        {
-            AlbedoTexture = GD.Load<Texture2D>(TerrainAssets + "rock_color.webp"),
-            NormalEnabled = true,
-            NormalTexture = GD.Load<Texture2D>(TerrainAssets + "rock_normal.webp"),
-            Uv1Triplanar = true,
-            Uv1Scale = Vector3.One * 3.2f,
-            Roughness = .85f
-        };
-    }
-
-    private static ArrayMesh Rock()
-    {
-        var shape = new PropMesh();
-        shape.Tier(Vector2.Zero, -.055f, .075f, .12f, .173f, 7, "#727d72", .72f, .028f);
-        shape.Tier(Vector2.Zero, .075f, .144f, .173f, .037f, 7, "#8a9081", .72f, .028f);
-        shape.Tier(Vector2.Zero, .144f, .156f, .037f, .001f, 7, "#98a186", .72f);
-        return shape.Build();
-    }
-
-    private static ArrayMesh Grass(bool blossom)
-    {
-        var shape = new PropMesh();
-        var green = new Color(blossom ? "#819a58" : "#647d3a").SrgbToLinear();
-        var tips = new Color(blossom ? "#d5c6e2" : "#90a761").SrgbToLinear();
-        var rng = new Rng(blossom ? 95 : 16);
-        for (int i = 0; i < 15; i++)
-        {
-            float angle = rng.Range(0f, Mathf.Tau);
-            var spread = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-            var width = Vector3.Up.Cross(spread) * rng.Range(.0045f, .0105f);
-            var baseAt = spread * rng.Range(.008f, .045f);
-            float reach = rng.Range(.046f, .121f);
-            float height = rng.Range(.058f, .131f);
-            var left = baseAt - width;
-            var right = baseAt + width;
-            for (int run = 1; run <= 3; run++)
-            {
-                float s = run / 3f;
-                var blade = baseAt + spread * reach * s * s + Vector3.Up * height * s * (1.65f - .65f * s);
-                var thickness = width * (1f - s);
-                var nextLeft = blade - thickness;
-                var nextRight = blade + thickness;
-                var color = green.Lerp(tips, s * (blossom ? .45f : .26f));
-                shape.Triangle(left, right, nextLeft, color);
-                if (run < 3) shape.Triangle(nextLeft, right, nextRight, color);
-                left = nextLeft;
-                right = nextRight;
-            }
-        }
-        if (blossom)
-        {
-            shape.Tier(new(.018f, -.032f), .10f, .14f, .012f, .035f, 6, "#dbbded");
-            shape.Tier(new(.018f, -.032f), .14f, .149f, .035f, .006f, 6, "#f4dfa3");
-        }
-        return shape.Build();
-    }
-
-    private static ArrayMesh LandmarkStone()
-    {
-        var shape = new PropMesh();
-        const float face = Mathf.Pi * .25f;
-        shape.Tier(Vector2.Zero, -.09f, .12f, .20f, .17f, 4, "#535f60", face);
-        shape.Tier(Vector2.Zero, .12f, .145f, .17f, .10f, 4, "#867e67", face);
-        shape.Tier(Vector2.Zero, .145f, .52f, .09f, .073f, 4, "#9c966f", face, rectangular: true);
-        shape.Tier(Vector2.Zero, .52f, .57f, .073f, .01f, 4, "#bfaa71", face, rectangular: true);
-        return shape.Build();
-    }
+    private static StandardMaterial3D PropMaterial() => GD.Load<StandardMaterial3D>(Materials + "Vegetation.tres");
 
     private readonly record struct Prop(Vector3 Position, float Scale, float Angle, float Tint);
-
-    private sealed class PropMesh
-    {
-        private readonly List<Vector3> _vertices = new();
-        private readonly List<Vector3> _normals = new();
-        private readonly List<Color> _colors = new();
-
-        internal ArrayMesh Build() => ExplorationTerrainMesh.Mesh(_vertices, _normals, _colors);
-
-        internal void Tier(Vector2 center, float low, float high, float lowerRadius, float upperRadius, int count,
-            string html, float phase = 0f, float jag = 0f, bool rectangular = false)
-        {
-            var color = new Color(html).SrgbToLinear();
-            for (int i = 0; i < count; i++)
-            {
-                var a = Ring(i, low, lowerRadius);
-                var b = Ring(i + 1, low, lowerRadius);
-                var c = Ring(i, high, upperRadius);
-                var d = Ring(i + 1, high, upperRadius);
-                float shade = .83f + .17f * Mathf.Sin((i + 1) * 2.7f);
-                Triangle(a, b, c, color * shade);
-                Triangle(b, d, c, color * (shade + .095f));
-            }
-
-            Vector3 Ring(int index, float y, float radius)
-            {
-                int around = index % count;
-                float angle = around * Mathf.Tau / count + phase;
-                float spread = radius * (1f + (rectangular ? 0f : .12f * Mathf.Sin(around * 2.31f)));
-                float zScale = rectangular ? .74f : 1f;
-                return new(center.X + spread * Mathf.Cos(angle), y + jag * Mathf.Cos(around * 2.13f),
-                    center.Y + spread * Mathf.Sin(angle) * zScale);
-            }
-        }
-
-        internal void Triangle(Vector3 a, Vector3 b, Vector3 c, Color color)
-        {
-            var normal = (c - a).Cross(b - a).Normalized();
-            _vertices.Add(a); _vertices.Add(b); _vertices.Add(c);
-            _normals.Add(normal); _normals.Add(normal); _normals.Add(normal);
-            _colors.Add(color); _colors.Add(color); _colors.Add(color);
-        }
-    }
 }

@@ -211,7 +211,8 @@ internal static partial class PlayerLoadoutHostCheck
         int realm = actor.PracticeData.RealmProgress;
         Check(book.CurrentPoint == 45 && !book.GetRewards()!.Nodes.Any() && !marks.IsProcessing(),
             "45 点时两个节点均未解锁。");
-        Check(manager.BehaviorSystem.TryStartWork(actor.Id) && WorldMgr.AdvanceWeek().Complete,
+        Check(manager.BehaviorSystem.TryStartWork(actor.Id) &&
+            WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == actor.Id).Kind == "worked",
             "从工作行动推进一个真实世界周。");
         var pending = book.GetRewards()!;
         Check(book.CurrentPoint == 85 && actor.PracticeData.RealmProgress == realm + 40 && marks.IsProcessing() &&

@@ -3,6 +3,7 @@
   {"ID": "Active", "Script": "Active.lua", "IsMain": true},
   {"ID": "Amount", "Script": "Amount.Lua"},
   {"ID": "Armor", "Script": "Equip_Armor.lua"},
+  {"ID": "Behavior", "Script": "Identity.lua"},
   {"ID": "Ci", "Script": "Contest_Ci.lua", "StartsContest": true},
   {"ID": "Consume", "Script": "Consume.lua"},
   {"ID": "Contest", "Script": "Identity.lua", "StartsContest": true},

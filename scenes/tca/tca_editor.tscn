@@ -1,40 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/client/ui/tca/TcaEditorView.cs" id="View"]
-[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="Background"]
-
-[sub_resource type="StyleBoxFlat" id="EffectPaper"]
-content_margin_left = 10.0
-content_margin_top = 7.0
-content_margin_right = 10.0
-content_margin_bottom = 7.0
-bg_color = Color(0.78, 0.724, 0.569, 0.28)
-border_color = Color(0.50, 0.45, 0.31, 0.62)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-
-[sub_resource type="StyleBoxFlat" id="ScorePaper"]
-content_margin_left = 9.0
-content_margin_top = 8.0
-content_margin_right = 9.0
-content_margin_bottom = 8.0
-bg_color = Color(0.8667, 0.8157, 0.6549, 0.75)
-border_color = Color(0.6157, 0.5725, 0.4039, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="Background"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/form_field.tres" id="SkinEffectPaper"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/tile.tres" id="SkinScorePaper"]
 
 [node name="TcaEditor" type="Control"]
 layout_mode = 3
@@ -70,13 +40,13 @@ texture = ExtResource("Background")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Shade" type="ColorRect" parent="PageScroll/EditorCanvas"]
+[node name="Shade" type="Panel" parent="PageScroll/EditorCanvas"]
+theme_type_variation = &"FillLayerWash"
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.05, 0.1, 0.12, 0.16)
 
 [node name="Title" type="Panel" parent="PageScroll/EditorCanvas"]
 layout_mode = 1
@@ -88,11 +58,11 @@ offset_right = 164.0
 offset_bottom = 60.0
 
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/Title"]
+theme_type_variation = &"TextHeading"
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_font_sizes/font_size = 25
 text = "TCA 制卡工作台"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -141,15 +111,15 @@ theme_override_constants/separation = 8
 layout_mode = 2
 
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/SamplePanel/Content/Header"]
+theme_type_variation = &"TextHeading"
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
 text = "组合总览"
 
 [node name="SampleCount" type="Label" parent="PageScroll/EditorCanvas/SamplePanel/Content/Header"]
+theme_type_variation = &"TextCaption"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 vertical_alignment = 1
 
 [node name="ClearSamples" type="Button" parent="PageScroll/EditorCanvas/SamplePanel/Content/Header"]
@@ -168,13 +138,12 @@ layout_mode = 2
 visible = false
 
 [node name="VariantList" type="ItemList" parent="PageScroll/EditorCanvas/SamplePanel/Content"]
+theme_type_variation = &"EditorList"
 unique_name_in_owner = true
 layout_mode = 2
 visible = false
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 15
 theme_override_constants/v_separation = 7
-theme_type_variation = &"EditorList"
 
 [node name="SampleScroll" type="ScrollContainer" parent="PageScroll/EditorCanvas/SamplePanel/Content"]
 unique_name_in_owner = true
@@ -191,6 +160,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 5
 
 [node name="AdoptCard" type="Button" parent="PageScroll/EditorCanvas/SamplePanel/Content"]
+theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(168, 36)
 layout_mode = 2
@@ -231,9 +201,9 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Toolbar"]
+theme_type_variation = &"TextHeading"
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
 text = "效果拼装"
 vertical_alignment = 1
 
@@ -257,9 +227,9 @@ disabled = true
 text = "确定"
 
 [node name="Budget" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content"]
+theme_type_variation = &"TextBody"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
 autowrap_mode = 3
 text = "请先选择制卡规格"
 
@@ -284,15 +254,15 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("EffectPaper")
+theme_override_styles/panel = ExtResource("SkinEffectPaper")
 
 [node name="Content" type="VBoxContainer" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Description"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Description/Content"]
+theme_type_variation = &"TextCaption"
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 text = "最终效果"
 
 [node name="EffectScroll" type="ScrollContainer" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Description/Content"]
@@ -301,16 +271,16 @@ size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
 [node name="EffectText" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Description/Content/EffectScroll"]
+theme_type_variation = &"TextBody"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="Score" type="PanelContainer" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview"]
 custom_minimum_size = Vector2(106, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("ScorePaper")
+theme_override_styles/panel = ExtResource("SkinScorePaper")
 
 [node name="Content" type="VBoxContainer" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Score"]
 layout_mode = 2
@@ -318,15 +288,15 @@ alignment = 1
 theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Score/Content"]
+theme_type_variation = &"TextCaption"
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 text = "效果分"
 horizontal_alignment = 1
 
 [node name="TotalScore" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/EffectPanel/Content/Preview/Score/Content"]
+theme_type_variation = &"TextScore"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
 text = "—"
 horizontal_alignment = 1
 
@@ -349,8 +319,8 @@ offset_bottom = -8.0
 theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/ReservedPanel/Content"]
+theme_type_variation = &"TextReading"
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
 text = "AI 填属性"
 
 [node name="PromptRow" type="HBoxContainer" parent="PageScroll/EditorCanvas/CenterColumn/ReservedPanel/Content"]
@@ -373,9 +343,9 @@ disabled = true
 text = "发送"
 
 [node name="AiStatus" type="Label" parent="PageScroll/EditorCanvas/CenterColumn/ReservedPanel/Content"]
+theme_type_variation = &"TextCaption"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 
 [node name="BatchPanel" type="Panel" parent="PageScroll/EditorCanvas/CenterColumn"]
@@ -418,8 +388,8 @@ offset_bottom = -18.0
 theme_override_constants/separation = 10
 
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/PropertiesPanel/Content"]
+theme_type_variation = &"TextHeading"
 layout_mode = 2
-theme_override_font_sizes/font_size = 23
 text = "制卡规格与属性"
 
 [node name="Rule" type="HSeparator" parent="PageScroll/EditorCanvas/PropertiesPanel/Content"]
@@ -451,13 +421,12 @@ theme_type_variation = &"TrialToolbar"
 mouse_filter = 2
 
 [node name="WorkbenchStatus" type="Label" parent="PageScroll/EditorCanvas/StatusFrame"]
+theme_type_variation = &"InverseBody"
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 14.0
 offset_right = -14.0
-theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0.9333, 0.9059, 0.8196, 1)
 text_overrun_behavior = 3
 vertical_alignment = 1

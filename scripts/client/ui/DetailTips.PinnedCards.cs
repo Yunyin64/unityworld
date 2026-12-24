@@ -10,6 +10,9 @@ public partial class DetailTips
 {
     private readonly Dictionary<(Control Owner, string Key), PinnedCard> pinnedCards = new();
 
+    // 实时背包每次提交都可能刷新卡面，已经关掉的详情不再构造展示数据。
+    internal static bool IsPinned(Control owner, string key) => GetLayer(owner)?.pinnedCards.ContainsKey((owner, key)) == true;
+
     /// <summary>固定一张实例详情，重复打开时将原窗口置前。</summary>
     public static void PinCard(Control owner, string key, string title, string description, Texture2D? art = null,
         Action? togglePractice = null, bool practicing = false)

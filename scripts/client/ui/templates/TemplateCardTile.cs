@@ -20,8 +20,6 @@ public partial class TemplateCardTile : Control
     private SharedCardFace.Cost[] Fees => _card!.ManaCost.Where(c => c.Value > 0)
         .Select(c => new SharedCardFace.Cost(c.Key, c.Value)).ToArray();
     private bool _transpose, _canDrag, _hovered, _unavailable;
-    private readonly StyleBoxFlat _normal = TemplateEditorSkin.Flat(new Color("D5C59E"), new Color("9D8D65"), 1, 5);
-    private readonly StyleBoxFlat _hover = TemplateEditorSkin.Flat(new Color("E2D4AE"), new Color("668A68"), 2, 5);
     public event Action<string>? Selected;
 
     public TemplateCardTile()
@@ -99,7 +97,7 @@ public partial class TemplateCardTile : Control
     public override void _Draw()
     {
         if (_card == null) return;
-        DrawStyleBox(_hovered ? _hover : _normal, new Rect2(Vector2.Zero, Size));
+        DrawStyleBox(GetThemeStylebox(_hovered ? "hover" : "normal", "KeywordButton"), new Rect2(Vector2.Zero, Size));
         SharedCardFace.DrawTile(this, TileArea, NameOf(_card), _texture, _transpose, tip?.Shape ?? [], Fees, _hovered);
         var font = GetThemeDefaultFont();
         string size = occupiedSize is { } cellCount ? $"{cellCount} 格" : "";
@@ -108,11 +106,11 @@ public partial class TemplateCardTile : Control
         {
             var body = shape.Select(BackpackHexGrid.Local).ToArray();
             var grid = BackpackHexGrid.FitCells(ShapeArea, body, 14);
-            foreach (var cell in body) grid.Draw(this, cell, new Color("597968"), new Color("385c50"), .8f, .6f);
+            foreach (var cell in body) grid.Draw(this, cell, UiPalette.Get("template.tile"), UiPalette.Get("template.occupied"), .8f, .6f);
         }
         DrawString(font, new Vector2(5, Size.Y - 7), status,
-            _unavailable ? HorizontalAlignment.Center : HorizontalAlignment.Right, Size.X - 15, 13, new Color("4B4C35"));
-        if (!_canDrag) DrawRect(new Rect2(Vector2.Zero, Size), new Color("6F716B28"));
+            _unavailable ? HorizontalAlignment.Center : HorizontalAlignment.Right, Size.X - 15, 13, UiPalette.Get("text.muted"));
+        if (!_canDrag) DrawRect(new Rect2(Vector2.Zero, Size), UiPalette.Get("template.unavailable"));
     }
 
     internal static string NameOf(CardDefine card) => string.IsNullOrWhiteSpace(card.DisplayName) ? card.ID : card.DisplayName;

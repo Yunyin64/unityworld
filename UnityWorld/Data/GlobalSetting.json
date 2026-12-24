@@ -1,5 +1,9 @@
 [
   {
+    "Key": "InitialCardIds",
+    "ListValue": ["Behavior_practice", "Behavior_explore", "Behavior_heal"]
+  },
+  {
     "Key": "OpeningNpcId",
     "StringValue": "opening_farm_son"
   },

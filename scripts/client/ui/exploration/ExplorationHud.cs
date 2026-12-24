@@ -145,28 +145,28 @@ internal sealed class ExplorationHud : IDisposable
         if ((blend == 0f || blend == 1f) && _displayed != null) RefreshCards(_displayed);
         // 邻格详情只留在地图上，近景始终显示本人的所在地。
         placePanel.Visible = blend < 1f;
-        placePanel.Modulate = new Color(1f, 1f, 1f, 1f - blend);
+        placePanel.Modulate = new Color(Colors.White, 1f - blend);
         if (blend >= 0.5f) _zoom.Text = "人物格";
         else ShowZoom(mapZoom);
     }
 
-    private void RefreshCards(ExplorationSnapshot state)
+    internal void RefreshCards(ExplorationSnapshot state)
     {
         if (Cards == null) return;
         int id = state.NpcId;
         var manager = NpcMgr.Instance;
-        Cards.Bind(BehaviorCardMgr.Instance.GetCards(id),
+        Cards.Bind(BehaviorMgr.Instance.GetCards(id),
             state.CommandsEnabled && state.CanDrawActor && manager.GetById(id) != null,
             manager.BehaviorSystem.IsIdle(id));
     }
 
-    internal void SelectCard(ExplorationSnapshot state, int index, string defineId)
+    internal BehaviorCard? SelectCard(ExplorationSnapshot state, int cardId)
     {
-        if (Cards == null) return;
-        var held = BehaviorCardMgr.Instance.GetCards(state.NpcId);
-        if (index >= 0 && index < held.Count && held[index].DefineId == defineId)
-            Cards.Select(index, held[index]);
+        if (Cards == null || !state.CommandsEnabled || !state.CanDrawActor) return null;
+        var card = BehaviorMgr.Instance.GetCard(state.NpcId, cardId);
+        bool selected = card != null && Cards.Select(card);
         RefreshCards(state);
+        return selected ? card : null;
     }
 
     public void Show(ExplorationSnapshot state, TileId selected, bool automatic, bool autoPaused)

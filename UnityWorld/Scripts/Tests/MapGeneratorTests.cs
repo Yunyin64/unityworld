@@ -13,7 +13,16 @@ public static class MapGeneratorTests
     private static void Reject(Action action, string stage, string message)
     {
         try { action(); }
-        catch (MapGenerationException ex) { Check(ex.Stage == stage, message + "; wrong stage " + ex.Stage); return; }
+        catch (InvalidDataException error) when (stage == "configuration")
+        {
+            Check(error.Message.Contains("Map validation failed"), message + "; expected the original catalog error");
+            return;
+        }
+        catch (MapGenerationException ex) when (stage != "configuration")
+        {
+            Check(ex.Stage == stage, message + "; wrong stage " + ex.Stage);
+            return;
+        }
         throw new InvalidOperationException("Expected map rejection: " + message);
     }
     private static WorldGenerationOptions Profile(MapCatalog c) => c.Profiles["china-inspired-v1"];

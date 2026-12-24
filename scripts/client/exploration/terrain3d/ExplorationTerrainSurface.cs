@@ -1,5 +1,6 @@
 using Godot;
 using UnityWorld.Game.Domain;
+using Xianxia.Client.UI;
 
 namespace Xianxia.Client.Exploration;
 
@@ -44,7 +45,7 @@ internal sealed class ExplorationTerrainSurface(ExplorationTerrainSource source)
         float ma = Accumulate(ref blend, a, wa, p);
         float mb = Accumulate(ref blend, b, wb, p);
         float mc = Accumulate(ref blend, c, wc, p);
-        if (blend.Total <= 0) return new(-.65f, -.5f, new Color("#586d62").SrgbToLinear(), 0, 0, 0, 0);
+        if (blend.Total <= 0) return new(-.65f, -.5f, UiPalette.Get("terrain.empty").SrgbToLinear(), 0, 0, 0, 0);
 
         float mountain = blend.Mountain / blend.Total;
         float ridges = PairRidge(wa, wb, ma, mb) + PairRidge(wb, wc, mb, mc) + PairRidge(wc, wa, mc, ma);
@@ -89,17 +90,17 @@ internal sealed class ExplorationTerrainSurface(ExplorationTerrainSource source)
             depth = Mathf.Max(depth + blend.Channel * .26f, river - ground);
         }
 
-        var color = blend.Dry > .001f ? blend.Color / blend.Dry : new Color("#375c55").SrgbToLinear();
+        var color = blend.Dry > .001f ? blend.Color / blend.Dry : UiPalette.Get("terrain.submerged").SrgbToLinear();
         color *= .84f + broad * .19f + detail * .09f;
         if (blend.Wet > .0001f && depth > -.14f)
         {
-            var beach = new Color("#c4ad7e").SrgbToLinear();
-            var rock = new Color("#77796b").SrgbToLinear();
+            var beach = UiPalette.Get("terrain.beach").SrgbToLinear();
+            var rock = UiPalette.Get("terrain.rock").SrgbToLinear();
             color = color.Lerp(beach.Lerp(rock, Mathf.Clamp(mountain * 2.5f, 0f, 1f)),
                 Mathf.SmoothStep(0f, 1f, 1f + depth / .14f) * .91f);
         }
         float trail = depth < -.036f ? TrailAt(p, detail) : 0f;
-        color = color.Lerp(new Color("#ad865b").SrgbToLinear(), trail * .89f);
+        color = color.Lerp(UiPalette.Get("terrain.path").SrgbToLinear(), trail * .89f);
         return new(ground, depth, color, mountain, blend.Snow / blend.Total, blend.Trees / blend.Total, trail);
     }
 

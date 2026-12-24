@@ -46,9 +46,12 @@ internal static partial class PlayerLoadoutHostCheck
         Check(!tip.GetNode<Control>("%RewardMilestones").Visible &&
             !Tip(sword.Name).GetNode<Control>("%RewardMilestones").Visible, "模板与非功法的固定详情不开放领奖入口。");
         var backpack = tip.GetNode<Control>("%Backpack");
-        Check(backpack.GetChildCount() == 25 &&
-            backpack.GetChild<Polygon2D>(12).Color == new Color("c96f60") &&
-            backpack.GetChild<Polygon2D>(3).Color == new Color("cfa66a"), "磐石体特殊格应读取真实配置。");
+        // 保留特殊格位置和角色区分的要求，允许下一代重新指定颜色。
+        var methodColor = UiPalette.Get("detail.method");
+        var equipmentColor = UiPalette.Get("detail.equipment");
+        Check(backpack.GetChildCount() == 25 && methodColor != equipmentColor &&
+            backpack.GetChild<Polygon2D>(12).Color == methodColor &&
+            backpack.GetChild<Polygon2D>(3).Color == equipmentColor, "磐石体特殊格应读取真实配置。");
         Check(tip.GetNode<Label>("%Cultivation").Text.Contains("100/180") &&
             tip.GetNode<Label>("%Reward").Text.Contains("150 · 金甲"), "磐石体修行进度或下一节点错误。");
         var practice = tip.GetNode<CheckButton>("%Practice");
@@ -486,7 +489,8 @@ internal static partial class PlayerLoadoutHostCheck
         actor.Stats.SetBase("WuXing", 10);
         var before = actor.PracticeData.RealmProgress;
         int needles = actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle");
-        Check(manager.BehaviorSystem.TryStartWork(actor.Id) && WorldMgr.AdvanceWeek().Complete, "通过世界入口结算工作周。");
+        Check(manager.BehaviorSystem.TryStartWork(actor.Id) &&
+            WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == actor.Id).Kind == "worked", "通过世界入口结算工作周。");
         Check(actor.GetNowGongFaData()?.CurrentPoint == 50 && actor.PracticeData.RealmProgress == before + 10 &&
             actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle") == needles &&
             panel.GetNode<Label>("%Cultivation").Text.Contains("50/100"),
@@ -507,7 +511,8 @@ internal static partial class PlayerLoadoutHostCheck
             marks.TooltipText == "50 点 · 金针 · 已领取", "重复点击 50 点节点仍只有一张新金针。");
         Click(tree.Root, practice.GetGlobalTransformWithCanvas() * (practice.Size / 2));
         Check(!practice.ButtonPressed && actor.GetNowGongFaData() == null && manager.BehaviorSystem.TryStartWork(actor.Id) &&
-            WorldMgr.AdvanceWeek().Complete && actor.PracticeData.RealmProgress == before + 10, "停练后下一周修为不变。");
+            WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == actor.Id).Kind == "worked" &&
+            actor.PracticeData.RealmProgress == before + 10, "停练后下一周修为不变。");
         GD.Print("PLAYER_LOADOUT_CULTIVATION_WEEK_OK node=50 stopped=true");
         DetailTips.ClearPinnedCards(overlay);
     }

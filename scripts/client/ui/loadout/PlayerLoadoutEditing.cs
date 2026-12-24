@@ -56,7 +56,12 @@ public partial class PlayerCardLoadout
             SetDraftPosition(cards, layout, card with { Rotation = BackpackRotation.None },
                 BackpackCoordinates.ToPosition(PlayerLoadoutView.MainAnchor(layout)));
             RefreshDraftEquipment(cards, layout);
-            NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+            var fixedCards = NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+            if (!fixedCards.Success)
+            {
+                issues = fixedCards.Issues;
+                return null;
+            }
         }
         else
         {
@@ -83,7 +88,12 @@ public partial class PlayerCardLoadout
 
             SetDraftPosition(cards, layout, card, snapshot.ToBackpackPosition(position), useField);
             UpdateDraftLayout(cards, layout, useField ? cardId : null);
-            NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+            var fixedCards = NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+            if (!fixedCards.Success)
+            {
+                issues = fixedCards.Issues;
+                return null;
+            }
             var result = ValidationMgr.Instance!.Validate("摆放卡牌", () => ValidateDraftPlacement(cards, layout, cardId));
             if (!result.Success)
             {
@@ -124,7 +134,12 @@ public partial class PlayerCardLoadout
             if (card.IsField) UpdateDraftLayout(cards, layout);
         }
 
-        NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+        var fixedCards = NpcSystemBackpack.CheckFixedCards(cards, draftLayout, layout);
+        if (!fixedCards.Success)
+        {
+            notice.Text = string.Join(System.Environment.NewLine, fixedCards.Issues);
+            return null;
+        }
         draftCards = cards;
         draftLayout = layout;
         return returning;

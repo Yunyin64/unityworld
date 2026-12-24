@@ -8,12 +8,13 @@ namespace Xianxia.Client.UI;
 public partial class ObserverContestCard : Control
 {
     /// <summary>确认胜招后使用的卡面描边颜色。</summary>
-    [Export] public Color WinningBorder { get; set; } = new("e1c082", .89f);
+    [Export] public Color WinningBorder { get; set; } = new(UiPalette.Hex("contest.winner"), .89f);
     /// <summary>确认胜招后使用的点数颜色。</summary>
-    [Export] public Color WinningPoints { get; set; } = new("ffe4aa");
+    [Export] public Color WinningPoints { get; set; } = UiPalette.Get("text.gold");
 
     private Panel _face = null!;
-    private StyleBoxFlat _normalFace = null!, _winningFace = null!, _artFrame = null!;
+    private StyleBox _normalFace = null!, _winningFace = null!;
+    private StyleBoxTexture _artFrame = null!;
     private Control _leftSpine = null!, _rightSpine = null!, _typeIcon = null!;
     private TextureRect _picture = null!;
     private Label _title = null!, _description = null!, _points = null!;
@@ -33,15 +34,10 @@ public partial class ObserverContestCard : Control
     {
         PreferredSize = Size;
         _face = GetNode<Panel>("Face");
-        _normalFace = (StyleBoxFlat)_face.GetThemeStylebox("panel");
-        _winningFace = (StyleBoxFlat)_normalFace.Duplicate();
-        _winningFace.BorderColor = WinningBorder;
-        _winningFace.BorderWidthLeft++;
-        _winningFace.BorderWidthTop++;
-        _winningFace.BorderWidthRight++;
-        _winningFace.BorderWidthBottom++;
+        _normalFace = _face.GetThemeStylebox("panel");
+        _winningFace = GameBootstrap.Assets.UiStyle("contest_won");
         var illustration = GetNode<Panel>("Illustration");
-        _artFrame = (StyleBoxFlat)illustration.GetThemeStylebox("panel").Duplicate();
+        _artFrame = (StyleBoxTexture)illustration.GetThemeStylebox("panel").Duplicate();
         illustration.AddThemeStyleboxOverride("panel", _artFrame);
         _picture = illustration.GetNode<TextureRect>("Picture");
         _picture.Draw += DrawPicture;
@@ -85,6 +81,7 @@ public partial class ObserverContestCard : Control
         {
             _won = won;
             _face.AddThemeStyleboxOverride("panel", won ? _winningFace : _normalFace);
+            _face.SelfModulate = won ? WinningBorder : Colors.White;
             _points.AddThemeColorOverride("font_color", won ? WinningPoints : _normalPoints);
         }
         if (!ReferenceEquals(shownCard, source) || directStrike != direct || _contestType != type ||
@@ -96,7 +93,8 @@ public partial class ObserverContestCard : Control
             _picture.Texture = null;
             _contestType = type;
             _element = ObserverArtCatalog.ElementColor(element);
-            _artFrame.BorderColor = new Color(_element, _artFrame.BorderColor.A);
+            // 每张卡单独着色，不能修改其他卡共用的原件。
+            _artFrame.ModulateColor = _element;
             _title.Text = ObserverArtCatalog.CardName(source.Name, source.DefineId);
             _description.Text = string.IsNullOrWhiteSpace(source.Description)
                 ? $"发起{ObserverArtCatalog.ContestName(_contestType)}{(direct ? "直击" : "拼点")}" : source.Description;

@@ -55,7 +55,7 @@ namespace UnityWorld.Tests
             var swords = npc.GetAllCards().Where(card => card.DefineId == "card_fabao_jian").ToArray();
             bool IsForm(Card card) => card.IsZhaoShi;
             Check(!npc.GetAllCards().Any(IsForm), "格外法宝不提前发招式");
-            ExpectInvalid(() => npc.EquipFaBao(swords[1].Id), "旧手动入口不能绕过装备格", "覆盖装备格");
+            ExpectRejected(npc.EquipFaBao(swords[1].Id), "旧手动入口不能绕过装备格", "覆盖装备格");
             int sp = npc.GetFieldSize();
             npc.Stats.AddModifier("SpMax", StatModifier.Override(sp + 2));
             var manager = NpcMgr.Instance;
@@ -283,7 +283,7 @@ namespace UnityWorld.Tests
                 var loose = right.GainCard(card.ID);
                 right.PlaceBackpackCard(loose.Id, 1, 4);
                 Check(NpcSystemBackpack.IsVitalCard(right.GetBackpackSnapshot(), right.GetBackpackPlacements()[vitalId]), "第二张候选按普通卡摆");
-                ExpectInvalid(() => right.UnassignCard(vitalId), "扩展位上有卡时拒绝拆包", "越出");
+                ExpectRejected(right.UnassignCard(vitalId), "扩展位上有卡时拒绝拆包", "越出");
                 Check(NpcSystemBackpack.IsVitalCard(right.GetBackpackSnapshot(), right.GetBackpackPlacements()[vitalId]), "失败后保留本命物");
                 right.UnassignCard(layout.PlacedCards[2].CardId);
                 right.UnassignCard(vitalId);

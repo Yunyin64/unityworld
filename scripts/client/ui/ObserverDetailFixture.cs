@@ -104,7 +104,7 @@ internal static class ObserverDetailFixture
         if (Tip() != null) throw new InvalidOperationException("鼠标静止时，离场卡的提示未回收。");
         pack.Submit(fixture, snapshot.TicksPerBatch, false);
         HoverCell(4, 0);
-        if (Tip() != null || !pack.TooltipText.Contains("格 (5, 1)")) throw new InvalidOperationException("空格残留卡牌详情或丢失坐标说明。");
+        if (Tip() != null || !pack.Board.TooltipText.Contains("格 (5, 1)")) throw new InvalidOperationException("空格残留卡牌详情或丢失坐标说明。");
 
         layout.FieldScroll.EnsureControlVisible(list);
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -161,8 +161,13 @@ internal static class ObserverDetailFixture
         var catalog = Xianxia.Client.Templates.TemplateCatalog.Load(GameBootstrap.ResolveDataRoot());
         var template = catalog.GetNpc("test_npc_a")!;
         var draft = Xianxia.Client.Templates.TemplateDocumentConverter.FromDefinition(template);
-        var backpack = new TemplateBackpackView { Position = new Vector2(345, 110), Size = new Vector2(335, 335) };
-        view.AddChild(backpack);
+        // 使用真实模板界面，避免只在夹具里给空控件补一份背包。
+        var panel = GD.Load<PackedScene>("res://scenes/templates/template_loadout.tscn").Instantiate<TemplateLoadoutPanel>();
+        panel.Position = new Vector2(345, 40);
+        view.AddChild(panel);
+        var backpack = panel.Backpack;
+        if (backpack.GetNode<BackpackView>("BoardSurface").SceneFilePath != "res://scenes/ui/Backpack.tscn")
+            throw new InvalidOperationException("模板编辑器没有使用公共背包场景。");
         backpack.Configure(catalog, draft, true, null);
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var blade = draft.Entries.Single(entry => entry.CardDefineId == "card_fabao_jian");
@@ -173,7 +178,7 @@ internal static class ObserverDetailFixture
         if (tip.GetNode<Label>("%Title").Text != "长剑" || tip.GetNode<Control>("%Shape").GetChildCount() != 2 ||
             !tip.GetNode<Label>("%Description").Text.Contains("己方斩击"))
             throw new InvalidOperationException("模板背包没有按草稿的实际占格和定义绑定共享详情。");
-        backpack.QueueFree();
+        panel.QueueFree();
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         if (layer.GetChildren().OfType<CardTip>().Any(panel => panel.IsVisibleInTree()))
             throw new InvalidOperationException("模板背包销毁后仍显示卡牌详情。");

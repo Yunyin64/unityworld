@@ -7,6 +7,7 @@ using UnityWorld.Game.Domain;
 using UnityWorld.Game.World;
 using Xianxia.Client.Battle;
 using Xianxia.Client.Templates;
+using Xianxia.Client.UI.Practice;
 
 namespace Xianxia.Client.UI;
 
@@ -44,6 +45,7 @@ internal static partial class PlayerLoadoutHostCheck
                 actor.GainCard("card_item_lingshi", 3);
                 actor.GainEquip("card_fabao_jian", "long_sword");
                 await CheckHexPlayer(home, actor);
+                await CheckPracticePlayback(home, actor);
             }
             finally { WorldMgr.End(); }
             await CheckTemplateRotation(home);
@@ -117,7 +119,11 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(tree, 3);
         var tip = tree.Root.GetNode<DetailTips>("ClientDetailTips").GetChildren().OfType<CardTip>().Single(t => t.Visible);
         Check(tip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center") &&
-            tip.GetNode<Polygon2D>("%Backpack/Cell_3_0").Color == new Color("cfa66a"), "圆心和装备格可区分");
+            tip.GetNode<Polygon2D>("%Backpack/Cell_3_0").Color == UiPalette.Get("detail.equipment") &&
+            tip.GetNode<Sprite2D>("%Backpack/Cell_2_2/Center").Texture == GameBootstrap.Assets.UiImage("scan.origin") &&
+            tip.GetNode<Sprite2D>("%Backpack/Cell_2_2/Center").SelfModulate == UiPalette.Get("detail.value") &&
+            UiPalette.Get("detail.value") != UiPalette.Get("detail.equipment"),
+            "圆心和装备格可区分");
         await Capture(tree, "hex-equipment.png");
         var layout = actor.GetBackpackSnapshot().ToLevelDefinition(1, catalog.GetCultivation("hex_check_Wu"));
         var changed = new CardTipData("圆心检查", "") { Layout = layout, ScanMode = BackpackScanMode.Outward };
@@ -159,6 +165,8 @@ internal static partial class PlayerLoadoutHostCheck
         var observer = surface.GetNode<ObserverBackpackView>("Grid");
         observer.GetNode<Control>("GridPreview").Hide();
         observer.Configure(new ObserverArtCatalog());
+        Check(observer.Board.SceneFilePath == board.GetNode<BackpackView>("BoardSurface").SceneFilePath &&
+            observer.Board.SceneFilePath == "res://scenes/ui/Backpack.tscn", "战斗和紫府必须使用同一个背包场景");
         observer.Submit(snapshot, 10, false);
         await Frames(tree, 2);
         var layer = tree.Root.GetNode<DetailTips>("ClientDetailTips");
@@ -172,7 +180,7 @@ internal static partial class PlayerLoadoutHostCheck
             await HoverUntil(tree, () => AtCell(first.X, first.Y), Shown);
             Check(Shown(), "观战异形牌悬停命中");
             await HoverUntil(tree, () => AtCell(4, 0), () => !Shown());
-            Check(!Shown() && observer.TooltipText == "", "观战外框中的无效格不会命中卡牌或格子");
+            Check(!Shown() && observer.Board.TooltipText == "", "观战外框中的无效格不会命中卡牌或格子");
         }
         surface.QueueFree();
         GD.Print("HEX_PATH_OK equipment=3 center=changed expansion=31 reserve=restored observer=hover+hole");
@@ -287,6 +295,7 @@ internal static partial class PlayerLoadoutHostCheck
         Check(View().MainCardId == main.Id && overlay.FindCard(pair[1].Id)!.Rotation == BackpackRotation.Clockwise300 &&
             Find("card_jin_slash").BoardPosition == reserve.BoardPosition, "未保存换功法撤销，保留备战和朝向");
         await Capture(tree, "reopened.png");
+        await CheckPracticeBoard(home, actor, board, View(), reserve.Id);
         // 在可拆物品上旋转并取消拖动，右键仍属于拖动，空闲才拆分。
         bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
         var stack = Find("card_item_lingshi");
@@ -306,5 +315,115 @@ internal static partial class PlayerLoadoutHostCheck
         overlay.QueueFree();
         await Frames(tree, 2);
         GD.Print("HEX_PLAYER_OK rotation=60+300 turns=6 switched=true reopened=true");
+    }
+    // 装配专项的最后使用已保存的正式构筑，收功后的伤势与消耗不会影响其他摆位用例。
+    private static async Task CheckPracticePlayback(TestHome home, Npc actor)
+    {
+        var tree = home.GetTree();
+        var action = BehaviorMgr.Instance.GetCards(actor.Id).First(card => card.DefineId == "Behavior_practice");
+        var page = GD.Load<PackedScene>("res://scenes/practice/practice_preparation.tscn").Instantiate<PracticePreparation>();
+        home.AddChild(page);
+        PracticeStage? stage = null;
+        int settlements = 0;
+        try
+        {
+            page.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            page.Open(actor, BehaviorCardDataMgr.Instance.Get(action.DefineId).DurationWeeks);
+            page.StartRequested += () =>
+            {
+                var prepared = CultivationMgr.Instance.PreparePractice(actor, action.Id);
+                stage = prepared.Stage ?? throw new InvalidOperationException(prepared.Issue);
+                page.Begin(stage, null);
+            };
+            page.Settled += _ => settlements++;
+            await Frames(tree, 3);
+            var board = page.GetNode<BackpackView>("%Board");
+            var arena = page.GetNode<ObserverArena>("%Arena");
+            var start = page.GetNode<Button>("%StartButton");
+            var before = board.GetGlobalRect().GetCenter();
+            Check(!arena.Visible && !start.Disabled, "正式配装可开始，准备时未显示战斗舞台");
+            Click(tree.Root, start.GetGlobalTransformWithCanvas() * (start.Size / 2));
+            var run = stage ?? throw new InvalidOperationException("点击开始没有创建闭关副本");
+            var timeout = Godot.Time.GetTicksMsec() + 5000;
+            while (run.CurrentTick == 0 && Godot.Time.GetTicksMsec() < timeout)
+            {
+                Check(board.IsVisibleInTree(), "背包在过场中消失");
+                await Frames(tree, 1);
+            }
+            var at = board.GetGlobalRect().GetCenter();
+            var target = page.GetNode<Control>("%StageSlot").GetGlobalRect().GetCenter();
+            Check(run.CurrentTick > 0 && ReferenceEquals(page.GetNode<ObserverBackpackView>("%Grid").Board, board) &&
+                arena.IsVisibleInTree() && !start.IsVisibleInTree() && page.GetNode<Control>("%Seated").IsVisibleInTree() &&
+                at.IsEqualApprox(target) && at.X > before.X && at.Y < before.Y, "同一块背包移到舞台中上方后启动");
+            Press(page.GetNode<Button>("%Pause"));
+            int heldTick = run.CurrentTick;
+            await tree.ToSignal(tree.CreateTimer(.25), SceneTreeTimer.SignalName.Timeout);
+            Check(run.CurrentTick == heldTick, "暂停期间仍推进了闭关");
+            await Capture(tree, "practice-stage.png");
+            Press(page.GetNode<Button>("%Skip"));
+            timeout = Godot.Time.GetTicksMsec() + 5000;
+            while (settlements == 0 && Godot.Time.GetTicksMsec() < timeout) await Frames(tree, 1);
+            Check(settlements == 1 && run.IsFinished && run.CurrentTick == run.MaxTicks &&
+                page.GetNode<Button>("%Leave").IsVisibleInTree(), "从暂停跳过仍跑完原局并收功一次");
+        }
+        finally
+        {
+            page.SetProcess(false);
+            stage?.Cleanup();
+            page.QueueFree();
+            await Frames(tree, 1);
+        }
+    }
+
+    // 同一套真实配装跨页面观察。两处可有不同的留白，比较相对于主包的占格与实例而非像素。
+    private static async Task CheckPracticeBoard(TestHome home, Npc actor, PlayerLoadoutGrid editor,
+        PlayerLoadoutView loadout, int reserveId)
+    {
+        var tree = home.GetTree();
+        var page = GD.Load<PackedScene>("res://scenes/practice/practice_preparation.tscn").Instantiate<PracticePreparation>();
+        home.AddChild(page);
+        try
+        {
+            page.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            page.Open(actor, BehaviorCardDataMgr.Instance.Get("Behavior_practice").DurationWeeks);
+            await Frames(tree, 2);
+            var preview = page.GetNode<BackpackView>("%Board");
+            var original = editor.GetNode<BackpackView>("BoardSurface");
+            Check(preview.SceneFilePath == original.SceneFilePath && preview.SceneFilePath == "res://scenes/ui/Backpack.tscn",
+                "修炼和紫府应使用同一个场景");
+            var saved = actor.GetBackpackSnapshot();
+            var main = PlayerLoadoutView.MainAnchor(saved);
+            var previewMain = preview.FindByKey($"{actor.Id}/{loadout.MainCardId}")?.Cells
+                ?? throw new InvalidOperationException("修炼准备没有显示已保存的主功法");
+            var offset = new BackpackCell(previewMain.Min(c => c.X) - main.X, previewMain.Min(c => c.Y) - main.Y);
+            foreach (var entry in saved.PlacedCards.Where(entry => entry.Position.HasValue))
+            foreach (var cell in entry.OccupiedCells)
+            {
+                var at = new BackpackCell(cell.X + loadout.FieldOffset.X, cell.Y + loadout.FieldOffset.Y);
+                var expected = original.Find(at);
+                var displayed = preview.Find(new(offset.X + cell.X, offset.Y + cell.Y));
+                Check(expected != null && expected.Key == $"{actor.Id}/{entry.CardId}" &&
+                    displayed?.Key == expected.Key && displayed.Face.Rotation == expected.Face.Rotation,
+                    "修炼预览与紫府保存的朝向和占格应一致");
+            }
+            string key = $"{actor.Id}/{reserveId}";
+            var reserve = preview.FindByKey(key)?.Cells.First()
+                ?? throw new InvalidOperationException("修炼准备没有显示已保存的备战卡");
+            Vector2 Target() => preview.GetGlobalTransformWithCanvas() * preview.Grid.Center(reserve);
+            await HoverUntil(tree, Target, () => preview.Hovered?.Key == key);
+            Check(preview.Hovered?.Face.IsReserve == true && preview.Hovered.Key == key, "修炼可查看主包外的备战卡");
+            Click(tree.Root, Target(), MouseButton.Right);
+            Check(preview.Find(reserve)?.Key == key && actor.GetReserveIds().Contains(reserveId), "修炼右键不得卸下备战卡");
+            Click(tree.Root, Target());
+            await Frames(tree, 1);
+            Check(DetailTips.IsPinned(preview, key), "修炼点击能固定详情");
+            page.Hide();
+            Check(!DetailTips.IsPinned(preview, key), "进入整备时不能残留修炼详情");
+        }
+        finally
+        {
+            page.QueueFree();
+            await Frames(tree, 2);
+        }
     }
 }

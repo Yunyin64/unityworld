@@ -1,20 +1,17 @@
 [gd_scene format=3]
 
-[ext_resource type="Theme" path="res://scenes/battle/observer_theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/battle.tres" id="theme"]
 
 [ext_resource type="Script" path="res://scripts/client/ui/ObserverBackpackView.cs" id="grid"]
+[ext_resource type="PackedScene" path="res://scenes/ui/Backpack.tscn" id="board"]
 [ext_resource type="Script" path="res://scripts/client/ui/ObserverManaAuraLayer.cs" id="auras"]
 [ext_resource type="Shader" path="res://assets/presentation/mana_aura.gdshader" id="aura_shader"]
 [ext_resource type="Shader" path="res://assets/presentation/mana_dissolve.gdshader" id="dissolve_shader"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/mana/mana_dust.png" id="dust"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/dust.tres" id="dust"]
 
-[ext_resource type="Texture2D" uid="uid://csgwgadfmi5bs" path="res://assets/art/ui/backpack_base.png" id="backpack"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/pack.tres" id="backpack"]
 
-[ext_resource type="ShaderMaterial" path="res://scenes/battle/observer_paper.tres" id="ink"]
-
-[sub_resource type="AtlasTexture" id="Texture_backpack"]
-atlas = ExtResource("backpack")
-region = Rect2(0, 0, 1122, 1402)
+[ext_resource type="ShaderMaterial" path="res://assets/presentation/materials/arena/paper.tres" id="ink"]
 
 [node name="Backpack" type="Control"]
 offset_right = 348.0
@@ -28,21 +25,18 @@ anchor_bottom = 1.0
 offset_bottom = -30.0
 mouse_filter = 2
 material = ExtResource("ink")
-texture = SubResource("Texture_backpack")
+texture = ExtResource("backpack")
 expand_mode = 1
 stretch_mode = 0
 
 [node name="Title" type="Label" parent="."]
+theme_type_variation = &"OverlayAccentValue"
 anchor_right = 1.0
 offset_left = 44.0
 offset_top = 18.0
 offset_right = -44.0
 offset_bottom = 41.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(1, 0.821, 0.535, 1)
-theme_override_constants/outline_size = 3
-theme_override_colors/font_outline_color = Color(0.03, 0.084, 0.084, 0.92)
-theme_override_font_sizes/font_size = 20
 text = "我方 · 储物阵"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -50,16 +44,13 @@ text_overrun_behavior = 3
 clip_text = true
 
 [node name="Scan" type="Label" parent="."]
+theme_type_variation = &"OverlayInverseCaption"
 anchor_right = 1.0
 offset_left = 35.0
 offset_top = 41.0
 offset_right = -35.0
 offset_bottom = 62.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.884, 0.939, 0.852, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.084, 0.084, 0.92)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 15
 text = "逐行 · 第1轮 · 1/5批 · 第1行"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -79,6 +70,8 @@ script = ExtResource("grid")
 DustIcon = ExtResource("dust")
 DissolveShader = ExtResource("dissolve_shader")
 
+[node name="BoardSurface" parent="Grid" instance=ExtResource("board")]
+
 [node name="GridPreview" type="Panel" parent="Grid"]
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -86,11 +79,10 @@ mouse_filter = 2
 theme_type_variation = &"CellPanel"
 
 [node name="Caption" type="Label" parent="Grid/GridPreview"]
+theme_type_variation = &"InverseSecondaryValue"
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.73, 0.76, 0.76, 1)
-theme_override_font_sizes/font_size = 20
 text = "背包格与卡牌"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -123,13 +115,12 @@ mouse_filter = 2
 theme_type_variation = &"DarkPanel"
 
 [node name="Progress" type="Label" parent="ScanState"]
+theme_type_variation = &"InverseCaption"
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 6.0
 offset_right = -6.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.9098, 0.8902, 0.80784, 1)
-theme_override_font_sizes/font_size = 15
 text = "进度 0/10 Tick  常速"
 horizontal_alignment = 1
 vertical_alignment = 1

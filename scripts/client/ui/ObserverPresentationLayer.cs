@@ -11,35 +11,59 @@ namespace Xianxia.Client.UI;
 public partial class ObserverPresentationLayer : Control
 {
     private ObserverBattleLayout? _layout;
+    private ObserverBackpackView? practicePack;
+    private ObserverArtCatalog art = null!;
     private IReadOnlyList<PresentationCue> _cues = Array.Empty<PresentationCue>();
     private readonly Dictionary<(int Generation, long Sequence), int> _textLanes = new();
 
     internal void Configure(ObserverBattleLayout layout)
     {
         _layout = layout;
+        art = layout.Art;
+    }
+
+    // 单人闭关沿用真实分配、发动、消散事件，不创建敌方、拼点槽或交手镜头。
+    internal void ConfigurePractice(ObserverBackpackView pack, ObserverArtCatalog catalog)
+    {
+        practicePack = pack;
+        art = catalog;
     }
 
     public void Submit(IReadOnlyList<PresentationCue> cues)
     {
         _cues = cues;
+        if (practicePack != null)
+        {
+            SubmitPack(practicePack, cues, null, false);
+            QueueRedraw();
+            return;
+        }
         AssignTextLanes(cues);
         for (int i = 0; i < _layout!.Packs.Length; i++)
-        {
-            int? id = _layout.Packs[i].NpcId;
-            var owned = cues.Where(c => c.Event.NpcId == id);
-            var flashes = owned.Where(c => c.Event.CardUsed != null && c.Event.Card != null)
-                .Select(c => new KeyValuePair<int, float>(c.Event.Card!.Id, MathF.Sin((float)c.Progress * MathF.PI)));
-            var hidden = owned.Where(c => c.Event.CardAdded != null && c.Event.Card != null).Select(c => c.Event.Card!.Id);
-            if (_layout.Pending.Card(i) is { } pending)
-                hidden = hidden.Append(pending.CardId);
-            _layout.Packs[i].SetEffects(flashes, hidden);
-            _layout.Packs[i].SetRemovals(cues);
-        }
+            SubmitPack(_layout.Packs[i], cues, _layout.Pending.Card(i), true);
         QueueRedraw();
+    }
+
+    private static void SubmitPack(ObserverBackpackView pack, IReadOnlyList<PresentationCue> cues,
+        PendingSnapshot? pending, bool fliesIn)
+    {
+        var owned = cues.Where(c => c.Event.NpcId == pack.NpcId);
+        var flashes = owned.Where(c => c.Event.CardUsed != null && c.Event.Card != null)
+            .Select(c => new KeyValuePair<int, float>(c.Event.Card!.Id, MathF.Sin(c.Progress * MathF.PI)));
+        var hidden = owned.Where(c => fliesIn && c.Event.CardAdded != null && c.Event.Card != null).Select(c => c.Event.Card!.Id);
+        if (pending != null) hidden = hidden.Append(pending.CardId);
+        pack.SetEffects(flashes, hidden);
+        pack.SetRemovals(cues);
     }
 
     public override void _Draw()
     {
+        if (practicePack != null)
+        {
+            foreach (var cue in _cues)
+                if (cue.Event.ManaAssigned != null) DrawMana(cue, 1f);
+            return;
+        }
         if (_layout == null) return;
         float backpackOpacity = _layout.Stage.BackpackOpacity;
         if (backpackOpacity > .01f)
@@ -91,11 +115,11 @@ public partial class ObserverPresentationLayer : Control
         var end = From(pack, ObserverCardSurface.Anchor(pack.Grid, card.Cells));
         float t = Ease(Mathf.Clamp((p - 0.12f) / 0.78f, 0, 1));
         var at = start.Lerp(end, t) + new Vector2(0, -MathF.Sin(t * MathF.PI) * Math.Min(36, start.DistanceTo(end) * 0.2f));
-        var color = _layout!.Art.ManaColor(mana.Element);
+        var color = art.ManaColor(mana.Element);
         DrawCircle(start, 12 + p * 12, new Color(color, Math.Max(0, 1 - p * 4) * 0.65f * opacity));
         DrawCircle(at, 18, new Color(color, 0.16f * opacity));
         DrawLine(at, at.Lerp(start, 0.14f), new Color(color, 0.45f * opacity), 4);
-        var texture = _layout!.Art.Mana(mana.Element);
+        var texture = art.Mana(mana.Element);
         float size = p < 0.88f ? 30 : Mathf.Lerp(30, 14, (p - 0.88f) / 0.12f);
         if (texture != null) DrawTextureRect(texture, new Rect2(at - Vector2.One * size / 2, Vector2.One * size), false, new Color(Colors.White, opacity));
         else DrawCircle(at, size / 3, new Color(color, opacity));
@@ -152,11 +176,11 @@ public partial class ObserverPresentationLayer : Control
         float baseline = stage.IsFocused(side) ? stage.HeightAt(side) * .42f : 16;
         var at = stage.HeadAt(side) + new Vector2(lane % 2 == 0 ? spread : -spread, baseline + (lane / 2) * 54 - p * 27);
         if (damage.HpDamage > 0)
-            StageText($"−{damage.HpDamage}", at, (int)((heavy ? 46 : 37) * pop), new Color(heavy ? "ffd2aa" : "ffad98"), fade, heavy ? 8 : 6);
+            StageText($"−{damage.HpDamage}", at, (int)((heavy ? 46 : 37) * pop), heavy ? UiPalette.Get("battle.heavy") : UiPalette.Get("battle.damage"), fade, heavy ? 8 : 6);
         if (damage.ShieldAbsorbed > 0)
         {
             float y = damage.HpDamage > 0 ? 23 : 0;
-            StageText($"护盾 −{damage.ShieldAbsorbed}", at + new Vector2(0, y), 21, new Color("b4ebff"), fade, 4);
+            StageText($"护盾 −{damage.ShieldAbsorbed}", at + new Vector2(0, y), 21, UiPalette.Get("battle.shield"), fade, 4);
         }
     }
 
@@ -196,7 +220,7 @@ public partial class ObserverPresentationLayer : Control
         }
         var at = stage.HeadAt(side) + new Vector2(0, textY - lane * 24 - p * 10);
         StageText(ObserverArtCatalog.CardName(cue.Event.Card.Name, cue.Event.Card.DefineId) + " · 生效",
-            at, 21, new Color("fff0b4"), Fade(p), 3);
+            at, 21, UiPalette.Get("text.gold"), Fade(p), 3);
     }
 
     private void FloatingText(string text, Vector2 at, int size, Color color, float alpha, int outline)
@@ -204,7 +228,7 @@ public partial class ObserverPresentationLayer : Control
         var font = GetThemeDefaultFont();
         float width = font.GetStringSize(text, fontSize: size).X;
         var pos = at - new Vector2(width / 2, 0);
-        DrawStringOutline(font, pos, text, HorizontalAlignment.Left, -1, size, outline, new Color("25353d", alpha));
+        DrawStringOutline(font, pos, text, HorizontalAlignment.Left, -1, size, outline, new Color(UiPalette.Get("text.primary"), alpha));
         DrawString(font, pos, text, HorizontalAlignment.Left, -1, size, new Color(color, alpha));
     }
 
@@ -229,7 +253,7 @@ public partial class ObserverPresentationLayer : Control
         }
     }
 
-    private ObserverBackpackView? Pack(int npcId) => _layout!.Packs.FirstOrDefault(p => p.NpcId == npcId);
+    private ObserverBackpackView? Pack(int npcId) => practicePack ?? _layout?.Packs.FirstOrDefault(p => p.NpcId == npcId);
     // 所有落点从控件转换到统一效果画布；窗口缩放不改变零基格坐标。
     private Vector2 From(CanvasItem control, Vector2 local) => GetGlobalTransform().AffineInverse() * (control.GetGlobalTransform() * local);
     private static float Ease(float p) => p * p * (3 - 2 * p);

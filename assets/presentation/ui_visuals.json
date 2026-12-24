@@ -1,0 +1,109 @@
+{
+    "layout": {
+        "methodAnchorY": 0.57,
+        "methodSize": 0.56,
+        "creatureHeight": 0.82
+    },
+    "images": {
+        "loadout.actor": {"texture": "art/ui/loadout/cultivator.png"},
+        "loadout.method": {"texture": "art/ui/loadout/method_slot.png"},
+        "practice.field": {"texture": "art/ui/practice/field.png"},
+        "recruitment.target": {"texture": "art/ui/common/target.png"},
+        "reward.available": {"texture": "art/ui/common/available.png"},
+        "indicators": {
+            "texture": "art/ui/indicators.png",
+            "regions": {
+                "calendar.NewMoon": [0, 0, 64, 64],
+                "calendar.FirstQuarter": [64, 0, 64, 64],
+                "calendar.FullMoon": [128, 0, 64, 64],
+                "calendar.LastQuarter": [192, 0, 64, 64],
+                "contest.Zhan": [0, 64, 64, 64],
+                "contest.Da": [64, 64, 64, 64],
+                "contest.Ci": [128, 64, 64, 64],
+                "contest.SheJi": [192, 64, 64, 64],
+                "contest.Block": [0, 128, 64, 64],
+                "contest.Parry": [64, 128, 64, 64],
+                "contest.Dodge": [128, 128, 64, 64],
+                "contest.default": [192, 128, 64, 64]
+            }
+        },
+        "creature": {
+            "texture": "art/battle/poses/creature.png",
+            "regions": {
+                "creature.ready": [12, 25, 600, 369],
+                "creature.guard": [625, 25, 622, 369],
+                "creature.stride": [8, 410, 640, 365],
+                "creature.gather": [653, 410, 590, 366],
+                "creature.strike": [3, 823, 622, 369],
+                "creature.down": [625, 817, 625, 369]
+            }
+        },
+        "feedback": {
+            "texture": "art/battle/feedback.png",
+            "regions": {
+                "effect.Zhan": [0, 0, 192, 144],
+                "effect.Ci": [192, 0, 192, 144],
+                "effect.Da": [384, 0, 192, 144],
+                "effect.Block": [0, 144, 192, 144],
+                "effect.Dodge": [192, 144, 192, 144],
+                "effect.cast": [384, 144, 192, 144],
+                "effect.spark": [0, 288, 192, 144],
+                "effect.glow": [192, 288, 192, 144],
+                "effect.reward": [384, 288, 192, 144]
+            }
+        },
+        "costs": {
+            "texture": "art/ui/costs.png",
+            "regions": {
+                "cost.Jin.full": [0, 0, 32, 32],
+                "cost.Mu.full": [32, 0, 32, 32],
+                "cost.Shui.full": [64, 0, 32, 32],
+                "cost.Huo.full": [96, 0, 32, 32],
+                "cost.Tu.full": [128, 0, 32, 32],
+                "cost.None.full": [160, 0, 32, 32],
+                "cost.Jin.empty": [0, 32, 32, 32],
+                "cost.Mu.empty": [32, 32, 32, 32],
+                "cost.Shui.empty": [64, 32, 32, 32],
+                "cost.Huo.empty": [96, 32, 32, 32],
+                "cost.Tu.empty": [128, 32, 32, 32],
+                "cost.None.empty": [160, 32, 32, 32],
+                "placement.valid": [0, 64, 32, 32],
+                "reward.pending": [32, 64, 32, 32],
+                "reward.reached": [64, 64, 32, 32]
+            }
+        },
+        "map": {
+            "texture": "art/ui/exploration/markers.png",
+            "regions": {"map.landmark": [0, 0, 64, 64], "map.destination": [64, 0, 64, 64], "map.atmosphere": [128, 0, 64, 64]}
+        },
+        "recruitment.backdrop": {"texture": "art/battle/moon_gate_arena.png"},
+        "scan.origin": {"texture": "art/ui/icons/scan_origin.png"}
+    },
+    "sceneImages": {
+        "arena": {"texture": "art/battle/moon_gate_arena_wide.png"},
+        "cell_preview": {"texture": "art/exploration/character_cell/grassland.png"},
+        "cultivator": {"texture": "art/ui/loadout/cultivator.png"},
+        "dust": {"texture": "art/icons/mana/mana_dust.png"},
+        "first_face": {"texture": "art/battle/poses/swordsman_face.png"},
+        "home": {"texture": "art/backgrounds/qinglan_arena.png"},
+        "log": {"texture": "art/ui/combat_log_panel.png", "region": [0, 61, 2172, 598]},
+        "menu_info": {"texture": "art/exploration/character_cell/info.png"},
+        "menu_zifu": {"texture": "art/exploration/character_cell/zifu.png"},
+        "mist": {"texture": "art/exploration/backgrounds/gray_fog.png"},
+        "mountains": {"texture": "art/battle/moon_gate_mountain_panorama.png"},
+        "pack": {"texture": "art/ui/backpack_base.png", "region": [0, 0, 1122, 1402]},
+        "portrait": {"texture": "art/characters/jade_swordsman.png", "region": [450, 260, 480, 445]},
+        "seated": {"texture": "art/exploration/character_cell/meditating_cultivator.png"},
+        "second_face": {"texture": "art/battle/poses/pyromancer_face.png"},
+        "sky": {"texture": "art/battle/moon_gate_sky_plate.png"},
+        "stats": {"texture": "art/ui/character_stats_panel.png", "region": [48, 107, 2077, 503]},
+        "preview_background": {"texture": "art/backgrounds/qinglan_arena.png", "region": [0, 0, 1672, 941]},
+        "preview_gourd": {"texture": "art/icons/artifacts/spirit_gourd.png", "region": [160, 56, 891, 1161]},
+        "preview_sword": {"texture": "cards/jade_sword.png", "region": [495, 4, 264, 1245]},
+        "preview_talisman": {"texture": "art/icons/artifacts/fire_talisman.png", "region": [179, 14, 961, 1232]},
+        "preview_bell": {"texture": "art/icons/artifacts/bronze_bell.png", "region": [121, 70, 1117, 1087]},
+        "preview_pyromancer_face": {"texture": "art/characters/crimson_cultivator.png", "region": [205, 200, 500, 460]},
+        "preview_swordsman": {"texture": "art/characters/jade_swordsman.png", "region": [58, 157, 1183, 991]},
+        "preview_pyromancer": {"texture": "art/characters/crimson_cultivator.png", "region": [44, 78, 1201, 1118]}
+    }
+}

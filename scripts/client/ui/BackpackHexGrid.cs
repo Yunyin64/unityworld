@@ -111,7 +111,7 @@ internal readonly record struct BackpackHexGrid(Vector2 Start, float Width, int 
         foreach (var part in Geometry2D.IntersectPolygons(quad, Corners(cell)))
         {
             var uv = part.Select(p => (region.Position + ((inverse * p) / size + Vector2.One / 2) * region.Size) / sheetSize).ToArray();
-            view.DrawColoredPolygon(part, new Color(1, 1, 1, alpha), uv, sheet);
+            view.DrawColoredPolygon(part, new Color(Colors.White, alpha), uv, sheet);
         }
     }
 }

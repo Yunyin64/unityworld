@@ -6,22 +6,40 @@ using Xianxia.Client.Battle;
 
 namespace Xianxia.Client.UI;
 
+/// <summary>战斗与整备共用卡面。只有实时快照可以点亮费用、显示冻结和释放。</summary>
+internal readonly record struct BackpackFace(string DefineId, string Name, int Rotation,
+    IEnumerable<KeyValuePair<string, int>> Mana)
+{
+    internal bool IsMain { get; init; }
+    internal bool IsVital { get; init; }
+    internal bool IsEquipped { get; init; }
+    internal bool IsWound { get; init; }
+    internal bool IsReserve { get; init; }
+    internal bool OnShelf { get; init; }
+    internal int Stack { get; init; }
+    internal CardSnapshot? Live { get; init; }
+
+    internal static BackpackFace From(CardSnapshot card) => new(card.DefineId, card.Name, card.Rotation,
+        card.RequiredElements.Select(e => KeyValuePair.Create(e.Element, e.Amount)))
+    {
+        IsMain = card.IsMain, IsVital = card.IsVital, IsEquipped = card.IsEquipped,
+        IsWound = card.IsWound, Live = card
+    };
+}
+
 /// <summary>按每张实例快照分配显示份额。几何、图像、名称和费用标识交给统一卡面。</summary>
 internal static class ObserverCardPainter
 {
     private static readonly string[] ElementOrder = { "Jin", "Mu", "Shui", "Huo", "Tu" };
     private readonly record struct Segment(string Element, bool Lit);
 
-    internal static SharedCardFace.Cost[] Costs(CardSnapshot card) => Costs(Requirements(card), card.AssignedElements);
-
-    private static IEnumerable<KeyValuePair<string, int>> Requirements(CardSnapshot card) =>
-        card.RequiredElements.Select(e => KeyValuePair.Create(e.Element, e.Amount));
+    internal static SharedCardFace.Cost[] Costs(CardSnapshot card) => Costs(BackpackFace.From(card).Mana, card.AssignedElements);
 
     internal static SharedCardFace.Cost[] Costs(IEnumerable<KeyValuePair<string, int>> mana,
         IReadOnlyList<string>? assigned) => Project(mana, assigned, null);
 
     private static SharedCardFace.Cost[] Project(IEnumerable<KeyValuePair<string, int>> mana,
-        IReadOnlyList<string>? assigned, List<Segment>? segments)
+        IReadOnlyList<string>? assigned, List<Segment>? segments, bool preview = false)
     {
         // null / 不完整不是零。只有可靠的空清单才能画成 0/N。
         bool known = assigned != null && !assigned.Any(string.IsNullOrWhiteSpace);
@@ -45,20 +63,26 @@ internal static class ObserverCardPainter
                 }
                 segments?.Add(new Segment(element, lit));
             }
-            costs.Add(new SharedCardFace.Cost(group.Key, required, known ? current : -1));
+            costs.Add(new SharedCardFace.Cost(group.Key, required, preview ? null : known ? current : -1));
         }
         return costs.ToArray();
     }
 
     public static void Draw(Control view, ObserverArtCatalog art, CardSnapshot card, Rect2 bounds,
-        IReadOnlyList<Rect2> cells, int mainRow, float alpha = 1, float flash = 0)
+        IReadOnlyList<Rect2> cells, int mainRow, float alpha = 1, float flash = 0) =>
+        Draw(view, art, BackpackFace.From(card), bounds, cells, mainRow, alpha, flash);
+
+    // 卡面和飞行中的牌共用同一个画法。静态构筑只显示需求，不虚构已充入的灵元数。
+    internal static void Draw(Control view, ObserverArtCatalog art, BackpackFace card, Rect2 bounds,
+        IReadOnlyList<Rect2> cells, int mainRow, float alpha = 1, float flash = 0, bool selected = false)
     {
         if (cells.Count == 0 || alpha <= 0) return;
+        if (card.OnShelf && !selected) alpha *= .74f;
         var segments = new List<Segment>();
-        var costs = Project(Requirements(card), card.AssignedElements, segments);
+        var costs = Project(card.Mana, card.Live?.AssignedElements, segments, preview: card.Live == null);
         if (segments.Count == 0)
         {
-            var ground = card.IsWound ? new Color("341916") : new Color("101b19");
+            var ground = card.IsWound ? UiPalette.Get("combatCard.wound") : UiPalette.Get("combatCard.base");
             foreach (var cell in cells) view.DrawColoredPolygon(BackpackHexGrid.Corners(cell), new Color(ground, alpha));
         }
         float left = bounds.Position.X;
@@ -67,7 +91,7 @@ internal static class ObserverCardPainter
             var segment = segments[part];
             // 实付段保留五行色相，只有段内细带使用亮色，避免满充整格发光。
             var accent = Bright(segment.Element);
-            var color = new Color("050d10").Lerp(accent, segment.Lit ? .24f : .055f);
+            var color = UiPalette.Get("combatCard.slot").Lerp(accent, segment.Lit ? .24f : .055f);
             float right = AreaCut(cells, bounds, (float)(part + 1) / segments.Count);
             foreach (var cell in cells)
             {
@@ -83,27 +107,30 @@ internal static class ObserverCardPainter
         }
 
         // 金色脉冲仅由 CardUsed 驱动。扫光、足额、入包、冻结不触发它，也不改变实付数。
-        string tag = card.IsFrozen ? "冻结" : flash > 0 ? "释放" : card.IsMain ? "主功法" : card.IsWound ? "伤口" :
+        bool frozen = card.Live?.IsFrozen == true;
+        string tag = frozen ? "冻结" : flash > 0 ? "释放" : card.IsReserve ? "备战" : card.OnShelf ? "出战" :
+            card.IsMain ? "主功法" : card.IsWound ? "伤口" :
             card.IsEquipped ? "装备" : card.IsVital ? "本命" : "";
-        Color edge = card.IsFrozen ? new Color("acf0ff") : card.IsVital ? new Color("83c8b4") :
-            card.IsEquipped ? new Color("f1c56f") : card.IsMain ? new Color("ffdf98") : new Color("be9862");
+        if (card.Stack > 1) tag += $"×{card.Stack}";
+        Color edge = frozen ? UiPalette.Get("combatCard.frozen") : card.IsReserve ? UiPalette.Get("combatCard.reserve") : card.IsVital ? UiPalette.Get("combatCard.vital") :
+            card.IsEquipped ? UiPalette.Get("combatCard.equipped") : card.IsMain ? UiPalette.Get("combatCard.main") : UiPalette.Get("combatCard.edge");
         SharedCardFace.Draw(view, bounds, cells, ObserverArtCatalog.CardName(card.Name, card.DefineId),
             art.Card(card.DefineId), card.Rotation, art.CardTranspose(card.DefineId), costs, alpha,
-            fill: Colors.Transparent, border: edge, tag: tag);
+            fill: Colors.Transparent, border: edge, dashed: card.IsReserve, tag: tag, selected: selected);
 
-        if (!card.IsFrozen && flash <= 0) return;
-        foreach (var (from, to) in ObserverCardSurface.Outline(card.Cells, cells, mainRow))
+        if (card.Live == null || !frozen && flash <= 0) return;
+        foreach (var (from, to) in ObserverCardSurface.Outline(card.Live.Cells, cells, mainRow))
         {
             if (flash > 0)
             {
-                view.DrawLine(from, to, new Color("ffab33", alpha * flash * .72f), 5, true);
-                view.DrawLine(from, to, new Color("fffbcb", alpha * flash), 2.4f, true);
+                view.DrawLine(from, to, new Color(UiPalette.Get("combatCard.trigger"), alpha * flash * .72f), 5, true);
+                view.DrawLine(from, to, new Color(UiPalette.Get("combatCard.glow"), alpha * flash), 2.4f, true);
             }
-            if (card.IsFrozen)
+            if (frozen)
             {
                 // 冰晶沿真实外轮廓断续结霜；不横穿名称或遮住底部的满充数。
-                view.DrawLine(from.Lerp(to, .23f), from.Lerp(to, .77f), new Color("54caff", alpha), 2.6f, true);
-                view.DrawCircle(from, 1.7f, new Color("e8ffff", alpha), true, -1, true);
+                view.DrawLine(from.Lerp(to, .23f), from.Lerp(to, .77f), new Color(UiPalette.Get("combatCard.scan"), alpha), 2.6f, true);
+                view.DrawCircle(from, 1.7f, new Color(UiPalette.Get("combatCard.marker"), alpha), true, -1, true);
             }
         }
     }
@@ -132,7 +159,7 @@ internal static class ObserverCardPainter
 
     private static Color Bright(string element) => element switch
     {
-        "Shui" => new Color("37b9f5"), "Jin" => new Color("f3cf65"), "Mu" => new Color("65db86"),
-        "Huo" => new Color("fb986a"), "Tu" => new Color("d8af65"), _ => new Color("9dcddd")
+        "Shui" => UiPalette.Get("charge.Shui"), "Jin" => UiPalette.Get("charge.Jin"), "Mu" => UiPalette.Get("charge.Mu"),
+        "Huo" => UiPalette.Get("charge.Huo"), "Tu" => UiPalette.Get("charge.Tu"), _ => UiPalette.Get("charge.None")
     };
 }

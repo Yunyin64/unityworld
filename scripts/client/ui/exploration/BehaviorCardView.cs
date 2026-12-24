@@ -24,10 +24,17 @@ public partial class BehaviorCardView : Button
         bool busy = definition?.BehaviorIsPrimary == true && !idle;
         Disabled = !canAct || definition == null || busy;
         MouseDefaultCursorShape = Disabled ? CursorShape.Arrow : CursorShape.PointingHand;
-        Modulate = Disabled ? new Color(0.79f, 0.8f, 0.77f, 0.93f) : Colors.White;
+        Modulate = Disabled ? UiPalette.Get("world.disabled") : Colors.White;
 
-        // 新局以周为行为卡的时间单位，直接读取定义，选牌本身不执行 Tick。
-        string duration = definition == null ? "—" : $"{definition.BehaviorDuration:0.##} 周";
+        // 基础行为的周数与其他行为的秒制计时分开，尚未开放的牌不虚构耗时。
+        string duration = definition switch
+        {
+            null => "—",
+            { DurationWeeks: > 0 } => $"{definition.DurationWeeks} 周",
+            { IsBasicAction: true } => "待开放",
+            { BehaviorDuration: > 0 } => $"{definition.BehaviorDuration:0.##} 秒",
+            _ => "—"
+        };
         string title = definition?.DisplayName ?? card.DefineId;
         string details = definition?.Explain ?? (definition == null ? "" : string.Join(" · ", definition.Tags));
         string status = Disabled ? (busy ? "忙碌中" : "不可用") : selected ? "已选择" : "可选择";

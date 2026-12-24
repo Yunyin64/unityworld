@@ -10,7 +10,8 @@ public static partial class NpcMovementTests
     private static WorldWeekResult Week()
     {
         var result=WorldMgr.AdvanceWeek();
-        Check(result.Complete && result.After.ElapsedWeeks==result.Before.ElapsedWeeks+1,"世界一周只加一周："+result.Error);
+        Check(result.After.ElapsedWeeks == result.Before.ElapsedWeeks + 1 && result.After == WorldTime.CurrentDate,
+            "一次调用只推进一周，返回日期与世界日期一致");
         return result;
     }
     private static void Speed(Npc npc,float value)
@@ -41,7 +42,7 @@ public static partial class NpcMovementTests
         Check(position.GetMoveCandidates(npc.Id).Count==0 && first.Target==target,"途中锁定");
         Check(!behavior.TryStartMove(npc.Id,origin.Neighbor(1)) && !behavior.TryStartExplore(npc.Id)
             && !behavior.TryStartWork(npc.Id),"途中不能改目标或另起主行为");
-        Reject<InvalidOperationException>(()=>behavior.InterruptPrimary(npc.Id),"途中不能普通打断");
+        Check(!behavior.InterruptPrimary(npc.Id) && behavior.GetAction(npc.Id) == first.After, "普通打断被拒绝，移动进度保持不变");
         Check(!position.TryPlace(npc.Id,plane.Id.Value,target),"途中不能改位置");
         Check(WorldTime.CurrentTick==ticks && WorldTime.TotalTime==seconds,"周结算不改秒时钟");
         WorldMgr.Tick(.01f); WorldTime.AdvanceWeek();
@@ -76,23 +77,32 @@ public static partial class NpcMovementTests
         mgr.BioSystem.GetData(npc.Id).IsAlive=false;
         Check(Week().Npcs.Single().Kind=="skipped","死亡跳过");
         mgr.BioSystem.GetData(npc.Id).IsAlive=true;
-        Speed(npc,float.NaN); Check(Week().Npcs.Single().Kind=="invalid_state","非法最终属性隔离");
+        Speed(npc, float.NaN);
+        Reject<InvalidOperationException>(() => Week(), "非法速度由原属性读取点报错");
         Speed(npc,50);
-        int notifications=0;
-        Action<WorldWeekResult> broken=r=>throw new Exception("observer-test");
-        Action<WorldWeekResult> observer=r=>
+        // 在回调外断言，避免观察者的异常隔离吞掉断言失败。
+        int notifications = 0;
+        bool recursionRejected = false;
+        bool sawFinalAction = false;
+        Npc newcomer = null;
+        void Broken(WorldWeekResult _) => throw new Exception("observer-test");
+        void Observe(WorldWeekResult result)
         {
-            Reject<InvalidOperationException>(()=>WorldMgr.AdvanceWeek(),"完成通知不能重入");
-            Reject<InvalidOperationException>(()=>mgr.Remove(npc.Id),"回调不能注销");
-            Reject<InvalidOperationException>(()=>position.TryPlace(npc.Id,plane.Id.Value,current),"回调不能改位置");
-            Reject<InvalidOperationException>(()=>plane.Spawn(new BirthContext()),"回调不能出生");
-            Reject<InvalidOperationException>(()=>WorldMgr.End(),"回调不能结束世界");
-            Check(behavior.GetAction(npc.Id)==r.Npcs.Single().After,"完成通知看到最终行为");
-            notifications++;
-        };
-        WorldMgr.WeekCompleted+=broken; WorldMgr.WeekCompleted+=observer;
-        Week(); Check(notifications==1,"观察者异常隔离");
-        WorldMgr.WeekCompleted-=broken; WorldMgr.WeekCompleted-=observer;
+            if (++notifications > 1) return;
+            sawFinalAction = behavior.GetAction(npc.Id) == result.Npcs.Single().After;
+            try { WorldMgr.AdvanceWeek(); }
+            catch (InvalidOperationException) { recursionRejected = true; }
+            newcomer = plane.Spawn(new BirthContext());
+        }
+        WorldMgr.WeekCompleted += Broken;
+        WorldMgr.WeekCompleted += Observe;
+        WorldWeekResult completed;
+        try { completed = Week(); }
+        finally { WorldMgr.WeekCompleted -= Broken; WorldMgr.WeekCompleted -= Observe; }
+        Check(notifications == 1 && sawFinalAction && recursionRejected, "观察者异常隔离，递归过周不多走一周");
+        Check(newcomer != null && plane.ContainsNpc(newcomer.Id) && completed.Npcs.Single().NpcId == npc.Id,
+            "完成通知中出生的角色立即入世，已经完成的周结果保持不变");
+        mgr.Remove(newcomer.Id);
         var definition=StatDefineMgr.Instance.Get("ExploreActionSpeed"); string type=definition.Type; definition.Type="Card";
         var unchanged=behavior.GetAction(npc.Id); long oldWeek=WorldTime.CurrentDate.ElapsedWeeks;
         try { Reject<InvalidOperationException>(()=>WorldMgr.AdvanceWeek(),"非法配置提前失败"); }
@@ -105,8 +115,10 @@ public static partial class NpcMovementTests
         mgr.Remove(waiter.Id);
         var people=Enumerable.Range(0,20).Select(i=>Placed(i<12?plane:stay,i<12?origin:TileId.Zero)).ToArray();
         Speed(people[0],float.NaN);
-        var many=Week();
-        Check(many.Npcs.Count==20 && many.Npcs.Count(x=>x.Kind=="invalid_state")==1,"两个位面20人只结算一周，单人错误不阻断");
+        Reject<InvalidOperationException>(() => Week(), "单人属性错误不能伪装成成功结算的一周");
+        Speed(people[0], 50);
+        var many = Week();
+        Check(many.Npcs.Count == 20 && many.Npcs.All(x => x.Kind != "invalid_state"), "修复速度后两位面20人正常结算");
         Check(many.Npcs.Select(x=>x.NpcId).Distinct().Count()==20,"每个NPC只处理一次");
         foreach(var person in people) mgr.Remove(person.Id);
         var timedMove = new MoveBehavior(2); timedMove.OnTick(1); Check(!timedMove.IsFinished,"限时移动还有一秒");

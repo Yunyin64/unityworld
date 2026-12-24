@@ -51,6 +51,8 @@ internal static partial class CultivationRewardTests
         var manager = NpcMgr.Instance;
         var init = At(60);
         var choices = new List<string>();
+        // 全局初始牌不属于功法节点奖励，显式计入出生持卡总数。
+        int initialCount = GlobalSettingMgr.Instance!.GetList("InitialCardIds").GetArrayLength();
         foreach (var source in new[] { NpcAssemblySource.Player, NpcAssemblySource.Generated, NpcAssemblySource.Template })
         {
             var owner = source == NpcAssemblySource.Template ? manager.Assemble(init) : manager.AssembleGenerated(init, source);
@@ -66,8 +68,8 @@ internal static partial class CultivationRewardTests
             Check(manager.CultivationSystem.GetData(owner.Id).Clone().ChoosesCultivationRewards == (source == NpcAssemblySource.Player),
                 "复制持有人保留选择方式");
             if (source == NpcAssemblySource.Template)
-                Check(start == 1 && granted == 0 && pending == 0 && owner.GetBackpackCardPosition(book.Id) == new BackpackPosition(3, 3),
-                    "模板只有显式实例和位置");
+                Check(start == initialCount + 1 && granted == 0 && pending == 0 && owner.GetBackpackCardPosition(book.Id) == new BackpackPosition(3, 3),
+                    "模板只摆放显式实例，除出生持卡外不自动补发节点卡");
             else
                 Check(data.GetCandidates(0).SequenceEqual(["card_jin_slash"]) && data.GetCandidates(1).Count == 2 &&
                     (source == NpcAssemblySource.Player ? (pending == 2 && granted == 0) :
@@ -95,13 +97,13 @@ internal static partial class CultivationRewardTests
         var birthRewards = birthBook.GetRewards()!;
         Check(birthRewards.GetCandidates(0).SequenceEqual(["card_jin_slash"]) && birthRewards.GetCandidates(1).Count == 2 &&
             birthRewards.Nodes.All(i => birthRewards.GetSelected(i) == null) &&
-            player.GetAllCards().Count == 1, "Birth 初始玩家 60 点留有固定和抽取候选，实际只持有功法");
+            player.GetAllCards().Count == initialCount + 1, "Birth 初始玩家 60 点留有固定和抽取候选，初始持卡之外只增加功法");
         manager.Remove(player.Id);
         player = NewPlayer();
         var singleton = Learn(player, "test_reward_second", 50);
         Check(singleton.GetRewards()!.GetCandidates(1).SequenceEqual(["test_draw_a"]) &&
-            singleton.GetRewards()!.GetSelected(1) == null && player.GetAllCards().Count == 1,
-            "玩家唯一候选待领，实际只持有功法");
+            singleton.GetRewards()!.GetSelected(1) == null && player.GetAllCards().Count == initialCount + 1,
+            "玩家唯一候选待领，初始持卡之外只增加功法");
         Check(singleton.TryClaimReward(player, 1, "test_draw_a") &&
             player.GetAllCards().Count(c => c.DefineId == "test_draw_a") == 1, "玩家领取第一册唯一候选");
         var secondSingleton = Learn(player, "test_reward_second", 50);
@@ -178,7 +180,8 @@ internal static partial class CultivationRewardTests
             int realm = owner.PracticeData.RealmProgress;
             Check(!book.GetRewards()!.Nodes.Contains(1), "45 点尚未解锁 50 点节点");
             owner.Stats.SetBase("WuXing", gain);
-            Check(manager.BehaviorSystem.TryStartWork(owner.Id) && WorldMgr.AdvanceWeek().Complete &&
+            Check(manager.BehaviorSystem.TryStartWork(owner.Id) &&
+                WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == owner.Id).Kind == "worked" &&
                 book.CurrentPoint == 85 && owner.PracticeData.RealmProgress == realm + gain, "实际工作周结算修为及功法进度");
             var rewards = book.GetRewards()!;
             if (source == NpcAssemblySource.Player)
@@ -189,7 +192,8 @@ internal static partial class CultivationRewardTests
                     rewards.Nodes.All(i => rewards.GetSelected(i) == null) && owner.GetAllCards().Count == before,
                     "一周跨 50 点固定与 80 点抽取节点只新增两份待领");
                 owner.Stats.SetBase("WuXing", 5);
-                Check(manager.BehaviorSystem.TryStartWork(owner.Id) && WorldMgr.AdvanceWeek().Complete &&
+                Check(manager.BehaviorSystem.TryStartWork(owner.Id) &&
+                    WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == owner.Id).Kind == "worked" &&
                     book.CurrentPoint == 90 && owner.PracticeData.RealmProgress == realm + gain + 5 &&
                     owner.GetAllCards().Count == before && book.GetRewards()!.GetCandidates(2).SequenceEqual(last),
                     "奖励积压时下一周继续增长进度和修为，持卡及候选保持原状");
@@ -209,6 +213,48 @@ internal static partial class CultivationRewardTests
                     "自动 NPC 同周领到一张固定卡和一张抽取卡，待领数为零");
             manager.Remove(owner.Id);
         }
+        MissingWeeklyReward(plane, tile);
         Console.WriteLine("CULTIVATION_REWARD_WEEK_OK");
+    }
+
+    // 只改临时夹具的固定奖励，沿自动修炼的真实发卡路径触发结算异常。
+    private static void MissingWeeklyReward(Plane plane, TileId tile)
+    {
+        const string missing = "test_missing_weekly_reward";
+        var manager = NpcMgr.Instance;
+        var context = NpcDefineMgr.ToBirthContext(At(45, MixedWeekMethod));
+        context.AssemblySource = NpcAssemblySource.Generated;
+        var owner = manager.Birth(context);
+        var book = owner.GetAllSlots().Single(s => s.DefineId == MixedWeekMethod);
+        var point = CultivationDefineMgr.Instance.Get(MixedWeekMethod).Points[1];
+        var original = point.RefId;
+        var previous = WorldMgr.LastWeekResult;
+        long before = WorldTime.CurrentDate.ElapsedWeeks;
+        int notifications = 0;
+        void CountWeek(WorldWeekResult _) => notifications++;
+        WorldMgr.WeekCompleted += CountWeek;
+        try
+        {
+            owner.Stats.SetBase("WuXing", 5);
+            Check(owner.TrySetPracticeGongFa(book.Id) && manager.PositionSystem.TryPlace(owner.Id, plane.Id.Value, tile)
+                && manager.BehaviorSystem.TryStartWork(owner.Id), "自动修炼角色已准备跨过 50 点节点");
+            point.RefId = missing;
+            bool reported = false;
+            try { WorldMgr.AdvanceWeek(); }
+            catch (InvalidOperationException ex) when (ex.Message.Contains(missing)) { reported = true; }
+            Check(reported && book.CurrentPoint == 45 && WorldTime.CurrentDate.ElapsedWeeks == before + 1,
+                "缺失奖励卡的原异常传给调用方，日期只变化一次，失败节点不提交进度");
+            Check(notifications == 0 && ReferenceEquals(previous, WorldMgr.LastWeekResult),
+                "异常周不发布完成通知，也不替换上次完整结果");
+        }
+        finally
+        {
+            point.RefId = original;
+            WorldMgr.WeekCompleted -= CountWeek;
+            manager.Remove(owner.Id);
+        }
+        var next = WorldMgr.AdvanceWeek();
+        Check(manager.GetById(owner.Id) == null && next.Before.ElapsedWeeks == before + 1 && next.After.ElapsedWeeks == before + 2,
+            "异常后可以正常移除角色，下一次显式调用从当前日期推进");
     }
 }

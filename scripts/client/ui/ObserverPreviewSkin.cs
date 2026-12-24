@@ -5,7 +5,7 @@ namespace Xianxia.Client.UI;
 /// <summary>从原素材预览取出可复用的 UI 资源；预览节点不进入场景树，也不运行示例脚本。</summary>
 public sealed class ObserverPreviewSkin
 {
-    /// <summary>原场景字体与默认字号。</summary>
+    /// <summary>共享主题和默认字号。</summary>
     public Theme Theme { get; }
     /// <summary>原场地背景及裁切。</summary>
     public Texture2D Arena { get; }
@@ -23,8 +23,8 @@ public sealed class ObserverPreviewSkin
     public StyleBox Header { get; }
     /// <summary>原深色小信息条样式。</summary>
     public StyleBox Dark { get; }
-    /// <summary>原圆角背包格样式。</summary>
-    public StyleBoxFlat Cell { get; }
+    /// <summary>预览背包格使用的公共样式。</summary>
+    public StyleBox Cell { get; }
 
     /// <summary>资源共享于两个场景；后续修改样式须先 Duplicate。</summary>
     public ObserverPreviewSkin()
@@ -43,7 +43,7 @@ public sealed class ObserverPreviewSkin
                 source.GetNode<TextureRect>("Hud/EnemyStats/Portrait").Texture };
             Header = source.GetNode<Panel>("Hud/Header").GetThemeStylebox("panel");
             Dark = source.GetNode<Panel>("Hud/GlobalEffects").GetThemeStylebox("panel");
-            Cell = (StyleBoxFlat)source.GetNode<Panel>("Hud/PlayerBackpack/Grid/Slot0_0").GetThemeStylebox("panel");
+            Cell = source.GetNode<Panel>("Hud/PlayerBackpack/Grid/Slot0_0").GetThemeStylebox("panel");
         }
         finally { source.Free(); }
     }

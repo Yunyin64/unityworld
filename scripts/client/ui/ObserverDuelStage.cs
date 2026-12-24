@@ -19,7 +19,7 @@ public partial class ObserverDuelStage : Control
         float Time, PresentationCue? Action, float Skid);
     private readonly record struct ActorPosition(GroundPoint Ground, PresentationCue? Action, bool Moves, float SideShift);
     private readonly record struct PoseClock(PresentationCue? Cue, Pose Pose, float Start);
-    private static readonly Color[] Ink = [new("8ce3cc"), new("f6ab79")];
+    private static readonly Color[] Ink = [UiPalette.Get("battle.teamA"), UiPalette.Get("battle.teamB")];
     private readonly Dictionary<int, ClientAssetPool.Lease<DuelSpineActor>> spineActors = new();
     private readonly Dictionary<int, double> defeatTimes = new();
     private Dictionary<int, int> actorIndices = new();
@@ -531,7 +531,7 @@ public partial class ObserverDuelStage : Control
         var ink = Ink[facing == 1 ? 0 : 1];
         DrawSetTransform(actor.Foot + new Vector2(0, 2), 0, new Vector2(1, .20f));
         for (int step = 0; step < 3; step++)
-            DrawCircle(Vector2.Zero, actor.Height * (.28f - step * .055f), new Color("020812", actor.Alpha * .22f), true, -1, true);
+            DrawCircle(Vector2.Zero, actor.Height * (.28f - step * .055f), new Color(UiPalette.Get("battle.shadow"), actor.Alpha * .22f), true, -1, true);
         if (npc.Id == playerId || npc.Id == targetId)
             DrawArc(Vector2.Zero, actor.Height * .28f, 0, Mathf.Tau, 24, new Color(ink, actor.Alpha * .72f), 1.5f, true);
         if (actor.Skid > 0) DrawSkid(actor.Foot, -facing, actor.Skid);
@@ -568,30 +568,25 @@ public partial class ObserverDuelStage : Control
         const int fontSize = 16;
         string label = participants[index].Name;
         var at = actor.Foot + new Vector2(-font.GetStringSize(label, fontSize: fontSize).X / 2, 20);
-        DrawStringOutline(font, at, label, HorizontalAlignment.Left, -1, fontSize, 4, new Color("14232a", actor.Alpha));
+        DrawStringOutline(font, at, label, HorizontalAlignment.Left, -1, fontSize, 4, new Color(UiPalette.Get("surface.ink"), actor.Alpha));
         DrawString(font, at, label, HorizontalAlignment.Left, -1, fontSize, new Color(ink, actor.Alpha));
     }
 
-    // 尚无骨架的妖兽用兽形占位，避免套上另一名参战者的人形外观。
+    // 无专属骨架时按战斗姿势选取独立原画。所有姿势使用共同的足底基线和朝向。
     private void DrawMonster(ActorFrame actor, int facing)
     {
-        float gait = actor.Pose is Pose.Advance or Pose.Withdraw ? MathF.Sin(actor.Time * 28) * 6 : 0;
-        float lean = actor.Pose is Pose.Strike or Pose.Smash or Pose.Slash ? 10 : actor.Pose == Pose.Recoil ? -8 : 0;
-        float crouch = actor.Pose is Pose.Kneel or Pose.Brace ? 10 : 0;
-        float scale = actor.Height / 100;
-        DrawSetTransform(actor.Foot, actor.Tilt, new Vector2(facing * scale, scale));
-        var body = new Color("354556", actor.Alpha);
-        var fur = new Color("627786", actor.Alpha);
-        DrawPolyline([new(-19, -38 + crouch), new(-27 + gait, -17), new(-22 + gait, -2)], body, 6, true);
-        DrawPolyline([new(15, -37 + crouch), new(14 - gait, -17), new(17 - gait, -2)], body, 6, true);
-        DrawColoredPolygon([new(-28, -34 + crouch), new(-44, -35 + crouch), new(-59, -48),
-            new(-46, -43), new(-32, -45 + crouch), new(-18, -50 + crouch), new(18, -52 + crouch),
-            new(27 + lean, -61 + crouch), new(27 + lean, -76 + crouch), new(35 + lean, -65 + crouch),
-            new(44 + lean, -66 + crouch), new(46 + lean, -59 + crouch), new(58 + lean, -55 + crouch),
-            new(56 + lean, -48 + crouch), new(37 + lean, -47 + crouch), new(25, -34 + crouch),
-            new(13, -27 + crouch), new(-14, -30 + crouch)], fur);
-        DrawPolyline([new(-11, -32 + crouch), new(-17 - gait, -13), new(-12 - gait, 0)], fur, 6, true);
-        DrawPolyline([new(21, -33 + crouch), new(25 + gait, -13), new(29 + gait, 0)], fur, 6, true);
-        DrawCircle(new Vector2(43 + lean, -58 + crouch), 2, new Color("ffc887", actor.Alpha), true, -1, true);
+        string image = actor.Pose switch
+        {
+            Pose.Kneel or Pose.Departed => "creature.down",
+            Pose.Guard or Pose.Brace or Pose.Recoil or Pose.Windup => "creature.guard",
+            Pose.Strike or Pose.Smash or Pose.Slash or Pose.Shot or Pose.Cast => "creature.strike",
+            Pose.Advance or Pose.Withdraw or Pose.Evade =>
+                (int)(actor.Time * 9) % 2 == 0 ? "creature.stride" : "creature.gather",
+            _ => "creature.ready"
+        };
+        var texture = GameBootstrap.Assets.UiImage(image);
+        var size = texture.GetSize() * (actor.Height * GameBootstrap.Assets.UiLayout("creatureHeight") / texture.GetHeight());
+        DrawSetTransform(actor.Foot, actor.Tilt, new Vector2(facing, 1));
+        DrawTextureRect(texture, new Rect2(-size.X / 2, -size.Y, size.X, size.Y), false, new Color(actor.Tint, actor.Alpha));
     }
 }

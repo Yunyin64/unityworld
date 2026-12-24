@@ -36,7 +36,7 @@ internal sealed record PlayerLoadoutView(
         Math.Max(InitialBoardRadius, Math.Max(mainAnchor.Y, layout.Height - 1 - mainAnchor.Y)));
 
     internal static PlayerLoadoutView Read(Npc actor, NpcCardData held, NpcBackpackData layout,
-        IReadOnlyList<PlayerLoadoutForm> previews, PlayerLoadoutPositions positions, IReadOnlySet<int>? returning)
+        IReadOnlyList<PlayerLoadoutForm> previews, PlayerLoadoutPositions? positions, IReadOnlySet<int>? returning)
     {
         var main = MainAnchor(layout);
         var radius = GetBoardRadius(layout, main);
@@ -80,7 +80,7 @@ internal sealed record PlayerLoadoutView(
                 card.IsZhaoShi, hasEquippedParent, isField, isReserve, boardPosition)
             {
                 Rotation = layout.GetRotation(card.Id) ?? BackpackRotation.None,
-                ShelfRotation = positions.ShelfRotations.GetValueOrDefault(card.Id),
+                ShelfRotation = positions?.ShelfRotations.GetValueOrDefault(card.Id) ?? BackpackRotation.None,
                 IsEquipped = held.EquippedFaBao.Contains(card.Id),
                 IsVital = isField && card.BaseData.ExpansionCells.Count > 0 && placed.GetValueOrDefault(card.Id) is { X: >= 1, Y: >= 1 } at &&
                     NpcSystemBackpack.IsVitalCard(layout, NpcSystemBackpack.CellsFromPosition(card, at, layout.GetRotation(card.Id) ?? BackpackRotation.None, layout.MainOrigin))
@@ -90,27 +90,30 @@ internal sealed record PlayerLoadoutView(
                 placed.GetValueOrDefault(form.Id) is { } at ? new BackpackPosition(at.X + offset.X, at.Y + offset.Y) : null)
             { Preview = form, Rotation = layout.GetRotation(form.Id) ?? BackpackRotation.None })).ToArray();
 
-        // 两侧是窗口内排版。返回的物件尝试回原位，但现有占格优先。
-        var shelfPositions = positions.Shelf;
-        foreach (int stale in shelfPositions.Keys.Except(held.AllCardIds).ToArray())
+        // 修炼只投影已上场及备战的卡，不排两侧卡栏，也不修改紫府的排列偏好。
+        if (positions != null)
         {
-            shelfPositions.Remove(stale);
-            positions.ShelfRotations.Remove(stale);
-        }
-        foreach (var group in Enumerable.Range(0, cards.Length)
-                     .Where(i => !cards[i].IsEquipmentForm && (!cards[i].IsPhysical || !cards[i].BoardPosition.HasValue))
-                     .GroupBy(i => cards[i].IsPhysical ? PlayerLoadoutCategory.All : cards[i].Category))
-        {
-            int columns = Math.Max(PlayerCardLoadout.ShelfWidth, group.Max(i => RequiredColumns(cards[i])));
-            foreach (int i in group) cards[i] = cards[i] with { ShelfColumns = columns };
-            ArrangeShelf(group.Select(i => cards[i] with { Rotation = cards[i].ShelfRotation }), shelfPositions, returning);
-        }
-        for (int i = 0; i < cards.Length; i++)
-        {
-            var card = cards[i];
-            if (!card.IsEquipmentForm && (!card.IsPhysical || !card.BoardPosition.HasValue) &&
-                shelfPositions.TryGetValue(card.Id, out var position))
-                cards[i] = card with { ShelfPosition = position };
+            var shelfPositions = positions.Shelf;
+            foreach (int stale in shelfPositions.Keys.Except(held.AllCardIds).ToArray())
+            {
+                shelfPositions.Remove(stale);
+                positions.ShelfRotations.Remove(stale);
+            }
+            foreach (var group in Enumerable.Range(0, cards.Length)
+                         .Where(i => !cards[i].IsEquipmentForm && (!cards[i].IsPhysical || !cards[i].BoardPosition.HasValue))
+                         .GroupBy(i => cards[i].IsPhysical ? PlayerLoadoutCategory.All : cards[i].Category))
+            {
+                int columns = Math.Max(PlayerCardLoadout.ShelfWidth, group.Max(i => RequiredColumns(cards[i])));
+                foreach (int i in group) cards[i] = cards[i] with { ShelfColumns = columns };
+                ArrangeShelf(group.Select(i => cards[i] with { Rotation = cards[i].ShelfRotation }), shelfPositions, returning);
+            }
+            for (int i = 0; i < cards.Length; i++)
+            {
+                var card = cards[i];
+                if (!card.IsEquipmentForm && (!card.IsPhysical || !card.BoardPosition.HasValue) &&
+                    shelfPositions.TryGetValue(card.Id, out var position))
+                    cards[i] = card with { ShelfPosition = position };
+            }
         }
 
         // 用草稿已提交的真实占格判断末格，持有栏的独立朝向不会影响盘面。
@@ -128,6 +131,66 @@ internal sealed record PlayerLoadoutView(
         return new PlayerLoadoutView(held.MainGongFaCardId, radius.X * 2 + 1, radius.Y * 2 + 1,
             dantian, layout.Path, offset, field, special, soulMain, new(layout.MainOrigin.X + offset.X, layout.MainOrigin.Y + offset.Y),
             cards, cards.Where(card => card.IsField).Sum(card => card.Card?.GetSize() ?? card.Preview!.Shape.Count), actor.GetSpMax(), scan);
+    }
+
+    // 编辑坐标有额外留白。用偏移后的格子保留装备位与扩展格标记，颜色由公共盘面决定。
+    internal BackpackCell[] BoardField() => FieldCells.Select(cell => SpecialCells.TryGetValue(cell, out var special)
+        ? cell with { IsEquipCell = special.IsEquipCell, IsExpansionCell = special.IsExpansionCell }
+        : cell).ToArray();
+
+    internal BackpackPiece[] BoardPieces(int actorId, Func<PlayerLoadoutCardView, CardTipData> describe) =>
+        Cards.Where(card => card.BoardPosition.HasValue).Select(card =>
+            card.Piece(actorId, card.BoardPosition!.Value, MainOrigin, card.Id == MainCardId, false, describe)).ToArray();
+
+    // 修炼准备与紫府共用详情，只有可编辑的紫府提示拆分操作。
+    internal CardTipData Describe(PlayerLoadoutCardView card, NpcBackpackData layout, int mainLevel,
+        ObserverArtCatalog art, bool editable)
+    {
+        var definition = card.Preview?.Definition ?? CardDefineMgr.Instance?.Get(card.DefineId);
+        var method = card.IsGongFa ? GongFaMgr.Instance?.GetById(card.Id) : null;
+        var cultivation = method == null ? null : CultivationDefineMgr.Instance?.Get(method.DefineId);
+        var tip = definition == null ? new CardTipData(card.Name, "", art.Card(card.DefineId))
+            : CardTipData.Definition(definition, art.Card(card.DefineId), art, card.Shape, cultivation, PlayerLoadoutAttributes.RewardName,
+                card.Id == MainCardId ? mainLevel : 1, method?.CurrentPoint);
+        bool main = card.Id == MainCardId;
+        if (main && cultivation != null)
+            tip = tip with { Layout = layout.ToLevelDefinition(mainLevel, cultivation),
+                MainRow = layout.MainOrigin.Y };
+        var lines = new List<string>();
+        if (tip.State.Length > 0) lines.Add(tip.State);
+        if (card.Card?.IsResident == true) lines.Add("常驻 · 必须随身出战");
+        if (card.Card?.IsFixed == true) lines.Add("固定 · 落位后无法移动");
+        if (card.Stack > 0) lines.Add($"堆叠  ×{card.Stack}");
+        if (editable && card.Card?.CanSplitStack == true) lines.Add("Shift + 右键拆分");
+        lines.AddRange(CardMgr.Instance.GetTraitDefinitions(card.Id)
+            .Select(trait => trait.Description).Where(text => !string.IsNullOrWhiteSpace(text)));
+        if (card.ParentCardId is int sourceId && sourceId != card.Id &&
+            Cards.FirstOrDefault(value => value.Id == sourceId) is { } parent)
+            lines.Add($"来源  {parent.Name}");
+        if (card.IsPhysical)
+        {
+            var forms = Cards.Where(form => form.HasEquippedParent && form.ParentCardId == card.Id)
+                .Select(form => form.Name).ToArray();
+            if (forms.Length > 0) lines.Add($"装备招式  {string.Join("、", forms)}");
+        }
+        if (card.IsVital) lines.Add("本命物");
+        if (card.LastCell is { } last && Scan is { } scan) lines.Add(scan.Describe(last));
+        lines.Add(card.Id == MainCardId ? "丹田 · 主功法"
+            : card.IsField ? card.IsGongFa ? "功法区 · 副功法" : "功法区"
+            : card.BoardPosition.HasValue ? "备战区"
+            : card.IsReserve ? "候补 · 待摆放"
+            : card.IsPhysical ? "储物袋" : "功法与法术");
+        var equip = EquipMgr.Instance?.GetById(card.Id);
+        return tip with
+        {
+            Title = card.Name, Shape = card.Shape, Assets = art, Rotation = card.Rotation,
+            IsMain = main, CurrentMode = Scan?.Batches[0].Mode,
+            Keywords = card.Card?.GetKeywords() ?? tip.Keywords,
+            Mana = card.ManaCost.Select(cost => new KeyValuePair<string, int>(cost.Key.ToString(), cost.Value)).ToArray(),
+            State = string.Join("\n", lines),
+            Equipment = equip == null ? card.IsEquipped ? "装备中" : "" :
+                $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
+        };
     }
 
     internal bool CanPreviewVital(PlayerLoadoutCardView card) => SoulMain != null && card.Card is { } instance &&
@@ -291,6 +354,21 @@ internal sealed record PlayerLoadoutCardView(Card? Card, PlayerLoadoutCategory C
     internal BackpackPosition? ShelfPosition { get; init; }
     internal bool IsEquipped { get; init; }
     internal bool IsVital { get; init; }
+
+    internal BackpackPiece Piece(int actorId, BackpackPosition anchor, BackpackCell origin, bool main, bool shelf,
+        Func<PlayerLoadoutCardView, CardTipData> describe)
+    {
+        var body = Shape;
+        IReadOnlyList<BackpackCell> cells = body.Count == 0 ? [] : BackpackCoordinates.GetCells(anchor, body, origin);
+        var face = new BackpackFace(DefineId, Name, (int)Rotation,
+            ManaCost.Select(cost => KeyValuePair.Create(cost.Key.ToString(), cost.Value)).ToArray())
+        {
+            IsMain = main, IsVital = IsVital, IsEquipped = IsEquipped, Stack = Stack,
+            IsWound = Card?.IsWound == true, IsReserve = BoardPosition.HasValue && IsReserve && !IsField,
+            OnShelf = shelf && BoardPosition.HasValue
+        };
+        return new BackpackPiece($"{actorId}/{Id}", cells, face, () => describe(this)) { LastCell = LastCell };
+    }
 }
 
 /// <summary>窗口里按法宝和招式序号识别的预览条目。</summary>

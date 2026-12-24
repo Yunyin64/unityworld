@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="36" viewBox="0 0 64 36">
+  <defs>
+    <linearGradient id="lacquer" x2="0" y2="1">
+      <stop stop-color="#ae4b35"/><stop offset=".52" stop-color="#923c2a"/><stop offset="1" stop-color="#772b20"/>
+    </linearGradient>
+  </defs>
+  <path fill="#492519" d="M0 5 5 0H59L64 5V31L59 36H5L0 31Z"/>
+  <path fill="url(#lacquer)" stroke="#edc37d" stroke-width="1.6" d="M1 5 5 1H59L63 5V30L59 34H5L1 30Z"/>
+  <path fill="none" stroke="#ffe2a4" stroke-opacity=".52" d="M3.5 10V6L6 3.5H58L60.5 6V10M3.5 26V29L6 31.5H58L60.5 29V26"/>
+  <path fill="#f4d298" d="M2 18 5 13 8 18 5 23ZM56 18 59 13 62 18 59 23Z"/>
+  <path fill="#7a3624" d="M4 18 5 16 6 18 5 20ZM58 18 59 16 60 18 59 20Z"/>
+</svg>

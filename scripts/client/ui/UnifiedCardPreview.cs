@@ -79,7 +79,7 @@ public partial class UnifiedCardPreview : Control
         board.GetNode<Control>("Scroll").SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         pack = board.GetNode<ObserverBackpackView>("Grid");
         pack.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, margin: 16);
-        pack.Configure(art, board.GetThemeStylebox("panel", "CellPanel") as StyleBoxFlat);
+        pack.Configure(art);
         var catalog = TemplateCatalog.Load(GameBootstrap.ResolveDataRoot());
         MakePair(catalog);
         shown = initial;
@@ -104,13 +104,13 @@ public partial class UnifiedCardPreview : Control
     {
         bool battle = column == 2;
         var panel = new PanelContainer { Name = new[] { "Template", "Loadout", "Observer" }[column], SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        panel.AddThemeStyleboxOverride("panel", ObserverWidgets.Style(new Color(battle ? "163233" : "ebdbb7")));
+        panel.AddThemeStyleboxOverride("panel", GameBootstrap.Assets.UiStyle(battle ? "panel" : "workspace"));
         GetNode<Control>("Page/Samples").AddChild(panel);
         var stack = new VBoxContainer();
         panel.AddChild(stack);
         var heading = new Label { Text = title + "　/　纯值非实战", HorizontalAlignment = HorizontalAlignment.Center };
-        heading.AddThemeFontSizeOverride("font_size", 16);
-        heading.AddThemeColorOverride("font_color", new Color(battle ? "ffdc99" : "28483b"));
+        heading.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("body"));
+        heading.AddThemeColorOverride("font_color", battle ? UiPalette.Get("text.gold") : UiPalette.Get("text.primary"));
         stack.AddChild(heading);
         var row = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         stack.AddChild(row);

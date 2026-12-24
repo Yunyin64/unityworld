@@ -10,7 +10,7 @@ namespace Xianxia.Client.UI;
 public partial class DetailTips
 {
     private static readonly string[] TraitRanks = ["", "白", "绿", "蓝", "紫", "红"];
-    private static readonly Color[] TraitInks = [new("e4ca91"), new("f8eedc"), new("8ee5ae"), new("86ceff"), new("e1adff"), new("ff897a")];
+    private static readonly Color[] TraitInks = [UiPalette.Get("status.selection"), UiPalette.Get("rank.common"), UiPalette.Get("rank.uncommon"), UiPalette.Get("rank.rare"), UiPalette.Get("rank.epic"), UiPalette.Get("rank.legend")];
 
     /// <summary>为一项特质绑定悬停，保留父级站位的点击和滚动行为。</summary>
     public static void BindTrait(Control source, TraitDefine trait, bool fromEra = false)
@@ -54,8 +54,8 @@ public partial class DetailTips
         string source = fromEra ? "时代加赠" : IsUnique(trait) ? "世间唯一" : "";
         if (source.Length > 0) caption = caption.Length == 0 ? source : $"{caption} · {source}";
         var values = trait.StatModifiers.Select(mod =>
-            (TraitAmount(mod), new Color(mod.Value < 0 ? "ff9e8c" : "a3e4b7"))).ToList();
-        if (trait.DurationWeeks > 0) values.Add(($"持续 {trait.DurationWeeks} 周", new Color("e4ca91")));
+            (TraitAmount(mod), mod.Value < 0 ? UiPalette.Get("status.errorLight") : UiPalette.Get("status.successLight"))).ToList();
+        if (trait.DurationWeeks > 0) values.Add(($"持续 {trait.DurationWeeks} 周", UiPalette.Get("status.selection")));
         var cards = new List<string>();
         foreach (string id in trait.Cards)
         {

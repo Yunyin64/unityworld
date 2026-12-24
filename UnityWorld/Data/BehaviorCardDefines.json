@@ -1,5 +1,27 @@
-  [
- 
+[
+  {
+    "ID": "Behavior_practice",
+    "DisplayName": "修炼",
+    "Explain": "整备紫府，闭关修炼",
+    "BehaviorId": "Practice",
+    "IsBasicAction": true,
+    "DurationWeeks": 24,
+    "RunTicks": 480
+  },
+  {
+    "ID": "Behavior_explore",
+    "DisplayName": "探索",
+    "Explain": "外出寻访机缘",
+    "BehaviorId": "Explore",
+    "IsBasicAction": true
+  },
+  {
+    "ID": "Behavior_heal",
+    "DisplayName": "疗伤",
+    "Explain": "休养调息，疗治伤势",
+    "BehaviorId": "Heal",
+    "IsBasicAction": true
+  },
   {
     "ID": "ac_practice_meditate",
     "DisplayName": "静坐冥想",

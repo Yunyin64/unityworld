@@ -29,14 +29,6 @@ public sealed class TemplateEditorSkin
     public Texture2D? Portrait(string? key) => key != null && _portraits.TryGetValue(key, out var value) ? value : null;
     public TemplateVisualMapping? LookupTemplate(string? id) => id != null && _templates.TryGetValue(id, out var value) ? value : null;
 
-    public static StyleBoxFlat Flat(Color fill, Color border, int width = 1, int radius = 5) => new()
-    {
-        BgColor = fill, BorderColor = border,
-        BorderWidthLeft = width, BorderWidthRight = width, BorderWidthTop = width, BorderWidthBottom = width,
-        CornerRadiusTopLeft = radius, CornerRadiusTopRight = radius, CornerRadiusBottomLeft = radius, CornerRadiusBottomRight = radius,
-        ContentMarginLeft = 9, ContentMarginRight = 9, ContentMarginTop = 5, ContentMarginBottom = 5
-    };
-
     internal static void DrawFit(Control view, Texture2D texture, Rect2 area, bool transpose = false, float alpha = 1)
     {
         var original = texture.GetSize();
@@ -46,10 +38,10 @@ public sealed class TemplateEditorSkin
         if (transpose)
         {
             view.DrawSetTransform(area.GetCenter(), -Mathf.Pi / 2);
-            view.DrawTextureRect(texture, new Rect2(-original * scale / 2, original * scale), false, new Color(1, 1, 1, alpha));
+            view.DrawTextureRect(texture, new Rect2(-original * scale / 2, original * scale), false, new Color(Colors.White, alpha));
             view.DrawSetTransform(Vector2.Zero);
         }
-        else view.DrawTextureRect(texture, new Rect2(area.GetCenter() - source * scale / 2, source * scale), false, new Color(1, 1, 1, alpha));
+        else view.DrawTextureRect(texture, new Rect2(area.GetCenter() - source * scale / 2, source * scale), false, new Color(Colors.White, alpha));
     }
 
     private static void LoadMap(JsonElement values, Dictionary<string, Texture2D> target)
@@ -60,14 +52,13 @@ public sealed class TemplateEditorSkin
     private static Texture2D? LoadTexture(JsonElement entry)
     {
         string? path = entry.GetProperty("texture").GetString();
-        if (path == null || !ResourceLoader.Exists(path)) return null;
-        var texture = GD.Load<Texture2D>(path);
-        if (texture == null) return null;
+        if (path == null) return null;
+        Rect2? crop = null;
         if (entry.TryGetProperty("region", out var region) && region.ValueKind == JsonValueKind.Array)
         {
             var values = region.EnumerateArray().Select(v => v.GetSingle()).ToArray();
-            return new AtlasTexture { Atlas = texture, Region = new Rect2(values[0], values[1], values[2], values[3]) };
+            crop = new Rect2(values[0], values[1], values[2], values[3]);
         }
-        return texture;
+        return GameBootstrap.Assets.Texture(path, crop);
     }
 }

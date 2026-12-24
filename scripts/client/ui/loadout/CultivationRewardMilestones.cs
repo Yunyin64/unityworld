@@ -15,10 +15,8 @@ public partial class CultivationRewardMilestones : Control
     private const float CenterY = 13;
     private int hovered = -1;
     private const float MarkWidth = 34;
-    private static readonly Color Jade = new("#3d685d");
-    private static readonly Color Gold = new("#926740");
-    private static readonly Color Ink = new("#263d38");
-    private static readonly Color Lit = new("#ffcb5b");
+    private static readonly Color Ink = UiPalette.Get("text.primary");
+    private static readonly Color Lit = UiPalette.Get("reward.pulse");
     private readonly List<(int Index, Vector2 Center)> marks = new();
     private readonly HashSet<int> pending = new();
     private CultivationPointDefine[] points = [];
@@ -103,30 +101,23 @@ public partial class CultivationRewardMilestones : Control
                 DrawGem(center, glow, hovered == index);
             else
             {
-                var diamond = Diamond(center, 5);
-                DrawColoredPolygon(diamond, node.Threshold <= currentPoint ? Gold : new Color("#f6f1e6"));
-                DrawPolyline([.. diamond, diamond[0]], Jade, 1, true);
+                string key = node.Threshold <= currentPoint ? "reward.reached" : "reward.pending";
+                DrawTextureRect(GameBootstrap.Assets.UiImage(key), new Rect2(center - Vector2.One * 6, Vector2.One * 12), false);
             }
             DrawString(font, new Vector2(center.X - MarkWidth / 2, center.Y + 23),
                 node.Threshold.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center, MarkWidth, 12, Ink);
         }
     }
 
-    private static Vector2[] Diamond(Vector2 c, float r) =>
-        [c + Vector2.Up * r, c + Vector2.Right * r, c + Vector2.Down * r, c + Vector2.Left * r];
-
     private void DrawGem(Vector2 center, float glow, bool hot)
     {
         float halo = 9 + 3 * glow + (hot ? 1 : 0);
         DrawCircle(center, halo, new Color(Lit, .2f + .48f * glow + (hot ? .2f : 0)), antialiased: true);
-        DrawArc(center, halo, 0, Mathf.Tau, 40, new Color("#ef9509", .25f + .65f * glow), 1, true);
+        DrawArc(center, halo, 0, Mathf.Tau, 40, new Color(UiPalette.Get("reward.halo"), .25f + .65f * glow), 1, true);
         float radius = (hot ? 10 : 8) + glow;
-        var gem = Diamond(center, radius);
-        DrawColoredPolygon(gem, new Color("#ed8704"));
-        DrawColoredPolygon([gem[0], gem[1], gem[3]], hot ? new Color("#fff58b") : Lit);
-        DrawColoredPolygon([gem[0], center, gem[3]], new Color("#fff2a2"));
-        DrawPolyline([.. gem, gem[0]], new Color("#502b10"), 2, true);
-        DrawColoredPolygon(Diamond(center, radius * .44f), hot ? Colors.White : new Color("#fffbd6"));
+        var size = Vector2.One * radius * 2;
+        DrawTextureRect(GameBootstrap.Assets.UiImage("reward.available"), new Rect2(center - size / 2, size),
+            false, hot ? GetThemeColor("icon_hot", "TextureButton") : Colors.White);
     }
 
     private int HitMark(Vector2 position)

@@ -1,56 +1,19 @@
 [gd_scene format=3]
 
-[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="1"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="1"]
 [ext_resource type="Script" path="res://scripts/client/ui/CardTip.cs" id="2"]
 [ext_resource type="Script" path="res://scripts/client/ui/loadout/CultivationRewardMilestones.cs" id="3"]
-
-[sub_resource type="StyleBoxFlat" id="Frame"]
-bg_color = Color(0.961, 0.906, 0.784, 1)
-border_color = Color(0.58, 0.475, 0.318, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-content_margin_left = 16.0
-content_margin_right = 16.0
-content_margin_top = 13.0
-content_margin_bottom = 13.0
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
-shadow_color = Color(0, 0, 0, 0.28)
-shadow_size = 3
-
-[sub_resource type="StyleBoxFlat" id="Effect"]
-bg_color = Color(0.929, 0.882, 0.765, 1)
-border_color = Color(0.40, 0.51, 0.42, 1)
-border_width_left = 2
-content_margin_left = 10.0
-content_margin_top = 7.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
-
-[sub_resource type="StyleBoxFlat" id="ProgressTrack"]
-bg_color = Color(0.81, 0.75, 0.62, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_left = 2
-corner_radius_bottom_right = 2
-
-[sub_resource type="StyleBoxFlat" id="ProgressFill"]
-bg_color = Color(0.37, 0.51, 0.41, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_left = 2
-corner_radius_bottom_right = 2
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/tip.tres" id="SkinFrame"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/progress_track.tres" id="SkinProgressTrack"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/progress_fill.tres" id="SkinProgressFill"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/effect.tres" id="SkinEffect"]
 
 [node name="CardTip" type="PanelContainer"]
 offset_right = 352.0
 grow_horizontal = 1
 mouse_filter = 2
 theme = ExtResource("1")
-theme_override_styles/panel = SubResource("Frame")
+theme_override_styles/panel = ExtResource("SkinFrame")
 script = ExtResource("2")
 
 [node name="Content" type="VBoxContainer" parent="."]
@@ -62,10 +25,10 @@ unique_name_in_owner = true
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="ImageSlot" type="ColorRect" parent="Content/Header"]
+[node name="ImageSlot" type="Panel" parent="Content/Header"]
+theme_type_variation = &"FillPanelIcon"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 44)
-color = Color(0.21, 0.32, 0.27, 1)
 mouse_filter = 2
 
 [node name="Image" type="TextureRect" parent="Content/Header/ImageSlot"]
@@ -82,11 +45,10 @@ size_flags_vertical = 4
 mouse_filter = 2
 
 [node name="Title" type="Label" parent="Content/Header/Heading"]
+theme_type_variation = &"TextSubtitle"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 0)
 text = "磐石体"
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.19, 0.24, 0.19, 1)
 autowrap_mode = 2
 mouse_filter = 2
 
@@ -95,8 +57,8 @@ unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="KeywordExample" type="Label" parent="Content/Header/Heading/Keywords"]
+theme_type_variation = &"PositiveReading"
 text = "功法　被动"
-theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
 mouse_filter = 2
 
 [node name="Divider" type="HSeparator" parent="Content"]
@@ -119,10 +81,10 @@ unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="ShapeLabel" type="Label" parent="Content/BodyScroll/Body/ShapeRow"]
+theme_type_variation = &"SecondaryReading"
 unique_name_in_owner = true
 text = "形状"
 custom_minimum_size = Vector2(78, 0)
-theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
 mouse_filter = 2
 
 [node name="Shape" type="Control" parent="Content/BodyScroll/Body/ShapeRow"]
@@ -135,11 +97,11 @@ visible = false
 mouse_filter = 2
 
 [node name="ManaLabel" type="Label" parent="Content/BodyScroll/Body/ManaRow"]
+theme_type_variation = &"SecondaryReading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(78, 0)
 size_flags_vertical = 0
 text = "灵元需求"
-theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
 mouse_filter = 2
 
 [node name="Mana" type="HFlowContainer" parent="Content/BodyScroll/Body/ManaRow"]
@@ -154,10 +116,10 @@ unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="BackpackLabel" type="Label" parent="Content/BodyScroll/Body/BackpackRow"]
+theme_type_variation = &"SecondaryReading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(78, 0)
 text = "背包布局"
-theme_override_colors/font_color = Color(0.35, 0.32, 0.25, 1)
 mouse_filter = 2
 
 [node name="Backpack" type="Control" parent="Content/BodyScroll/Body/BackpackRow"]
@@ -165,59 +127,55 @@ unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="EquipmentLegend" type="Label" parent="Content/BodyScroll/Body/BackpackRow"]
+theme_type_variation = &"EmphasisNote"
 unique_name_in_owner = true
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.48, 0.34, 0.19, 1)
 text = "■ 装备格"
 mouse_filter = 2
 
 [node name="ScanMode" type="Label" parent="Content/BodyScroll/Body"]
+theme_type_variation = &"PositiveCaption"
 unique_name_in_owner = true
 mouse_filter = 2
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.17, 0.34, 0.28, 1)
 autowrap_mode = 3
 
 [node name="EffectPanel" type="PanelContainer" parent="Content/BodyScroll/Body"]
 unique_name_in_owner = true
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Effect")
+theme_override_styles/panel = ExtResource("SkinEffect")
 
 [node name="Content" type="VBoxContainer" parent="Content/BodyScroll/Body/EffectPanel"]
 mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="Heading" type="Label" parent="Content/BodyScroll/Body/EffectPanel/Content"]
+theme_type_variation = &"PositiveSmall"
 text = "效果"
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.26, 0.38, 0.31, 1)
 mouse_filter = 2
 
 [node name="Description" type="Label" parent="Content/BodyScroll/Body/EffectPanel/Content"]
+theme_type_variation = &"TextReading"
 unique_name_in_owner = true
 text = "武修防御流功法，身如磐石，坚不可摧。"
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.22, 0.22, 0.17, 1)
 autowrap_mode = 3
 mouse_filter = 2
 
 [node name="State" type="Label" parent="Content/BodyScroll/Body"]
+theme_type_variation = &"PositiveReading"
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
 autowrap_mode = 3
 mouse_filter = 2
 
 [node name="Equipment" type="Label" parent="Content/BodyScroll/Body"]
+theme_type_variation = &"PositiveReading"
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
 autowrap_mode = 3
 mouse_filter = 2
 
 [node name="Cultivation" type="Label" parent="Content/BodyScroll/Body"]
+theme_type_variation = &"PositiveReading"
 unique_name_in_owner = true
 text = "修行进度　100/180"
-theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
 autowrap_mode = 3
 mouse_filter = 2
 
@@ -226,8 +184,8 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 5)
 show_percentage = false
 value = 55.55
-theme_override_styles/background = SubResource("ProgressTrack")
-theme_override_styles/fill = SubResource("ProgressFill")
+theme_override_styles/background = ExtResource("SkinProgressTrack")
+theme_override_styles/fill = ExtResource("SkinProgressFill")
 mouse_filter = 2
 
 [node name="RewardMilestones" type="Control" parent="Content/BodyScroll/Body"]
@@ -237,9 +195,9 @@ custom_minimum_size = Vector2(0, 24)
 script = ExtResource("3")
 
 [node name="Reward" type="Label" parent="Content/BodyScroll/Body"]
+theme_type_variation = &"PositiveReading"
 unique_name_in_owner = true
 text = "下一节点　150 · 金甲"
-theme_override_colors/font_color = Color(0.22, 0.34, 0.28, 1)
 autowrap_mode = 3
 mouse_filter = 2
 

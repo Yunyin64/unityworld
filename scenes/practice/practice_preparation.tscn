@@ -1,0 +1,405 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/practice/PracticePreparation.cs" id="Script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/Backpack.tscn" id="board"]
+[ext_resource type="PackedScene" path="res://scenes/battle/observer_arena.tscn" id="Arena"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/seated.tres" id="Figure"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/cultivator.tres" id="Silhouette"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/battle.tres" id="StageTheme"]
+[ext_resource type="PackedScene" path="res://scenes/battle/observer_stats.tscn" id="Stats"]
+[ext_resource type="Script" path="res://scripts/client/ui/ObserverBackpackView.cs" id="Grid"]
+[ext_resource type="Script" path="res://scripts/client/ui/ObserverManaAuraLayer.cs" id="Auras"]
+[ext_resource type="Script" path="res://scripts/client/ui/ObserverPresentationLayer.cs" id="Effects"]
+[ext_resource type="Shader" path="res://assets/presentation/mana_aura.gdshader" id="AuraShader"]
+[ext_resource type="Shader" path="res://assets/presentation/mana_dissolve.gdshader" id="DissolveShader"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/dust.tres" id="Dust"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/badge.tres" id="SkinSeal"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/field.tres" id="SkinWindowFrame"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/progress_track.tres" id="SkinBarBack"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/progress_fill.tres" id="SkinBarFill"]
+[ext_resource type="StyleBoxLine" path="res://assets/presentation/ui/parts/separator.tres" id="SkinLine"]
+
+[node name="PracticePreparation" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_force_pass_scroll_events = false
+theme = ExtResource("Theme")
+script = ExtResource("Script")
+
+[node name="Arena" parent="." instance=ExtResource("Arena")]
+unique_name_in_owner = true
+visible = false
+
+[node name="Shade" type="Panel" parent="."]
+theme_type_variation = &"FillLayerPractice"
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Window" type="Panel" parent="Shade"]
+anchor_left = 0.065
+anchor_top = 0.062
+anchor_right = 0.935
+anchor_bottom = 0.938
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("SkinWindowFrame")
+
+[node name="Columns" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.085
+anchor_top = 0.084
+anchor_right = 0.90
+anchor_bottom = 0.91
+theme_override_constants/separation = 32
+
+[node name="Loadout" type="VBoxContainer" parent="Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.72
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Columns/Loadout"]
+theme_type_variation = &"OverlayDisplayAccentTitle"
+layout_mode = 2
+text = "当前构筑"
+horizontal_alignment = 1
+
+[node name="BoardSlot" type="Control" parent="Columns/Loadout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Capacity" type="Label" parent="Columns/Loadout"]
+theme_type_variation = &"OverlayInverseValue"
+unique_name_in_owner = true
+layout_mode = 2
+text = "HP  —　　 MP  —　　 SP  —"
+horizontal_alignment = 1
+
+[node name="Information" type="ScrollContainer" parent="Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(300, 0)
+horizontal_scroll_mode = 0
+follow_focus = true
+mouse_force_pass_scroll_events = false
+
+[node name="Stack" type="VBoxContainer" parent="Columns/Information"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 13
+
+[node name="Paper" type="PanelContainer" parent="Columns/Information/Stack"]
+layout_mode = 2
+theme_type_variation = &"EditorPaper"
+
+[node name="Margin" type="MarginContainer" parent="Columns/Information/Stack/Paper"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 22
+
+[node name="Summary" type="VBoxContainer" parent="Columns/Information/Stack/Paper/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 17
+
+[node name="Heading" type="HBoxContainer" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/Heading"]
+theme_type_variation = &"DisplayPositiveBanner"
+layout_mode = 2
+text = "修炼"
+
+[node name="ActorName" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/Heading"]
+theme_type_variation = &"TextValue"
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "—"
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 2
+
+[node name="Realm" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/Heading"]
+theme_type_variation = &"DisplayAccentReading"
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/normal = ExtResource("SkinSeal")
+text = "境界"
+
+[node name="Rule" type="HSeparator" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+layout_mode = 2
+theme_override_styles/separator = ExtResource("SkinLine")
+
+[node name="MethodCaption" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+theme_type_variation = &"EmphasisReading"
+layout_mode = 2
+text = "主功法"
+
+[node name="Method" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+theme_type_variation = &"DisplayPositiveTitle"
+unique_name_in_owner = true
+layout_mode = 2
+text = "未装配主功法"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Progress" type="HBoxContainer" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/Progress"]
+theme_type_variation = &"EmphasisReading"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "功法进度"
+
+[node name="MethodProgress" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/Progress"]
+theme_type_variation = &"TextValue"
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+
+[node name="ProgressBar" type="ProgressBar" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 8)
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/background = ExtResource("SkinBarBack")
+theme_override_styles/fill = ExtResource("SkinBarFill")
+
+[node name="ScanRow" type="HBoxContainer" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/ScanRow"]
+theme_type_variation = &"EmphasisReading"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "扫描方式"
+
+[node name="Scan" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/ScanRow"]
+theme_type_variation = &"TextValue"
+unique_name_in_owner = true
+layout_mode = 2
+text = "—"
+
+[node name="TimeRow" type="HBoxContainer" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/TimeRow"]
+theme_type_variation = &"EmphasisReading"
+layout_mode = 2
+size_flags_horizontal = 3
+text = "闭关耗时"
+
+[node name="Duration" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary/TimeRow"]
+theme_type_variation = &"PositiveHeading"
+unique_name_in_owner = true
+layout_mode = 2
+text = "— 周"
+
+[node name="PracticeEffect" type="Label" parent="Columns/Information/Stack/Paper/Margin/Summary"]
+theme_type_variation = &"PositiveReading"
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/line_spacing = 5
+autowrap_mode = 3
+
+[node name="Message" type="Label" parent="Columns/Information/Stack"]
+theme_type_variation = &"OverlayInverseReading"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 0
+text = "点击「整备」，将功法放入丹田并保存。"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+clip_text = true
+max_lines_visible = 3
+text_overrun_behavior = 3
+
+[node name="Actions" type="HBoxContainer" parent="Columns/Information/Stack"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="StartButton" type="Button" parent="Columns/Information/Stack/Actions"]
+theme_type_variation = &"DisplayPrimaryActionHeading"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.32
+mouse_default_cursor_shape = 2
+disabled = true
+text = "开始"
+
+[node name="PrepareButton" type="Button" parent="Columns/Information/Stack/Actions"]
+theme_type_variation = &"DisplayActionHeading"
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+text = "整备"
+
+[node name="BackButton" type="Button" parent="Columns/Information/Stack/Actions"]
+theme_type_variation = &"ReturnAction"
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+text = "返回"
+tooltip_text = "返回（Esc）"
+
+[node name="StageSlot" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.34
+anchor_top = 0.158
+anchor_right = 0.66
+anchor_bottom = 0.633
+mouse_filter = 2
+
+[node name="Grid" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = true
+mouse_filter = 2
+theme = ExtResource("StageTheme")
+script = ExtResource("Grid")
+DustIcon = ExtResource("Dust")
+DissolveShader = ExtResource("DissolveShader")
+
+[node name="Meditation" type="TextureRect" parent="Grid"]
+unique_name_in_owner = true
+anchor_left = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("Silhouette")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Board" parent="Grid" instance=ExtResource("board")]
+unique_name_in_owner = true
+theme = ExtResource("StageTheme")
+theme_type_variation = &"PracticeGrid"
+
+[node name="ManaAuras" type="Control" parent="Grid"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("Auras")
+AuraShader = ExtResource("AuraShader")
+
+[node name="ManaAndScan" type="Node2D" parent="Grid"]
+
+[node name="RingMask" type="Node2D" parent="Grid/ManaAndScan"]
+visible = false
+clip_children = 1
+
+[node name="Ring" type="Node2D" parent="Grid/ManaAndScan/RingMask"]
+
+[node name="StageHud" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("StageTheme")
+
+[node name="Effects" type="Control" parent="StageHud"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("Effects")
+
+[node name="Seated" type="TextureRect" parent="StageHud"]
+unique_name_in_owner = true
+anchor_left = 0.42
+anchor_top = 0.644
+anchor_right = 0.58
+anchor_bottom = 0.835
+mouse_filter = 2
+texture = ExtResource("Figure")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Stats" parent="StageHud" instance=ExtResource("Stats")]
+unique_name_in_owner = true
+
+[node name="Top" type="VBoxContainer" parent="StageHud"]
+anchor_left = 0.21
+anchor_top = 0.024
+anchor_right = 0.79
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="RunTitle" type="Label" parent="StageHud/Top"]
+theme_type_variation = &"OverlayAccentValue"
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Playback" type="HBoxContainer" parent="StageHud/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Pause" type="Button" parent="StageHud/Top/Playback"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(98, 38)
+text = "暂停"
+
+[node name="Speed" type="Button" parent="StageHud/Top/Playback"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(98, 38)
+text = "×1"
+
+[node name="Skip" type="Button" parent="StageHud/Top/Playback"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(98, 38)
+text = "跳过"
+
+[node name="Footer" type="VBoxContainer" parent="StageHud"]
+anchor_left = 0.10
+anchor_top = 0.85
+anchor_right = 0.90
+anchor_bottom = 0.988
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Report" type="Label" parent="StageHud/Footer"]
+theme_type_variation = &"OverlayInverseReading"
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Leave" type="Button" parent="StageHud/Footer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(148, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "返回"

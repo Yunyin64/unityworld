@@ -10,12 +10,12 @@ namespace Xianxia.Client.Exploration;
 [Tool]
 public partial class ExplorationMap : Control
 {
-    private static readonly Color GridInk = new("373F3BCC");
-    private static readonly Color CandidateInk = new("514828");
-    private static readonly Color CandidateGold = new("EAD18B");
-    private static readonly Color SelectionInk = new("4C3724");
-    private static readonly Color SelectionGold = new("FFEDB3");
-    private static readonly Color LockedGold = new("FEB94D");
+    private static readonly Color GridInk = UiPalette.Get("map.grid");
+    private static readonly Color CandidateInk = UiPalette.Get("map.candidateInk");
+    private static readonly Color CandidateGold = UiPalette.Get("map.candidate");
+    private static readonly Color SelectionInk = UiPalette.Get("map.targetInk");
+    private static readonly Color SelectionGold = UiPalette.Get("map.target");
+    private static readonly Color LockedGold = UiPalette.Get("map.locked");
     private const float WalkSeconds = 0.46f;
     private const float FollowSeconds = 0.28f;
     private const float ClickSlop = 5f;
@@ -59,6 +59,8 @@ public partial class ExplorationMap : Control
     {
         if (Engine.IsEditorHint())
         {
+            // 编辑器只画 _Draw 的示意网格，不创建游戏用的三层画布。
+            SetProcess(false);
             Resized += QueueRedraw;
             return;
         }
@@ -96,9 +98,9 @@ public partial class ExplorationMap : Control
             {
                 var center = Size / 2 + ExplorationHexProjection.Project(new TileId(q, r), edge);
                 var points = ExplorationHexProjection.Outline(center, edge * 0.97f);
-                DrawColoredPolygon(points, new Color(0.21f, 0.32f, 0.27f, 0.18f));
+                DrawColoredPolygon(points, UiPalette.Get("map.preview"));
                 for (int i = 0; i < points.Length; i++)
-                    DrawLine(points[i], points[(i + 1) % points.Length], new Color(0.22f, 0.3f, 0.24f, 0.45f), 1, true);
+                    DrawLine(points[i], points[(i + 1) % points.Length], UiPalette.Get("map.previewLine"), 1, true);
             }
         }
     }
@@ -145,6 +147,8 @@ public partial class ExplorationMap : Control
     /// <summary>只推进行走表现和视角渐变，不提交任何世界指令。</summary>
     public override void _Process(double delta)
     {
+        // C# 热重载也可能重新启用处理，预览时不能访问尚未创建的运行时图层。
+        if (Engine.IsEditorHint()) return;
         if (_previous != null)
         {
             _travelTime += (float)delta;
@@ -195,8 +199,8 @@ public partial class ExplorationMap : Control
         if (_previous != null)
         {
             float fade = WalkFraction;
-            _outgoingRim.SelfModulate = new Color(1f, 1f, 1f, 1f - fade);
-            _incomingRim.SelfModulate = new Color(1f, 1f, 1f, fade);
+            _outgoingRim.SelfModulate = new Color(Colors.White, 1f - fade);
+            _incomingRim.SelfModulate = new Color(Colors.White, fade);
             _outgoingRim.QueueRedraw();
             _incomingRim.QueueRedraw();
         }
@@ -241,6 +245,7 @@ public partial class ExplorationMap : Control
 
     public override void _GuiInput(InputEvent input)
     {
+        if (Engine.IsEditorHint()) return;
         if (cellTarget > 0f || cellProgress > 0f)
         {
             // 鼠标按下期间 Godot 仍可能将事件发给原控件。
@@ -317,7 +322,7 @@ public partial class ExplorationMap : Control
         foreach (var candidate in state.Candidates)
             DrawRing(candidate, CandidateInk, CandidateGold, 2.5f, 1.35f);
         if (_hovered.HasValue && _hovered != _selected)
-            DrawRing(_hovered.Value, GridInk, new Color("EDEDD499"), 2.2f, 1.35f);
+            DrawRing(_hovered.Value, GridInk, UiPalette.Get("map.hover"), 2.2f, 1.35f);
         if (state.Tiles.ContainsKey(_selected))
             DrawRing(_selected, SelectionInk, SelectionGold, 4.2f, 2.5f);
         if (state.Action.State == "move" && state.Action.Target is { } target && state.Tiles.ContainsKey(target))
@@ -374,8 +379,8 @@ public partial class ExplorationMap : Control
         {
             var tint = water.Kind switch
             {
-                "river" => new Color("579CAEC9"), "lake" => new Color("5AA5A9D9"),
-                "ocean" => new Color("39728BCF"), _ => Colors.Transparent
+                "river" => UiPalette.Get("map.river"), "lake" => UiPalette.Get("map.lake"),
+                "ocean" => UiPalette.Get("map.ocean"), _ => Colors.Transparent
             };
             if (tint.A > 0) canvas.DrawColoredPolygon(outline, tint);
         }
@@ -386,15 +391,15 @@ public partial class ExplorationMap : Control
             // Each side draws only its half of the actual connection, including at the
             // edge of the visible area. Direction numbers stay in the core's axial basis.
             Vector2 halfStep = ExplorationHexProjection.Project(TileId.Directions[direction], edge) * 0.5f;
-            canvas.DrawLine(center, center + halfStep, new Color("285C70CE"), 3.2f * Zoom, true);
-            canvas.DrawLine(center, center + halfStep, new Color("A2D4CE"), 1.45f * Zoom, true);
+            canvas.DrawLine(center, center + halfStep, UiPalette.Get("map.currentEdge"), 3.2f * Zoom, true);
+            canvas.DrawLine(center, center + halfStep, UiPalette.Get("map.current"), 1.45f * Zoom, true);
             if (outgoing && Zoom >= 1)
             {
                 var tip = center + halfStep * 0.72f;
                 var tangent = halfStep.Normalized();
                 var wing = new Vector2(-tangent.Y, tangent.X) * (2f * Zoom);
                 canvas.DrawPolyline(new[] { tip - tangent * (4f * Zoom) + wing, tip, tip - tangent * (4f * Zoom) - wing },
-                    new Color("DBEAD2"), 1f * Zoom, true);
+                    UiPalette.Get("map.direction"), 1f * Zoom, true);
             }
         }
     }
@@ -405,7 +410,7 @@ public partial class ExplorationMap : Control
         for (int direction = 0; direction < 6; direction++)
         {
             if (!state.Tiles.TryGetValue(place.Tile.Id.Neighbor(direction), out var neighbor) || neighbor.Tile.RegionId == region) continue;
-            canvas.DrawLine(outline[direction], outline[(direction + 1) % 6], new Color("786E48C0"), 1.6f * Zoom, true);
+            canvas.DrawLine(outline[direction], outline[(direction + 1) % 6], UiPalette.Get("map.border"), 1.6f * Zoom, true);
         }
     }
 
@@ -415,11 +420,9 @@ public partial class ExplorationMap : Control
         DrawRing(target, SelectionInk, LockedGold, 4.3f, 2.2f);
         foreach (float fraction in new[] { 0.53f, 0.67f, 0.81f })
             _surface.DrawCircle(origin.Lerp(destination, fraction), Math.Max(1.4f, edge * 0.036f), LockedGold);
-        float radius = edge * 0.115f;
-        var pin = destination + Vector2.Up * radius;
-        _surface.DrawColoredPolygon(new[] { pin + Vector2.Left * radius, pin + Vector2.Right * radius, destination + Vector2.Down * radius }, LockedGold);
-        _surface.DrawCircle(pin, radius, LockedGold);
-        _surface.DrawCircle(pin, radius * 0.42f, SelectionInk);
+        var size = Vector2.One * Mathf.Max(10f, edge * .42f);
+        _surface.DrawTextureRect(GameBootstrap.Assets.UiImage("map.destination"),
+            new Rect2(destination - new Vector2(size.X / 2, size.Y * .73f), size), false);
     }
 
     /// <summary>收徒页切来时，地图棋子沿用入世 NPC 的实际装束。</summary>
@@ -434,6 +437,7 @@ public partial class ExplorationMap : Control
     /// <summary>将地图人物归还角色资源池。</summary>
     public override void _ExitTree()
     {
+        if (Engine.IsEditorHint()) Resized -= QueueRedraw;
         recruit?.Dispose();
         recruit = null;
     }
@@ -441,7 +445,7 @@ public partial class ExplorationMap : Control
     private void DrawActor(Vector2 foot, float edge, string name)
     {
         var ground = foot + Vector2.Down * StepLift;
-        _surface.DrawEllipse(ground, edge * 0.47f, edge * 0.105f, new Color("16292275"));
+        _surface.DrawEllipse(ground, edge * 0.47f, edge * 0.105f, UiPalette.Get("map.shadow"));
         if (recruit != null)
         {
             _surface.DrawSetTransform(foot);
@@ -463,7 +467,7 @@ public partial class ExplorationMap : Control
         }
         var pos = foot - GroundToFoot + new Vector2(-edge, 4f);
         var font = _surface.GetThemeDefaultFont();
-        _surface.DrawStringOutline(font, pos, name, HorizontalAlignment.Center, edge * 2f, 14, 3, Colors.Black);
-        _surface.DrawString(font, pos, name, HorizontalAlignment.Center, edge * 2f, 14, Colors.White);
+        _surface.DrawStringOutline(font, pos, name, HorizontalAlignment.Center, edge * 2f, UiPalette.FontSize("small"), 3, Colors.Black);
+        _surface.DrawString(font, pos, name, HorizontalAlignment.Center, edge * 2f, UiPalette.FontSize("small"), Colors.White);
     }
 }

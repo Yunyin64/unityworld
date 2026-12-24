@@ -14,9 +14,9 @@ public partial class RegionEditorCanvas : Control
     private readonly record struct Edit(TileId Cell, string? BeforeTerrain, string[]? BeforeLandMarks = null);
 
     private const float SmallestEdge = 8f;
-    private static readonly Color Background = new("141e1b");
-    private static readonly Color Grid = new("293b33");
-    private static readonly Color Accent = new("ebcf85");
+    private static readonly Color Background = UiPalette.Get("surface.canvas");
+    private static readonly Color Grid = UiPalette.Get("surface.field");
+    private static readonly Color Accent = UiPalette.Get("status.selection");
     private readonly Stack<Edit> history = new();
     private readonly HashSet<string> missingLandMarkImages = new(StringComparer.Ordinal);
     private Vector2 pan;
@@ -275,12 +275,12 @@ public partial class RegionEditorCanvas : Control
                 if (material is { } artwork) artwork.DrawHex(this, points);
                 else DrawColoredPolygon(points, terrain);
                 DrawPolyline([.. points, points[0]], terrain.Lightened(0.17f), 1, true);
-                if (material == null && edge >= 15 && tile.Symbol.Length > 0)
+                if (material == null && edge >= 15 && GameBootstrap.Assets.Terrain.Legend(tile).Symbol is { Length: > 0 } symbol)
                 {
                     int textSize = (int)Mathf.Clamp(edge * 0.45f, 11, 21);
-                    float width = font.GetStringSize(tile.Symbol, fontSize: textSize).X;
-                    DrawString(font, center + new Vector2(-width / 2, textSize / 3f), tile.Symbol,
-                        fontSize: textSize, modulate: terrain.Luminance > 0.43f ? new Color("16251f") : new Color("f4efdc"));
+                    float width = font.GetStringSize(symbol, fontSize: textSize).X;
+                    DrawString(font, center + new Vector2(-width / 2, textSize / 3f), symbol,
+                        fontSize: textSize, modulate: terrain.Luminance > 0.43f ? UiPalette.Get("text.primary") : UiPalette.Get("surface.paper"));
                 }
             }
             else
@@ -303,7 +303,7 @@ public partial class RegionEditorCanvas : Control
         }
         if (gridLines.Count > 0) DrawMultiline(gridLines.ToArray(), Grid, 1);
         DrawHighlight(selected, Accent);
-        DrawHighlight(hover, dragHint ? new Color("e4f5ba") : new Color("aec2ae"));
+        DrawHighlight(hover, dragHint ? UiPalette.Get("region.drag") : UiPalette.Get("region.hover"));
     }
 
     internal Texture2D? LandMarkTexture(string id)
@@ -340,17 +340,16 @@ public partial class RegionEditorCanvas : Control
 
     private void DrawLandMarkSymbol(Vector2 pin, float radius)
     {
-        DrawCircle(pin, radius, Background);
-        DrawArc(pin, radius, 0, Mathf.Tau, 24, Accent, 1, true);
-        DrawString(GetThemeDefaultFont(), pin + new Vector2(-5, 4), "地", fontSize: 11, modulate: Accent);
+        var size = Vector2.One * radius * 2;
+        DrawTextureRect(GameBootstrap.Assets.UiImage("map.landmark"), new Rect2(pin - size / 2, size), false);
     }
 
     private void DrawLandMarkCount(Vector2 position, int number)
     {
         string count = "+" + number;
         var font = GetThemeDefaultFont();
-        DrawStringOutline(font, position, count, fontSize: 13, size: 4, modulate: Background);
-        DrawString(font, position, count, fontSize: 13, modulate: Accent);
+        DrawStringOutline(font, position, count, fontSize: UiPalette.FontSize("note"), size: 4, modulate: Background);
+        DrawString(font, position, count, fontSize: UiPalette.FontSize("note"), modulate: Accent);
     }
 
     private void DrawHighlight(TileId? cell, Color color)

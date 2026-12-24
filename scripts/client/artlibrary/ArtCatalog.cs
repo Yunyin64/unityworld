@@ -12,9 +12,9 @@ namespace Xianxia.Client.ArtLibrary;
 internal sealed class ArtCatalog
 {
     internal sealed record Entry(string Address, string Name, string Category, string? AuthorId, string? Part, string? Side,
-        string? Root, IReadOnlyList<AssetMgr.Asset> Sources);
+        string? Root, IReadOnlyList<AssetMgr.Asset> Sources, string Usage = "");
 
-    internal static readonly string[] Categories = ["全部", "角色", "卡牌", "地标", "地形", "背景", "图标", "界面", "未分类"];
+    internal static readonly string[] Categories = ["全部", "角色", "卡牌", "地标", "地形", "背景", "图标", "界面", "特效", "未分类"];
     private readonly Dictionary<Entry, AssetMgr.Asset?> resolved = new();
     private readonly Dictionary<AssetMgr.Asset, ImageTexture> thumbnails = new();
 
@@ -63,16 +63,20 @@ internal sealed class ArtCatalog
             { GD.PushWarning($"{file}：{error.Message}"); }
         }
 
+        // 搜索按功能名也能命中一图多用的条目，作者的原始名称和地址保留。
+        var uses = JsonSerializer.Deserialize<Dictionary<string, string[]>>(
+            Godot.FileAccess.GetFileAsString("res://assets/presentation/art_usage.json")) ?? new();
         Entries = assets.Catalog.Assets
             .Where(item => Path.GetExtension(item.Path) is ".png" or ".webp")
             .Select(asset =>
             {
                 var sources = assets.Catalog.Find(asset.Path);
+                string usage = uses.TryGetValue(asset.Path, out var roles) ? string.Join("、", roles) : "";
                 if (meta.TryGetValue((asset.SourceId, asset.Path), out var info))
                     return new Entry(asset.Path, info.Draft.Name, info.Draft.Part != null ? "角色" : info.Draft.Category,
-                        info.Draft.Id, info.Draft.Part, info.Draft.Side, info.Root, sources);
+                        info.Draft.Id, info.Draft.Part, info.Draft.Side, info.Root, sources, usage);
                 return new Entry(asset.Path, names.GetValueOrDefault(asset.Path) ?? Path.GetFileNameWithoutExtension(asset.Path),
-                    Category(asset.Path), null, null, null, null, sources);
+                    assets.IsInterfaceArt(asset.Path) ? "界面" : Category(asset.Path), null, null, null, null, sources, usage);
             }).OrderBy(e => e.Name, StringComparer.CurrentCulture).ThenBy(e => e.Address, StringComparer.Ordinal).ToArray();
     }
 
@@ -82,7 +86,10 @@ internal sealed class ArtCatalog
         if (path.StartsWith("landmarks/")) return "地标";
         if (path.StartsWith("terrain/") || path.StartsWith("art/exploration/terrain")) return "地形";
         if (path.Contains("/backgrounds/")) return "背景";
-        if (path.StartsWith("art/icons/")) return "图标";
+        if (path.StartsWith("art/icons/") || path.StartsWith("buffs/")) return "图标";
+        if (path == "art/battle/feedback.png") return "特效";
+        if (path == "art/exploration/character_cell/meditating_cultivator.png" || path.StartsWith("animation/")) return "角色";
+        if (path.StartsWith("art/exploration/character_cell/") || path.StartsWith("art/battle/moon_gate_")) return "背景";
         if (path.StartsWith("art/ui/") || path.StartsWith("scenes/")) return "界面";
         if (path.StartsWith("spine/") || path.StartsWith("art/characters/") || path.StartsWith("art/battle/poses/")) return "角色";
         return "未分类";

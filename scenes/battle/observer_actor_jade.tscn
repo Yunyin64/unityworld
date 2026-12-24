@@ -1,43 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman.png" id="Texture_swordsman"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_strike.png" id="Texture_swordsman_strike"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_guard.png" id="Texture_swordsman_guard"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_recoil.png" id="Texture_swordsman_recoil"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_cast.png" id="Texture_swordsman_cast"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_advance.png" id="Texture_swordsman_advance"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_withdraw.png" id="Texture_swordsman_withdraw"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_slash.png" id="Texture_swordsman_slash"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_smash.png" id="Texture_swordsman_smash"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_shot.png" id="Texture_swordsman_shot"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_evade.png" id="Texture_swordsman_evade"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_defeat.png" id="Texture_swordsman_defeat"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_windup.png" id="Texture_swordsman_windup"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_follow.png" id="Texture_swordsman_follow"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_brace.png" id="Texture_swordsman_brace"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_land.png" id="Texture_swordsman_land"]
-
+[ext_resource type="SpriteFrames" path="res://assets/presentation/actors/first.tres" id="Poses"]
 [ext_resource type="PackedScene" path="res://scenes/battle/observer_actor.tscn" id="base"]
 
 [node name="JadeSwordsman" instance=ExtResource("base")]
-Strike = ExtResource("Texture_swordsman_strike")
-Guard = ExtResource("Texture_swordsman_guard")
-Recoil = ExtResource("Texture_swordsman_recoil")
-Cast = ExtResource("Texture_swordsman_cast")
-Advance = ExtResource("Texture_swordsman_advance")
-Withdraw = ExtResource("Texture_swordsman_withdraw")
-Slash = ExtResource("Texture_swordsman_slash")
-Smash = ExtResource("Texture_swordsman_smash")
-Shot = ExtResource("Texture_swordsman_shot")
-Evade = ExtResource("Texture_swordsman_evade")
-Kneel = ExtResource("Texture_swordsman_defeat")
-Windup = ExtResource("Texture_swordsman_windup")
-FollowThrough = ExtResource("Texture_swordsman_follow")
-Brace = ExtResource("Texture_swordsman_brace")
-Land = ExtResource("Texture_swordsman_land")
-
-[node name="Image" parent="." index="0"]
-texture = ExtResource("Texture_swordsman")
+Poses = ExtResource("Poses")
 
 [node name="Name" parent="." index="2"]
 text = "李铁柱"

@@ -9,7 +9,7 @@
   },
   "panels": {
     "editor": {
-      "texture": "res://assets/art/ui/template_editor/panel_frame.png",
+      "texture": "res://assets/art/ui/common/panel_frame.png",
       "region": null,
       "sourceSize": [1254, 1254],
       "nineSliceMargins": { "left": 150, "top": 150, "right": 150, "bottom": 150 },
@@ -21,17 +21,17 @@
       "status": "available"
     },
     "backpack": {
-      "texture": "res://assets/art/ui/backpack_base.png",
+      "texture": "res://assets/art/ui/battle/backpack_base.png",
       "region": [0, 0, 1122, 1402],
       "source": "reused"
     },
     "stats": {
-      "texture": "res://assets/art/ui/character_stats_panel.png",
+      "texture": "res://assets/art/ui/battle/character_stats_panel.png",
       "region": [48, 107, 2077, 503],
       "source": "reused"
     },
     "message": {
-      "texture": "res://assets/art/ui/combat_log_panel.png",
+      "texture": "res://assets/art/ui/battle/combat_log_panel.png",
       "region": [0, 61, 2172, 598],
       "source": "reused"
     }

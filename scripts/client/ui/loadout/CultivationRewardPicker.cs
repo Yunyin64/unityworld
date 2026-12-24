@@ -12,7 +12,7 @@ public partial class CultivationRewardPicker : CanvasLayer
     private Control modal = null!;
     private CardTip[] cards = [];
     private StyleBox normal = null!;
-    private StyleBoxFlat highlighted = null!;
+    private StyleBox highlighted = null!;
     private Control? previousFocus;
     private Control? pressedTarget;
     private (int GongFaId, int NodeIndex, string[] CardIds)? offer;
@@ -35,11 +35,8 @@ public partial class CultivationRewardPicker : CanvasLayer
         };
         cards = GetNode<HBoxContainer>("%Choices").GetChildren().OfType<CardTip>().ToArray();
         normal = cards[0].GetThemeStylebox("panel");
-        highlighted = (StyleBoxFlat)normal.Duplicate();
-        highlighted.BorderColor = new Color("#bb8733");
-        highlighted.BgColor = new Color("#fff2cf");
-        highlighted.ShadowColor = new Color("#493315");
-        highlighted.ShadowSize = 9;
+        // 选牌与普通详情使用同一套资源，内容尺寸不随悬停变化。
+        highlighted = cards[0].GetThemeStylebox("panel", "CardDetails");
         foreach (var card in cards)
         {
             card.MouseFilter = Control.MouseFilterEnum.Stop;

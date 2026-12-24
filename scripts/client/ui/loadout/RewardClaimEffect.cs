@@ -10,8 +10,9 @@ public partial class RewardClaimEffect : Control
     [Export(PropertyHint.Range, "0.6,4,0.05")] public float HoldSeconds { get; set; } = 1.05f;
     [Export(PropertyHint.Range, "0.1,1,0.01")] public float FadeSeconds { get; set; } = .36f;
     [Export] public string PreviewName { get; set; } = "太乙御剑诀";
-    private static readonly Color Gold = new("ffcf68"), Light = new("fff5c1");
+    private static readonly Color Gold = UiPalette.Get("reward.glow"), Light = UiPalette.Get("reward.light");
     private Node2D orb = null!;
+    private StyleBoxTexture notice = null!;
     private Vector2 start, end;
     private Func<Vector2>? destination;
     private float elapsed;
@@ -19,6 +20,8 @@ public partial class RewardClaimEffect : Control
 
     public override void _Ready()
     {
+        // 每次领取单独控制透明度，不能修改全局共用的九宫格资源。
+        notice = (StyleBoxTexture)GameBootstrap.Assets.UiStyle("notification").Duplicate();
         orb = GetNode<Node2D>("Orb");
         orb.Draw += DrawOrb;
         Stop();
@@ -55,8 +58,8 @@ public partial class RewardClaimEffect : Control
         if (destination == null) return;
         elapsed += (float)delta;
         float fade = (elapsed - FlightSeconds - HoldSeconds) / FadeSeconds;
-        if (fade >= 1) { Modulate = new Color(1, 1, 1, 0); Stop(); return; }
-        Modulate = new Color(1, 1, 1, 1 - Mathf.Max(0, fade));
+        if (fade >= 1) { Modulate = new Color(Colors.White, 0); Stop(); return; }
+        Modulate = new Color(Colors.White, 1 - Mathf.Max(0, fade));
         end = destination();
         orb.Position = PathPoint(Mathf.Min(1, elapsed / FlightSeconds));
         orb.Visible = elapsed < FlightSeconds;
@@ -65,11 +68,7 @@ public partial class RewardClaimEffect : Control
 
     private void DrawOrb()
     {
-        for (int i = 24; i > 0; i--)
-            orb.DrawCircle(Vector2.Zero, 9 + i * 2, new Color(Gold, .065f * (1 - i / 26f)));
-        orb.DrawCircle(Vector2.Zero, 13, Gold, true, -1, true);
-        orb.DrawCircle(Vector2.Zero, 10, Light, true, -1, true);
-        orb.DrawCircle(new(-2, -2), 6, Colors.White);
+        orb.DrawTextureRect(GameBootstrap.Assets.UiImage("effect.reward"), new Rect2(-58, -58, 116, 116), false);
     }
 
     public override void _Draw()
@@ -99,7 +98,8 @@ public partial class RewardClaimEffect : Control
     private void Bloom(float t)
     {
         float a = 1 - t, r = 18 + 85 * (1 - a * a * a);
-        for (int i = 1; i <= 18; i++) DrawCircle(end, i * 4, new Color(Gold, .11f * a * a));
+        DrawTextureRect(GameBootstrap.Assets.UiImage("effect.glow"), new Rect2(end - Vector2.One * 72, Vector2.One * 144),
+            false, new Color(Gold, a * a));
         DrawArc(end, r, 0, Mathf.Tau, 96, new Color(Gold, a), 2, true);
         DrawArc(end, r * .83f, 0, Mathf.Tau, 96, new Color(Light, a), 1, true);
         for (int i = 0; i < 24; i++)
@@ -114,22 +114,15 @@ public partial class RewardClaimEffect : Control
     private void Banner(float a)
     {
         var font = GetThemeDefaultFont();
-        float width = Mathf.Clamp(font.GetStringSize(title, fontSize: 34).X + 116, 360, Mathf.Max(360, Size.X - 60));
+        float width = Mathf.Clamp(font.GetStringSize(title, fontSize: UiPalette.FontSize("award")).X + 116, 360, Mathf.Max(360, Size.X - 60));
         var center = new Vector2(Size.X / 2, Mathf.Max(80, Size.Y * .23f) + 18 * (1 - a));
         DrawSetTransform(center);
         float x = width / 2;
-        Vector2[] frame = [new(-x, 0), new(-x+34, -56), new(x-34, -56), new(x, 0), new(x-34, 56), new(-x+34, 56), new(-x, 0)];
-        DrawColoredPolygon(frame[..6], new Color(.025f, .15f, .14f, .96f * a));
-        DrawPolyline(frame, new Color(Gold, .9f * a), 2, true);
-        foreach (int s in new[] { -1, 1 })
-        {
-            DrawLine(new(s * 65, -21), new(s * (x - 49), -21), new Color(Gold, .6f * a), 1, true);
-            var p = Vector2.Right * (s * (x - 24));
-            DrawColoredPolygon([p + new Vector2(-7,0), p + new Vector2(0,-13), p + new Vector2(7,0), p + new Vector2(0,13)], new Color(Gold, a));
-        }
-        DrawString(font, new(-x, -13), "已领取：", HorizontalAlignment.Center, width, 22, new Color(Light, a));
-        int size = 34;
-        while (size > 12 && font.GetStringSize(title, fontSize: size).X > width - 96) size--;
+        notice.ModulateColor = new Color(Colors.White, a);
+        DrawStyleBox(notice, new Rect2(-x, -56, width, 112));
+        DrawString(font, new(-x, -13), "已领取：", HorizontalAlignment.Center, width, UiPalette.FontSize("subtitle"), new Color(Light, a));
+        int size = UiPalette.FontSize("award");
+        while (size > UiPalette.FontSize("fine") && font.GetStringSize(title, fontSize: size).X > width - 96) size--;
         DrawString(font, new(-x, 32), title, HorizontalAlignment.Center, width, size, new Color(Gold, a));
     }
 }

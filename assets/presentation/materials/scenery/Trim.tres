@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/wood_color.webp" id="Color"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/wood_normal.webp" id="Normal"]
+
+[resource]
+albedo_color = Color(0.7411765, 0.5921569, 0.3960784, 1)
+albedo_texture = ExtResource("Color")
+normal_enabled = true
+normal_texture = ExtResource("Normal")
+roughness = 0.71
+normal_scale = 0.32
+uv1_triplanar = true
+uv1_scale = Vector3(2.7, 1.6, 2.7)
+uv1_world_triplanar = true

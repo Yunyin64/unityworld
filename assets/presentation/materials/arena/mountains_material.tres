@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/presentation/observer_arena_panorama.gdshader" id="mountain_shader"]
+
+[resource]
+shader = ExtResource("mountain_shader")

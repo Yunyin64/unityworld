@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="8" viewBox="0 0 48 8">
+  <defs><linearGradient id="sheen" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#fafafa"/><stop offset="1" stop-color="#d1d1d1"/></linearGradient></defs>
+  <path d="M0 0H48V8H0Z" fill="url(#sheen)"/>
+  <path d="M0 1.5H48" stroke="#fff" stroke-opacity=".35"/>
+</svg>

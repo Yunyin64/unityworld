@@ -1,14 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Theme" path="res://scenes/battle/observer_theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/battle.tres" id="theme"]
 
-[ext_resource type="Texture2D" uid="uid://b2pt0vjebwphv" path="res://assets/art/ui/combat_log_panel.png" id="log"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/log.tres" id="log"]
 
-[ext_resource type="ShaderMaterial" path="res://scenes/battle/observer_paper.tres" id="ink"]
-
-[sub_resource type="AtlasTexture" id="Texture_log"]
-atlas = ExtResource("log")
-region = Rect2(0, 61, 2172, 598)
+[ext_resource type="ShaderMaterial" path="res://assets/presentation/materials/arena/paper.tres" id="ink"]
 
 [node name="Log" type="Control"]
 offset_right = 628.0
@@ -22,19 +18,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 material = ExtResource("ink")
-texture = SubResource("Texture_log")
+texture = ExtResource("log")
 expand_mode = 1
 stretch_mode = 0
 
 [node name="Title" type="Label" parent="."]
+theme_type_variation = &"AccentValue"
 anchor_right = 1.0
 offset_left = 95.0
 offset_top = 20.0
 offset_right = -95.0
 offset_bottom = 49.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(1, 0.844, 0.56, 1)
-theme_override_font_sizes/font_size = 21
 text = "战斗记录"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -50,9 +45,9 @@ offset_right = -45.0
 offset_bottom = 51.0
 mouse_filter = 0
 text = "展开"
-theme_override_font_sizes/font_size = 17
 
 [node name="Recent" type="RichTextLabel" parent="."]
+theme_type_variation = &"BattleLog"
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 60.0
@@ -60,9 +55,6 @@ offset_top = 53.0
 offset_right = -56.0
 offset_bottom = -26.0
 mouse_filter = 0
-theme_override_colors/default_color = Color(0.969, 0.947, 0.85, 1)
-theme_override_colors/selection_color = Color(0.126, 0.39, 0.319, 1)
-theme_override_font_sizes/normal_font_size = 17
 scroll_active = false
 autowrap_mode = 0
 selection_enabled = true

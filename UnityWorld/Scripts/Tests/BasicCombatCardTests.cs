@@ -33,7 +33,7 @@ public static class BasicCombatCardTests
         {
             var npc = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get(id));
             Check(npc != null && npc.ValidateBackpackLayout().Success, id + " 正式模板");
-            Check(npc.GetAllCards().All(card => LuaMgr.Instance.HasCardScript(card.DefineId)), id + " 装配卡脚本");
+            Check(npc.GetStageCardSnapshot().AllCards.All(card => LuaMgr.Instance.HasCardScript(card.DefineId)), id + " 装配卡脚本");
             fighters.Add(id, npc);
         }
         var martial = fighters["test_npc_a"];

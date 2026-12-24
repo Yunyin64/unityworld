@@ -10,8 +10,9 @@ public static partial class NpcMovementTests
     {
         var mgr = NpcMgr.Instance;
         var actions = mgr.BehaviorSystem;
-        var cards = BehaviorCardMgr.Instance;
+        var cards = BehaviorMgr.Instance;
         var npc = mgr.Birth(new BirthContext());
+        var initial = cards.GetCards(npc.Id).ToArray();
         TileValue(plane.GetTile(center), nameof(Tile.TypeId), "plain");
         Check(!actions.TryStartExplore(npc.Id) && !actions.TryStartWork(npc.Id), "未落地不能显式开始原地行动");
         Check(mgr.PositionSystem.TryPlace(npc.Id, plane.Id.Value, center), "实际落在有奖励事件的本格");
@@ -20,7 +21,7 @@ public static partial class NpcMovementTests
         mgr.BioSystem.GetData(npc.Id).IsAlive = false;
         var dead = Week().Npcs.Single();
         Check(dead.Kind == "skipped" && dead.After.State == "idle" && dead.EventId == null
-            && !actions.TryStartWork(npc.Id) && !actions.TryStartExplore(npc.Id) && cards.GetCards(npc.Id).Count == 0,
+            && !actions.TryStartWork(npc.Id) && !actions.TryStartExplore(npc.Id) && cards.GetCards(npc.Id).SequenceEqual(initial),
             "死亡后释放绑定，不能发卡或接受新行动");
         mgr.BioSystem.GetData(npc.Id).IsAlive = true;
 
@@ -29,7 +30,7 @@ public static partial class NpcMovementTests
         plane.RemoveTile(center);
         var blocked = Week().Npcs.Single();
         Check(blocked.Kind == "blocked" && blocked.Action == "explore" && blocked.After.State == "idle"
-            && blocked.After.CurrentTile == center && blocked.EventId == null && cards.GetCards(npc.Id).Count == 0,
+            && blocked.After.CurrentTile == center && blocked.EventId == null && cards.GetCards(npc.Id).SequenceEqual(initial),
             "锁定本格消失，探索受阻后当周不再决定或发卡");
         Check(!actions.TryStartWork(npc.Id) && !actions.TryStartExplore(npc.Id), "本格无效时拒绝原地命令");
         plane.SetTile(source);
@@ -38,7 +39,7 @@ public static partial class NpcMovementTests
         var pending = actions.GetAction(npc.Id);
         plane.Seal();
         var paused = Week().Npcs.Single();
-        Check(paused.Kind == "skipped" && paused.After == pending && cards.GetCards(npc.Id).Count == 0,
+        Check(paused.Kind == "skipped" && paused.After == pending && cards.GetCards(npc.Id).SequenceEqual(initial),
             "暂停保留待结算工作和所在格");
         plane.Unseal();
         var resumed = Week().Npcs.Single();
@@ -50,10 +51,12 @@ public static partial class NpcMovementTests
 
         Check(actions.TryStartExplore(npc.Id) && plane.RemoveNpc(npc.Id), "已开始探索的角色离开位面");
         Check(!actions.GetAction(npc.Id).IsPlaced && actions.IsIdle(npc.Id) && Week().Npcs.Count == 0
-            && cards.GetCards(npc.Id).Count == 0, "离位解除原地绑定，原地点的奖励不再发放");
+            && cards.GetCards(npc.Id).SequenceEqual(initial), "离位解除原地绑定，原地点的奖励不再发放");
         Check(mgr.PositionSystem.TryPlace(npc.Id, plane.Id.Value, center.Neighbor(0))
             && actions.TryStartWork(npc.Id), "重新落地可以开始新工作");
         mgr.Remove(npc.Id);
+        Check(cards.GetCards(npc.Id).Count == 0 && initial.All(card => BehaviorCardMgr.Instance.GetById(card.Id) == null),
+            "角色注销后释放随身行为卡及其绑定");
         Check(!actions.TryStartExplore(npc.Id) && !actions.TryStartWork(npc.Id) && Week().Npcs.Count == 0,
             "注销释放待执行主槽，之后不能以旧 ID 启动");
     }
@@ -69,24 +72,33 @@ public static partial class NpcMovementTests
             Check(WorldTime.CurrentDate.ElapsedWeeks==long.MaxValue && PlaneMgr.Instance.GetAll().Sum(p=>p.NpcCount)==0,"溢出不提交");
         }
         finally { property.SetValue(null,calendar); }
-        var plane=Fixture(); var npc=Placed(plane,Plane.OffsetToAxial(10,10));
-        long before=WorldTime.CurrentDate.ElapsedWeeks;
-        var entities=mgr._allEntities;
-        Action<WorldCalendarTransition> corrupt=t=>
+
+        // 过周开始时确定参与名单。周内正常出生、落地和接取行动，下一周才结算。
+        var plane = Fixture();
+        var origin = Plane.OffsetToAxial(10, 10);
+        var npc = Placed(plane, origin);
+        Check(mgr.BehaviorSystem.TryStartWork(npc.Id), "原成员已接取工作");
+        Npc newcomer = null;
+        bool workPending = false;
+        bool placed = false;
+        void OnDateChanged(WorldCalendarTransition _)
         {
-            Check(mgr.PositionSystem.GetPosition(npc.Id).TileId==Plane.OffsetToAxial(10,10),"日历通知尚未承诺NPC完成");
-            Reject<InvalidOperationException>(()=>mgr.PositionSystem.TryPlace(npc.Id,plane.Id.Value,TileId.Zero),"日历通知不能写位置");
-            // 故意越过正式API破坏旧公开容器，验证日期提交后的故障边界。
-            mgr._allEntities=null;
-        };
-        calendar.WeekAdvanced+=corrupt;
-        try
-        {
-            var failed=WorldMgr.AdvanceWeek();
-            Check(!failed.Complete && failed.After.ElapsedWeeks==before+1 && failed.Error.Length>0,"已提交周的内部失败明确返回");
-            Reject<InvalidOperationException>(()=>WorldMgr.AdvanceWeek(),"不能自动重试故障周");
+            workPending = mgr.BehaviorSystem.GetAction(npc.Id).State == "work";
+            newcomer = plane.Spawn(new BirthContext());
+            placed = mgr.PositionSystem.TryPlace(newcomer.Id, plane.Id.Value, origin)
+                && mgr.BehaviorSystem.TryStartWork(newcomer.Id);
         }
-        finally { mgr._allEntities=entities; calendar.WeekAdvanced-=corrupt; }
+        calendar.WeekAdvanced += OnDateChanged;
+        WorldWeekResult first;
+        try { first = Week(); }
+        finally { calendar.WeekAdvanced -= OnDateChanged; }
+        Check(workPending && first.Npcs.Single().NpcId == npc.Id && first.Npcs.Single().Kind == "worked",
+            "周历通知先于行动结算，本周只处理原成员");
+        Check(placed && mgr.BehaviorSystem.GetAction(newcomer.Id).State == "work", "新成员工作未被提前结算");
+        mgr.Remove(npc.Id);
+        var next = Week().Npcs.Single();
+        Check(next.NpcId == newcomer.Id && next.Kind == "worked", "下一周只处理仍在位面的新成员");
+        mgr.Remove(newcomer.Id);
     }
     private static void ReplayAndLifecycle()
     {

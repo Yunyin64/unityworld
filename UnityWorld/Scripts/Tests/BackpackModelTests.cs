@@ -268,7 +268,7 @@ namespace UnityWorld.Tests
             Check(entryCopy.Rotation == BackpackRotation.Clockwise60 &&
                 entryCopy.OccupiedCells.SequenceEqual([new(4, 1), new(5, 2), new(5, 3)]), "奇数起行的右下三格");
             Check(layout.GetRotation(horizontal.Id) == BackpackRotation.None, "同定义横放与斜放互不影响");
-            Reject(() => npc.PlaceBackpackCard(diagonal.Id, 5, 2, BackpackRotation.None), "转回横放越界");
+            Check(!npc.PlaceBackpackCard(diagonal.Id, 5, 2, BackpackRotation.None).Success, "转回横放越界");
             var battle = Snapshot(npc);
             Check(battle.Backpack.GetCardRotation(diagonal.Id) == BackpackRotation.Clockwise60 &&
                 battle.Backpack.GetCardCells(diagonal.Id).SequenceEqual(entryCopy.OccupiedCells), "战斗使用最终朝向和占格");
@@ -276,7 +276,7 @@ namespace UnityWorld.Tests
             Check(npc.GetBackpackPlacements()[diagonal.Id].Count == 3, "快照占格深复制");
             var wound = npc.GainCard("bp_wound_wide");
             npc.PlaceBackpackCard(wound.Id, 1, 3, BackpackRotation.Clockwise60);
-            Reject(() => npc.PlaceBackpackCard(wound.Id, 1, 3, BackpackRotation.Clockwise240), "固定卡即使占格相同也锁住朝向");
+            Check(!npc.PlaceBackpackCard(wound.Id, 1, 3, BackpackRotation.Clockwise240).Success, "固定卡即使占格相同也锁住朝向");
             Check(npc.GetBackpackSnapshot().GetRotation(wound.Id) == BackpackRotation.Clockwise60, "固定卡首次落位可选朝向");
         }
 
@@ -323,15 +323,17 @@ namespace UnityWorld.Tests
             Check(da.Width == 6 && da.Height == 5 && da.GetValidCells().Count == 30, "宽6高5");
             Check(db.Width == 8 && db.Height == 3 && db.GetValidCells().Count == 24, "宽8高3");
             var main = a.GetStageCardSnapshot().MainGongFaCardId.Value;
-            Reject(() => a.PlaceBackpackCardInternal(main, 1, 0), "移动主功法");
-            Reject(() => a.AssignToReserve(main), "候补主功法");
-            Reject(() => a.UnassignCard(main), "取消主功法");
+            Check(!a.PlaceBackpackCardInternal(main, 1, 0).Success, "移动主功法");
+            Check(!a.AssignToReserve(main).Success, "候补主功法");
+            Check(!a.UnassignCard(main).Success, "取消主功法");
+            Check(a.GetFieldIds().Contains(main) && !a.GetReserveIds().Contains(main) &&
+                a.GetBackpackCardPosition(main).HasValue, "拒绝后主功法仍在原位，不能被写进候补");
             var card = Place(a, "bp_charge", 2, 1);
             Check(a.GetFieldSize() == 4, "三格卡占三SP，主卡占一SP");
-            Reject(() => a.PlaceBackpackCardInternal(card.Id, 0, 0), "覆盖主功法");
-            Reject(() => a.PlaceBackpackCardInternal(card.Id, 5, 4), "越界");
+            Check(!a.PlaceBackpackCardInternal(card.Id, 0, 0).Success, "覆盖主功法");
+            Check(!a.PlaceBackpackCardInternal(card.Id, 5, 4).Success, "越界");
             var other = Place(a, "bp_attack", 1, 1);
-            Reject(() => a.PlaceBackpackCardInternal(other.Id, 2, 1), "重叠");
+            Check(!a.PlaceBackpackCardInternal(other.Id, 2, 1).Success, "重叠");
             Check(a.GetBackpackPlacements()[other.Id][0] == new BackpackCell(1, 1), "失败编辑回滚");
             a.AssignToReserve(other.Id);
             Check(!a.GetBackpackPlacements().ContainsKey(other.Id) && a.GetReserveIds().Contains(other.Id), "候补移除占格");
@@ -362,12 +364,12 @@ namespace UnityWorld.Tests
             Reject(() => badDefinition.GetValidCells(), "固定格重复");
             var badShape = StageCard.CreateFromData(card);
             badShape.BaseData.Shape.RemoveAt(0);
-            Reject(() => NpcSystemCard.ValidateCard(badShape), "实例的空形状或非归零形状非法");
+            Check(!NpcSystemCard.ValidateCard(badShape).Success, "实例的空形状或非归零形状非法");
             badShape = StageCard.CreateFromData(card);
             badShape.BaseData.ManaCost[ElementType.Jin] = 2;
-            NpcSystemCard.ValidateCard(badShape);
+            Check(NpcSystemCard.ValidateCard(badShape).Success, "修复卡形后可以通过校验");
             badShape.BaseData.ManaCost[ElementType.Jin] = 0;
-            Reject(() => NpcSystemCard.ValidateCard(badShape), "主动卡费用分量必须为正");
+            Check(!NpcSystemCard.ValidateCard(badShape).Success, "主动卡费用分量必须为正");
             var mismatchedMain = CreateNpc();
             var mainCard = mismatchedMain.GetAllCards().Single(c => c.Id == mismatchedMain.GetStageCardSnapshot().MainGongFaCardId);
             mainCard.BaseData.Shape = [new(0, 0), new(1, 0)];
@@ -414,9 +416,9 @@ namespace UnityWorld.Tests
             Check(ca.HasActivationResources() && !ca.CanAcceptMana(ElementType.Jin), "满3且不溢收");
             Check(a.Backpack.EmptyCells().Count == 22, "30 格扣除 4 格卡、1 枚盘面灵元和 3 格蓄灵留下的软尘");
             Check(a.Backpack.HasManaDust(new(1, 0)) && !b.Backpack.HasManaDust(new(1, 0)), "同源两场背包的尘格独立");
-            Reject(() => a.Backpack.PlaceMana(new(1, 0), ElementType.Jin), "直接落点同样拒绝尘格");
-            Reject(() => a.Backpack.PlaceMana(new(0, 0), ElementType.Jin), "灵元覆盖主卡");
-            Reject(() => a.Backpack.PlaceMana(new(5, 4), ElementType.Jin), "灵元覆盖旧灵元");
+            Check(!a.Backpack.PlaceMana(new(1, 0), ElementType.Jin), "直接落点同样拒绝尘格");
+            Check(!a.Backpack.PlaceMana(new(0, 0), ElementType.Jin), "灵元覆盖主卡");
+            Check(!a.Backpack.PlaceMana(new(5, 4), ElementType.Jin), "灵元覆盖旧灵元");
             Check(!a.Backpack.IsCardCompleteAt(card.Id, new(2, 1)) && a.Backpack.IsCardCompleteAt(card.Id, new(3, 2)), "最后占格决定扫描完整");
             ca.BaseData.Keywords.Add("test-only");
             ca.BaseData.ManaCost[ElementType.Jin] = 1;

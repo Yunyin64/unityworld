@@ -16,7 +16,7 @@ namespace Xianxia.Client.UI.Tca;
 /// <summary>游戏内的 TCA 制卡、参数编辑与样本工作台。</summary>
 public partial class TcaEditorView : Control
 {
-    private static readonly Color Red = new("903e34");
+    private static readonly Color Red = UiPalette.Get("status.error");
     private readonly Rng random = new();
     private readonly List<TcaCardSample> samples = [];
     private TcaSampleStore store = null!;
@@ -108,10 +108,6 @@ public partial class TcaEditorView : Control
         GetNode<Button>("%VariantToggle").Pressed += () => ShowVariants(!GetNode<ItemList>("%VariantList").Visible);
         GetNode<ItemList>("%VariantList").ItemSelected += index => Run(() => OpenVariant((int)index));
 
-        adopt.AddThemeStyleboxOverride("normal", TemplateEditorSkin.Flat(Red, new Color("b7845e"), radius: 5));
-        adopt.AddThemeStyleboxOverride("hover", TemplateEditorSkin.Flat(Red.Lightened(0.12f), new Color("daa77e"), radius: 5));
-        adopt.AddThemeStyleboxOverride("pressed", TemplateEditorSkin.Flat(Red.Darkened(0.12f), new Color("b7845e"), radius: 5));
-        adopt.AddThemeStyleboxOverride("disabled", TemplateEditorSkin.Flat(new Color("9a7566"), new Color("b78a72"), radius: 5));
         adopt.Pressed += () => Run(AdoptSample);
         clearSamples.Pressed += () => Run(ClearSamples);
         confirm.Pressed += () => Run(ConfirmSample);
@@ -257,7 +253,7 @@ public partial class TcaEditorView : Control
             TooltipText = pickTip,
             CustomMinimumSize = new Vector2(29, 25), ThemeTypeVariation = "KeywordButton"
         };
-        pick.AddThemeFontSizeOverride("font_size", 13);
+        pick.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("note"));
         toolbar.AddChild(pick);
         pick.Pressed += () => Run(() => OpenTemplatePicker(pick, stage, index));
 
@@ -266,13 +262,13 @@ public partial class TcaEditorView : Control
             Visible = result.Message.Length > 0, Text = result.Message, AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         slotNotice.AddThemeColorOverride("font_color", Red);
-        slotNotice.AddThemeFontSizeOverride("font_size", 14);
+        slotNotice.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("small"));
         var reroll = new Button
         {
             Name = $"Reroll{typeName}", Text = "重抽", TooltipText = "重抽此槽",
             CustomMinimumSize = new Vector2(43, 25)
         };
-        reroll.AddThemeFontSizeOverride("font_size", 13);
+        reroll.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("note"));
         toolbar.AddChild(reroll);
         reroll.Pressed += () => Run(() => ReplaceSlot(stage, index));
         node.AddChild(slotNotice);
@@ -329,7 +325,7 @@ public partial class TcaEditorView : Control
             Disabled = options.Length == 0 || options[0].IsBound || options.Length == 1 && current >= 0
         };
         parent.AddChild(picker);
-        picker.AddThemeFontSizeOverride("font_size", 14);
+        picker.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("small"));
         picker.AddThemeStyleboxOverride("normal", GetThemeStylebox("normal", "KeywordButton"));
         picker.AddThemeStyleboxOverride("disabled", slotStyle);
         picker.AddThemeColorOverride("font_color", GetThemeColor("font_color", "Label"));
@@ -343,7 +339,7 @@ public partial class TcaEditorView : Control
         }
         picker.Select(current);
         string currentText = picker.GetItemText(current);
-        int width = (int)picker.GetThemeFont("font").GetStringSize(currentText, fontSize: 14).X + 34;
+        int width = (int)picker.GetThemeFont("font").GetStringSize(currentText, fontSize: UiPalette.FontSize("small")).X + 34;
         picker.CustomMinimumSize = new Vector2(Math.Clamp(width, 46, 123), 27);
         picker.TooltipText = currentText;
         picker.ItemSelected += choice => Run(() =>
@@ -385,7 +381,7 @@ public partial class TcaEditorView : Control
     {
         status.Text = message;
         ((Control)status.GetParent()).Visible = !string.IsNullOrEmpty(message);
-        status.AddThemeColorOverride("font_color", error ? new Color("ffc6ab") : GetThemeColor("font_color", "Button"));
+        status.AddThemeColorOverride("font_color", error ? UiPalette.Get("status.errorLight") : GetThemeColor("font_color", "Button"));
     }
 
     private void Run(Action operation)

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="brass" x2=".3" y2="1">
+      <stop stop-color="#f1d799"/><stop offset=".4" stop-color="#a37b43"/><stop offset=".65" stop-color="#ddbb7d"/><stop offset="1" stop-color="#8c6c3f"/>
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="47" fill="#14372e" stroke="#5b4327" stroke-width="2"/>
+  <circle cx="48" cy="48" r="45.5" fill="none" stroke="url(#brass)" stroke-width="3"/>
+  <circle cx="48" cy="48" r="42.5" fill="none" stroke="#eed095"/>
+</svg>

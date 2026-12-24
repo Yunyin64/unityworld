@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/rock_color.webp" id="Color"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/rock_normal.webp" id="Normal"]
+
+[resource]
+albedo_texture = ExtResource("Color")
+normal_enabled = true
+normal_texture = ExtResource("Normal")
+roughness = 0.85
+normal_scale = 1
+uv1_triplanar = true
+uv1_scale = Vector3(3.2, 3.2, 3.2)

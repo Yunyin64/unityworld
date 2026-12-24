@@ -128,9 +128,9 @@ internal sealed class ObserverActorPanel
                     HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
                     MouseFilter = Control.MouseFilterEnum.Ignore
                 };
-                stacks.AddThemeFontSizeOverride("font_size", 13);
-                stacks.AddThemeColorOverride("font_color", new Color("fff5df"));
-                stacks.AddThemeColorOverride("font_outline_color", new Color("161317"));
+                stacks.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("note"));
+                stacks.AddThemeColorOverride("font_color", UiPalette.Get("battle.flash"));
+                stacks.AddThemeColorOverride("font_outline_color", UiPalette.Get("battle.outline"));
                 stacks.AddThemeConstantOverride("outline_size", 5);
                 icon.AddChild(stacks);
                 row = (icon, stacks, buff);

@@ -1,0 +1,8 @@
+[gd_resource type="AtlasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/icons/artifacts/fire_talisman.png" id="Source"]
+
+[resource]
+resource_name = "art/icons/artifacts/fire_talisman.png"
+atlas = ExtResource("Source")
+region = Rect2(179, 14, 961, 1232)

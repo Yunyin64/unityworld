@@ -44,7 +44,6 @@ public static class NpcMovementConsole
             for (int i=0;i<weeks;i++)
             {
                 var result=WorldMgr.AdvanceWeek();
-                if (!result.Complete) throw new InvalidOperationException("本周已提交但未完整完成，不能重试："+result.Error);
                 Console.WriteLine($"WEEK elapsed={result.After.ElapsedWeeks} date={result.After} moon={result.After.MoonPhase?.ToString() ?? "none"}");
                 foreach (var npc in result.Npcs)
                 {

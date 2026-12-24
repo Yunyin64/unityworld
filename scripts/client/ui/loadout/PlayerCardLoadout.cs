@@ -226,8 +226,8 @@ public partial class PlayerCardLoadout : Control
         foreach (var filter in filters) bar.AddTab(PlayerLoadoutView.CategoryLabel(filter));
         bar.TabChanged += _ =>
         {
-            DetailTips.Hide(library);
-            DetailTips.Hide(bag);
+            library.HideDetails();
+            bag.HideDetails();
             Refresh();
         };
     }
@@ -235,9 +235,9 @@ public partial class PlayerCardLoadout : Control
     private void Refresh(IReadOnlySet<int>? returning = null)
     {
         if (actor == null || board == null) return;
-        DetailTips.Hide(library);
-        DetailTips.Hide(board);
-        DetailTips.Hide(bag);
+        library.HideDetails();
+        board.HideDetails();
+        bag.HideDetails();
         snapshot = PlayerLoadoutView.Read(actor, draftCards, draftLayout, previewForms, positions, returning);
         saveButton.Disabled = !dirty;
         var cards = snapshot.Cards;
@@ -265,9 +265,7 @@ public partial class PlayerCardLoadout : Control
         GetNode<PlayerLoadoutAttributes>("%Attributes").ShowCharacter(actor, snapshot);
     }
 
-    internal Texture2D? TextureFor(PlayerLoadoutCardView card) => art.Card(card.DefineId);
-
-    internal bool TransposeArt(PlayerLoadoutCardView card) => art.CardTranspose(card.DefineId);
+    internal ObserverArtCatalog Art => art;
 
     internal bool CanUsePayload(int actorId, int cardId, string zone)
     {
@@ -313,6 +311,7 @@ public partial class PlayerCardLoadout : Control
         try
         {
             var returning = RemovePlacement(card.Id);
+            if (returning == null) return;
             dirty = true;
             Refresh(returning);
             notice.Text = PendingWoundNotice();
@@ -432,63 +431,17 @@ public partial class PlayerCardLoadout : Control
         };
     }
 
-    private string TipKey(int cardId) => $"{actor?.Id}/{cardId}";
+    internal string TipKey(int cardId) => $"{actor?.Id}/{cardId}";
 
-    private CardTipData Describe(PlayerLoadoutCardView card)
-    {
-        var definition = card.Preview?.Definition ?? CardDefineMgr.Instance?.Get(card.DefineId);
-        var method = card.IsGongFa ? GongFaMgr.Instance?.GetById(card.Id) : null;
-        var cultivation = method == null ? null : CultivationDefineMgr.Instance?.Get(method.DefineId);
-        var tip = definition == null ? new CardTipData(card.Name, "", TextureFor(card))
-            : CardTipData.Definition(definition, TextureFor(card), art, card.Shape, cultivation, PlayerLoadoutAttributes.RewardName,
-                card.Id == draftCards.MainGongFaCardId ? draftCards.MainGongFaLevel : 1, method?.CurrentPoint);
-        bool main = card.Id == draftCards.MainGongFaCardId;
-        if (main && cultivation != null)
-            tip = tip with { Layout = draftLayout.ToLevelDefinition(draftCards.MainGongFaLevel, cultivation),
-                MainRow = draftLayout.MainOrigin.Y };
-        var lines = new List<string>();
-        if (tip.State.Length > 0) lines.Add(tip.State);
-        if (card.Card?.IsResident == true) lines.Add("常驻 · 必须随身出战");
-        if (card.Card?.IsFixed == true) lines.Add("固定 · 落位后无法移动");
-        if (card.Stack > 0) lines.Add($"堆叠  ×{card.Stack}");
-        if (card.Card?.CanSplitStack == true) lines.Add("Shift + 右键拆分");
-        lines.AddRange(CardMgr.Instance.GetTraitDefinitions(card.Id)
-            .Select(trait => trait.Description).Where(text => !string.IsNullOrWhiteSpace(text)));
-        if (card.ParentCardId is int sourceId && sourceId != card.Id &&
-            snapshot?.Cards.FirstOrDefault(value => value.Id == sourceId) is { } parent)
-            lines.Add($"来源  {parent.Name}");
-        if (card.IsPhysical && snapshot != null)
-        {
-            var forms = snapshot.Cards.Where(form => form.HasEquippedParent && form.ParentCardId == card.Id)
-                .Select(form => form.Name).ToArray();
-            if (forms.Length > 0) lines.Add($"装备招式  {string.Join("、", forms)}");
-        }
-        if (card.IsVital) lines.Add("本命物");
-        if (card.LastCell is { } last && snapshot?.Scan is { } scan) lines.Add(scan.Describe(last));
-        lines.Add(card.Id == snapshot?.MainCardId ? "丹田 · 主功法"
-            : card.IsField ? card.IsGongFa ? "功法区 · 副功法" : "功法区"
-            : card.BoardPosition.HasValue ? "备战区"
-            : card.IsReserve ? "候补 · 待摆放"
-            : card.IsPhysical ? "储物袋" : "功法与法术");
-        var equip = EquipMgr.Instance?.GetById(card.Id);
-        return tip with
-        {
-            Title = card.Name, Shape = card.Shape, Assets = art, Rotation = card.Rotation,
-            IsMain = main, CurrentMode = snapshot?.Scan?.Batches[0].Mode,
-            Keywords = card.Card?.GetKeywords() ?? tip.Keywords,
-            Mana = card.ManaCost.Select(cost => new KeyValuePair<string, int>(cost.Key.ToString(), cost.Value)).ToArray(),
-            State = string.Join("\n", lines),
-            Equipment = equip == null ? card.IsEquipped ? "装备中" : "" :
-                $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
-        };
-    }
+    internal CardTipData Describe(PlayerLoadoutCardView card) =>
+        snapshot!.Describe(card, draftLayout, draftCards.MainGongFaLevel, art, editable: true);
 
     private void ClearDetails()
     {
         if (!IsInsideTree()) return;
-        if (library != null) DetailTips.Hide(library);
-        if (board != null) DetailTips.Hide(board);
-        if (bag != null) DetailTips.Hide(bag);
+        if (library != null) library.HideDetails();
+        if (board != null) board.HideDetails();
+        if (bag != null) bag.HideDetails();
         DetailTips.ClearPinnedCards(this);
         knownCards.Clear();
     }

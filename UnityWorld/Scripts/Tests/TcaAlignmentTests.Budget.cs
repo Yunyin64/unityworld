@@ -176,6 +176,9 @@ public static partial class TcaAlignmentTests
         finally { root.Delete(true); }
         var slash = Material(APIType.Contest, "action_atk", ("Element", "Jin"), ("PhysicalType", "Zhan"));
         TcaCost[] variants = [new(3, 0, 0, 0, 0, 0), new(2, 0, 0, 1, 0, 0), new(2, 0, 1, 0, 0, 0)];
+        var mixedFees = manager.DrawVariants(slash, ["3"], [new TcaCost(-1, 0, 0, 0, 0, 0), variants[0]]);
+        Check(mixedFees.Count == 2 && mixedFees[0].Result == null && mixedFees[0].Error.Contains("负数") &&
+            mixedFees[1].Result?.Score == 11, "非法费用单独报告，后续合法组合仍按相同档位生成");
         var batch = manager.DrawVariants(slash, ["3", "L3"], variants);
         // 攻击点数与评分分开核对。9 攻花 11 分，下一档 10 攻要 13 分。
         Check(batch.Count == 6 && batch.All(v => v.Budget == 11 && v.Result?.Score == 11 &&

@@ -21,7 +21,7 @@ namespace UnityWorld.Tests
             var actors = new List<Npc>();
             try
             {
-                File.WriteAllText(fixturePath, """[{"Key":"InitialTraitCounts","ListValue":[{"Category":"personality","Count":1}]}]""");
+                File.WriteAllText(fixturePath, """[{"Key":"InitialCardIds","ListValue":["Behavior_heal","Behavior_heal","card_jin_needle"]},{"Key":"InitialTraitCounts","ListValue":[{"Category":"personality","Count":1}]}]""");
                 settings.Init();
                 manager.Init();
                 var generated = manager.AssembleGenerated(new NpcDefine { ID = "generated-trait-quota" });
@@ -40,6 +40,19 @@ namespace UnityWorld.Tests
                 actors.Add(template);
                 Check(traits.GetTraits(player.Id, "personality").Count == 0 && traits.GetTraits(template.Id, "personality").Count == 0,
                     "手工装配的玩家和试战模板不从全局配置补抽");
+
+                // 初始持卡与特质配额独立，临时模板也应持有，且同名行为卡不能合并。
+                foreach (var actor in actors)
+                {
+                    var actions = BehaviorMgr.Instance.GetCards(actor.Id);
+                    Check(actions.Select(action => action.DefineId).SequenceEqual(["Behavior_heal", "Behavior_heal"])
+                        && actions.Select(action => action.Id).Distinct().Count() == 2
+                        && actions.All(action => action.OwnerId == actor.Id && actor.GetAllCardIds().Contains(action.Id)),
+                        "每种出生来源都按配置获得两张独立的疗伤卡");
+                    Check(actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle") == 1
+                        && actor.GetStageCardSnapshot().AllCards.All(card => !card.IsBehaviorCard && card.DefineId != "card_jin_needle"),
+                        "普通初始牌与行为牌仅持有，不自动占用模板摆位或候补位置");
+                }
 
                 Check(traits.AddTrait(generatedWithPreset, "generous") && traits.GetTraits(generatedWithPreset.Id, "personality").Count == 2,
                     "后天获得性格不占用生成配额");

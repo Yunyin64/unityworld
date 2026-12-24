@@ -174,7 +174,7 @@ public partial class LandmarkEditorView : VBoxContainer
     private static void Heading(Container parent, string text)
     {
         var label = new Label { Text = text };
-        label.AddThemeFontSizeOverride("font_size", 19);
+        label.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("reading"));
         parent.AddChild(label);
     }
 

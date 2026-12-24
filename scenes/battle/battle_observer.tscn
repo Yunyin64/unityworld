@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_face.png" id="Texture_swordsman_face"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/pyromancer_face.png" id="Texture_pyromancer_face"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/first_face.tres" id="Texture_swordsman_face"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/second_face.tres" id="Texture_pyromancer_face"]
 
-[ext_resource type="Theme" path="res://scenes/battle/observer_theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/battle.tres" id="theme"]
 
 [ext_resource type="Script" path="res://scripts/client/ui/BattleObserverView.cs" id="view"]
 
@@ -47,6 +47,8 @@
 
 [ext_resource type="AudioStream" path="res://assets/audio/battle/defeat.wav" id="sfx_defeat"]
 
+[ext_resource type="Script" path="res://scripts/client/ui/UiFill.cs" id="FillColor"]
+
 [node name="BattleObserver" type="Control"]
 mouse_filter = 2
 layout_mode = 3
@@ -74,10 +76,11 @@ mouse_filter = 2
 [node name="Arena" parent="PageScroll/Canvas" instance=ExtResource("background")]
 
 [node name="Shade" type="ColorRect" parent="PageScroll/Canvas"]
+script = ExtResource("FillColor")
+ColorRole = "layer.battle"
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.027, 0.039, 0.072, 0.10)
 
 [node name="FieldScroll" type="ScrollContainer" parent="PageScroll/Canvas"]
 anchor_right = 1.0
@@ -188,14 +191,13 @@ mouse_filter = 2
 theme_type_variation = &"PaperPanel"
 
 [node name="Title" type="Label" parent="PageScroll/Canvas/Header"]
+theme_type_variation = &"AccentScore"
 anchor_right = 1.0
 offset_left = 20.0
 offset_top = 2.0
 offset_right = -20.0
 offset_bottom = 44.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(1, 0.851, 0.599, 1)
-theme_override_font_sizes/font_size = 28
 text = "青岚山 · 论剑台"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -203,14 +205,13 @@ text_overrun_behavior = 3
 clip_text = true
 
 [node name="Info" type="Label" parent="PageScroll/Canvas/Header"]
+theme_type_variation = &"InverseBody"
 anchor_right = 1.0
 offset_left = 12.0
 offset_top = 42.0
 offset_right = -12.0
 offset_bottom = 68.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.83, 0.915, 0.864, 1)
-theme_override_font_sizes/font_size = 17
 text = "正式模板 · Tick 0/5000 · 种子 12345 / 67890"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -218,6 +219,7 @@ text_overrun_behavior = 3
 clip_text = true
 
 [node name="ObserverTitle" type="Label" parent="PageScroll/Canvas"]
+theme_type_variation = &"InverseNote"
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -240.0
@@ -225,8 +227,6 @@ offset_top = 20.0
 offset_right = -26.0
 offset_bottom = 50.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.9098, 0.8902, 0.80784, 1)
-theme_override_font_sizes/font_size = 13
 text = "战斗观察 · 真实模板"
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -234,13 +234,12 @@ text_overrun_behavior = 3
 clip_text = true
 
 [node name="CaseName" type="Label" parent="PageScroll/Canvas"]
+theme_type_variation = &"InverseBody"
 offset_left = 24.0
 offset_top = 22.0
 offset_right = 298.0
 offset_bottom = 60.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.9098, 0.8902, 0.80784, 1)
-theme_override_font_sizes/font_size = 17
 text = "战斗测试"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -308,11 +307,11 @@ tooltip_text = "降低战斗显示倍率"
 text = "◀"
 
 [node name="Speed" type="Label" parent="PageScroll/Canvas/Playback"]
+theme_type_variation = &"AccentReading"
 offset_left = 589.0
 offset_top = 9.0
 offset_right = 649.0
 offset_bottom = 43.0
-theme_override_colors/font_color = Color(1.0, 0.855, 0.577, 1)
 text = "×1"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -326,6 +325,7 @@ tooltip_text = "提高战斗显示倍率"
 text = "▶"
 
 [node name="Status" type="Label" parent="PageScroll/Canvas"]
+theme_type_variation = &"OverlayInverseBody"
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -410.0
@@ -333,10 +333,6 @@ offset_top = 134.0
 offset_right = 410.0
 offset_bottom = 159.0
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.945, 0.917, 0.811, 1)
-theme_override_constants/outline_size = 4
-theme_override_colors/font_outline_color = Color(0.016, 0.043, 0.068, 0.9)
-theme_override_font_sizes/font_size = 16
 text = "已暂停 · 单步推进完整 Tick"
 horizontal_alignment = 1
 vertical_alignment = 1

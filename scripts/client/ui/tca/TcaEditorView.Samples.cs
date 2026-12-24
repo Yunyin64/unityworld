@@ -11,8 +11,6 @@ namespace Xianxia.Client.UI.Tca;
 
 public partial class TcaEditorView
 {
-    private const int SampleRowInset = 8;
-
     private void RenderSamples()
     {
         Clear(sampleRows);
@@ -25,11 +23,7 @@ public partial class TcaEditorView
             var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
             bool selected = sample.Id == selectedId;
             string variation = selected ? "SelectedKeyword" : "KeywordButton";
-            var rowStyle = (StyleBoxFlat)GetThemeStylebox("normal", variation).Duplicate();
-            rowStyle.BgColor = new Color(rowStyle.BgColor, selected ? 0.24f : 0.28f);
-            rowStyle.ContentMarginLeft = rowStyle.ContentMarginRight = SampleRowInset;
-            rowStyle.ContentMarginTop = rowStyle.ContentMarginBottom = 6;
-            panel.AddThemeStyleboxOverride("panel", rowStyle);
+            panel.ThemeTypeVariation = selected ? "CurrentSample" : "Sample";
             sampleRows.AddChild(panel);
             var body = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass };
             body.AddThemeConstantOverride("separation", 5);
@@ -44,7 +38,7 @@ public partial class TcaEditorView
                 SizeFlagsVertical = SizeFlags.ShrinkCenter, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 ThemeTypeVariation = variation
             };
-            name.AddThemeFontSizeOverride("font_size", 12);
+            name.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("fine"));
             row.AddChild(name);
             name.Pressed += () => Run(() => OpenSample(sample));
             panel.GuiInput += input =>
@@ -66,7 +60,7 @@ public partial class TcaEditorView
                 Alignment = HorizontalAlignment.Center, SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 Text = sample.SuggestedScore is double suggested ? FormatScore(suggested) : ""
             };
-            suggestion.AddThemeFontSizeOverride("font_size", 14);
+            suggestion.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("small"));
             suggestion.AddThemeConstantOverride("minimum_character_width", 2);
             row.AddChild(suggestion);
             // 焦点离开也会触发保存。没有编辑时保留样本里的原始精度。
@@ -111,7 +105,8 @@ public partial class TcaEditorView
     {
         float scrollbar = sampleScroll.GetVScrollBar().GetCombinedMinimumSize().X;
         float panelPadding = sampleScroll.GetThemeStylebox("panel").GetMinimumSize().X;
-        return new Vector2(Math.Max(1, sampleScroll.Size.X - scrollbar - panelPadding - 2 * SampleRowInset), -1);
+        float rowPadding = GetThemeStylebox("panel", "Sample").GetMinimumSize().X;
+        return new Vector2(Math.Max(1, sampleScroll.Size.X - scrollbar - panelPadding - rowPadding), -1);
     }
 
     private void UpdateSampleEffectWidths()
@@ -135,8 +130,8 @@ public partial class TcaEditorView
         };
         text.AddThemeColorOverride("default_color", GetThemeColor("font_color", "Label"));
         text.AddThemeFontOverride("bold_font", outcomeFont);
-        text.AddThemeFontSizeOverride("normal_font_size", 14);
-        text.AddThemeFontSizeOverride("bold_font_size", 14);
+        text.AddThemeFontSizeOverride("normal_font_size", UiPalette.FontSize("small"));
+        text.AddThemeFontSizeOverride("bold_font_size", UiPalette.FontSize("small"));
         body.AddChild(text);
 
         var savedParts = sample.Card.Desc.Split('\n');

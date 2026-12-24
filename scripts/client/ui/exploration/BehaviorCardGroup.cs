@@ -12,8 +12,8 @@ public partial class BehaviorCardGroup : Control
     /// <summary>在独立场景里指定单张行为卡的模板。</summary>
     [Export] public PackedScene CardScene { get; set; } = null!;
 
-    /// <summary>选择当前手牌中的一个位置。宿主在接收时重新核对持有者和实例。</summary>
-    [Signal] public delegate void CardSelectedEventHandler(int npcId, int index, string defineId);
+    /// <summary>按持有者和卡牌实例选牌。重排或重名都不会选中另一张牌。</summary>
+    [Signal] public delegate void CardSelectedEventHandler(int npcId, int cardId);
 
     private readonly Dictionary<BehaviorCard, BehaviorCardView> views = new();
     private HBoxContainer row = null!;
@@ -62,12 +62,13 @@ public partial class BehaviorCardGroup : Control
     }
 
     private void ForwardChoice(BehaviorCardView view) =>
-        EmitSignal(SignalName.CardSelected, view.Card.OwnerId, view.GetIndex(), view.Card.DefineId);
+        EmitSignal(SignalName.CardSelected, view.Card.OwnerId, view.Card.Id);
 
-    internal void Select(int index, BehaviorCard card)
+    internal bool Select(BehaviorCard card)
     {
-        if (views.TryGetValue(card, out var view) && view.GetIndex() == index && !view.Disabled)
-            selection = card;
+        if (!views.TryGetValue(card, out var view) || view.Disabled) return false;
+        selection = card;
+        return true;
     }
 
     // 两端保持同一个横排和滚动位置，牌多时只在牌组范围内横向滚动。

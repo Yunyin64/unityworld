@@ -4,29 +4,11 @@
 [ext_resource type="PackedScene" path="res://scenes/templates/template_library.tscn" id="LibraryScene"]
 [ext_resource type="PackedScene" path="res://scenes/templates/template_loadout.tscn" id="LoadoutScene"]
 [ext_resource type="PackedScene" path="res://scenes/templates/template_card_library.tscn" id="CardScene"]
-[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
-[ext_resource type="Texture2D" path="res://assets/art/backgrounds/qinglan_arena.png" id="Background"]
-
-[sub_resource type="StyleBoxEmpty" id="DetailsBody"]
-content_margin_top = 9.0
-
-[sub_resource type="StyleBoxFlat" id="DetailsTabIdle"]
-bg_color = Color(0.33, 0.37, 0.30, 1)
-content_margin_left = 13.0
-content_margin_right = 13.0
-content_margin_top = 5.0
-content_margin_bottom = 5.0
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-
-[sub_resource type="StyleBoxFlat" id="DetailsTabSelected"]
-bg_color = Color(0.19, 0.34, 0.27, 1)
-content_margin_left = 13.0
-content_margin_right = 13.0
-content_margin_top = 5.0
-content_margin_bottom = 5.0
-corner_radius_top_left = 4
-corner_radius_top_right = 4
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="Background"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/tile.tres" id="SkinDetailsTabIdle"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/selected.tres" id="SkinDetailsTabSelected"]
+[ext_resource type="StyleBoxEmpty" path="res://assets/presentation/materials/templates/details_body.tres" id="VisualDetailsBody"]
 
 [node name="CharacterTemplateEditor" type="Control"]
 layout_mode = 3
@@ -63,12 +45,12 @@ texture = ExtResource("Background")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Shade" type="ColorRect" parent="PageScroll/EditorCanvas"]
+[node name="Shade" type="Panel" parent="PageScroll/EditorCanvas"]
+theme_type_variation = &"FillLayerWash"
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.05, 0.1, 0.12, 0.16)
 
 [node name="TitlePanel" type="Panel" parent="PageScroll/EditorCanvas"]
 unique_name_in_owner = true
@@ -81,6 +63,7 @@ offset_right = 164.0
 offset_bottom = 75.0
 
 [node name="Heading" type="Label" parent="PageScroll/EditorCanvas/TitlePanel"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
@@ -88,7 +71,6 @@ offset_left = 10.0
 offset_top = 1.0
 offset_right = -10.0
 offset_bottom = 36.0
-theme_override_font_sizes/font_size = 25
 text = "人物模板编辑器"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -129,6 +111,7 @@ offset_bottom = 56.0
 text = "返回首页"
 
 [node name="CurrentTemplate" type="Label" parent="PageScroll/EditorCanvas"]
+theme_type_variation = &"InverseBody"
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 0.5
@@ -136,12 +119,10 @@ offset_left = 140.0
 offset_top = 20.0
 offset_right = -176.0
 offset_bottom = 58.0
-theme_override_font_sizes/font_size = 17
 text = "这里显示七个字"
 vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
-theme_override_colors/font_color = Color(0.9098, 0.8902, 0.8078, 1)
 
 [node name="NewTemplate" type="Button" parent="PageScroll/EditorCanvas"]
 unique_name_in_owner = true
@@ -220,6 +201,7 @@ offset_right = -16.0
 offset_bottom = -74.0
 
 [node name="DetailsTabs" type="TabContainer" parent="PageScroll/EditorCanvas/CharacterDetails"]
+theme_type_variation = &"EditorTabs"
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
@@ -228,12 +210,10 @@ offset_left = 22.0
 offset_top = 17.0
 offset_right = -22.0
 offset_bottom = -18.0
-theme_override_colors/font_selected_color = Color(0.99, 0.96, 0.86, 1)
-theme_override_colors/font_unselected_color = Color(0.93, 0.90, 0.81, 1)
-theme_override_styles/panel = SubResource("DetailsBody")
-theme_override_styles/tab_unselected = SubResource("DetailsTabIdle")
-theme_override_styles/tab_hovered = SubResource("DetailsTabSelected")
-theme_override_styles/tab_selected = SubResource("DetailsTabSelected")
+theme_override_styles/panel = ExtResource("VisualDetailsBody")
+theme_override_styles/tab_unselected = ExtResource("SkinDetailsTabIdle")
+theme_override_styles/tab_hovered = ExtResource("SkinDetailsTabSelected")
+theme_override_styles/tab_selected = ExtResource("SkinDetailsTabSelected")
 
 [node name="人物属性" type="ScrollContainer" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs"]
 unique_name_in_owner = true
@@ -247,7 +227,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 9
 
 [node name="SampleField0" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
-theme_override_font_sizes/font_size = 25
+theme_type_variation = &"TextHeading"
 text = "这里显示七个字"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -255,7 +235,7 @@ clip_text = true
 layout_mode = 2
 
 [node name="SampleField1" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"TextReading"
 text = "基础信息"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -263,7 +243,7 @@ clip_text = true
 layout_mode = 2
 
 [node name="SampleField2" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"TextReading"
 text = "模板名称　这里显示七个字"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -271,7 +251,7 @@ clip_text = true
 layout_mode = 2
 
 [node name="SampleField3" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"TextReading"
 text = "基础属性"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -279,7 +259,7 @@ clip_text = true
 layout_mode = 2
 
 [node name="SampleField4" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/人物属性/CharacterDetailsMount" groups=["template_layout_preview"]]
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"TextReading"
 text = "扩展字段"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -298,7 +278,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 9
 
 [node name="SampleField5" type="Label" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs/卡牌属性/CardDetailsMount" groups=["template_layout_preview"]]
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"TextReading"
 text = "选中卡牌"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -318,6 +298,7 @@ offset_bottom = -14.0
 theme_type_variation = &"TrialToolbar"
 
 [node name="Status" type="Label" parent="PageScroll/EditorCanvas/TrialToolbar"]
+theme_type_variation = &"InverseBody"
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
@@ -325,12 +306,10 @@ offset_left = 16.0
 offset_top = 4.0
 offset_right = -798.0
 offset_bottom = 42.0
-theme_override_font_sizes/font_size = 16
 text = "这里显示配置和校验结果"
 vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
-theme_override_colors/font_color = Color(0.9333, 0.9059, 0.8196, 1)
 
 [node name="CheckDraft" type="Button" parent="PageScroll/EditorCanvas/TrialToolbar"]
 unique_name_in_owner = true

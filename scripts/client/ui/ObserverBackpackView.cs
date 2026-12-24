@@ -20,34 +20,35 @@ public partial class ObserverBackpackView : Control
     private ObserverManaAuraLayer auras = null!;
     private NpcSnapshot? _npc;
     private ObserverArtCatalog? _art;
-    private StyleBoxFlat? _cellStyle;
+    internal BackpackView Board { get; private set; } = null!;
+    private BackpackPiece[] pieces = [];
     private BackpackSnapshot? scan;
     private float fromPhase, targetPhase, phase, elapsed = 1;
     private double playbackSpeed = 1;
     // 逐行和逐列在各自的有效格内取同一条光带。
-    private readonly GradientTexture1D beam = new()
-    {
-        Width = 256,
-        Gradient = new Gradient
-        {
-            Offsets = [0, .23f, .4f, .46f, .48f, .52f, .54f, .6f, .77f, 1],
-            Colors = [new("189aff00"), new("168fff52"), new("24bbffbc"), new("7edfff"),
-                new("f2feff"), new("f2feff"), new("7edfff"), new("24bbffbc"), new("168fff52"), new("189aff00")]
-        }
-    };
+    private readonly GradientTexture1D beam = GD.Load<GradientTexture1D>("res://assets/presentation/materials/arena/sweep.tres");
     private readonly Dictionary<int, float> _flashes = new();
     private readonly HashSet<int> _hidden = new();
-    private Vector2? _hoverPosition;
-    internal BackpackHexGrid Grid => _npc?.Backpack is { } pack
-        ? BackpackHexGrid.Fit(new Rect2(Vector2.Zero, Size), pack.Width, pack.Height, pack.MainOrigin.Y)
+    internal BackpackHexGrid Grid => Board.Grid;
+
+    private BackpackHexGrid FitGrid() => _npc?.Backpack is { } pack
+        ? BackpackHexGrid.Fit(new Rect2(Vector2.Zero, Board.Size), pack.Width, pack.Height, pack.MainOrigin.Y)
         : default;
+
     /// <summary>本轮正在显示的位置，跟随实际非空批数。</summary>
     public float ScanLineFraction => scan == null ? 0 : phase / scan.BatchCount;
+    /// <summary>当前正在展示的角色。</summary>
     public int? NpcId => _npc?.Id;
 
-    public void Configure(ObserverArtCatalog art, StyleBoxFlat? cellStyle = null)
+    /// <summary>附加实时表现层。修炼沿用准备时的盘面，不替换背包节点。</summary>
+    public void Configure(ObserverArtCatalog art, BackpackView? surface = null)
     {
         _art = art;
+        Board = surface ?? GetNode<BackpackView>("BoardSurface");
+        Board.Configure(art, FitGrid);
+        Board.CellHint = CellHint;
+        Board.DrawOverlay += DrawDust;
+        Board.GridChanged += RealignEffects;
         auras = GetNode<ObserverManaAuraLayer>("ManaAuras");
         foreground = GetNode<Node2D>("ManaAndScan");
         foreground.TextureRepeat = TextureRepeatEnum.Disabled;
@@ -56,28 +57,17 @@ public partial class ObserverBackpackView : Control
         ring = ringMask.GetNode<Node2D>("Ring");
         ringMask.Draw += DrawRingMask;
         ring.Draw += DrawRing;
-        Resized += () =>
-        {
-            if (_npc == null) return;
-            if (_hoverPosition.HasValue)
-            {
-                _hoverPosition = GetLocalMousePosition();
-                UpdateTip(_hoverPosition.Value);
-            }
-            auras.Align(Grid);
-            ringMask.QueueRedraw();
-            SetRemovals(dissolves.Keys.ToArray());
-            QueueRedraw();
-        };
-        _cellStyle = cellStyle;
-        ClipContents = true;
-        MouseFilter = MouseFilterEnum.Stop;
-        MouseExited += () =>
-        {
-            _hoverPosition = null;
-            TooltipText = "";
-            DetailTips.Hide(this);
-        };
+    }
+
+    // 调整尺寸和玩家缩放都要重定位格上的光、残影与扫线。
+    private void RealignEffects()
+    {
+        if (_npc == null) return;
+        auras.Align(Grid);
+        SetRemovals(dissolves.Keys.ToArray());
+        ringMask.QueueRedraw();
+        foreground.QueueRedraw();
+        if (ringMask.Visible) ring.QueueRedraw();
     }
 
     /// <summary>卡面消费局部表现状态；扫描时钟独立读取最新已提交快照，不等待动画。</summary>
@@ -106,11 +96,12 @@ public partial class ObserverBackpackView : Control
         if (outward && (scan == null || scan.BatchIndex != next.BatchIndex || scan.ScanMode != next.ScanMode || !ReferenceEquals(_npc, npc)))
             ringMask.QueueRedraw();
         scan = next;
-        bool changed = !ReferenceEquals(_npc, npc);
+        // 同名参战者可能仅因显示名而复制外层快照，卡牌与背包未换时沿用原投影。
+        bool changed = !ReferenceEquals(_npc?.Cards, npc.Cards) || !ReferenceEquals(_npc?.Backpack, npc.Backpack);
         _npc = npc;
+        if (changed) PresentCards(npc);
         auras.Submit(npc, _art!, battleSeed, tick, playing, speed);
-        if (changed && _hoverPosition.HasValue) UpdateTip(_hoverPosition.Value);
-        QueueRedraw();
+        Board.QueueRedraw();
     }
 
     /// <summary>目标为空时立即清除盘面、光效与旧卡提示。</summary>
@@ -119,29 +110,58 @@ public partial class ObserverBackpackView : Control
         if (_npc == null) return;
         SetRemovals(Array.Empty<PresentationCue>());
         _npc = null;
-        TooltipText = "";
+        pieces = [];
+        Board.ResetBoard();
         scan = null;
         ringMask.Hide();
         phase = fromPhase = targetPhase = 0;
         _flashes.Clear();
         _hidden.Clear();
         auras.Clear();
-        DetailTips.Hide(this);
         foreground.QueueRedraw();
-        QueueRedraw();
     }
 
+    private void PresentCards(NpcSnapshot npc)
+    {
+        var pack = npc.Backpack;
+        var field = pack.ValidCells.Select(cell => new BackpackCell(cell.X, cell.Y)
+        {
+            IsExpansionCell = pack.ExpansionCells?.Contains(cell) == true,
+            IsEquipCell = pack.EquipmentCells?.Contains(cell) == true
+        }).ToArray();
+        pieces = npc.Cards.Where(card => card.Cells.Count > 0).Select(card =>
+            new BackpackPiece($"{npc.Id}/{card.Id}", card.Cells.Select(c => new BackpackCell(c.X, c.Y)).ToArray(),
+                BackpackFace.From(card), () => CardData(npc, card, _art!))
+            {
+                Hidden = _hidden.Contains(card.Id),
+                Flash = _flashes.GetValueOrDefault(card.Id)
+            }).ToArray();
+        Board.Present(field, pieces);
+    }
+
+    /// <summary>飞走的牌暂时不接受命中；施放闪光跟随对应实例。</summary>
     public void SetEffects(IEnumerable<KeyValuePair<int, float>> flashes, IEnumerable<int> hidden)
     {
         _flashes.Clear();
         foreach (var item in flashes) _flashes[item.Key] = item.Value;
-        if (!_hidden.SetEquals(hidden))
+        bool changed = !_hidden.SetEquals(hidden);
+        if (changed)
         {
             _hidden.Clear();
             _hidden.UnionWith(hidden);
-            if (_hoverPosition is { } point) UpdateTip(point);
         }
-        QueueRedraw();
+        foreach (var piece in pieces)
+        {
+            int id = piece.Face.Live!.Id;
+            piece.Hidden = _hidden.Contains(id);
+            piece.Flash = _flashes.GetValueOrDefault(id);
+        }
+        if (changed)
+        {
+            Board.RefreshHover();
+            ringMask.QueueRedraw();
+        }
+        Board.QueueRedraw();
     }
 
     /// <summary>只为后端已提交的移除记录保留残影，由回放时间线控制寿命。</summary>
@@ -207,37 +227,16 @@ public partial class ObserverBackpackView : Control
         return cells.Select(c => grid.Box(new(c.X, c.Y))).ToArray();
     }
 
-    public override void _GuiInput(InputEvent @event)
+    private string CellHint(BackpackCell cell)
     {
-        if (@event is not InputEventMouseMotion motion) return;
-        _hoverPosition = motion.Position;
-        UpdateTip(motion.Position);
-    }
-
-    private void UpdateTip(Vector2 local)
-    {
-        if (_npc == null || Size.X <= 0 || Size.Y <= 0) { DetailTips.Hide(this); return; }
-        var (x, y) = Grid.Hit(local);
-        if (!_npc.Backpack.ValidCells.Contains(new(x, y)))
-        {
-            TooltipText = "";
-            DetailTips.Hide(this);
-            return;
-        }
-        var card = _npc.Cards.FirstOrDefault(c => !_hidden.Contains(c.Id) && c.Cells.Any(cell => cell.X == x && cell.Y == y));
-        if (card != null)
-        {
-            TooltipText = "";
-            DetailTips.ShowCard(this, $"{_npc.Id}/{card.Id}", CardData(_npc, card, _art!));
-        }
-        else
-        {
-            DetailTips.Hide(this);
-            var mana = _npc.Backpack.Mana.FirstOrDefault(m => m.X == x && m.Y == y);
-            string detail = mana != null ? $"{ObserverArtCatalog.ElementName(mana.Element)}灵元 · 仍在原格"
-                : _npc.Backpack.ManaDust.Contains(new CellSnapshot(x, y)) ? "软尘 · 扫回此格或减灵抽中时消散" : "";
-            TooltipText = detail;
-        }
+        if (_npc == null) return "";
+        var at = new CellSnapshot(cell.X, cell.Y);
+        var pack = _npc.Backpack;
+        if (!pack.ValidCells.Contains(at)) return "";
+        var mana = pack.Mana.FirstOrDefault(m => m.X == cell.X && m.Y == cell.Y);
+        string detail = mana != null ? $"　{ObserverArtCatalog.ElementName(mana.Element)}灵元 · 仍在原格"
+            : pack.ManaDust.Contains(at) ? "　软尘 · 扫回此格或减灵抽中时消散" : "";
+        return $"格 ({cell.X + 1}, {cell.Y + 1}){detail}";
     }
 
     // 只投影当前显示快照。短暂的释放和扫光不另存一份充能值。
@@ -288,44 +287,24 @@ public partial class ObserverBackpackView : Control
         };
     }
 
-    public override void _Draw()
+    private void DrawDust()
     {
-        if (_npc == null || _art == null) return;
+        if (_npc == null) return;
         var pack = _npc.Backpack;
         var grid = Grid;
-        float cw = grid.Width, ch = grid.CellSize.Y;
-        foreach (var cell in pack.ValidCells)
-        {
-            var at = new BackpackCell(cell.X, cell.Y);
-            bool expansion = pack.ExpansionCells?.Contains(cell) == true;
-            bool equipment = pack.EquipmentCells?.Contains(cell) == true;
-            grid.Draw(this, at, _cellStyle?.BgColor ?? new Color("d5cba8", .86f),
-                _cellStyle?.BorderColor ?? new Color("786c52"), 1, 1);
-            if (expansion || equipment)
-            {
-                var color = expansion ? new Color("69a998") : new Color("c89544");
-                grid.Draw(this, at, new Color(color, .27f), color, 2, 3);
-            }
-        }
-        foreach (var card in _npc.Cards)
-        {
-            if (card.Cells.Count == 0 || _hidden.Contains(card.Id)) continue;
-            ObserverCardPainter.Draw(this, _art, card, CardBounds(card.Cells), CardCells(card.Cells), grid.MainRow, flash: _flashes.GetValueOrDefault(card.Id));
-        }
         foreach (var cell in pack.ManaDust)
         {
             // 飞行开始前仍在显示旧灵元。尘只在其离格后可见；卡覆盖时用小角标。
             if (pack.Mana.Any(m => m.X == cell.X && m.Y == cell.Y)) continue;
             bool covered = _npc.Cards.Any(c => c.Cells.Contains(cell));
-            DrawTextureRect(DustIcon, ResourceBounds(cell.X, cell.Y, new Vector2(cw, ch), true, covered), false);
+            Board.DrawTextureRect(DustIcon, ResourceBounds(cell.X, cell.Y, grid.CellSize, true, covered), false);
         }
         foreground.QueueRedraw();
         if (ringMask.Visible) ring.QueueRedraw();
     }
 
     // 有卡处只透过部分扫光，蓝白光带仍连续，不抹去费用和冻结字。
-    private bool Covered(BackpackCell cell) => _npc != null && _npc.Cards.Any(card =>
-        !_hidden.Contains(card.Id) && card.Cells.Any(c => c.X == cell.X && c.Y == cell.Y));
+    private bool Covered(BackpackCell cell) => Board.Find(cell) != null;
 
     // 整个可用盘面共用一个遮罩。相邻格之间不裁线，空洞和已扫过的功法本体不受光。
     private void DrawRingMask()
@@ -355,9 +334,9 @@ public partial class ObserverBackpackView : Control
         Vector2[] outline = [origin + new Vector2(r, 0), origin + new Vector2(x, y), origin + new Vector2(-x, y),
             origin - new Vector2(r, 0), origin - new Vector2(x, y), origin + new Vector2(x, -y), origin + new Vector2(r, 0)];
         for (int i = 6; i > 0; i--)
-            ring.DrawPolyline(outline, new Color("239cff", .09f), grid.Width * .09f * i, true);
-        ring.DrawPolyline(outline, new Color("57cfff", .90f), grid.Width * .12f, true);
-        ring.DrawPolyline(outline, new Color("f1feff"), grid.Width * .045f, true);
+            ring.DrawPolyline(outline, new Color(UiPalette.Get("sweep.aura"), .09f), grid.Width * .09f * i, true);
+        ring.DrawPolyline(outline, new Color(UiPalette.Get("sweep.rim"), .90f), grid.Width * .12f, true);
+        ring.DrawPolyline(outline, UiPalette.Get("sweep.tip"), grid.Width * .045f, true);
     }
 
     private void DrawManaAndScan()
@@ -375,7 +354,7 @@ public partial class ObserverBackpackView : Control
         if (body)
         {
             foreach (var cell in cells)
-                grid.Draw(foreground, cell, new Color("48bdff", .08f + .13f * glow));
+                grid.Draw(foreground, cell, new Color(UiPalette.Get("sweep.cell"), .08f + .13f * glow));
         }
         else if (batch.Mode != BackpackScanMode.Outward)
         {
@@ -406,8 +385,8 @@ public partial class ObserverBackpackView : Control
         bool occupied = Covered(cells[0]);
         float radius = Math.Min(grid.Width * (occupied ? .085f : .15f), 7);
         var mark = first + (occupied ? new Vector2(-.39f, .02f) : new Vector2(-.25f, .19f)) * grid.Width;
-        foreground.DrawCircle(mark, radius, new Color("075783"), true, -1, true);
-        foreground.DrawCircle(mark, radius, new Color("c4faff"), false, 1.2f, true);
+        foreground.DrawCircle(mark, radius, UiPalette.Get("sweep.position"), true, -1, true);
+        foreground.DrawCircle(mark, radius, UiPalette.Get("sweep.direction"), false, 1.2f, true);
         if (cells.Count == 1 || body) foreground.DrawCircle(mark, radius * .43f, Colors.White);
         else
         {
@@ -428,7 +407,7 @@ public partial class ObserverBackpackView : Control
         else
         {
             foreground.DrawCircle(center, Math.Min(cw, ch) * 0.25f, color);
-            foreground.DrawString(GetThemeDefaultFont(), center + new Vector2(-cw * 0.3f, 6), ObserverArtCatalog.ElementName(mana.Element), HorizontalAlignment.Center, cw * 0.6f, 17, new Color("1c363e"));
+            foreground.DrawString(GetThemeDefaultFont(), center + new Vector2(-cw * 0.3f, 6), ObserverArtCatalog.ElementName(mana.Element), HorizontalAlignment.Center, cw * 0.6f, 17, UiPalette.Get("text.primary"));
         }
     }
 }

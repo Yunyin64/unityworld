@@ -11,15 +11,15 @@ namespace Xianxia.Client.UI;
 
 public partial class Recruitment
 {
-    internal static readonly string[] LightInks = ["b7c7bb", "f8eedc", "8ee5ae", "86ceff", "e1adff", "ff897a"];
-    private static readonly string[] DarkInks = ["35554a", "514630", "21623f", "1a5481", "753b93", "aa2920"];
+    internal static readonly string[] LightInks = [UiPalette.Hex("rank.neutral"), UiPalette.Hex("rank.common"), UiPalette.Hex("rank.uncommon"), UiPalette.Hex("rank.rare"), UiPalette.Hex("rank.epic"), UiPalette.Hex("rank.legend")];
+    private static readonly string[] DarkInks = [UiPalette.Hex("rankInk.neutral"), UiPalette.Hex("rankInk.common"), UiPalette.Hex("rankInk.uncommon"), UiPalette.Hex("rankInk.rare"), UiPalette.Hex("rankInk.epic"), UiPalette.Hex("rankInk.legend")];
     private static readonly string[] Ranks = ["无阶", "白", "绿", "蓝", "紫", "红"];
     private static readonly string[] Attributes = ["QiXue", "TiPo", "QiGan", "LingJi", "ShenShi", "WuXing", "JiYuan", "MeiLi"];
     private static readonly string[] Affinities = ["AffinityJin", "AffinityMu", "AffinityShui", "AffinityHuo", "AffinityTu"];
     private static readonly string[] Elements = ["金", "木", "水", "火", "土"];
-    private static readonly string[] ElementColors = ["875617", "246745", "285d7c", "a43726", "794d30"];
-    private static readonly Color Ink = new("20382e");
-    private static readonly Color Subtle = new("63563f");
+    private static readonly string[] ElementColors = [UiPalette.Hex("affinity.Jin"), UiPalette.Hex("affinity.Mu"), UiPalette.Hex("affinity.Shui"), UiPalette.Hex("affinity.Huo"), UiPalette.Hex("affinity.Tu")];
+    private static readonly Color Ink = UiPalette.Get("text.primary");
+    private static readonly Color Subtle = UiPalette.Get("text.muted");
     private FontVariation? affinityFace;
 
     internal static int Rarity(TraitDefine trait) => (int)trait.Numbers.GetValueOrDefault("Rarity");
@@ -72,7 +72,7 @@ public partial class Recruitment
         Write(row, text, Subtle, 21).AddThemeFontOverride("font", titleFace);
         var line = new ColorRect
         {
-            CustomMinimumSize = new Vector2(0, 1), Color = new Color("a28a5c", .65f),
+            CustomMinimumSize = new Vector2(0, 1), Color = new Color(UiPalette.Get("surface.edge"), .65f),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter
         };
         row.AddChild(line);
@@ -119,7 +119,7 @@ public partial class Recruitment
         {
             float final = Value(key);
             float delta = final - person.BaseStats[key];
-            var color = delta > 0 ? new Color("136741") : delta < 0 ? new Color("a43123") : Ink;
+            var color = delta > 0 ? UiPalette.Get("status.success") : delta < 0 ? UiPalette.Get("status.error") : Ink;
             var stat = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             grid.AddChild(stat);
             Write(stat, DetailTips.TraitStatName(key), Ink, 17).SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -133,7 +133,7 @@ public partial class Recruitment
         {
             string format = key == "HpZeroRecoverRate" ? "0.##%" : "0.##";
             float final = Value(key);
-            var color = final > person.BaseStats[key] ? new Color("136741") : final < person.BaseStats[key] ? new Color("a43123") : Ink;
+            var color = final > person.BaseStats[key] ? UiPalette.Get("status.success") : final < person.BaseStats[key] ? UiPalette.Get("status.error") : Ink;
             var label = Write(profile, $"{DetailTips.TraitStatName(key)}   {final.ToString(format)}", color, 16, true);
             ShowSource(label, key, person, final);
         }
@@ -198,7 +198,7 @@ public partial class Recruitment
         int height = roomy ? 243 : 159;
         var portrait = new TextureRect
         {
-            Texture = GD.Load<Texture2D>("res://assets/art/battle/moon_gate_arena.png"),
+            Texture = GameBootstrap.Assets.UiImage("recruitment.backdrop"),
             CustomMinimumSize = new Vector2(0, height), ClipContents = true,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             MouseFilter = MouseFilterEnum.Ignore
@@ -240,18 +240,15 @@ public partial class Recruitment
             && trait.StatModifiers.All(mod => mod.Value <= 0);
         var ink = new Color(DarkInks[Rarity(trait)]);
         // 先在纸色上混出浅底，让深色庭院和左侧卷面上的词条颜色一致。
-        var paper = new Color("f1e2c8");
-        label.AddThemeColorOverride("font_color", personality ? new Color("ffe9ae") : ink);
-        var frame = new StyleBoxFlat
-        {
-            BgColor = personality ? new Color("254b46") : paper.Lerp(ink, .09f),
-            BorderColor = personality ? new Color("c7a05c") : negative ? Colors.Black : paper.Lerp(ink, .72f),
-            ContentMarginLeft = inSlot ? 7 : 12, ContentMarginRight = inSlot ? 7 : 10,
-            ContentMarginTop = inSlot ? 2 : 6, ContentMarginBottom = inSlot ? 2 : 6
-        };
-        frame.SetCornerRadiusAll(personality ? 11 : 3);
-        frame.SetBorderWidthAll(negative ? 2 : 1);
-        if (!personality && !negative) frame.BorderWidthLeft = 4;
+        var paper = UiPalette.Get("surface.paper");
+        label.AddThemeColorOverride("font_color", personality ? UiPalette.Get("text.gold") : ink);
+        // 版式由主题决定。每条词条只改动自己的稀有度色，不会污染公共资源。
+        string variation = (inSlot ? "Slot" : "Detail") + (personality ? "Temperament" : negative ? "Penalty" : "Trait");
+        label.ThemeTypeVariation = variation;
+        if (personality) return;
+        var frame = (StyleBoxTexture)label.GetThemeStylebox("normal", variation).Duplicate();
+        // 负面标记和外边线已经画在对应的原件里，只给这一项叠加稀有度色。
+        frame.ModulateColor = Colors.White.Lerp(paper.Lerp(ink, .58f), .14f);
         label.AddThemeStyleboxOverride("normal", frame);
     }
 
@@ -275,7 +272,7 @@ public partial class Recruitment
                 {
                     if (mod.StatId != key && !formula.Contains(mod.StatId, StringComparison.Ordinal)) continue;
                     values.Add(($"{trait.DisplayName}　{DetailTips.TraitAmount(mod)}",
-                        new Color(mod.Value < 0 ? "ff9e8c" : "a3e4b7")));
+                        mod.Value < 0 ? UiPalette.Get("status.errorLight") : UiPalette.Get("status.successLight")));
                 }
             }
             var info = new InfoTipData(DetailTips.TraitStatName(key), summary, $"当前 {final.ToString(format)}", note) { Values = values };
@@ -298,7 +295,7 @@ public partial class Recruitment
             Icon = tip.Art, ExpandIcon = true, CustomMinimumSize = new Vector2(0, 42)
         };
         button.AddThemeConstantOverride("icon_max_width", 30);
-        button.AddThemeFontSizeOverride("font_size", 16);
+        button.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("body"));
         group.AddChild(button);
         button.MouseEntered += () => DetailTips.ShowCard(button, cardId, tip);
         button.Pressed += () => DetailTips.PinCard(this, cardId, tip);

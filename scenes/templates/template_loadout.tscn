@@ -2,17 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/client/ui/templates/TemplateLoadoutPanel.cs" id="Loadout"]
 [ext_resource type="Script" path="res://scripts/client/ui/templates/TemplateBackpackView.cs" id="Backpack"]
-[ext_resource type="Theme" path="res://scenes/templates/editor_theme.tres" id="Theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/Backpack.tscn" id="board"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
 [ext_resource type="Script" path="res://scripts/client/ui/templates/TemplateSpinePreview.cs" id="SpinePreview"]
 [ext_resource type="Script" path="res://scripts/client/ui/templates/TemplateAppearancePanel.cs" id="AppearancePanel"]
-
-[sub_resource type="StyleBoxFlat" id="PreviewBox"]
-bg_color = Color(0.4627, 0.4353, 0.3373, 0.5647)
-border_color = Color(0.5176, 0.4824, 0.3804, 1)
-border_width_left = 1
-border_width_right = 1
-border_width_top = 1
-border_width_bottom = 1
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/preview_box.tres" id="SkinPreviewBox"]
 
 [node name="LoadoutColumn" type="VBoxContainer"]
 offset_right = 420.0
@@ -26,19 +20,20 @@ layout_mode = 2
 size_flags_vertical = 3
 
 [node name="BackpackHeading" type="Label" parent="BackpackFrame"]
+theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 22.0
 offset_top = 16.0
 offset_right = 172.0
 offset_bottom = 52.0
-theme_override_font_sizes/font_size = 25
 text = "背包装配"
 vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 
 [node name="PackSummary" type="Label" parent="BackpackFrame"]
+theme_type_variation = &"TextReading"
 layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
@@ -47,7 +42,6 @@ offset_top = 14.0
 offset_right = -20.0
 offset_bottom = 50.0
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 18
 text = "这里显示容量与占用"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -65,6 +59,8 @@ offset_bottom = -80.0
 unique_name_in_owner = true
 script = ExtResource("Backpack")
 
+[node name="BoardSurface" parent="BackpackFrame/Backpack" instance=ExtResource("board")]
+
 [node name="GridSample" type="GridContainer" parent="BackpackFrame/Backpack" groups=["template_layout_preview"]]
 layout_mode = 1
 offset_left = 40.0
@@ -81,181 +77,182 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell2" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell3" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell4" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell5" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell6" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell7" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell8" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell9" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell10" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell11" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell12" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell13" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell14" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell15" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell16" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell17" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell18" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell19" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell20" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell21" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell22" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell23" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell24" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="Cell25" type="Panel" parent="BackpackFrame/Backpack/GridSample"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("PreviewBox")
+theme_override_styles/panel = ExtResource("SkinPreviewBox")
 
 [node name="ActorFrame" type="Panel" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
 
 [node name="ActorName" type="Label" parent="ActorFrame"]
+theme_type_variation = &"TextHeading"
 layout_mode = 1
 anchor_right = 1.0
 offset_left = 20.0
@@ -263,7 +260,6 @@ offset_top = 16.0
 offset_right = -20.0
 offset_bottom = 54.0
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 23
 text = "这里显示七个字"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -283,13 +279,12 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PortraitSample" type="ReferenceRect" parent="ActorFrame/ActorImage" groups=["template_layout_preview"]]
+[node name="PortraitSample" type="Panel" parent="ActorFrame/ActorImage" groups=["template_layout_preview"]]
+theme_type_variation = &"PreviewBoundary"
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-border_color = Color(0.43, 0.44, 0.35, 0.8)
-border_width = 2.0
 
 [node name="SpinePreview" type="Control" parent="ActorFrame"]
 layout_mode = 1
@@ -319,8 +314,8 @@ theme_override_constants/separation = 5
 script = ExtResource("AppearancePanel")
 
 [node name="Heading" type="Label" parent="ActorFrame/Appearance"]
+theme_type_variation = &"TextBody"
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
 text = "人物外观"
 
 [node name="Part" type="OptionButton" parent="ActorFrame/Appearance"]
@@ -361,8 +356,8 @@ custom_minimum_size = Vector2(0, 32)
 text = "复制后换装"
 
 [node name="DemoLabel" type="Label" parent="ActorFrame/Appearance"]
+theme_type_variation = &"TextCaption"
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
 text = "动作预览"
 
 [node name="Demo" type="OptionButton" parent="ActorFrame/Appearance"]
@@ -389,6 +384,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="Help" type="Label" parent="BackpackFrame"]
+theme_type_variation = &"SecondarySmall"
 layout_mode = 1
 anchor_right = 1.0
 anchor_top = 1.0
@@ -398,9 +394,7 @@ offset_top = -40.0
 offset_right = -20.0
 offset_bottom = -14.0
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 14
 text = "拖入添加 · 拖动摆放 · 右键移除"
 vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
-theme_override_colors/font_color = Color(0.349, 0.3804, 0.2941, 1)

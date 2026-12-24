@@ -87,8 +87,10 @@ public static partial class NpcMovementTests
     {
         var mgr = NpcMgr.Instance;
         var actions = mgr.BehaviorSystem;
-        var cards = BehaviorCardMgr.Instance;
+        var cards = BehaviorMgr.Instance;
         var npc = Placed(plane, center);
+        // 出生已持有基础行为卡，区分本次探索新增的实例，保留旧卡的身份和使用记录。
+        var initial = cards.GetCards(npc.Id).ToArray();
         var destination = center.Neighbor(0);
         TileValue(plane.GetTile(center), nameof(Tile.TypeId), "plain");
         TileValue(plane.GetTile(destination), nameof(Tile.TypeId), "plain");
@@ -100,12 +102,12 @@ public static partial class NpcMovementTests
         Check(pending.State == "explore" && pending.CurrentTile == center && pending.TotalDistance == 0 && pending.Progress == 0,
             "查询到待结算的原地探索，没有移动距离和进度");
         Check(!actions.TryStartWork(npc.Id) && !actions.TryStartMove(npc.Id, destination) && !actions.TryStartExplore(npc.Id)
-            && actions.GetAction(npc.Id) == pending && WorldTime.CurrentDate == startDate && cards.GetCards(npc.Id).Count == 0,
+            && actions.GetAction(npc.Id) == pending && WorldTime.CurrentDate == startDate && cards.GetCards(npc.Id).SequenceEqual(initial),
             "占主槽后重复或竞争指令被拒绝，日期、位置和持卡都未变");
         Check(!mgr.PositionSystem.TryPlace(npc.Id, plane.Id.Value, destination), "不能把待结算的探索换到邻格");
         WorldMgr.Tick(1);
         WorldTime.AdvanceWeek();
-        Check(secondary.ElapsedTime == 1 && actions.GetAction(npc.Id) == pending && cards.GetCards(npc.Id).Count == 0,
+        Check(secondary.ElapsedTime == 1 && actions.GetAction(npc.Id) == pending && cards.GetCards(npc.Id).SequenceEqual(initial),
             "经过秒 Tick 与纯历法后，只推进了次要行为的秒数");
 
         // 周完成通知内的异常会被生产代码隔离，先记录看到的值，回调退出后再做断言。
@@ -123,12 +125,13 @@ public static partial class NpcMovementTests
             && action.After.State == "idle" && action.After.CurrentTile == center
             && action.EventId == "test_reward" && action.GrantedCardId == RewardCard,
             "周探索命中本格的确定事件，原地结束并记录实际所得卡");
-        var granted = cards.GetCards(npc.Id).Single();
+        var granted = cards.GetCards(npc.Id).Single(card => !initial.Contains(card));
+        var expected = initial.Append(granted).ToArray();
         Check(granted.OwnerId == npc.Id && granted.DefineId == RewardCard && granted.UsageCount == 0,
             "卡已进入本 NPC 实际持卡列表且尚未使用");
-        Check(observations.Count == 2 && observations.All(read => read.Action == action && read.Cards == 1)
+        Check(observations.Count == 2 && observations.All(read => read.Action == action && read.Cards == expected.Length)
             && WorldMgr.LastWeekResult.Npcs.Single() == action && actions.GetAction(npc.Id) == action.After
-            && cards.GetCards(npc.Id).Count == 1 && WorldTime.CurrentDate == explored.After, "两个完成通知及后续查询都不重复结算");
+            && cards.GetCards(npc.Id).SequenceEqual(expected) && WorldTime.CurrentDate == explored.After, "两个完成通知及后续查询都不重复结算");
         Check(WorldTime.CurrentTick == ticks && WorldTime.TotalTime == seconds && secondary.ElapsedTime == 1,
             "过周不推进秒时钟或次要行为");
 
@@ -137,7 +140,7 @@ public static partial class NpcMovementTests
         var arrival = Week().Npcs.Single();
         Check(first.Action == "move" && first.Kind == "moving" && first.After.Progress == 50
             && arrival.Kind == "arrived" && arrival.After.CurrentTile == destination && arrival.After.State == "idle"
-            && arrival.EventId == null && cards.GetCards(npc.Id).Count == 1, "拿卡以后明确走两周，途经必中奖地形也不触发探索");
+            && arrival.EventId == null && cards.GetCards(npc.Id).SequenceEqual(expected), "拿卡以后明确走两周，途经必中奖地形也不触发探索");
         CultivationMgr.Instance.AddCultivation(npc, "jin_fa", 20);
         Check(CultivationMgr.Instance.SwitchCultivation(npc, "jin_fa"), "为工作验收选定未修满的实际功法");
         var gongFa = npc.GetNowGongFaData();
@@ -158,7 +161,7 @@ public static partial class NpcMovementTests
         finally { WorldMgr.WeekCompleted -= ReadCultivation; WorldMgr.WeekCompleted -= ReadCultivation; }
         Check(work.Action == "work" && work.Kind == "worked" && work.EventId == null && work.GrantedCardId == null
             && work.After.CurrentTile == destination && work.After.State == "idle"
-            && cards.GetCards(npc.Id).Count == 1 && granted.UsageCount == 0,
+            && cards.GetCards(npc.Id).SequenceEqual(expected) && granted.UsageCount == 0,
             "工作行动不触发探索或授予行为卡");
         ReadCultivation(WorldMgr.LastWeekResult);
         Check(cultivationReads.Count == 3 &&
@@ -169,17 +172,17 @@ public static partial class NpcMovementTests
             npc.PracticeData.RealmProgress == realmProgress + weeklyPoints, "停练后工作不增加两类进度");
 
         // 用刚才真正获得的卡来核实同名 Explore 的两种时钟，而非手动 new 旧行为代替用卡。
-        cards.UseCard(npc.Id, RewardCard);
+        Check(cards.UseCard(npc.Id, granted.Id), "按实际获得的行为卡实例启动秒制探索");
         var oldExplore = actions.GetPrimary(npc.Id) as ExploreBehavior;
         Check(oldExplore != null && !oldExplore.IsWeeklyManaged && granted.UsageCount == 1 && actions.GetAction(npc.Id).State == "busy",
             "主动用探索四方卡进入原秒制探索");
         var busy = Week().Npcs.Single();
         Check(busy.Kind == "busy" && busy.EventId == null && busy.GrantedCardId == null && oldExplore.ElapsedTime == 0
-            && cards.GetCards(npc.Id).Count == 1 && secondary.ElapsedTime == 1, "世界周跳过旧探索卡和次要行为");
+            && cards.GetCards(npc.Id).SequenceEqual(expected) && secondary.ElapsedTime == 1, "世界周跳过旧探索卡和次要行为");
         WorldMgr.Tick(2);
         Check(oldExplore.ElapsedTime == 2 && actions.GetSecondaries(npc.Id).Count == 0 && secondary.IsFinished, "只有秒 Tick 令次要行为结束");
         WorldMgr.Tick(oldExplore.Duration - oldExplore.ElapsedTime);
-        Check(oldExplore.IsFinished && actions.IsIdle(npc.Id) && cards.GetCards(npc.Id).Count == 1, "探索四方卡依配置秒数自然结束");
+        Check(oldExplore.IsFinished && actions.IsIdle(npc.Id) && cards.GetCards(npc.Id).SequenceEqual(expected), "探索四方卡依配置秒数自然结束");
         mgr.Remove(npc.Id);
     }
 
@@ -187,7 +190,8 @@ public static partial class NpcMovementTests
     {
         var npc = Placed(plane, center);
         var actions = NpcMgr.Instance.BehaviorSystem;
-        var cards = BehaviorCardMgr.Instance;
+        var cards = BehaviorMgr.Instance;
+        var initial = cards.GetCards(npc.Id).ToArray();
         TileValue(plane.GetTile(center.Neighbor(0)), nameof(Tile.TypeId), "plain");
         foreach (var (terrain, eventId) in new (string, string)[] { ("grassland", null), ("forest", "test_no_card"), ("hill", null) })
         {
@@ -196,7 +200,7 @@ public static partial class NpcMovementTests
             var result = Week().Npcs.Single();
             Check(result.Kind == "explored" && result.Action == "explore" && result.EventId == eventId
                 && result.GrantedCardId == null && result.After.CurrentTile == center && result.After.State == "idle"
-                && cards.GetCards(npc.Id).Count == 0, $"{terrain} 只按本格空引用、无卡事件或零命中率结算");
+                && cards.GetCards(npc.Id).SequenceEqual(initial), $"{terrain} 只按本格空引用、无卡事件或零命中率结算");
         }
 
         // basin 同时有未命中和必中奖两条，选到前者也必须当周收手。
@@ -221,10 +225,13 @@ public static partial class NpcMovementTests
     {
         TileValue(plane.GetTile(center), nameof(Tile.TypeId), "plain");
         var mgr = NpcMgr.Instance;
-        var cards = BehaviorCardMgr.Instance;
+        var cards = BehaviorMgr.Instance;
         var explorer = Placed(plane, center);
         var worker = Placed(plane, center);
         var traveler = Placed(plane, center);
+        var explorerCards = cards.GetCards(explorer.Id).ToArray();
+        var workerCards = cards.GetCards(worker.Id).ToArray();
+        var travelerCards = cards.GetCards(traveler.Id).ToArray();
         foreach (var npc in new[] { explorer, worker, traveler })
         {
             CultivationMgr.Instance.AddCultivation(npc, "jin_fa", 0);
@@ -238,7 +245,9 @@ public static partial class NpcMovementTests
         var week = Week();
         Check(week.Npcs.Select(r => r.Kind).SequenceEqual(new[] { "explored", "worked", "arrived" })
             && week.Npcs.All(r => r.After.State == "idle"), "同周按出生顺序结算三个人，周末空闲也能区分各自结果");
-        Check(cards.GetCards(explorer.Id).Count == 1 && cards.GetCards(worker.Id).Count == 0 && cards.GetCards(traveler.Id).Count == 0
+        Check(cards.GetCards(explorer.Id).Select(card => card.DefineId).SequenceEqual(
+                explorerCards.Select(card => card.DefineId).Append(RewardCard))
+            && cards.GetCards(worker.Id).SequenceEqual(workerCards) && cards.GetCards(traveler.Id).SequenceEqual(travelerCards)
             && week.Npcs[0].After.CurrentTile == center && week.Npcs[1].After.CurrentTile == center
             && week.Npcs[2].After.CurrentTile == destination, "同格只给探索者发卡，移动者独自换格");
         Check(new[] { explorer, worker, traveler }.All(npc =>
@@ -277,8 +286,8 @@ public static partial class NpcMovementTests
         Check(methods[0].CurrentPoint == 0 && npc.PracticeData.RealmProgress == 0,
             "秒更新和纯周历都不结算修炼");
         const string meditation = "ac_practice_meditate";
-        BehaviorCardMgr.Instance.GiveCard(npc.Id, meditation);
-        BehaviorCardMgr.Instance.UseCard(npc.Id, meditation);
+        var meditationCard = BehaviorMgr.Instance.GiveCard(npc.Id, meditation);
+        Check(meditationCard != null && BehaviorMgr.Instance.UseCard(npc.Id, meditationCard.Id), "按持有实例启动秒制闭关卡");
         var practice = (PracticeBehavior)actions.GetPrimary(npc.Id);
         Check(Week().Npcs.Single().Kind == "busy" && practice.ElapsedTime == 0 &&
             methods[0].CurrentPoint == 10 && npc.PracticeData.RealmProgress == 12, "闭关过周，12.95 取 12，功法增加 10");
