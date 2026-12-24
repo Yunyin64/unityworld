@@ -198,8 +198,8 @@ public enum Scope
     /// <summary>位面层：只广播到指定 Plane 身上的监听者</summary>
     Plane,
     Card,
-    CombatCard,
-    CombatNpc 
+    StageCard,
+    StageNpc 
 }
 
 

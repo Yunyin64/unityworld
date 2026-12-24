@@ -201,8 +201,8 @@ public static partial class TcaAlignmentTests
         {
             var context = (APIContext)payload;
             attempts++;
-            Check(context.Get<CombatCard>("ContestCardA") == shotCard ||
-                context.Get<CombatCard>("ContestCardB") == shotCard, "公开候选携带实际来源实例");
+            Check(context.Get<StageCard>("ContestCardA") == shotCard ||
+                context.Get<StageCard>("ContestCardB") == shotCard, "公开候选携带实际来源实例");
             if (cancel) context.CancelContest();
         });
         var after = new DelegateEventListener((_, _, payload) =>
@@ -380,7 +380,7 @@ public static partial class TcaAlignmentTests
         {
             var ctx = (APIContext)payload;
             // 触发的后续事件在同一事件链排队，配对读取的是链结束后的战斗状态。
-            scene.TriggerCombatEvent("test_pair_retarget", new APIContext { Caster = ctx.Caster });
+            scene.TriggerEvent("test_pair_retarget", new APIContext { Caster = ctx.Caster });
         });
         var change = new DelegateEventListener((_, _, payload) => ((APIContext)payload).Caster.ChangeTarget(null));
         EventMgr.Instance.RegisterEvent("contest-retarget", "OnPreContest", ScopeKey.Global, pre);
@@ -427,12 +427,12 @@ public static partial class TcaAlignmentTests
             ScanContestRows(scene, attacker, defender);
             ScanContestRows(scene, attacker, defender);
             Check(ReferenceEquals(attacker.PendingSlot, replacement) && next.UseCount == 1 &&
-                next.ApplyCount == 0 && next.Phase == CombatCardPhase.Waiting,
+                next.ApplyCount == 0 && next.Phase == StageCardPhase.Waiting,
                 "回调写入新槽后取消已付后招，主词恢复蓄能并保留真实生效计数");
             LightContest(attacker, nextAttack);
             for (int row = 0; row < 5; row++) ScanContestRows(scene, attacker, defender);
             Check(attacker.PendingSlot?.SourceCard == next && next.UseCount == 2 && next.ApplyCount == 0 &&
-                next.Phase == CombatCardPhase.InPending, "取消的后招下一轮可以再次发动");
+                next.Phase == StageCardPhase.InPending, "取消的后招下一轮可以再次发动");
             for (int row = 2; row < 5; row++) ScanContestRows(scene, attacker, defender);
             Check(attacker.PendingSlot == null && next.UseCount == 2 && next.ApplyCount == 1,
                 "重新发动的后招在轮末直击时正常生效");
@@ -456,7 +456,7 @@ public static partial class TcaAlignmentTests
         var defense = BackpackModelTests.Place(target, "bp_guard", 1, 0);
         foreach (var npc in new[] { first, second, target })
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "shot-scheduling-test"));
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7453, [(first, CombatTeam.TeamA), (second, CombatTeam.TeamA), (target, CombatTeam.TeamB)], 100);
         scene.EnablePresentationRecording(true);
         try
@@ -590,11 +590,11 @@ public static partial class TcaAlignmentTests
         finally { scene.Cleanup(); }
     }
 
-    private static CombatScene StartContestScene(Npc first, Npc second, bool recording = true)
+    private static CombatStage StartContestScene(Npc first, Npc second, bool recording = true)
     {
         foreach (var npc in new[] { first, second })
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "shot-scheduling-test"));
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7453, [(first, CombatTeam.TeamA), (second, CombatTeam.TeamB)], 100);
         scene.EnablePresentationRecording(recording);
         scene.PreStart();
@@ -602,7 +602,7 @@ public static partial class TcaAlignmentTests
         return scene;
     }
 
-    private static CombatCard ConfigureContest(Lua lua, CombatNpc npc, Card fixture, ContestType type, int value)
+    private static StageCard ConfigureContest(Lua lua, StageNpc npc, Card fixture, ContestType type, int value)
     {
         var card = npc.GetField().Single(c => c.Id == fixture.Id);
         string action = type is ContestType.Parry or ContestType.Block or ContestType.Dodge
@@ -613,7 +613,7 @@ public static partial class TcaAlignmentTests
         return card;
     }
 
-    private static CombatCard LightContest(CombatNpc npc, Card fixture)
+    private static StageCard LightContest(StageNpc npc, Card fixture)
     {
         var card = npc.GetField().Single(c => c.Id == fixture.Id);
         foreach (var (element, amount) in card.GetManaCost())
@@ -626,7 +626,7 @@ public static partial class TcaAlignmentTests
         return card;
     }
 
-    private static void ScanContestRows(CombatScene scene, params CombatNpc[] actors)
+    private static void ScanContestRows(CombatStage scene, params StageNpc[] actors)
     {
         foreach (var actor in actors) actor.Backpack.Charge(9);
         scene.Tick();

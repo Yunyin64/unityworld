@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
@@ -13,7 +13,7 @@ internal static class BattlePresentationState
     {
         var facts = pendingCues.Select(c => c.Event).ToArray();
         var placements = facts.Where(e => e.Card != null &&
-            (e.CardAdded != null || e.Kind == CombatPresentationKind.CardRecalledFromBackpack))
+            (e.CardAdded != null || e.Kind == StagePresentationKind.CardRecalledFromBackpack))
             .Select(e => e.Card!.Id).ToHashSet();
         var cards = facts.Where(e => e.Card != null && (e.ManaAssigned != null || e.CardUsed != null))
             .Select(e => e.Card!.Id).ToHashSet();
@@ -121,7 +121,7 @@ internal static class BattlePresentationState
                         !fact.CardAdded.ReplacedMana.Any(c => c.Cell.X == m.X && c.Cell.Y == m.Y)).ToArray()) }
                 };
             }
-            if (fact.Kind == CombatPresentationKind.CardRecalledFromBackpack && fact.Card != null && !finish)
+            if (fact.Kind == StagePresentationKind.CardRecalledFromBackpack && fact.Card != null && !finish)
                 return npc with
                 {
                     Cards = Array.AsReadOnly(npc.Cards.Where(c => c.Id != fact.Card.Id).ToArray()),
@@ -132,11 +132,11 @@ internal static class BattlePresentationState
     }
     private static BattleSnapshot Change(BattleSnapshot snapshot, int id, Func<NpcSnapshot, NpcSnapshot> change) =>
         snapshot with { Participants = Array.AsReadOnly(snapshot.Participants.Select(n => n.Id == id ? change(n) : n).ToArray()) };
-    private static NpcSnapshot Card(NpcSnapshot npc, CombatPresentationCard source, Func<CardSnapshot, CardSnapshot> change) =>
+    private static NpcSnapshot Card(NpcSnapshot npc, StagePresentationCard source, Func<CardSnapshot, CardSnapshot> change) =>
         npc with { Cards = Array.AsReadOnly(npc.Cards.Select(c => c.Id == source.Id ? change(c) : c).ToArray()) };
     private static PendingSnapshot Pending(ContestSidePresentation side) => new(side.Card.Id, side.Card.DefineId,
         side.Card.Name, side.ContestType, side.Value, side.Element);
-    internal static CardSnapshot Copy(CombatPresentationCard card, int mainId) => new(card.Id, card.DefineId, card.Name,
+    internal static CardSnapshot Copy(StagePresentationCard card, int mainId) => new(card.Id, card.DefineId, card.Name,
         card.Size, card.Phase.ToString(), false, 0, 0, card.Id == mainId, card.Keywords.Contains("Wound"),
         Array.AsReadOnly(card.Cells.Select(c => new CellSnapshot(c.X, c.Y)).ToArray()), card.AssignedElements,
         Array.AsReadOnly(card.ManaCost.Select(m => new ElementAmount(m.Element, m.Count)).ToArray()))

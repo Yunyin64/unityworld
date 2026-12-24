@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Domain.Combat;
 using UnityWorld.Game.World;
 using Xianxia.Client.Battle;
 using Xianxia.Client.Templates;
@@ -136,7 +135,7 @@ internal static partial class PlayerLoadoutHostCheck
         await Drag(tree, Position(library, replacement.ShelfPosition), Position(board, beforeSwap.Dantian));
         Check(ReadView(overlay).MainCardId == incompatible.Id, "更换主功法的草稿没有显示。");
         SaveLoadout(overlay);
-        Check(actor.GetCombatCardSnapshot().MainGongFaCardId == gold.Id &&
+        Check(actor.GetStageCardSnapshot().MainGongFaCardId == gold.Id &&
             actor.GetBackpackCardPosition(sword.Id) == new BackpackPosition(1, 1), "换主保存失败时改变了实际出战配置。");
         Check(actor.GetNowGongFaData() == null, "普通保存、获得新书与失败的换主保存都保留停练状态。");
         await Drag(tree, Position(library, gold.ShelfPosition), Position(board, ReadView(overlay).Dantian));
@@ -640,7 +639,7 @@ internal static partial class PlayerLoadoutHostCheck
             overlay.QueueFree();
             await Frames(tree, 2);
 
-            var combat = CombatNpc.CreateCombatNpc(actor);
+            var combat = StageNpc.CreateStageNpc(actor);
             combat.InitDeck();
             var cells = combat.Backpack.GetCardCells(instances[1].Id);
             Check(cells.SequenceEqual([new(3, 1), new(4, 2)]) &&

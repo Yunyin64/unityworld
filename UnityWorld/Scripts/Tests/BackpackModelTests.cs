@@ -74,13 +74,13 @@ namespace UnityWorld.Tests
             npc.PlaceBackpackCard(card.Id, checked(x + 1), checked(y + 1), rotation);
             return card;
         }
-        private static CombatNpc Snapshot(Npc npc)
+        private static StageNpc Snapshot(Npc npc)
         {
-            var combat = CombatNpc.CreateCombatNpc(npc);
+            var combat = StageNpc.CreateStageNpc(npc);
             combat.InitDeck();
             return combat;
         }
-        private static CombatCard Find(CombatNpc npc, Card card) => npc.GetField().Single(c => c.Id == card.Id);
+        private static StageCard Find(StageNpc npc, Card card) => npc.GetField().Single(c => c.Id == card.Id);
 
         public static void Run()
         {
@@ -165,7 +165,7 @@ namespace UnityWorld.Tests
             {
                 template.NpcType = kind;
                 var npc = NpcMgr.Instance.Assemble(template);
-                var method = NpcSystemBackpack.GetMainDefinition(npc.GetCombatCardSnapshot());
+                var method = NpcSystemBackpack.GetMainDefinition(npc.GetStageCardSnapshot());
                 var layout = npc.GetBackpackSnapshot().ToLevelDefinition(main: method);
                 Check(method.ScanMode == BackpackScanMode.Outward && layout.ScanCenter == new BackpackCell(2, 1) &&
                     layout.MainCardCells.Count == 2, $"{kind} 模板按主功法取扫法，保留右侧圆心");
@@ -188,10 +188,10 @@ namespace UnityWorld.Tests
                 npc.SelectMainGongFa(equipped.Id);
                 npc.PlaceBackpackCard(practice.Id, 1, 1);
                 Check(npc.TrySetPracticeGongFa(practice.Id) &&
-                    NpcSystemBackpack.GetMainDefinition(npc.GetCombatCardSnapshot()).ScanMode == BackpackScanMode.Outward,
+                    NpcSystemBackpack.GetMainDefinition(npc.GetStageCardSnapshot()).ScanMode == BackpackScanMode.Outward,
                     $"{source} 换修炼目标或放入副功法不改扫法");
                 npc.SelectMainGongFa(practice.Id);
-                var method = NpcSystemBackpack.GetMainDefinition(npc.GetCombatCardSnapshot());
+                var method = NpcSystemBackpack.GetMainDefinition(npc.GetStageCardSnapshot());
                 Check(method.ScanMode == BackpackScanMode.LeftToRight && npc.GetBackpackSnapshot().ToLevelDefinition(main: method).ScanCenter == null,
                     "出战主功法改为逐列后不残留旧圆心");
                 NpcMgr.Instance.Remove(npc.Id);
@@ -286,7 +286,7 @@ namespace UnityWorld.Tests
             var source = world.GainCard("bp_charge");
             world.PlaceBackpackCard(source.Id, 2, 2, BackpackRotation.Clockwise60);
             var blocker = Place(world, "bp_focus", 3, 1);
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(734, [(world, CombatTeam.TeamA), (CreateNpc(), CombatTeam.TeamB)], 100);
             try
             {
@@ -295,7 +295,7 @@ namespace UnityWorld.Tests
                 var combat = scene.GetCombatants()[world.Id];
                 Check(!combat.Backpack.IsCardCompleteAt(source.Id, new(1, 1)) &&
                     combat.Backpack.IsCardCompleteAt(source.Id, new(2, 3)), "斜放的末格跨到第三行");
-                Check(combat.SlideCombatCard(Find(combat, source), CombatCardSlideType.Right), "旋转后的卡可以平移");
+                Check(combat.SlideStageCard(Find(combat, source), StageCardSlideType.Right), "旋转后的卡可以平移");
                 var layout = combat.Backpack.GetLayoutSnapshot();
                 var moved = layout.PlacedCards.Single(entry => entry.CardId == source.Id);
                 Check(moved.Rotation == BackpackRotation.Clockwise60 && moved.Position == new BackpackPosition(3, 2) &&
@@ -314,7 +314,7 @@ namespace UnityWorld.Tests
         private static void Layouts()
         {
             var missing = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "geometry-test", InitStat = new() { ["QiXue"] = 10, ["TiPo"] = 10, ["QiGan"] = 10, ["LingJi"] = 10, ["ShenShi"] = 10, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10 } });
-            Check(CombatNpc.CreateCombatNpc(missing) == null, "没有主功法时不创建战斗角色");
+            Check(StageNpc.CreateStageNpc(missing) == null, "没有主功法时不创建战斗角色");
             var a = CreateNpc(nextLevel: new BackpackLevelDefine { Level = 2, Width = 8, Height = 5, MainCardCells = [new(1, 0)] });
             var b = CreateNpc(8, 3);
             var validation = new NpcBackpackValidation();
@@ -322,7 +322,7 @@ namespace UnityWorld.Tests
             var db = b.GetBackpackSnapshot().ToLevelDefinition();
             Check(da.Width == 6 && da.Height == 5 && da.GetValidCells().Count == 30, "宽6高5");
             Check(db.Width == 8 && db.Height == 3 && db.GetValidCells().Count == 24, "宽8高3");
-            var main = a.GetCombatCardSnapshot().MainGongFaCardId.Value;
+            var main = a.GetStageCardSnapshot().MainGongFaCardId.Value;
             Reject(() => a.PlaceBackpackCardInternal(main, 1, 0), "移动主功法");
             Reject(() => a.AssignToReserve(main), "候补主功法");
             Reject(() => a.UnassignCard(main), "取消主功法");
@@ -342,39 +342,39 @@ namespace UnityWorld.Tests
             Check(a.ValidateBackpackLayout().Success && a.GetBackpackSnapshot().ValidCells.Count == 30, "副功法不扩包");
             var cloned = a.GetBackpackSnapshot();
             cloned.PlacedCards.Clear();
-            var clonedCards = a.GetCombatCardSnapshot();
+            var clonedCards = a.GetStageCardSnapshot();
             clonedCards.Field.Clear();
             Check(a.GetBackpackPlacements()[card.Id].Count == 3 && a.GetFieldIds().Count == 4, "布局及选择标记分别深拷贝");
-            var duplicate = a.GetCombatCardSnapshot();
+            var duplicate = a.GetStageCardSnapshot();
             duplicate.Field.Add(card.Id);
             Check(!validation.ValidatePlacements(a.GetBackpackSnapshot(), duplicate).Success, "重复Field");
             var duplicateLayout = a.GetBackpackSnapshot();
             duplicateLayout.PlacedCards.Add(duplicateLayout.PlacedCards.Single(entry => entry.CardId == card.Id).Clone());
-            Check(!validation.ValidatePlacements(duplicateLayout, a.GetCombatCardSnapshot()).Success, "重复摆放条目");
+            Check(!validation.ValidatePlacements(duplicateLayout, a.GetStageCardSnapshot()).Success, "重复摆放条目");
             duplicateLayout = a.GetBackpackSnapshot();
             duplicateLayout.PlacedCards.Single(entry => entry.CardId == main).Position = new(4, 1);
-            Check(!validation.ValidatePlacements(duplicateLayout, a.GetCombatCardSnapshot()).Success, "篡改主功法固定位置");
+            Check(!validation.ValidatePlacements(duplicateLayout, a.GetStageCardSnapshot()).Success, "篡改主功法固定位置");
             a.SelectMainGongFa(main, 2);
             Check(a.ValidateBackpackLayout().Success && a.GetBackpackSnapshot().Width == 8 &&
                 a.GetBackpackPlacements()[main][0] == new BackpackCell(1, 0), "等级更新空间与固定格");
             var badDefinition = da.Clone();
             badDefinition.MainCardCells.Add(new(0, 0));
             Reject(() => badDefinition.GetValidCells(), "固定格重复");
-            var badShape = CombatCard.CreateFromData(card);
+            var badShape = StageCard.CreateFromData(card);
             badShape.BaseData.Shape.RemoveAt(0);
             Reject(() => NpcSystemCard.ValidateCard(badShape), "实例的空形状或非归零形状非法");
-            badShape = CombatCard.CreateFromData(card);
+            badShape = StageCard.CreateFromData(card);
             badShape.BaseData.ManaCost[ElementType.Jin] = 2;
             NpcSystemCard.ValidateCard(badShape);
             badShape.BaseData.ManaCost[ElementType.Jin] = 0;
             Reject(() => NpcSystemCard.ValidateCard(badShape), "主动卡费用分量必须为正");
             var mismatchedMain = CreateNpc();
-            var mainCard = mismatchedMain.GetAllCards().Single(c => c.Id == mismatchedMain.GetCombatCardSnapshot().MainGongFaCardId);
+            var mainCard = mismatchedMain.GetAllCards().Single(c => c.Id == mismatchedMain.GetStageCardSnapshot().MainGongFaCardId);
             mainCard.BaseData.Shape = [new(0, 0), new(1, 0)];
             Check(!mismatchedMain.ValidateBackpackLayout().Success, "固定主卡位置与本体形状不符");
             var highSp = CreateNpc(8, 3);
             highSp.Stats.SetBase("SpMax", 100);
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             var refused = scene.Init(5, [(a, CombatTeam.TeamA), (highSp, CombatTeam.TeamB)]);
             Check(!refused.Success && refused.Issues.Any(issue => issue.Contains("SP")), "正式进战遇到 SP 超限返回问题");
             var sparse = new BackpackLevelDefine { Width = 3, Height = 2, ValidCells = [new(0, 0), new(2, 1)], MainCardCells = [new(0, 0)] };
@@ -422,13 +422,13 @@ namespace UnityWorld.Tests
             ca.BaseData.ManaCost[ElementType.Jin] = 1;
             ca.BaseData.Shape.Clear();
             Check(!card.GetKeywords().Contains("test-only") && !cb.GetKeywords().Contains("test-only") && card.GetManaCost()[ElementType.Jin] == 3 && cb.BaseData.Shape.Count == 3, "CardBaseData私有");
-            var beforeInit = CombatNpc.CreateCombatNpc(world);
+            var beforeInit = StageNpc.CreateStageNpc(world);
             card.BaseData.Keywords.Add("world-later");
             world.AssignToReserve(card.Id);
             beforeInit.InitDeck();
             Check(Find(beforeInit, card).BaseData.Shape.Count == 3 && !Find(beforeInit, card).GetKeywords().Contains("world-later"), "创建时快照不受后续世界变更影响");
             var clockSource = CreateNpc(8, 3);
-            Check(TryCreateBackpack(clockSource.GetBackpackSnapshot(), clockSource.GetCombatCardSnapshot(), out var shortClock).Success,
+            Check(TryCreateBackpack(clockSource.GetBackpackSnapshot(), clockSource.GetStageCardSnapshot(), out var shortClock).Success,
                 "短时钟使用合法战斗背包");
             for (var tick = 0; tick < 30; tick++) if (shortClock.AdvanceTick()) shortClock.FinishRow();
             Check(shortClock.Round == 2, "3行30Tick");
@@ -476,7 +476,7 @@ namespace UnityWorld.Tests
             opponent.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "mana-lifecycle"));
             var source = Place(world, "bp_charge", 2, 0);
             source.BaseData.ManaCost = new() { [ElementType.Huo] = 2, [ElementType.Jin] = 1 };
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(734, [(world, CombatTeam.TeamA), (opponent, CombatTeam.TeamB)], 100);
             try
             {
@@ -495,12 +495,12 @@ namespace UnityWorld.Tests
                 Assign(ElementType.Huo);
                 Check(card.HasActivationResources() && card.AssignedElements.Count(e => e.Equals(ElementType.Huo)) == 2, "混合元素3/3满灵");
                 Check(card.AssignedElements is IList<ElementType> view && view.IsReadOnly, "卡上蓄灵对外只读");
-                npc.RemoveCombatCard(card); npc.DealFieldChange();
+                npc.RemoveStageCard(card); npc.DealFieldChange();
                 Check(card.LitCount == 0 && !npc.Backpack.Placements.ContainsKey(card.Id), "离场同时清空蓄灵并释放占格");
                 var rejectedCell = npc.Backpack.EmptyCells()[0];
                 npc.Backpack.PlaceMana(rejectedCell, ElementType.Huo);
                 Check(!npc.Backpack.TryAssign(rejectedCell, card) && npc.Backpack.Mana.ContainsKey(rejectedCell), "离场卡不能接收格上灵元");
-                npc.AddCombatCard(card); npc.DealFieldChange();
+                npc.AddStageCard(card); npc.DealFieldChange();
                 Check(card.LitCount == 0 && npc.Backpack.Placements.ContainsKey(card.Id), "重新入场从空蓄灵开始");
                 Assign(ElementType.Huo);
                 Check(card.LitCount == 1 && !card.HasActivationResources(), "重新入场按本卡需求重新蓄灵");
@@ -508,9 +508,9 @@ namespace UnityWorld.Tests
             finally { scene.Cleanup(); }
         }
 
-        private static CombatScene Scene(int ticks = 3)
+        private static CombatStage Scene(int ticks = 3)
         {
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(12345, [(CreateNpc(), CombatTeam.TeamA), (CreateNpc(8, 3), CombatTeam.TeamB)], ticks);
             return scene;
         }
@@ -523,7 +523,7 @@ namespace UnityWorld.Tests
                 world.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "scan-test"));
                 var worldCard = Place(world, definition, 2, 0,
                     definition == "bp_charge" ? BackpackRotation.Clockwise60 : BackpackRotation.None);
-                var scene = new CombatScene();
+                var scene = new CombatStage();
                 scene.Init(12345, [(world, CombatTeam.TeamA), (CreateNpc(8, 3), CombatTeam.TeamB)], 100);
                 scene.PreStart(); scene.Start();
                 var npc = scene.GetCombatants()[world.Id];

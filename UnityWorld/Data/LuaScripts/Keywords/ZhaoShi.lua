@@ -2,7 +2,7 @@
 local ZhaoShi = setmetatable({ ScanCost = {} }, { __index = KeywordBase })
 
 function ZhaoShi.ScanCost.CanPay(card)
-    return card.Owner:HasCombatFormSource(card)
+    return card.Owner:HasEquippedFormSource(card)
 end
 
 -- 实际配对才领取场上卡牌提供的招式强化。入槽和轮末直击不会经过此处。

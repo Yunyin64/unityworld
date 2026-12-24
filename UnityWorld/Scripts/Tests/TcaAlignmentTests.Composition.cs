@@ -2,7 +2,6 @@ using System.Text.Json;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Tests;
 
@@ -298,7 +297,7 @@ public static partial class TcaAlignmentTests
             "另一段的触发不能给本段提供事件来源卡");
     }
 
-    private static void VerifyRoleScope(CombatNpc owner, CombatNpc enemy)
+    private static void VerifyRoleScope(StageNpc owner, StageNpc enemy)
     {
         var ctx = new APIContext { Caster = owner, Scene = owner.Scene };
         var api = APIMgr.Instance;
@@ -308,10 +307,10 @@ public static partial class TcaAlignmentTests
         ctx.Set("Domain", "Selected");
         ctx.NpcTargets = [owner, enemy];
         api.Execute("SelectNpcs", ctx);
-        Check(ctx.GetObject("Result") is List<CombatNpc> roles && roles.SequenceEqual(new[] { owner, enemy }), "角色选区传递同一批实际角色");
+        Check(ctx.GetObject("Result") is List<StageNpc> roles && roles.SequenceEqual(new[] { owner, enemy }), "角色选区传递同一批实际角色");
         ctx.NpcTargets.Clear();
         api.Execute("SelectNpcs", ctx);
-        Check(ctx.GetObject("Result") is List<CombatNpc> { Count: 0 } && ctx.NpcTargets.Count == 0, "角色选区为空时保留空结果");
+        Check(ctx.GetObject("Result") is List<StageNpc> { Count: 0 } && ctx.NpcTargets.Count == 0, "角色选区为空时保留空结果");
 
         // 用正式素材核对目标接线，素材可以在目录内拆分或改名。
         string root = Directory.CreateTempSubdirectory("tca-role-scope-").FullName;

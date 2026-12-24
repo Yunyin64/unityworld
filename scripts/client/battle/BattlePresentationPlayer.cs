@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
 /// <summary>本次交手的事实、实际双方和对应的伤害。</summary>
-internal sealed class DuelExchange(CombatPresentationEvent fact)
+internal sealed class DuelExchange(StagePresentationEvent fact)
 {
-    internal CombatPresentationEvent Fact { get; } = fact;
+    internal StagePresentationEvent Fact { get; } = fact;
     internal int LeftNpcId => Fact.Contest?.Left.NpcId ?? Fact.Damage!.SourceNpcId!.Value;
     internal int RightNpcId => Fact.Contest?.Right.NpcId ?? Fact.Damage!.TargetNpcId;
     internal bool Involves(int npcId) => npcId == LeftNpcId || npcId == RightNpcId;
@@ -25,7 +25,7 @@ internal sealed class DuelExchange(CombatPresentationEvent fact)
 /// <summary>客户端时间线中的一次表现；Progress 只由显示时间推进。</summary>
 public sealed class PresentationCue
 {
-    public CombatPresentationEvent Event { get; }
+    public StagePresentationEvent Event { get; }
     public BattleSnapshot BeforeSnapshot { get; }
     public BattleSnapshot AfterSnapshot { get; }
     // 入包时锁定一份当时的卡面，终态可能已经召回、转向或离场。
@@ -55,7 +55,7 @@ public sealed class PresentationCue
     private float adjustedAt;
     private Vector2 firstAdjustment, secondAdjustment;
 
-    internal PresentationCue(CombatPresentationEvent fact, BattleSnapshot before, BattleSnapshot after,
+    internal PresentationCue(StagePresentationEvent fact, BattleSnapshot before, BattleSnapshot after,
         double start, double duration, double recoveryExtension, int generation)
     {
         Event = fact;
@@ -445,56 +445,56 @@ public sealed class BattlePresentationPlayer
     private void RefreshDisplay() => DisplaySnapshot = BattlePresentationState.Reconcile(_latest, DisplaySnapshot,
         _timeline.Where(c => !c.Completed).ToArray());
 
-    private static bool IsExchange(CombatPresentationEvent fact) => fact.Contest != null || IsDirectStrike(fact);
+    private static bool IsExchange(StagePresentationEvent fact) => fact.Contest != null || IsDirectStrike(fact);
 
     // 常速和慢放保留玩家全部交手特写。快速播放时直击仍在原场景演出。
-    internal static bool ShouldCloseUp(CombatPresentationEvent fact, int? playerId, double playbackSpeed)
+    internal static bool ShouldCloseUp(StagePresentationEvent fact, int? playerId, double playbackSpeed)
     {
         if (fact.Contest == null && (playbackSpeed > 1 || !IsDirectStrike(fact))) return false;
         var (first, second) = Actors(fact);
         return first == playerId || second == playerId;
     }
 
-    private static (int First, int Second) Actors(CombatPresentationEvent fact) => fact.Contest is { } contest
+    private static (int First, int Second) Actors(StagePresentationEvent fact) => fact.Contest is { } contest
         ? (contest.Left.NpcId, contest.Right.NpcId)
         : (fact.Damage!.SourceNpcId!.Value, fact.Damage.TargetNpcId);
 
     // 直击由核心的 Straight 处理流程携带 ActionId；被动和环境伤害只显示实际扣血与扣盾。
-    internal static bool IsDirectStrike(CombatPresentationEvent fact) =>
+    internal static bool IsDirectStrike(StagePresentationEvent fact) =>
         fact.ActionId.HasValue && !fact.ContestId.HasValue && !fact.EffectId.HasValue &&
         fact.Damage is { SourceNpcId: int source } damage && source != damage.TargetNpcId &&
         damage.DamageType is "Zhan" or "Da" or "Ci" or "SheJi";
 
-    private static bool IsShortTransition(CombatPresentationEvent e) => e.ManaAssigned != null || e.CardUsed != null ||
-        e.CardAdded != null || e.Kind == CombatPresentationKind.CardRecalledFromBackpack || e.Pending != null || IsExchange(e);
-    private static double Duration(CombatPresentationEvent fact) => fact.Kind switch
+    private static bool IsShortTransition(StagePresentationEvent e) => e.ManaAssigned != null || e.CardUsed != null ||
+        e.CardAdded != null || e.Kind == StagePresentationKind.CardRecalledFromBackpack || e.Pending != null || IsExchange(e);
+    private static double Duration(StagePresentationEvent fact) => fact.Kind switch
     {
-        CombatPresentationKind.ManaAssigned => .18,
-        CombatPresentationKind.ManaRemoved => .36,
-        CombatPresentationKind.CardUsed => .10,
-        CombatPresentationKind.PendingChanged when fact.Pending is { Entered: true } && fact.Card is { Cells.Count: > 0 } => PendingFlightSeconds,
-        CombatPresentationKind.ContestResolved => DuelExchange.Winner(fact.Contest)?.ContestType switch
+        StagePresentationKind.ManaAssigned => .18,
+        StagePresentationKind.ManaRemoved => .36,
+        StagePresentationKind.CardUsed => .10,
+        StagePresentationKind.PendingChanged when fact.Pending is { Entered: true } && fact.Card is { Cells.Count: > 0 } => PendingFlightSeconds,
+        StagePresentationKind.ContestResolved => DuelExchange.Winner(fact.Contest)?.ContestType switch
         {
             "Dodge" => 1.80,
             "Block" or "Parry" => 1.94,
             "Da" => 2.40,
             _ => 2.24
         },
-        CombatPresentationKind.CardAddedToBackpack => .40,
-        CombatPresentationKind.CardRecalledFromBackpack => .25,
-        CombatPresentationKind.CardApplied => .70,
-        CombatPresentationKind.DamageResolved when IsDirectStrike(fact) => fact.Damage switch
+        StagePresentationKind.CardAddedToBackpack => .40,
+        StagePresentationKind.CardRecalledFromBackpack => .25,
+        StagePresentationKind.CardApplied => .70,
+        StagePresentationKind.DamageResolved when IsDirectStrike(fact) => fact.Damage switch
         {
             { HpDamage: 0 } => 1.36,
             { DamageType: "Da" } => 1.82,
             { DamageType: "SheJi" } => 1.48,
             _ => 1.56
         },
-        CombatPresentationKind.DamageResolved => .80,
+        StagePresentationKind.DamageResolved => .80,
         _ => 0
     };
 
-    private static IEnumerable<CombatPresentationEvent> PlaybackOrder(BattlePresentationFrame frame, BattleSnapshot before)
+    private static IEnumerable<StagePresentationEvent> PlaybackOrder(BattlePresentationFrame frame, BattleSnapshot before)
     {
         var existing = before.Participants.SelectMany(n => n.Cards).Select(c => c.Id).ToHashSet();
         var additions = frame.Events.Where(e => e.CardAdded != null && e.Card != null && !existing.Contains(e.Card.Id))
@@ -513,10 +513,10 @@ public sealed class BattlePresentationPlayer
         }
     }
 
-    private static IEnumerable<string> WaitKeys(CombatPresentationEvent e)
+    private static IEnumerable<string> WaitKeys(StagePresentationEvent e)
     {
         if (e.Card != null) yield return "card:" + e.Card.Id;
-        if (e.CardAdded != null || e.Kind == CombatPresentationKind.CardRecalledFromBackpack)
+        if (e.CardAdded != null || e.Kind == StagePresentationKind.CardRecalledFromBackpack)
             yield return "backpack-change:" + e.NpcId;
         if (e.ActionId.HasValue) yield return "action:" + e.ActionId;
         if (e.ParentActionId.HasValue) yield return "action:" + e.ParentActionId;
@@ -543,12 +543,12 @@ public sealed class BattlePresentationPlayer
         }
     }
 
-    private static IEnumerable<string> HoldKeys(CombatPresentationEvent e)
+    private static IEnumerable<string> HoldKeys(StagePresentationEvent e)
     {
         if ((e.ManaAssigned != null || e.CardUsed != null || e.CardAdded != null ||
-            e.Kind == CombatPresentationKind.CardRecalledFromBackpack) && e.Card != null)
+            e.Kind == StagePresentationKind.CardRecalledFromBackpack) && e.Card != null)
             yield return "card:" + e.Card.Id;
-        if (e.CardAdded != null || e.Kind == CombatPresentationKind.CardRecalledFromBackpack)
+        if (e.CardAdded != null || e.Kind == StagePresentationKind.CardRecalledFromBackpack)
             yield return "backpack-change:" + e.NpcId;
         if ((e.ManaAssigned != null || e.CardUsed != null || e.Pending is { Entered: true }) && e.ActionId.HasValue)
             yield return "action:" + e.ActionId;

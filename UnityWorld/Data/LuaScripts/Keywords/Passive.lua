@@ -3,7 +3,7 @@ local Passive = {}
 
 -- 执行牌效期间，被动仍在生效。
 local function inEffect(phase)
-    return phase == CombatCardPhase.Active or phase == CombatCardPhase.Applying
+    return phase == StageCardPhase.Active or phase == StageCardPhase.Applying
 end
 
 function Passive.OnCardPreStart(card, ctx)
@@ -11,7 +11,7 @@ function Passive.OnCardPreStart(card, ctx)
 end
 
 function Passive.OnCardStart(card)
-    if not card:CheckPhase(CombatCardPhase.InPending) then card:SetPhase(CombatCardPhase.Active) end
+    if not card:CheckPhase(StageCardPhase.InPending) then card:SetPhase(StageCardPhase.Active) end
 end
 
 function Passive.OnCardTick(card, ctx)
@@ -31,7 +31,7 @@ function Passive.OnPhaseChanged(card, ctx, previous)
 end
 
 function Passive.ApplyEndPhase(card)
-    return CombatCardPhase.Active
+    return StageCardPhase.Active
 end
 
 return setmetatable({ Lifecycle = Passive }, { __index = KeywordBase })

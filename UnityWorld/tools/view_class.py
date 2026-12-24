@@ -4,7 +4,7 @@ view_class.py — 查看某个 C# 类的所有成员（跨 partial class 文件�
 
 用法:
     python view_class.py Npc
-    python view_class.py CombatScene
+    python view_class.py CombatStage
     python view_class.py Npc --private
     python view_class.py Npc --root Scripts/Game/Domain
 
@@ -160,7 +160,7 @@ def main():
     parser = argparse.ArgumentParser(
         description='查看 C# 类的所有成员（跨 partial class 文件）'
     )
-    parser.add_argument('class_name', help='要查看的类名，如 Npc、CombatScene')
+    parser.add_argument('class_name', help='要查看的类名，如 Npc、CombatStage')
     parser.add_argument('--root', '-r', default='Scripts', help='搜索根目录（默认 Scripts）')
     parser.add_argument('--private', '-p', action='store_true', help='显示 private 成员')
     args = parser.parse_args()

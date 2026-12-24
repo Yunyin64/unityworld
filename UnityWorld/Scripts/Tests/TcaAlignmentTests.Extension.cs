@@ -38,7 +38,7 @@ public static partial class TcaAlignmentTests
         Place(new CardDefine { ID = "tca_extension_stop", SizeShape = "1", Keywords = ["Passive"] }, 4, 3);
         var opponentCard = BackpackModelTests.Place(b, "bp_attack", 1, 0);
 
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7491, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 1000);
         var events = new Dictionary<string, List<APIContext>>();
         var listeners = new List<(string Event, DelegateEventListener Listener)>();
@@ -63,7 +63,7 @@ public static partial class TcaAlignmentTests
             scene.PreStart();
             var owner = scene.GetCombatants()[a.Id];
             var enemy = scene.GetCombatants()[b.Id];
-            CombatCard Find(Card card) => owner.GetField().Single(current => current.Id == card.Id);
+            StageCard Find(Card card) => owner.GetField().Single(current => current.Id == card.Id);
             var artifact = Find(artifactData);
             var neighbor = Find(neighborData);
             var slider = Find(sliderData);
@@ -120,7 +120,7 @@ public static partial class TcaAlignmentTests
             scene.Tick();
             Check(manaIn.Count == 2 && sourceHeldDust && manaIn[1].GetValue("IsFullyCharged", false)
                 && manaIn[1].GetValue("LitCount", 0) == 2, "扫描灵元先把源格转成软尘，再报告已充满");
-            Check(activated.Count == 1 && renewed.Count == 0 && deactivated.Count == 0 && artifact.Phase == CombatCardPhase.Active,
+            Check(activated.Count == 1 && renewed.Count == 0 && deactivated.Count == 0 && artifact.Phase == StageCardPhase.Active,
                 "法宝首次发动只产生激活");
             var firstUse = uses.Single(ctx => ctx.SourceCard == artifact);
             Check(payment[0].EventId < activated[0].EventId && activated[0].EventId < firstUse.EventId,
@@ -161,7 +161,7 @@ public static partial class TcaAlignmentTests
 
             owner.Backpack.Charge(scene.TicksPerRow * owner.Backpack.Height);
             scene.Tick();
-            Check(deactivated.Count == 1 && artifact.Phase != CombatCardPhase.Active && payment.Count == 2 && neighbor.Freeze(),
+            Check(deactivated.Count == 1 && artifact.Phase != StageCardPhase.Active && payment.Count == 2 && neighbor.Freeze(),
                 "缺灵失活、光环撤销、失败扫描保留蓄灵且不广播支付");
             thaw.Call(neighborCtx, "Self");
 
@@ -179,7 +179,7 @@ public static partial class TcaAlignmentTests
             var draw = contests[0];
             Check(draw.GetValue("IsDraw", false) && draw.GetValue("Overflow", -1) == 0 &&
                 draw.GetValue("ContestValueA", 0) == 4 && draw.GetValue("ContestValueB", 0) == 4 &&
-                draw.Get<CombatCard>("ContestCardA") == slider && draw.Get<CombatCard>("ContestCardB") == other,
+                draw.Get<StageCard>("ContestCardA") == slider && draw.Get<StageCard>("ContestCardB") == other,
                 "5 点攻经卸力变 4 后与格挡打平，事件携带双方真实结果");
 
             // 伤势事件观察的是提交后的占格，重复请求和普通移除走原生命周期。
@@ -201,7 +201,7 @@ public static partial class TcaAlignmentTests
                 !(bool)checkWound.Call(healed[0], enemy, "Ally", 2)[0], "治疗按实际离场一次，并保留所属阵营和体量");
             var ordinary = owner.AddWound("bp_wound_small");
             owner.DealFieldChange();
-            owner.RemoveCombatCard(ordinary);
+            owner.RemoveStageCard(ordinary);
             owner.DealFieldChange();
             Check(gained.Count == 2 && healed.Count == 1, "普通伤势离场不被误报为治愈");
 
@@ -236,8 +236,8 @@ public static partial class TcaAlignmentTests
             Fill(watchedCell, ElementType.Mu);
             owner.Backpack.Charge(scene.TicksPerRow * owner.Backpack.Height);
             scene.Tick();
-            Check(activated.Count == 2 && artifact.Phase == CombatCardPhase.Active, "已失活法宝恢复满灵后可再次激活");
-            owner.RemoveCombatCard(artifact);
+            Check(activated.Count == 2 && artifact.Phase == StageCardPhase.Active, "已失活法宝恢复满灵后可再次激活");
+            owner.RemoveStageCard(artifact);
             owner.DealFieldChange();
             Check(deactivated.Count == 2 && deactivated[^1].SourceCard == artifact, "激活中的法宝实际离场触发失活");
         }
@@ -249,7 +249,7 @@ public static partial class TcaAlignmentTests
         }
     }
 
-    private static void VerifyElementTca(Lua lua, CombatNpc owner, APIContext ctx, List<APIContext> changes)
+    private static void VerifyElementTca(Lua lua, StageNpc owner, APIContext ctx, List<APIContext> changes)
     {
         using var immune = lua.GetFunction("AddElementImmunity");
         using var add = lua.GetFunction("AddElementBuff");
@@ -273,13 +273,13 @@ public static partial class TcaAlignmentTests
         Check(changes.Count == 6 && changes[^1].GetValue("Before", 0L) == 99 &&
             changes[^1].GetValue("After", -1L) == 0, "主动移除非零状态产生真实层数变化");
 
-        var define = CombatNpcModifierDefineMgr.Instance.Get(fire);
+        var define = StageNpcModifierDefineMgr.Instance.Get(fire);
         var removeTrigger = define.RemoveTriggerId;
         try
         {
             define.RemoveTriggerId = "OnRoundEnd";
             owner.AddModifier(fire, 1);
-            owner.Scene.TriggerCombatEvent("OnRoundEnd", ctx);
+            owner.Scene.TriggerEvent("OnRoundEnd", ctx);
             Check(changes.Count == 8 && changes[^1].GetValue("Before", 0L) == 1 &&
                 changes[^1].GetValue("After", -1L) == 0, "按事件扣掉最后一层仍准确报告一次");
         }
@@ -290,7 +290,7 @@ public static partial class TcaAlignmentTests
         }
     }
 
-    private static void VerifyShieldTca(Lua lua, CombatNpc owner, CombatNpc enemy, APIContext ctx,
+    private static void VerifyShieldTca(Lua lua, StageNpc owner, StageNpc enemy, APIContext ctx,
         List<APIContext> exhausted, List<APIContext> charged)
     {
         using var charge = lua.GetFunction("AddShieldCharge");

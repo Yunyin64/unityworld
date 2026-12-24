@@ -24,7 +24,7 @@ namespace UnityWorld.Tests
                 var itemCard = Card(scene, npc, item);
                 var spellPosition = fighter.Backpack.GetCardPosition(spell.Id)!.Value;
                 var itemPosition = fighter.Backpack.GetCardPosition(item.Id)!.Value;
-                var scope = new ScopeKey(Scope.CombatCard, spell.Id.ToString());
+                var scope = new ScopeKey(Scope.StageCard, spell.Id.ToString());
                 var ctx = new APIContext { Caster = fighter, SourceCard = spellCard, Scene = scene };
                 var original = new CardModifier
                 {
@@ -43,7 +43,7 @@ namespace UnityWorld.Tests
                     Check(spellCard.TryChargeMana(ElementType.Jin) &&
                         fighter.TryRecall(spellCard) && fighter.TryRecall(itemCard), "有蓄灵的牌和消耗卡都能回候补");
                     if (round == 0) spellCard.AddCardBuff(addedInReserve);
-                    scene.TriggerCombatEvent(trigger, ctx);
+                    scene.TriggerEvent(trigger, ctx);
                     Check(!EventMgr.Instance.GetListenerKeys(trigger, scope).Any() &&
                         original.CurrentStack == 3 - round && addedInReserve.CurrentStack == 3 - round,
                         "候补期间，包括在候补期间新增的修正器，都不响应在场触发");
@@ -53,7 +53,7 @@ namespace UnityWorld.Tests
                         spellCard.CurrentAmount == 1 && spellCard.LitCount == 0 && itemCard.GetStack() == 2 &&
                         EventMgr.Instance.GetListenerKeys(trigger, scope).Count() == 1,
                         "原实例再次上场，保留一发和两份消耗，清蓄灵，同一事件只挂一个监听");
-                    scene.TriggerCombatEvent(trigger, ctx);
+                    scene.TriggerEvent(trigger, ctx);
                     Check(original.CurrentStack == 2 - round && addedInReserve.CurrentStack == 2 - round,
                         "每次上场后两个修正器都只响应同一次事件一次");
                 }
@@ -104,7 +104,7 @@ namespace UnityWorld.Tests
                 scene.EnablePresentationRecording(true);
                 var fighter = scene.GetCombatants()[a.Id];
                 var opponent = scene.GetCombatants()[b.Id];
-                var anchors = opponent.Backpack.FindPlacementAnchors(corner.BaseData.Shape, CombatCardSlideType.Random, []);
+                var anchors = opponent.Backpack.FindPlacementAnchors(corner.BaseData.Shape, StageCardSlideType.Random, []);
                 Check(anchors.Contains(new(5, 1)) && !anchors.Contains(new(5, 2)), "L3 落在奇数行时右端多出一列");
                 opponent.Backpack.PlaceMana(new(1, 1), ElementType.Jin);
                 Check(opponent.TryDeploy(opponent.GetReserve().Single(), new(1, 2)) &&
@@ -114,26 +114,26 @@ namespace UnityWorld.Tests
                 var pairInBattle = fighter.GetReserve().Single(card => card.Id == pair.Id);
                 var pillInBattle = Card(scene, a, pill);
                 var swordInBattle = Card(scene, a, sword);
-                swordInBattle.SetPhase(CombatCardPhase.Active);
+                swordInBattle.SetPhase(StageCardPhase.Active);
                 Light(fighter, Card(scene, a, source));
                 To(scene, 10);
-                Check(fighter.GetReserve().Contains(swordInBattle) && swordInBattle.CheckPhase(CombatCardPhase.Waiting) &&
+                Check(fighter.GetReserve().Contains(swordInBattle) && swordInBattle.CheckPhase(StageCardPhase.Waiting) &&
                     fighter.GetReserve().Any(card => card.Id == longCard.Id), "真实 Lua 召回左邻法宝，三格候补放不下继续候补");
                 Check(fighter.GetField().Contains(pairInBattle) && fighter.Backpack.GetCardRotation(pair.Id) == BackpackRotation.None &&
                     fighter.Backpack.GetCardCells(pair.Id).SequenceEqual([new BackpackCell(2, 0), new(3, 0)]) &&
                     !fighter.Backpack.IsCardCompleteAt(pair.Id, new(3, 0)), "真实 Lua 在腾出的两格部署原实例，经过的格本轮不补扫");
-                Check(scene.ReadPresentationEvents().Count(e => e.Kind == CombatPresentationKind.CardRecalledFromBackpack &&
+                Check(scene.ReadPresentationEvents().Count(e => e.Kind == StagePresentationKind.CardRecalledFromBackpack &&
                     e.Card?.Id == sword.Id) == 1 && scene.ReadPresentationEvents().Count(e =>
-                    e.Kind == CombatPresentationKind.CardAddedToBackpack && e.Card?.Id == pair.Id) == 1,
+                    e.Kind == StagePresentationKind.CardAddedToBackpack && e.Card?.Id == pair.Id) == 1,
                     "两次变更各产生一次回放事实");
 
                 pairInBattle.ConsumeAmount(2);
                 Light(fighter, pairInBattle, 1);
                 int sp = fighter.GetSp();
                 Check(!fighter.TryRecall(fighter.GetField().Single(card => card.IsMainCard())), "不能召回主功法");
-                pairInBattle.SetPhase(CombatCardPhase.InPending);
+                pairInBattle.SetPhase(StageCardPhase.InPending);
                 Check(!fighter.TryRecall(pairInBattle) && pairInBattle.LitCount == 1, "待发召回失败保留占格与蓄灵");
-                pairInBattle.SetPhase(CombatCardPhase.Waiting);
+                pairInBattle.SetPhase(StageCardPhase.Waiting);
                 Check(fighter.TryRecall(pairInBattle) && !fighter.TryRecall(pairInBattle) &&
                     fighter.GetSp() == sp - 2 && pairInBattle.LitCount == 0, "召回释放两格和 2 SP，清灵且重复请求无效");
                 fighter.Backpack.PlaceMana(new(2, 0), ElementType.Jin);
@@ -253,7 +253,7 @@ namespace UnityWorld.Tests
                 var specifiedTemplate = ActionDefineMgr.Instance.Get("action_deploy_specific");
                 var defineId = sameName[0].DefineId;
                 var candidate = fighter.GetReserve().Single(card => card.Id == sameName[0].Id);
-                var openPositions = fighter.Backpack.FindPlacementAnchors(candidate.BaseData.Shape, CombatCardSlideType.Random, []);
+                var openPositions = fighter.Backpack.FindPlacementAnchors(candidate.BaseData.Shape, StageCardSlideType.Random, []);
                 var specifiedCall = specifiedTemplate.LuaTemplate.Replace("{Keyword}", "Any")
                     .Replace("{Landing}", "Random").Replace("{CardDefineId}", defineId);
                 Check((bool)lua.DoString("local ctx = deployContext\nreturn " + specifiedCall)[0], "指定定义部署成功");
@@ -281,7 +281,7 @@ namespace UnityWorld.Tests
             using var lua = new NLua.Lua();
             lua["API"] = APIMgr.Instance;
             var dataDir = Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!;
-            lua.DoString(File.ReadAllText(Path.Combine(dataDir, "LuaScripts", "CombatCard_Action.lua")));
+            lua.DoString(File.ReadAllText(Path.Combine(dataDir, "LuaScripts", "StageCard_Action.lua")));
             var scene = Scene(a, b);
             try
             {
@@ -292,13 +292,13 @@ namespace UnityWorld.Tests
                 {
                     ctx.Set("Selection", directions[index].Item1);
                     ctx.Set("Keyword", "FaBao");
-                    CombatBaseFunc.Recall(ctx);
+                    StageBaseFunc.Recall(ctx);
                     Check(!ctx.GetValue("Recalled", true), "关键词不匹配时不召回");
                     ctx.Set("Keyword", "FaShu");
-                    CombatBaseFunc.Recall(ctx);
+                    StageBaseFunc.Recall(ctx);
                     Check(ctx.GetValue("Recalled", false) && fighter.GetReserve().Any(card => card.Id == neighbors[index].Id),
                         "只召回指定共边方位的场上目标 " + directions[index].Item1);
-                    CombatBaseFunc.Recall(ctx);
+                    StageBaseFunc.Recall(ctx);
                     Check(!ctx.GetValue("Recalled", true), "该方位没有剩余目标时，本次召回失败");
                 }
 
@@ -309,7 +309,7 @@ namespace UnityWorld.Tests
                         ctx.Set("Selection", mode);
                         ctx.Set("Landing", side);
                         ctx.Set("ReserveCard", fighter.GetReserve().First());
-                        CombatBaseFunc.Deploy(ctx);
+                        StageBaseFunc.Deploy(ctx);
                         var deployed = fighter.GetField().Single(c => c != sourceCard && !c.IsMainCard());
                         Check(ctx.GetValue("Deployed", false) && fighter.Backpack.GetCardPosition(deployed.Id) == new BackpackPosition(x + 1, y + 1)
                             && fighter.TryRecall(deployed), mode + " 部署到最近共边格，召回原实例 " + side);
@@ -321,10 +321,10 @@ namespace UnityWorld.Tests
                 ctx.Set("ReserveCard", specified);
                 ctx.Set("Landing", "Left");
                 fighter.Backpack.PlaceMana(new(3, 2), ElementType.Jin);
-                CombatBaseFunc.Deploy(ctx);
+                StageBaseFunc.Deploy(ctx);
                 Check(ctx.GetValue("Deployed", false) && fighter.Backpack.GetCardPosition(specified.Id) == new BackpackPosition(4, 3) &&
                     !fighter.Backpack.Mana.ContainsKey(new(3, 2)), "指定同名实例向左部署，清理最近格的普通灵元");
-                CombatBaseFunc.Deploy(ctx);
+                StageBaseFunc.Deploy(ctx);
                 Check(!ctx.GetValue("Deployed", true) && fighter.GetReserve().Count == directions.Length - 1,
                     "指定实例不在候补时不改抽同名卡");
 
@@ -334,7 +334,7 @@ namespace UnityWorld.Tests
                 foreach (var element in new[] { ElementType.Jin, ElementType.Dust })
                 {
                     fighter.Backpack.PlaceMana(new(5, 2), element);
-                    CombatBaseFunc.Deploy(ctx);
+                    StageBaseFunc.Deploy(ctx);
                     Check(ctx.GetValue("Deployed", false) &&
                         fighter.Backpack.GetCardPosition(rightCard.Id) == new BackpackPosition(6, 3) &&
                         !fighter.Backpack.Mana.ContainsKey(new(5, 2)),
@@ -344,7 +344,7 @@ namespace UnityWorld.Tests
                 ctx.Set("ReserveCard", false);
                 ctx.Set("CardDefineId", source.DefineId);
                 ctx.Set("Landing", "Random");
-                CombatBaseFunc.Deploy(ctx);
+                StageBaseFunc.Deploy(ctx);
                 Check(ctx.GetValue("Deployed", false) && fighter.GetReserve().Count == directions.Length - 2,
                     "指定定义从仍在候补的同名实例中选一张，落点独立随机");
 
@@ -360,9 +360,9 @@ namespace UnityWorld.Tests
                 {
                     var opponent = scene.GetCombatants()[b.Id];
                     var opponentCard = Card(scene, b, enemySource);
-                    scene.TriggerCombatEvent("OnUse", new APIContext { Caster = opponent, SourceCard = opponentCard, Scene = scene });
+                    scene.TriggerEvent("OnUse", new APIContext { Caster = opponent, SourceCard = opponentCard, Scene = scene });
                     Check(table["recalled"] is false && opponent.GetField().Contains(opponentCard), "敌方事件来源不能被己方召回");
-                    scene.TriggerCombatEvent("OnUse", new APIContext { Caster = fighter, SourceCard = specified, Scene = scene });
+                    scene.TriggerEvent("OnUse", new APIContext { Caster = fighter, SourceCard = specified, Scene = scene });
                     Check(table["recalled"] is true && fighter.GetReserve().Contains(specified) && fighter.GetField().Contains(listener),
                         "事件来源选法召回事件卡，效果来源留在场上");
                 }

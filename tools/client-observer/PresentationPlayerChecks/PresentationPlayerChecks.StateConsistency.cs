@@ -1,4 +1,4 @@
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
@@ -31,7 +31,7 @@ public static partial class PresentationPlayerChecks
     {
         var player = Start();
         var wound = Card(301) with { Name = "伤口", Keywords = new[] { "Wound" }, Cells = new[] { new PresentationCell(3, 0) } };
-        var added = Fact(CombatPresentationKind.CardAddedToBackpack, 1, 10, wound) with
+        var added = Fact(StagePresentationKind.CardAddedToBackpack, 1, 10, wound) with
         { CardAdded = new(new[] { new PresentationManaCell(new(3, 0), "Shui") }) };
         var mana = Mana(2, wound, 10, 4, Array.Empty<string>(), new[] { "Shui" });
         var final = Change(Snapshot(1), 10, n => n with
@@ -57,7 +57,7 @@ public static partial class PresentationPlayerChecks
         var player = Start();
         var card = Card(302);
         player.Submit(Frame(Snapshot(1), 0, new[]
-        { Fact(CombatPresentationKind.CardAddedToBackpack, 1, 10, card) with { CardAdded = new(Array.Empty<PresentationManaCell>()) } }));
+        { Fact(StagePresentationKind.CardAddedToBackpack, 1, 10, card) with { CardAdded = new(Array.Empty<PresentationManaCell>()) } }));
         checks.Check(player.DisplaySnapshot.Participants[0].Cards.Any(c => c.Id == 302), "same Tick added-then-removed card still shows real insertion");
         checks.Drain(player);
         checks.Check(player.DisplaySnapshot.Participants[0].Cards.All(c => c.Id != 302), "same Tick removal wins after insertion settles");
@@ -77,8 +77,8 @@ public static partial class PresentationPlayerChecks
                 Cells = [new(1, 1), new(2, 1)], Rotation = angle,
                 Shape = angle == BackpackRotation.None ? [new(0, 0), new(1, 0)] : [new(1, 0), new(0, 0)]
             };
-            var use = Fact(CombatPresentationKind.CardUsed, 1, 10, card) with { CardUsed = new(["Shui", "Shui"], []) };
-            var recall = Fact(CombatPresentationKind.CardRecalledFromBackpack, 2, 10, card);
+            var use = Fact(StagePresentationKind.CardUsed, 1, 10, card) with { CardUsed = new(["Shui", "Shui"], []) };
+            var recall = Fact(StagePresentationKind.CardRecalledFromBackpack, 2, 10, card);
             var final = Change(Snapshot(1), 10, n => n with { Cards = [], Sp = 0 });
             player.Submit(Frame(final, 0, [use, recall]));
             var shown = Visible(player, card.Id);
@@ -93,8 +93,8 @@ public static partial class PresentationPlayerChecks
     {
         var player = Start();
         var deployed = Card(302) with { AmmoRemaining = 1, AmmoCapacity = 3 };
-        var recall = Fact(CombatPresentationKind.CardRecalledFromBackpack, 1, 10, Card(101));
-        var add = Fact(CombatPresentationKind.CardAddedToBackpack, 2, 10, deployed) with
+        var recall = Fact(StagePresentationKind.CardRecalledFromBackpack, 1, 10, Card(101));
+        var add = Fact(StagePresentationKind.CardAddedToBackpack, 2, 10, deployed) with
             { CardAdded = new(Array.Empty<PresentationManaCell>()) };
         var final = Change(Snapshot(1), 10, npc => npc with
         {
@@ -123,7 +123,7 @@ public static partial class PresentationPlayerChecks
         checks.Check(left.Mp == 7 && left.Sp == 12 && left.HpMax == 444 && right.Mp == 11 && right.SpMax == 17,
             "ordinary values untouched by events update immediately");
         checks.Check(right.Hp == 80, "current HP is authoritative even while its historical damage waits to appear");
-        checks.Check(player.ActiveCues.Single().Event.Kind == CombatPresentationKind.ManaAssigned, "damage waits for parent action");
+        checks.Check(player.ActiveCues.Single().Event.Kind == StagePresentationKind.ManaAssigned, "damage waits for parent action");
         checks.Drain(player);
         checks.Same(final, player.DisplaySnapshot, "mixed ordinary and animated state final correctness");
     }
@@ -133,11 +133,11 @@ public static partial class PresentationPlayerChecks
     {
         var player = Start();
         var newCard = Card(303) with { Name = "狼牙", Keywords = new[] { "Passive" } };
-        var producer = Fact(CombatPresentationKind.CardApplied, 1, 10, Card(101)) with
+        var producer = Fact(StagePresentationKind.CardApplied, 1, 10, Card(101)) with
             { ActionId = 55, EffectId = 77, Applied = new("Apply", false) };
-        var passive = Fact(CombatPresentationKind.CardApplied, 2, 10, newCard) with
+        var passive = Fact(StagePresentationKind.CardApplied, 2, 10, newCard) with
             { ParentActionId = 55, EffectId = 88, Applied = new("Apply", true) };
-        var addition = Fact(CombatPresentationKind.CardAddedToBackpack, 3, 10, newCard) with
+        var addition = Fact(StagePresentationKind.CardAddedToBackpack, 3, 10, newCard) with
             { ActionId = 55, EffectId = 77, CardAdded = new(Array.Empty<PresentationManaCell>()) };
         var final = Change(Snapshot(1), 10, n => n with
             { Cards = n.Cards.Append(BattlePresentationState.Copy(newCard, 0)).ToArray() });
@@ -167,7 +167,7 @@ public static partial class PresentationPlayerChecks
         player.Submit(Frame(two, 1, new[]
         {
             Mana(2, Card(101), 10, 4, new[] { "Shui" }, new[] { "Shui", "Shui" }) with { Tick = 2 },
-            Fact(CombatPresentationKind.CardUsed, 3, 10, Card(101)) with
+            Fact(StagePresentationKind.CardUsed, 3, 10, Card(101)) with
                 { Tick = 2, CardUsed = new(new[] { "Shui", "Shui" }, Array.Empty<string>()) }
         }));
         checks.Check(player.DisplaySnapshot.Tick == 2 && player.ActiveCues.Count == 1, "only same-card transition waits across Ticks");
@@ -185,7 +185,7 @@ public static partial class PresentationPlayerChecks
     private static void ConcurrentHeadTextPreservesLatestHp(CheckContext checks)
     {
         var player = Start();
-        CombatPresentationEvent Name(long sequence, int tick) => Fact(CombatPresentationKind.CardApplied, sequence, 20, Card(201)) with
+        StagePresentationEvent Name(long sequence, int tick) => Fact(StagePresentationKind.CardApplied, sequence, 20, Card(201)) with
             { Tick = tick, ActionId = 22, EffectId = sequence, Applied = new("Apply", false) };
         var first = Change(Snapshot(1), 20, n => n with { Hp = 80 });
         player.Submit(Frame(first, 0, new[] { Name(1, 1), Damage(2) with { Card = Card(201), ActionId = 22 } }));
@@ -210,7 +210,7 @@ public static partial class PresentationPlayerChecks
     private static void OldHeadTextCannotOverwriteNewSnapshot(CheckContext checks)
     {
         var player = Start();
-        player.Submit(Frame(Snapshot(1), 0, new[] { Damage(1), Fact(CombatPresentationKind.CardApplied, 2, 10, Card(101)) with
+        player.Submit(Frame(Snapshot(1), 0, new[] { Damage(1), Fact(StagePresentationKind.CardApplied, 2, 10, Card(101)) with
             { Applied = new("Apply", false) } }));
         player.Update(.1);
         var latest = Change(Change(Snapshot(2), 20, n => n with { Hp = 95, Shield = 12 }), 10, n => n with
@@ -249,7 +249,7 @@ public static partial class PresentationPlayerChecks
         var player = Start();
         var newCard = Card(304);
         var added = Change(Snapshot(1), 10, n => n with { Cards = n.Cards.Append(BattlePresentationState.Copy(newCard, 0)).ToArray() });
-        player.Submit(Frame(added, 0, new[] { Fact(CombatPresentationKind.CardAddedToBackpack, 1, 10, newCard) with
+        player.Submit(Frame(added, 0, new[] { Fact(StagePresentationKind.CardAddedToBackpack, 1, 10, newCard) with
             { CardAdded = new(Array.Empty<PresentationManaCell>()) } }));
         player.Update(.1);
         player.Submit(Frame(Snapshot(2), 1));
@@ -273,7 +273,7 @@ public static partial class PresentationPlayerChecks
         });
         player.Submit(Frame(first, 0, new[]
         {
-            Fact(CombatPresentationKind.CardUsed, 1, 10, Card(101)) with
+            Fact(StagePresentationKind.CardUsed, 1, 10, Card(101)) with
                 { CardUsed = new(new[] { "Shui", "Shui" }, Array.Empty<string>()) },
             Mana(2, Card(101), 10, 3, Array.Empty<string>(), new[] { "Shui" })
         }));

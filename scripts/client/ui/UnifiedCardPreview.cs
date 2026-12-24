@@ -1,7 +1,7 @@
 using Godot;
 using System.Linq;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 using Xianxia.Client.Battle;
 using Xianxia.Client.Templates;
 
@@ -17,7 +17,7 @@ public partial class UnifiedCardPreview : Control
     private NpcSnapshot initial = null!, shown = null!;
     private int? releasing;
     private event System.Action? StepChanged;
-    private CombatPresentationCard first = null!;
+    private StagePresentationCard first = null!;
     private float zoom = 1;
 
     public override void _Ready()
@@ -178,7 +178,7 @@ public partial class UnifiedCardPreview : Control
     private void MakePair(TemplateCatalog catalog)
     {
         var shape = catalog.GetShape("L3")!.Cells;
-        CombatPresentationCard Card(int id, int x, string[] paid) => new(id, "preview_mu_huo", "木火引", shape.Count,
+        StagePresentationCard Card(int id, int x, string[] paid) => new(id, "preview_mu_huo", "木火引", shape.Count,
             ["Active"], [new("Mu", 2), new("Huo", 1)], paid,
             BackpackCoordinates.GetCells(new(x, 0), shape, shape, default).Select(c => new PresentationCell(c.X, c.Y)).ToArray(),
             shape.Select(c => new PresentationCell(c.X, c.Y)).ToArray()) { Rotation = BackpackRotation.None };
@@ -201,7 +201,7 @@ public partial class UnifiedCardPreview : Control
         for (int i = 0; i < steps.Length; i++) steps[i].Disabled = i == index;
         var snapshot = new BattleSnapshot(0, 0, 10, false, [initial], null, null);
         releasing = null;
-        void Project(CombatPresentationEvent fact, bool finish)
+        void Project(StagePresentationEvent fact, bool finish)
         {
             var cue = new PresentationCue(fact, snapshot, snapshot, 0, 1, 0, 1);
             snapshot = BattlePresentationState.Apply(snapshot, cue, false);
@@ -211,10 +211,10 @@ public partial class UnifiedCardPreview : Control
         if (index >= 2)
         {
             string[] full = ["Mu", "Mu", "Huo"];
-            Project(new CombatPresentationEvent(1, 1, false, CombatPresentationKind.ManaAssigned, initial.Id,
+            Project(new StagePresentationEvent(1, 1, false, StagePresentationKind.ManaAssigned, initial.Id,
                 first with { AssignedElements = full }, 1, null, null, null,
                 ManaAssigned: new(new(2, 1), "Huo", first.AssignedElements, full)), true);
-            Project(new CombatPresentationEvent(1, 2, false, CombatPresentationKind.CardUsed, initial.Id,
+            Project(new StagePresentationEvent(1, 2, false, StagePresentationKind.CardUsed, initial.Id,
                 first with { AssignedElements = [] }, 1, null, null, null, CardUsed: new(full, [])), index == 3);
         }
         var npc = shown = snapshot.Participants[0];

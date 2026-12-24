@@ -150,7 +150,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>
         /// 反射扫描当前程序集所有 public enum，注册为 Lua 全局 table。
-        /// 如 CombatCardPhase.Active、DamageType.Ci 等，Lua 侧直接用。
+        /// 如 StageCardPhase.Active、DamageType.Ci 等，Lua 侧直接用。
         /// </summary>
         private void RegisterEnumTables()
         {
@@ -226,7 +226,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>
         /// 加载战斗 Modifier Lua 脚本，每次调用返回独立的 LuaTable（不缓存）。
-        /// 脚本路径由 CombatNpcModifierDefineMgr.DataDir 提供，沿用既有数据目录。
+        /// 脚本路径由 StageNpcModifierDefineMgr.DataDir 提供，沿用既有数据目录。
         /// </summary>
         /// <param name="defineId">Modifier Define ID（如 "Burn"）</param>
         /// <returns>脚本 return 的 table，文件不存在或加载失败返回 null</returns>
@@ -238,7 +238,7 @@ namespace UnityWorld.Game.Domain
                 return null;
             }
 
-            var definitions = CombatNpcModifierDefineMgr.Instance;
+            var definitions = StageNpcModifierDefineMgr.Instance;
             var define = definitions.Get(defineId);
             if (define == null) return null;
 

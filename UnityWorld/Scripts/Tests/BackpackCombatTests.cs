@@ -24,20 +24,20 @@ namespace UnityWorld.Tests
             return npc;
         }
         private static Card Place(Npc npc, string def, int x, int y) => BackpackModelTests.Place(npc, def, x, y);
-        private static CombatScene Scene(Npc a, Npc b, int max = 200, bool reverse = false)
+        private static CombatStage Scene(Npc a, Npc b, int max = 200, bool reverse = false)
         {
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             var entries = new[] { (a, CombatTeam.TeamA), (b, CombatTeam.TeamB) };
             scene.Init(4567, reverse ? entries.Reverse() : entries, max);
             scene.PreStart(); scene.Start();
             return scene;
         }
-        private static void To(CombatScene scene, int tick)
+        private static void To(CombatStage scene, int tick)
         {
             while (!scene.IsFinished && scene.CurrentTick < tick) scene.Tick();
         }
-        private static CombatCard Card(CombatScene scene, Npc owner, Card source) => scene.GetCombatants()[owner.Id].GetField().Single(c => c.Id == source.Id);
-        private static void Light(CombatNpc npc, CombatCard card, int count = -1)
+        private static StageCard Card(CombatStage scene, Npc owner, Card source) => scene.GetCombatants()[owner.Id].GetField().Single(c => c.Id == source.Id);
+        private static void Light(StageNpc npc, StageCard card, int count = -1)
         {
             if (count < 0) count = card.GetSize();
             for (int i = 0; i < count; i++)
@@ -72,7 +72,7 @@ namespace UnityWorld.Tests
             {
                 lua["API"] = APIMgr.Instance;
                 var dataDir = Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!;
-                lua.DoString(File.ReadAllText(Path.Combine(dataDir, "LuaScripts", "CombatCard_Action.lua")));
+                lua.DoString(File.ReadAllText(Path.Combine(dataDir, "LuaScripts", "StageCard_Action.lua")));
                 VerifyDeploySelection(lua);
             }
             VerifyReserveSelection();
@@ -118,7 +118,7 @@ namespace UnityWorld.Tests
                     "每个战斗 Tick 向 C# 和卡自身各派发一次公开 OnTick");
                 Check(Convert.ToInt32(card.env["ticks"]) == 3 && Convert.ToInt32(card.env["keywordTicks"]) == 3 &&
                     Convert.ToInt32(modifier.env["ticks"]) == 3, "被动、关键词和 Modifier 的局部 Tick 各执行一次");
-                Check(card.env["genericTick"] == null && card.CheckPhase(CombatCardPhase.Active) && card.UseCount == 0, "被动卡不走旧Tick和主动出手流程");
+                Check(card.env["genericTick"] == null && card.CheckPhase(StageCardPhase.Active) && card.UseCount == 0, "被动卡不走旧Tick和主动出手流程");
             }
             finally
             {
@@ -265,7 +265,7 @@ namespace UnityWorld.Tests
                 artifact.TryChargeMana(ElementType.Jin);
                 To(scene, 20);
                 Check(probe.LitCount == 1 && probe.UseCount == 0 && events.Count == 0 &&
-                    artifact.UseCount == 1 && artifact.Phase == CombatCardPhase.Active, "资格失败不扣费，同圈法宝接着激活");
+                    artifact.UseCount == 1 && artifact.Phase == StageCardPhase.Active, "资格失败不扣费，同圈法宝接着激活");
                 hooks["allow"] = true;
                 artifact.TryChargeMana(ElementType.Jin);
                 frozen.TryChargeMana(ElementType.Jin);
@@ -274,7 +274,7 @@ namespace UnityWorld.Tests
                 Check(probe.UseCount == 1 && probe.LitCount == 0 && Convert.ToInt32(hooks["checks"]) == 2 &&
                     Convert.ToInt32(hooks["paid"]) == 1 && Equals(hooks["results"], "NY") &&
                     events.SequenceEqual(["OnManaUsed", "OnUse"]), "自定义主词一败一成，只扣费和派发用卡事件各一次");
-                Check(artifact.UseCount == 1 && artifact.Phase != CombatCardPhase.Active && artifact.LitCount == 1 &&
+                Check(artifact.UseCount == 1 && artifact.Phase != StageCardPhase.Active && artifact.LitCount == 1 &&
                     !frozen.IsFrozen && frozen.UseCount == 0 && frozen.LitCount == 1, "同圈额度已用仍处理法宝到期和后续解冻");
             }
             finally
@@ -328,7 +328,7 @@ namespace UnityWorld.Tests
                     owner.Backpack.PlaceMana(cell, ElementType.Jin);
                     Check(owner.Backpack.TryAssign(cell, Card(scene, a, receiver)), "先在沿途、终点和伤口位置落尘");
                 }
-                Check(owner.SlideCombatCard(card, CombatCardSlideType.Right) && owner.Backpack.CardAt(cells[2]) == card.Id,
+                Check(owner.SlideStageCard(card, StageCardSlideType.Right) && owner.Backpack.CardAt(cells[2]) == card.Id,
                     "卡滑过尘格，可停在带尘的终点");
                 var wound = owner.AddWound("bp_wound_small");
                 owner.DealFieldChange();
@@ -440,7 +440,7 @@ namespace UnityWorld.Tests
             Check(npc.Backpack.Mana.Count == before - 1 && npc.GetSp() == 2 &&
                 npc.Backpack.GetCardCells(wound.Id).SequenceEqual([dust]) && !npc.Backpack.Mana.ContainsKey(dust),
                 "没有纯空格时，伤口落在第一个可让位的格上并清除软尘");
-            Check(wound.env != null && wound.Phase == CombatCardPhase.Active && wound.ApplyCount == 0 && wound.Ticks.ContainsKey("Main"), "空被动伤口初始化并占格，无开场Apply");
+            Check(wound.env != null && wound.Phase == StageCardPhase.Active && wound.ApplyCount == 0 && wound.Ticks.ContainsKey("Main"), "空被动伤口初始化并占格，无开场Apply");
             Check(npc.Backpack.GetCardPosition(wound.Id) == BackpackCoordinates.ToPosition(npc.Backpack.Placements[wound.Id][0]), "动态伤口位置归本场布局");
             var wide = npc.AddWound("bp_wound_wide"); npc.DealFieldChange(); var cells = npc.Backpack.Placements[wide.Id];
             Check(cells.Count == 2 && cells[0].Y == cells[1].Y && cells[1].X == cells[0].X + 1 && npc.Backpack.Mana.Count == before - 3, "多格伤口保持完整形状");
@@ -461,7 +461,7 @@ namespace UnityWorld.Tests
             a.Stats.SetBase("ShenShi", 16);
             for (int y = 0; y < 5; y++) for (int x = 0; x < 6; x++)
                 if (x % 2 == 1) Place(a, "bp_focus", x, y);
-            Check(BackpackModelTests.TryCreateBackpack(a.GetBackpackSnapshot(), a.GetCombatCardSnapshot(), out var fragmented).Success,
+            Check(BackpackModelTests.TryCreateBackpack(a.GetBackpackSnapshot(), a.GetStageCardSnapshot(), out var fragmented).Success,
                 "创建用于测试碎片空位的背包");
             var whole = CardMgr.Instance.InstantiateFromDefine("bp_wound_wide");
             Check(fragmented.EmptyCells().Count >= 2 && fragmented.FindPlacement(whole, true) == null, "格数够但形状不合仍判定无完整位置");
@@ -488,8 +488,8 @@ namespace UnityWorld.Tests
                 var b = Npc(defender.Width, defender.Height, draw: 5);
                 b.Stats.SetBase("ShenShi", 1);
                 var card = Place(a, "bp_attack", 5, 0);
-                var keywords = card.GetKeywords().ToArray(); var before = b.GetCombatCardSnapshot();
-                var scene = new CombatScene(); scene.Init(8765, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 1000);
+                var keywords = card.GetKeywords().ToArray(); var before = b.GetStageCardSnapshot();
+                var scene = new CombatStage(); scene.Init(8765, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 1000);
                 var result = scene.Run();
                 Check(result.GetValue<CombatTeam>("WinnerTeam") == CombatTeam.TeamA && result.GetValue<CombatEndReason>("EndReason") == CombatEndReason.AllDefeated,
                     $"完整战斗SP败退 {attacker.Width}×{attacker.Height}");

@@ -1,7 +1,7 @@
 using Godot;
 using System;
 using System.Linq;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 using Xianxia.Client.Battle;
 
 namespace Xianxia.Client.UI;

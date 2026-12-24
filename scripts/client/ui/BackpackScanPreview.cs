@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.UI;
 
@@ -19,7 +18,7 @@ internal sealed class BackpackScanPreview
 
     internal BackpackScanPreview(NpcBackpackData layout, CultivationDefine main, int level)
     {
-        Batches = CombatBackpack.BuildScanBatches(layout, main, level, out order);
+        Batches = StageBackpack.BuildScanBatches(layout, main, level, out order);
         Center = layout.ToLevelDefinition(level, main).ScanCenter;
         for (int batch = 0; batch < Batches.Count; batch++)
         for (int step = 0; step < Batches[batch].Cells.Count; step++)

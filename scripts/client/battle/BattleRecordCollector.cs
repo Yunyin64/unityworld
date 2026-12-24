@@ -23,14 +23,14 @@ internal sealed class BattleRecordCollector : IDisposable
     private static readonly IReadOnlyDictionary<string, string> EmptyFields =
         new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
     private readonly List<BattleRecord> _records = new();
-    private readonly CombatScene _scene;
+    private readonly CombatStage _scene;
     private DelegateEventListener? _listener;
     private EventMgr? _eventManager;
     private int _traceOffset;
     private long _sequence;
     public string? Error { get; private set; }
     public IReadOnlyList<BattleRecord> Records { get; }
-    public BattleRecordCollector(CombatScene scene)
+    public BattleRecordCollector(CombatStage scene)
     {
         _scene = scene;
         Records = _records.AsReadOnly();
@@ -64,8 +64,8 @@ internal sealed class BattleRecordCollector : IDisposable
                 var value = ctx.GetObject(key);
                 var copied = value switch
                 {
-                    CombatNpc npc => npc.Id.ToString(CultureInfo.InvariantCulture),
-                    CombatCard card => card.Id.ToString(CultureInfo.InvariantCulture),
+                    StageNpc npc => npc.Id.ToString(CultureInfo.InvariantCulture),
+                    StageCard card => card.Id.ToString(CultureInfo.InvariantCulture),
                     Enum e => e.ToString(),
                     bool flag => flag ? "true" : "false",
                     int n => n.ToString(CultureInfo.InvariantCulture),

@@ -186,7 +186,7 @@ internal static class ObserverDetailFixture
         var a = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
         var b = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_b"));
         a.GetAllCards().Single(card => card.DefineId == "card_fabao_jian").GetEquip().Attack = 8;
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(48031, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
         try
         {
@@ -212,7 +212,7 @@ internal static class ObserverDetailFixture
             change.Set("Stat", "Attack");
             change.Set("Delta", 4f);
             change.Set("Rounds", 1);
-            CombatBaseFunc.ChangeEquipmentStat(change);
+            StageBaseFunc.ChangeEquipmentStat(change);
             DetailTips.ShowCard(view, key, text with { Description = $"以 {ReadAttack()} 点发起斩击拼点。" });
             if (layer.GetChildren().OfType<CardTip>().Single(tip => tip.IsVisibleInTree()) != tip ||
                 tip.GetNode<Label>("%Description").Text != "以 12 点发起斩击拼点。" || scene.CurrentTick != 0)

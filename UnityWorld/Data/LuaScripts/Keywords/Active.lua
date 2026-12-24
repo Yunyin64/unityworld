@@ -6,7 +6,7 @@ function Active.OnCardPreStart(card, ctx)
 end
 
 function Active.OnCardStart(card, ctx)
-    if not card:CheckPhase(CombatCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
+    if not card:CheckPhase(StageCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
     card:CallLua("Start", ctx)
 end
 
@@ -16,7 +16,7 @@ function Active.OnCardTick(card, ctx)
 end
 
 function Active.CanCommitScan(card, ctx)
-    if not card:CheckPhase(CombatCardPhase.Fulling) or not KeywordBase.CanPayScanCosts(card) then
+    if not card:CheckPhase(StageCardPhase.Fulling) or not KeywordBase.CanPayScanCosts(card) then
         return false
     end
     local script = card.env
@@ -28,7 +28,7 @@ function Active.OnScanCommitted(card)
     KeywordBase.PayScanCosts(card)
     local script = card.env
     if type(script) == "table" and script.PayScanCost then script:PayScanCost() end
-    card:SetPhase(CombatCardPhase.Active)
+    card:SetPhase(StageCardPhase.Active)
 end
 
 function Active.OnScanEnd(card, ctx, committed)
@@ -36,15 +36,15 @@ function Active.OnScanEnd(card, ctx, committed)
 end
 
 function Active.PaidUseAwaitsApply(card)
-    return card:CheckPhase(CombatCardPhase.Active) or card:CheckPhase(CombatCardPhase.InPending)
+    return card:CheckPhase(StageCardPhase.Active) or card:CheckPhase(StageCardPhase.InPending)
 end
 
 function Active.OnPendingCancelled(card)
-    if card:CheckPhase(CombatCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
+    if card:CheckPhase(StageCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
 end
 
 function Active.ApplyEndPhase(card)
-    if Active.PaidUseAwaitsApply(card) then return CombatCardPhase.Finished end
+    if Active.PaidUseAwaitsApply(card) then return StageCardPhase.Finished end
 end
 
 function Active.CanRespond(card, ctx, fieldEffect)

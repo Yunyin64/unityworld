@@ -129,16 +129,18 @@ def generate_lua_for_card(card: dict, effects_idx: dict, actions_idx: dict) -> s
     lines.append(f"-- {display_name}：{desc}")
     lines.append("")
 
+    # 每张局内卡都加载独立的脚本表，由 StageCard 注入持有者和卡实例。
+    lines.append("local card = setmetatable({}, { __index = CardBase })")
     # Keywords
     if keywords:
         kw_str = ", ".join(f'"{kw}"' for kw in keywords)
-        lines.append(f"CombatCard.Keywords = {{{kw_str}}}")
+        lines.append(f"card.Keywords = {{{kw_str}}}")
         lines.append("")
 
     # OnUse
     if on_use_actions:
         lines.append("-- 使用时")
-        lines.append("function CombatCard:OnUse(ctx)")
+        lines.append("function card:OnUse(ctx)")
         for call, act_desc in on_use_actions:
             if act_desc:
                 lines.append(f"    -- {act_desc}")
@@ -149,7 +151,7 @@ def generate_lua_for_card(card: dict, effects_idx: dict, actions_idx: dict) -> s
     for hook_name, actions in passive_hooks.items():
         lines.append("")
         lines.append(f"-- 被动：{hook_name}")
-        lines.append(f"function CombatCard:{hook_name}(ctx)")
+        lines.append(f"function card:{hook_name}(ctx)")
         for call, act_desc in actions:
             if act_desc:
                 lines.append(f"    -- {act_desc}")
@@ -157,6 +159,7 @@ def generate_lua_for_card(card: dict, effects_idx: dict, actions_idx: dict) -> s
         lines.append("end")
 
     lines.append("")
+    lines.append("return card")
     return "\n".join(lines)
 
 

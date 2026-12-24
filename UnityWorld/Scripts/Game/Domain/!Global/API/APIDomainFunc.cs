@@ -1,14 +1,13 @@
 using UnityWorld.Core;
-using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Game.Domain
 {
     public class APIDomainFunc
     {
         /// <summary>卡牌范围名对应的取目标函数</summary>
-        private Dictionary<string, Func<APIContext, List<CombatCard>>> _cardFuncs = new();
+        private Dictionary<string, Func<APIContext, List<StageCard>>> _cardFuncs = new();
         /// <summary>角色范围名对应的取目标函数</summary>
-        private Dictionary<string, Func<APIContext, List<CombatNpc>>> _npcFuncs = new();
+        private Dictionary<string, Func<APIContext, List<StageNpc>>> _npcFuncs = new();
 
         /// <summary>注册内置角色和卡牌取目标规则</summary>
         public APIDomainFunc()
@@ -20,7 +19,7 @@ namespace UnityWorld.Game.Domain
             _cardFuncs["All"] = GetAllCard;
             _cardFuncs["TargetAll"] = GetTargetAllCard;
             _cardFuncs["TargetRandom"] = GetTargetRandomCard;
-            foreach (var side in CombatBackpack.FixedDirections)
+            foreach (var side in StageBackpack.FixedDirections)
             {
                 var name = side.ToString();
                 _cardFuncs[name] = ctx => GetDirectionalCards(ctx.SourceCard, name, "Any");
@@ -37,7 +36,7 @@ namespace UnityWorld.Game.Domain
 
         // ── Card ──────────────────────────────────────────
         /// <summary>按来源卡的方位及关键词查找目标卡</summary>
-        internal static List<CombatCard> GetDirectionalCards(CombatCard source, string direction, string keyword)
+        internal static List<StageCard> GetDirectionalCards(StageCard source, string direction, string keyword)
         {
             var owner = source?.Owner;
             if (owner == null || !owner.Backpack.Placements.TryGetValue(source.Id, out var reference)) return new();
@@ -49,14 +48,14 @@ namespace UnityWorld.Game.Domain
 
 
         /// <summary>取上下文中的来源卡</summary>
-        private List<CombatCard> GetSelfCard(APIContext ctx)
+        private List<StageCard> GetSelfCard(APIContext ctx)
         {
             if (ctx.SourceCard == null) return new();
             return new() { ctx.SourceCard };
         }
 
         /// <summary>从施术者场上随机取一张卡</summary>
-        private List<CombatCard> GetRandomCard(APIContext ctx)
+        private List<StageCard> GetRandomCard(APIContext ctx)
         {
             var caster = ctx.Caster;
             if (caster == null) return new();
@@ -67,7 +66,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>取施术者场上除来源卡以外的卡</summary>
-        private List<CombatCard> GetOtherCard(APIContext ctx)
+        private List<StageCard> GetOtherCard(APIContext ctx)
         {
             var caster = ctx.Caster;
             if (caster == null) return new();
@@ -76,7 +75,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>取施术者场上的全部卡</summary>
-        private List<CombatCard> GetAllCard(APIContext ctx)
+        private List<StageCard> GetAllCard(APIContext ctx)
         {
             var caster = ctx.Caster;
             if (caster == null) return new();
@@ -84,7 +83,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>取对手场上的全部卡</summary>
-        private List<CombatCard> GetTargetAllCard(APIContext ctx)
+        private List<StageCard> GetTargetAllCard(APIContext ctx)
         {
             var caster = ctx.Caster;
             if (caster == null) return new();
@@ -94,7 +93,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>从对手场上随机取一张卡</summary>
-        private List<CombatCard> GetTargetRandomCard(APIContext ctx)
+        private List<StageCard> GetTargetRandomCard(APIContext ctx)
         {
             var caster = ctx.Caster;
             if (caster == null) return new();
@@ -109,14 +108,14 @@ namespace UnityWorld.Game.Domain
         // ── Npc ──────────────────────────────────────────
 
         /// <summary>取上下文中的施术者</summary>
-        private List<CombatNpc> GetSelfNpc(APIContext ctx)
+        private List<StageNpc> GetSelfNpc(APIContext ctx)
         {
             if (ctx.Caster == null) return new();
             return new() { ctx.Caster };
         }
 
         /// <summary>取施术者当前的对手</summary>
-        private List<CombatNpc> GetTargetNpc(APIContext ctx)
+        private List<StageNpc> GetTargetNpc(APIContext ctx)
         {
             var caster = ctx.Caster;
             if (caster == null) return new();
@@ -128,7 +127,7 @@ namespace UnityWorld.Game.Domain
         // ── 分发 ──────────────────────────────────────────
 
         /// <summary>按已注册的范围名选卡</summary>
-        public List<CombatCard> GetTargetCard(string key, APIContext ctx)
+        public List<StageCard> GetTargetCard(string key, APIContext ctx)
         {
             if (_cardFuncs.TryGetValue(key, out var func))
                 return func(ctx);
@@ -137,7 +136,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>按已注册的范围名选角色</summary>
-        public List<CombatNpc> GetTargetNpc(string key, APIContext ctx)
+        public List<StageNpc> GetTargetNpc(string key, APIContext ctx)
         {
             if (_npcFuncs.TryGetValue(key, out var func))
                 return func(ctx);

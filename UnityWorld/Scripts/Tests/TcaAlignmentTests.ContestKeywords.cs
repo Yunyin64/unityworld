@@ -11,7 +11,7 @@ public static partial class TcaAlignmentTests
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
         var witness = BackpackModelTests.Place(a, "bp_focus", 1, 0);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7451, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
         try
         {
@@ -36,7 +36,7 @@ public static partial class TcaAlignmentTests
                 """)[0];
             KeywordMgr.Instance.RegisterKeyword(new() { ID = probeId, Script = "TcaAlignmentTests.ContestKeywords.cs" }, probe);
 
-            void SetKeyword(CombatCard card, string keyword)
+            void SetKeyword(StageCard card, string keyword)
             {
                 card.GetKeywords().RemoveAll(k => k is "Zhan" or "Ci" or "Da" or "Parry" or "Dodge" or probeId);
                 if (keyword != null) card.GetKeywords().Add(keyword);

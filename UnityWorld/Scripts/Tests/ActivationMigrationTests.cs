@@ -23,20 +23,20 @@ namespace UnityWorld.Tests
             return npc;
         }
         private static Card Place(Npc npc, string id, int x, int y) => BackpackModelTests.Place(npc, id, x, y);
-        private static CombatScene Scene(Npc a, Npc b)
+        private static CombatStage Scene(Npc a, Npc b)
         {
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(7119, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 2000);
             scene.EnablePresentationRecording(true);
             scene.PreStart(); scene.Start();
             return scene;
         }
-        private static CombatCard Find(CombatScene scene, Npc npc, Card card) => scene.GetCombatants()[npc.Id].GetField().Single(c => c.Id == card.Id);
-        private static void To(CombatScene scene, int tick)
+        private static StageCard Find(CombatStage scene, Npc npc, Card card) => scene.GetCombatants()[npc.Id].GetField().Single(c => c.Id == card.Id);
+        private static void To(CombatStage scene, int tick)
         {
             while (!scene.IsFinished && scene.CurrentTick < tick) scene.Tick();
         }
-        private static void Light(CombatCard card)
+        private static void Light(StageCard card)
         {
             if (card.HasActivationResources()) return;
             foreach (var cost in card.GetManaCost())
@@ -53,7 +53,7 @@ namespace UnityWorld.Tests
             card.BaseData.Keywords = ["FaBao"];
             return card;
         }
-        private static void Script(CombatCard card, string body)
+        private static void Script(StageCard card, string body)
         {
             card.env = (LuaTable)TestLua.DoString("return {" + body + "}")[0];
             card.env["m_Self"] = card;
@@ -67,7 +67,7 @@ namespace UnityWorld.Tests
             try { action(); }
             finally { EventMgr.Instance.RemoveEvent(name, ScopeKey.Global, listener); }
         }
-        private static void Fire(CombatScene scene, string name, CombatNpc source, CombatCard card = null) => scene.TriggerCombatEvent(name, new APIContext { Scene = scene, Caster = source, SourceCard = card });
+        private static void Fire(CombatStage scene, string name, StageNpc source, StageCard card = null) => scene.TriggerEvent(name, new APIContext { Scene = scene, Caster = source, SourceCard = card });
 
         public static void Run()
         {
@@ -158,24 +158,24 @@ namespace UnityWorld.Tests
                         self.m_Self:Apply()
                     end
                     """);
-                Check(card.Phase == CombatCardPhase.Waiting, "缺灵时等待充灵");
+                Check(card.Phase == StageCardPhase.Waiting, "缺灵时等待充灵");
                 Light(card);
                 Light(pending);
-                Check(card.Phase == CombatCardPhase.Fulling && pending.Phase == CombatCardPhase.Fulling, "满灵后等待末格");
-                CombatCardPhase? afterApply = null;
+                Check(card.Phase == StageCardPhase.Fulling && pending.Phase == StageCardPhase.Fulling, "满灵后等待末格");
+                StageCardPhase? afterApply = null;
                 WithEvent("OnApply", ctx =>
                 {
                     if (ctx.SourceCard == card) afterApply = card.Phase;
                 }, () => To(scene, 10));
                 Check((string)card.env["contestPhase"] == "Active" && (string)card.env["applyPhase"] == "Applying",
                     "Lua 从 Phase 读到末格发动和结算中的实际阶段");
-                Check(card.ApplyCount == 1 && afterApply == CombatCardPhase.Finished && card.Phase == CombatCardPhase.Waiting,
+                Check(card.ApplyCount == 1 && afterApply == StageCardPhase.Finished && card.Phase == StageCardPhase.Waiting,
                     "Apply 不能重入，事件派发时已完成，刷新后重新等待灵元");
 
                 To(scene, 20);
-                Check(pending.Phase == CombatCardPhase.InPending && pending.Owner.PendingSlot?.SourceCard == pending,
+                Check(pending.Phase == StageCardPhase.InPending && pending.Owner.PendingSlot?.SourceCard == pending,
                     "拼点卡在待发槽中保持 InPending");
-                pending.Owner.RemoveCombatCard(pending);
+                pending.Owner.RemoveStageCard(pending);
                 pending.Owner.DealFieldChange();
                 To(scene, 50);
                 Check(pending.ApplyCount == 1 && pending.Owner.PendingSlot == null,
@@ -209,10 +209,10 @@ namespace UnityWorld.Tests
             foreach (var card in slashes.Select(c => Find(scene, a, c)).Concat(guards.Select(c => Find(scene, b, c))).Append(sword).Append(thrustCard).Append(slashCard))
                 Light(card);
             sword.Owner.DoManaDraw();
-            Check(sword.Phase != CombatCardPhase.Active && sword.UseCount == 0 && sword.LitCount == 2 && sword.Owner.PendingSlot == null,
+            Check(sword.Phase != StageCardPhase.Active && sword.UseCount == 0 && sword.LitCount == 2 && sword.Owner.PendingSlot == null,
                 "主人抽灵不能直接发动长剑");
             To(scene, 10);
-            Check(sword.Phase == CombatCardPhase.Active && sword.UseCount == 1 && sword.LitCount == 0 && sword.Owner.PendingSlot == null,
+            Check(sword.Phase == StageCardPhase.Active && sword.UseCount == 1 && sword.LitCount == 0 && sword.Owner.PendingSlot == null,
                 "长剑满灵扫到末格开启被动，不产生拼点");
             Check(thrustCard.GetEquipData().GetValue("Attack", 0) == weapon.AttackBase && thrustCard.GetEquipData().GetValue("Defend", 0) == weapon.DefendBase,
                 "长剑激活后绑定招式仍读取同一份装备攻防");
@@ -227,11 +227,11 @@ namespace UnityWorld.Tests
             Check(thrustCard.UseCount == 1 && slashCard.UseCount == 1, "剑刺和剑斩分别发动一次");
             var victory = new APIContext { Caster = sword.Owner, SourceCard = slashCard };
             victory.Set("WinnerTypeName", "Zhan");
-            scene.TriggerCombatEvent("OnContestOverflow", victory);
+            scene.TriggerEvent("OnContestOverflow", victory);
             Check(sword.env["nextFormBonus"] is true, "激活期记录新胜利");
             To(scene, 60);
-            Check(sword.Phase != CombatCardPhase.Active && sword.UseCount == 1 && sword.env["nextFormBonus"] is false, "没能续期时清理加值");
-            scene.TriggerCombatEvent("OnContestOverflow", victory);
+            Check(sword.Phase != StageCardPhase.Active && sword.UseCount == 1 && sword.env["nextFormBonus"] is false, "没能续期时清理加值");
+            scene.TriggerEvent("OnContestOverflow", victory);
             Check(sword.env["nextFormBonus"] is false, "失活后不领取加值");
             scene.Cleanup();
         }
@@ -253,29 +253,29 @@ namespace UnityWorld.Tests
             Check(card.env["seen"] == null, "未激活不监听事件");
             Light(Find(scene, a, attack));
             Light(card);
-            Check(card.Phase == CombatCardPhase.Fulling, "法宝首次满灵时等待扫描");
+            Check(card.Phase == StageCardPhase.Fulling, "法宝首次满灵时等待扫描");
             To(scene, 20);
-            Check(card.Phase == CombatCardPhase.Active && card.Owner.PendingSlot?.SourceCard.Id == attack.Id, "满待发槽仍可激活法宝");
+            Check(card.Phase == StageCardPhase.Active && card.Owner.PendingSlot?.SourceCard.Id == attack.Id, "满待发槽仍可激活法宝");
             APIContext observed = null;
             WithEvent("OnProbe", ctx => observed = ctx, () => Fire(scene, "OnProbe", enemy, enemyCard));
             Check(observed != null && ReferenceEquals(card.env["seen"], observed) && observed.Caster == enemy && observed.SourceCard == enemyCard,
                 "激活期收到实际事件的施放者和来源");
             Light(card);
-            Check(card.Phase == CombatCardPhase.Active, "激活法宝为续期蓄满灵时仍在生效");
+            Check(card.Phase == StageCardPhase.Active, "激活法宝为续期蓄满灵时仍在生效");
             To(scene, 70);
-            Check(card.Phase == CombatCardPhase.Active && card.UseCount == 2 && Convert.ToInt32(card.env["starts"]) == 1 && card.env["stops"] == null,
+            Check(card.Phase == StageCardPhase.Active && card.UseCount == 2 && Convert.ToInt32(card.env["starts"]) == 1 && card.env["stops"] == null,
                 "激活期可蓄灵并连续续期，激活回调只执行一次");
             Light(card);
             card.Freeze();
             card.Owner.Backpack.AddHaste(100);
             To(scene, 95);
-            Check(card.Phase == CombatCardPhase.Fulling && !card.IsFrozen && card.UseCount == 2 && card.LitCount == 1 &&
+            Check(card.Phase == StageCardPhase.Fulling && !card.IsFrozen && card.UseCount == 2 && card.LitCount == 1 &&
                 Convert.ToInt32(card.env["stops"]) == 1, "加速后的实际末格仍会处理冻结解冻和失败到期");
             To(scene, 120);
-            Check(card.Phase == CombatCardPhase.Active && card.UseCount == 3, "下次完整扫描可重新激活");
-            card.Owner.RemoveCombatCard(card);
+            Check(card.Phase == StageCardPhase.Active && card.UseCount == 3, "下次完整扫描可重新激活");
+            card.Owner.RemoveStageCard(card);
             card.Owner.DealFieldChange();
-            Check(card.Phase != CombatCardPhase.Active && Convert.ToInt32(card.env["stops"]) == 2, "离场结束激活并执行清理");
+            Check(card.Phase != StageCardPhase.Active && Convert.ToInt32(card.env["stops"]) == 2, "离场结束激活并执行清理");
             scene.Cleanup();
         }
 
@@ -303,7 +303,7 @@ namespace UnityWorld.Tests
             Light(fabao);
             Light(left);
             To(scene, 60);
-            Check(left.UseCount == 1 && fabao.UseCount == 1 && fabao.Phase != CombatCardPhase.Active && fabao.LitCount == 1 && form.UseCount == 0,
+            Check(left.UseCount == 1 && fabao.UseCount == 1 && fabao.Phase != StageCardPhase.Active && fabao.LitCount == 1 && form.UseCount == 0,
                 "法术先发动时右侧法宝到期但保留灵元，招式也等待");
             Check(left.ApplyCount == 1 && left.env["contestCalled"] == null, "没有拼点关键词的主动卡直接结算 Apply");
             scene.Cleanup();
@@ -343,7 +343,7 @@ namespace UnityWorld.Tests
                 Script(card, """
                     OnQueueParent = function(self, ctx)
                         self.lastHook = "parent"
-                        ctx.Scene:TriggerCombatEvent("OnQueueChild", ctx)
+                        ctx.Scene:TriggerEvent("OnQueueChild", ctx)
                     end,
                     OnQueueChild = function(self, ctx)
                         self.lastHook = "child"
@@ -403,12 +403,12 @@ namespace UnityWorld.Tests
                     Convert.ToInt32(observer.env["draws"]) == 2 && owner.GetMp() == mp - 4,
                     "同帧第二次独立补灵仍可触发");
 
-                void Probe(int amount, CombatNpc receiver)
+                void Probe(int amount, StageNpc receiver)
                 {
                     var ctx = new APIContext { Scene = scene, Caster = owner, SourceCard = draw };
                     ctx.Set("Amount", amount);
                     ctx.Set("Receiver", receiver);
-                    scene.TriggerCombatEvent("OnPayloadProbe", ctx);
+                    scene.TriggerEvent("OnPayloadProbe", ctx);
                 }
 
                 WithEvent("OnProbeRoot", _ =>

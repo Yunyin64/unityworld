@@ -1,6 +1,5 @@
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Game.Domain
 {
@@ -263,17 +262,19 @@ namespace UnityWorld.Game.Domain
 
     public partial class Npc
     {
-        /// <summary>世界卡牌和装配写入口的共同保护，防止战斗子类误改世界。</summary>
+        /// <summary>世界卡牌和装配写入口的共同保护，防止局内角色误改世界。</summary>
         internal void EnsureWorldCardOperation()
         {
-            if (this is CombatNpc)
-                throw new InvalidOperationException("战斗中请操作 CombatBackpack/CombatCard，不能通过 NPC 入口修改世界持有卡或战前装配。");
+            if (this is StageNpc)
+                throw new InvalidOperationException("局内请操作 StageBackpack/StageCard，不能通过 NPC 入口修改世界持有卡或装配。");
         }
 
-        /// <summary>复制本场所选卡和装备。进战入口须先校验完整配装。</summary>
-        public NpcCardData GetCombatCardSnapshot()
+        /// <summary>复制本场所选卡和装备。进入场景前须先校验完整配装。</summary>
+        public NpcCardData GetStageCardSnapshot() => GetStageCardSnapshot(card => card.CreateDataSnapshot());
+
+        internal NpcCardData GetStageCardSnapshot(Func<Card, Card> copyCard)
         {
-            var snapshot = CardData.CloneSelectedCards();
+            var snapshot = CardData.CloneSelectedCards(copyCard);
             snapshot.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(BackpackData, CardData);
             return snapshot;
         }

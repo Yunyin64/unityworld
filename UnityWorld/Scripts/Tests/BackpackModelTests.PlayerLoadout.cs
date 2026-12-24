@@ -1,17 +1,16 @@
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Tests
 {
     public static partial class BackpackModelTests
     {
-        // 布局与扫描测试可以直接从数据创建背包，正式战斗通过 CombatNpc 创建。
+        // 布局与扫描测试可以直接从数据创建背包，正式战斗通过 StageNpc 创建。
         internal static (bool Success, List<string> Issues) TryCreateBackpack(NpcBackpackData layout, NpcCardData cards,
-            out CombatBackpack backpack)
+            out StageBackpack backpack)
         {
             var result = ValidationMgr.Instance!.Backpack.ValidatePlacements(layout, cards);
-            backpack = result.Success ? new CombatBackpack(layout, cards, NpcSystemBackpack.GetMainDefinition(cards)) : null;
+            backpack = result.Success ? new StageBackpack(layout, cards, NpcSystemBackpack.GetMainDefinition(cards)) : null;
             return result;
         }
 
@@ -52,7 +51,7 @@ namespace UnityWorld.Tests
             var changed = layout.Clone();
             var method = NpcSystemBackpack.GetMainDefinition(cards);
             method.ScanMode = BackpackScanMode.LeftToRight;
-            Check(NpcSystemBackpack.GetMainDefinition(npc.GetCombatCardSnapshot()).ScanMode == BackpackScanMode.LeftToRight,
+            Check(NpcSystemBackpack.GetMainDefinition(npc.GetStageCardSnapshot()).ScanMode == BackpackScanMode.LeftToRight,
                 "扫法直接读取出战主功法定义");
             method.ScanMode = BackpackScanMode.Outward;
             Check(changed.ToLevelDefinition(main: method).ScanCenter == changed.MainCardCells.Single(), "切到扩圈时直接采用单格主功法的位置");
@@ -86,7 +85,7 @@ namespace UnityWorld.Tests
             preparedCards.Reserve.Add(reserve.Id);
             NpcSystemBackpack.SetPosition(preparedLayout, reserve, new(0, 1), BackpackRotation.Clockwise60);
             Check(NpcMgr.Instance.BackpackSystem.SaveDraft(npc, preparedCards, preparedLayout, []).Success, "可保存完整贴边的备战卡");
-            var cards = npc.GetCombatCardSnapshot();
+            var cards = npc.GetStageCardSnapshot();
             var layout = npc.GetBackpackSnapshot();
             Check(layout.GetPosition(reserve.Id) == new BackpackPosition(0, 1) &&
                 layout.GetRotation(reserve.Id) == BackpackRotation.Clockwise60, "原配装保留备战卡的位置和朝向");

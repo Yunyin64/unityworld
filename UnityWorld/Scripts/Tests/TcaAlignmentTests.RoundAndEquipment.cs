@@ -15,7 +15,7 @@ public static partial class TcaAlignmentTests
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         b.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         var source = BackpackModelTests.Place(a, "bp_attack", 1, 0);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7359, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 200);
         try
         {
@@ -52,7 +52,7 @@ public static partial class TcaAlignmentTests
         var longCycle = BackpackModelTests.CreateNpc();
         shortCycle.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         longCycle.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7352, [(shortCycle, CombatTeam.TeamA), (longCycle, CombatTeam.TeamB)], 200);
         var owner = scene.GetCombatants()[shortCycle.Id];
         var opponent = scene.GetCombatants()[longCycle.Id];
@@ -162,7 +162,7 @@ public static partial class TcaAlignmentTests
 
         swords[0].BaseData.ManaCost = new() { [ElementType.Mu] = 1, [ElementType.Huo] = 1, [ElementType.Tu] = 1 };
         swords[1].BaseData.ManaCost = new() { [ElementType.None] = 1 };
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7353, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 200);
         try
         {
@@ -197,7 +197,7 @@ public static partial class TcaAlignmentTests
                 && thrust.GetEquipData().GetValue("Attack", 0) == raisedAttack
                 && otherThrust.GetEquipData().GetValue("Attack", 0) == weapon.AttackBase
                 && swords[0].GetEquip().Attack == weapon.AttackBase, "攻防速只改指定装备实例和它绑定的招式");
-            var secondBattle = CombatNpc.CreateCombatNpc(a);
+            var secondBattle = StageNpc.CreateStageNpc(a);
             secondBattle.InitDeck();
             Check(secondBattle.GetField().Single(card => card.Id == swordCard.Id).GetEquip().Attack == weapon.AttackBase,
                 "同一个 NPC 的另一场战斗装备数值独立");
@@ -226,12 +226,12 @@ public static partial class TcaAlignmentTests
 
             owner.ChangeEquipmentStat(swordCard, "Attack", 2, 1);
             Check(thrust.GetEquipData().GetValue("Attack", 0) == weapon.AttackBase + 2, "绑定招式读取父武器的限时攻击加成");
-            Check(owner.SlideCombatCard(swordCard, CombatCardSlideType.Up) &&
-                owner.HasCombatFormSource(thrust), "战中滑离装备格仍保留开场绑定");
+            Check(owner.SlideStageCard(swordCard, StageCardSlideType.Up) &&
+                owner.HasEquippedFormSource(thrust), "战中滑离装备格仍保留开场绑定");
             Check(swordCard.GetEquip().Attack == weapon.AttackBase + 2 &&
                 otherThrust.GetEquipData().GetValue("Attack", 0) == weapon.AttackBase, "滑移后仍读取各自父武器的攻击");
             a.UnassignCard(swords[0].Id);
-            var parentOffField = CombatNpc.CreateCombatNpc(a);
+            var parentOffField = StageNpc.CreateStageNpc(a);
             parentOffField.InitDeck();
             Check(parentOffField.GetField().All(card => card.Id != swords[0].Id && card.ParentCardId != swords[0].Id),
                 "武修战前卸装备时本体及自带招式同时离场");
@@ -256,7 +256,7 @@ public static partial class TcaAlignmentTests
         foreach (var (costs, expected) in cases)
         {
             sword.BaseData.ManaCost = ElementType.ToDic(costs.ToDictionary(id => id, _ => 1));
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(7453, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 60);
             try
             {
@@ -264,7 +264,7 @@ public static partial class TcaAlignmentTests
                 scene.Start();
                 var owner = scene.GetCombatants()[a.Id];
                 var form = owner.GetField().Single(c => c.ParentCardId == sword.Id && c.DefineId == "card_form_ci");
-                void Charge(CombatCard card, ElementType element)
+                void Charge(StageCard card, ElementType element)
                 {
                     var cell = owner.Backpack.EmptyCells()[0];
                     owner.Backpack.PlaceMana(cell, element);
@@ -287,7 +287,7 @@ public static partial class TcaAlignmentTests
         swords[1].GetEquip().Defend = 3;
         foreach (var sword in swords)
         {
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(7452, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
             try
             {
@@ -313,7 +313,7 @@ public static partial class TcaAlignmentTests
         var b = BackpackModelTests.CreateNpc(8, 3);
         foreach (var npc in new[] { a, b })
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7358, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
         using var fortify = lua.GetFunction("AddFortification");
         var first = Math.Min(a.Id, b.Id);
@@ -365,7 +365,7 @@ public static partial class TcaAlignmentTests
 
         (int Fire, int Metal) RunPower(string element, int amount, bool verifyNextRound)
         {
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(7354, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 200);
             try
             {
@@ -403,7 +403,7 @@ public static partial class TcaAlignmentTests
             "同种子通用供能重复选择同一个合法候选");
 
         cards[1].BaseData.ManaCost = new() { [ElementType.None] = 1 };
-        var roundScene = new CombatScene();
+        var roundScene = new CombatStage();
         roundScene.Init(7354, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 200);
         string[] events = ["OnRoundStart", "OnManaCharged", "OnBaseManaDraw"];
         var order = new List<string>();

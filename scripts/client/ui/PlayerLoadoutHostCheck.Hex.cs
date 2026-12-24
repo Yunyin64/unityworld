@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Domain.Combat;
 using UnityWorld.Game.World;
 using Xianxia.Client.Battle;
 using Xianxia.Client.Templates;
@@ -149,7 +148,7 @@ internal static partial class PlayerLoadoutHostCheck
             "拆除唯一扩展支撑时不能提交");
         overlay.Open(actor);
         Check(Find(item.DefineId).IsVital && Find("bp_focus").IsReserve, "重开恢复本命物和备战卡");
-        var combat = CombatNpc.CreateCombatNpc(actor);
+        var combat = StageNpc.CreateStageNpc(actor);
         combat.InitDeck();
         Check(combat.Backpack.ScanBatches.SelectMany(b => b.Cells).SequenceEqual(View().Scan!.Batches.SelectMany(b => b.Cells)),
             "扩展盘预览与战斗的起点、顺序相同");

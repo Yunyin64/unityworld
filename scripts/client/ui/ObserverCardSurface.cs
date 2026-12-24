@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 using Xianxia.Client.Battle;
 
 namespace Xianxia.Client.UI;

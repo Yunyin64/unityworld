@@ -11,16 +11,16 @@ namespace UnityWorld.ConsoleHost;
 /// <summary>在独立世界中跑一局，按配置把行读数交给本局 LogMgr。</summary>
 internal sealed class CombatBenchmark : IEventListener, IDisposable
 {
-    private readonly CombatScene scene;
-    private readonly CombatNpc subject;
-    private readonly CombatNpc opponent;
+    private readonly CombatStage scene;
+    private readonly StageNpc subject;
+    private readonly StageNpc opponent;
     private readonly JsonElement[] plan;
     private readonly Dictionary<int, Dictionary<string, long>> totals = new();
     private readonly Dictionary<int, Dictionary<string, long>> paidElements = new();
     private readonly Dictionary<(int NpcId, string CardId), long> cardUses = new();
     private int presentationCount;
 
-    internal CombatBenchmark(CombatScene scene, int subjectId, int opponentId, JsonElement[] plan)
+    internal CombatBenchmark(CombatStage scene, int subjectId, int opponentId, JsonElement[] plan)
     {
         this.scene = scene;
         this.plan = plan;
@@ -143,7 +143,7 @@ internal sealed class CombatBenchmark : IEventListener, IDisposable
             ? descriptions.Deserialize<Dictionary<string, string>>() : null;
         string a = config.GetProperty("subject").GetString(), b = config.GetProperty("opponent").GetString();
         var plan = config.GetProperty("plan").EnumerateArray().ToArray();
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         var errors = new List<string>();
         void CollectError(LogEntry entry)
         {

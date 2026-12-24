@@ -1,6 +1,6 @@
 using Godot;
 using System;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 using Xianxia.Client.Battle;
 
 namespace Xianxia.Client.UI;
@@ -89,7 +89,7 @@ public partial class ObserverDuelStage
             }
     }
 
-    private void RefreshContestCards(CombatPresentationEvent? fact)
+    private void RefreshContestCards(StagePresentationEvent? fact)
     {
         if (fact == null || ContestCardsOpacity <= .01f)
         {

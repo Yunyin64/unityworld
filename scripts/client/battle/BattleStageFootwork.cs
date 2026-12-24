@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using UnityWorld.Core;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
@@ -101,7 +101,7 @@ internal sealed class BattleStageFootwork
     }
 
     // 预备位置固定在动作开始时。并发动作到达落脚时只复核边界和可用空间。
-    internal BattleStageMove? Plan(CombatPresentationEvent fact)
+    internal BattleStageMove? Plan(StagePresentationEvent fact)
     {
         int firstId, secondId;
         bool firstMoves, secondMoves, ranged;

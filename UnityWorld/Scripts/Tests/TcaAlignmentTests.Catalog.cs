@@ -4,7 +4,6 @@ using NLua;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Tests;
 
@@ -53,7 +52,7 @@ public static partial class TcaAlignmentTests
         VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Condition"), "*.json"),
             conditions.Select(entry => entry.ID));
         using var hasKeyword = lua.GetFunction("HasKeyword");
-        var probe = new CombatCard();
+        var probe = new StageCard();
         var query = new APIContext();
         foreach (var word in conditions.Single(c => c.ID == "cond_self_has_keyword").ParamDefs
             .Single(p => p.Name == "Keyword").Value.Select(value => value.GetString()!))
@@ -88,25 +87,25 @@ public static partial class TcaAlignmentTests
                 Check(Directory.EnumerateFiles(directory, "*.lua").Count(f => File.ReadAllText(f).Contains(expected)) == 1,
                     name + " 导出参数与正式签名同序，含可选参数");
             }
-            var ctx = new APIContext { Caster = new CombatNpc(0) };
+            var ctx = new APIContext { Caster = new StageNpc(0) };
             using var outcome = lua.GetFunction("CheckContestOutcome");
             using var select = lua.GetFunction("SelectDirectionalCards");
             using var count = lua.GetFunction("CountDirectionalCards");
             using var selectNpcs = lua.GetFunction("SelectNpcs");
             using var slide = lua.GetFunction("SlideCard");
             Check(outcome.Call(ctx, ctx.Caster, "Win")[0] is false, "生成的条件包装返回实际布尔");
-            Check(select.Call(ctx, "Right", "Any")[0] is List<CombatCard> cards && cards.Count == 0, "方向选区返回卡列表");
+            Check(select.Call(ctx, "Right", "Any")[0] is List<StageCard> cards && cards.Count == 0, "方向选区返回卡列表");
             Check(Convert.ToInt32(count.Call(ctx, "Right", "Any")[0]) == 0, "数值条件返回实际整数");
-            Check(File.ReadAllText(Path.Combine(directory, "CombatCard_Scope.lua")).Contains("SelectNpcs = function(ctx, Domain)")
-                && selectNpcs.Call(ctx, "Self") is [List<CombatNpc> { Count: 1 } targets] && targets[0] == ctx.Caster,
+            Check(File.ReadAllText(Path.Combine(directory, "StageCard_Scope.lua")).Contains("SelectNpcs = function(ctx, Domain)")
+                && selectNpcs.Call(ctx, "Self") is [List<StageNpc> { Count: 1 } targets] && targets[0] == ctx.Caster,
                 "新导出的 Scope 接受两个实参并向 Lua 返回本卡主人");
-            Check(selectNpcs.Call(ctx, "Target") is [List<CombatNpc> { Count: 0 }], "再次查询缺少的目标返回空列表");
+            Check(selectNpcs.Call(ctx, "Target") is [List<StageNpc> { Count: 0 }], "再次查询缺少的目标返回空列表");
             Check(slide.Call(ctx, "Self", "Left").Length == 0, "普通动作保留无返回调用");
             using var deploy = lua.GetFunction("Deploy");
             using var recall = lua.GetFunction("Recall");
             var empty = new APIContext();
-            empty.Set("ReserveCard", new CombatCard());
-            empty.Set("RecallSourceCard", new CombatCard());
+            empty.Set("ReserveCard", new StageCard());
+            empty.Set("RecallSourceCard", new StageCard());
             Check(deploy.Call(empty, "Random", "Any", "UpRight") is [false] && empty.GetObject("ReserveCard") is false &&
                 recall.Call(empty, "DownLeft", "Any") is [false] && empty.GetObject("RecallSourceCard") is false,
                 "重新导出的候补动作返回布尔值，省略的卡实例不会沿用上次参数");
@@ -114,9 +113,9 @@ public static partial class TcaAlignmentTests
         finally { Directory.Delete(directory, recursive: true); }
     }
 
-    private static void VerifyValueBuffActions(Lua lua, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyValueBuffActions(Lua lua, StageNpc owner, StageNpc opponent)
     {
-        var defines = CombatNpcModifierDefineMgr.Instance;
+        var defines = StageNpcModifierDefineMgr.Instance;
         Check(defines.Get("Ci_Changed_Once").DisplayName == "单次刺击强化"
             && defines.Get("Zhan_DamageIn_Changed").DisplayName == "斩击抗性"
             && defines.Get("Zhan_DamageIn_Changed_Once").DisplayName == "单次斩击抗性"
@@ -126,7 +125,7 @@ public static partial class TcaAlignmentTests
         string[] attacks = ["Attack", "Zhan", "Ci", "Da", "SheJi", "Jin", "Mu", "Shui", "Huo", "Tu"];
         string[] defenses = ["Defend", "Block", "Parry", "Dodge"];
         string[] damage = ["All", .. attacks.Skip(1)];
-        var cases = new (string Prefix, CombatNpc Target, int Sign, string Stage, string[] Ranges)[]
+        var cases = new (string Prefix, StageNpc Target, int Sign, string Stage, string[] Ranges)[]
         {
             ("action_self_attack_contest_boost", owner, 1, "Contest", attacks),
             ("action_target_attack_contest_weaken", opponent, -1, "Contest", attacks),
@@ -185,9 +184,9 @@ public static partial class TcaAlignmentTests
         }
     }
 
-    private static void VerifyResourceBuffActions(Lua lua, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyResourceBuffActions(Lua lua, StageNpc owner, StageNpc opponent)
     {
-        var cases = new (string Prefix, CombatNpc Target, int Sign, string Stage)[]
+        var cases = new (string Prefix, StageNpc Target, int Sign, string Stage)[]
         {
             ("action_self_heal_boost", owner, 1, "HealOut"),
             ("action_target_heal_received_weaken", opponent, -1, "HealIn"),
@@ -316,7 +315,7 @@ public static partial class TcaAlignmentTests
         }
         var ctx = new APIContext();
         if (template.Contains("ctx.SourceCard", StringComparison.Ordinal))
-            ctx.SourceCard = (CombatCard)lua["templateCard"];
+            ctx.SourceCard = (StageCard)lua["templateCard"];
         lua["sampleContext"] = ctx;
         Check(!Regex.IsMatch(template, @"\{([\p{L}_][\w]*)\}"), id + " Lua 参数已填齐");
         const string setup = "local ctx = sampleContext\nlocal self = {m_Self = templateCard, m_Owner = templateNpc}\n";

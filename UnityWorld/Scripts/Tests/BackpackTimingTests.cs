@@ -23,15 +23,15 @@ namespace UnityWorld.Tests
             return npc;
         }
 
-        private static CombatScene Scene(Npc a, Npc b)
+        private static CombatStage Scene(Npc a, Npc b)
         {
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(6001, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 1000);
             scene.PreStart(); scene.Start();
             return scene;
         }
 
-        private static void Light(CombatNpc npc, CombatCard card)
+        private static void Light(StageNpc npc, StageCard card)
         {
             foreach (var cost in card.GetManaCost())
             for (int i = 0; i < cost.Value; i++)
@@ -96,7 +96,7 @@ namespace UnityWorld.Tests
             {
                 var (layout, main) = board;
                 main.ScanMode = mode;
-                var actual = CombatBackpack.BuildScanBatches(layout, main, 1, out var order);
+                var actual = StageBackpack.BuildScanBatches(layout, main, 1, out var order);
                 var cells = actual.SelectMany(batch => batch.Cells).ToArray();
                 Check(actual.Count == batches.Length && cells.Length == layout.Cells.Count &&
                     layout.ValidCells.ToHashSet().SetEquals(cells) && cells.Select(c => order[c]).SequenceEqual(Enumerable.Range(0, cells.Length)),
@@ -140,7 +140,7 @@ namespace UnityWorld.Tests
                 ScanCenter = new(2, 2) });
             CheckBatches(seven, BackpackScanMode.Outward, "七格跳圈", [
                 [new(1, 1), new(1, 2), new(2, 1), new(1, 3), new(2, 2), new(2, 3), new(3, 2)], second, third]);
-            Check(CombatBackpack.BuildScanBatches(seven.Layout, seven.Main, 1, out _)[1].Number == 2,
+            Check(StageBackpack.BuildScanBatches(seven.Layout, seven.Main, 1, out _)[1].Number == 2,
                 "第二批保留实际圈号 2，空的第一圈没有时间或额度");
             var only = Board("scan-bar", new(1, 1), new() { Width = 3, Height = 1,
                 MainCardCells = [new(0, 0), new(1, 0), new(2, 0)], ScanCenter = new(1, 0) });
@@ -176,7 +176,7 @@ namespace UnityWorld.Tests
             {
                 var npc = NewNpc(mode, 5, 5, new(2, 2));
                 var pair = BackpackModelTests.Place(npc, "bp_soul_reserve_pair", 0, 2);
-                var pack = CombatNpc.CreateCombatNpc(npc).Backpack;
+                var pack = StageNpc.CreateStageNpc(npc).Backpack;
                 bool outward = mode == BackpackScanMode.Outward;
                 Check(pack.GetCardCells(pair.Id).SequenceEqual([new BackpackCell(0, 2), new(1, 2)]) &&
                     pack.IsCardCompleteAt(pair.Id, new(0, 2)) == outward &&
@@ -209,11 +209,11 @@ namespace UnityWorld.Tests
                 var bag = b.Backpack;
                 var batches = bag.ScanBatches;
                 var active = b.GetField().Single(c => c.Id == moving.Id);
-                Check(b.SlideCombatCard(active, CombatCardSlideType.Left) && !bag.IsCardCompleteAt(moving.Id, new(1, 0)),
+                Check(b.SlideStageCard(active, StageCardSlideType.Left) && !bag.IsCardCompleteAt(moving.Id, new(1, 0)),
                     "左滑后一格已扫，另一格未扫，本轮不补发");
-                Check(b.SlideCombatCard(active, CombatCardSlideType.Right) && bag.IsCardCompleteAt(moving.Id, new(4, 0)),
+                Check(b.SlideStageCard(active, StageCardSlideType.Right) && bag.IsCardCompleteAt(moving.Id, new(4, 0)),
                     "再滑到全未扫的列可在新末格发动");
-                Check(b.TryDeploy(b.GetReserve().Single(), CombatCardSlideType.Left, b.GetField().Single(c => c.Id == source.Id)) &&
+                Check(b.TryDeploy(b.GetReserve().Single(), StageCardSlideType.Left, b.GetField().Single(c => c.Id == source.Id)) &&
                     bag.CardAt(new(1, 1)) == reserve.Id && !bag.IsCardCompleteAt(reserve.Id, new(1, 1)), "部署跨过已扫列");
                 bag.Insert(inserted, false);
                 Check(bag.CardAt(new(1, 0)) == inserted.Id && !bag.IsCardCompleteAt(inserted.Id, new(1, 0)), "临时插入也检查越线");
@@ -321,7 +321,7 @@ namespace UnityWorld.Tests
         {
             var source = NewNpc();
             var layout = source.GetBackpackSnapshot();
-            var cards = source.GetCombatCardSnapshot();
+            var cards = source.GetStageCardSnapshot();
             Check(BackpackModelTests.TryCreateBackpack(layout, cards, out var fast).Success, "创建加速用背包");
             fast.AddHaste(20);
             for (int i = 0; i < 4; i++) Check(!fast.AdvanceTick(), "双倍速前四 Tick 不满行");
@@ -451,11 +451,11 @@ namespace UnityWorld.Tests
             Check(card.UseCount == 0 && card.LitCount == 1 && !card.IsFrozen, "卡牌因冻结跳过发动，解冻后保留蓄灵");
 
             // 让解冻后的招式重新入场，与下一行的防招对拼。
-            owner.RemoveCombatCard(card);
+            owner.RemoveStageCard(card);
             owner.DealFieldChange();
             foreach (var cell in owner.Backpack.EmptyCells().Where(c => c.Y == 0).ToArray())
                 owner.Backpack.PlaceMana(cell, ElementType.Huo);
-            owner.AddCombatCard(card);
+            owner.AddStageCard(card);
             owner.DealFieldChange();
             Check(owner.Backpack.GetCardCells(card.Id).All(c => c.Y == 1), "同一招式实例改到下一扫描行");
             Light(owner, card);

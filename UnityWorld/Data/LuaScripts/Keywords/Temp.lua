@@ -5,5 +5,6 @@ function Temp.OnLeave()
     return "DestroyCard"
 end
 
+Temp.OnStageEnd = Temp.OnLeave
 Temp.OnCombatEnd = Temp.OnLeave
 return Temp

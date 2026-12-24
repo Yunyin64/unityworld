@@ -183,7 +183,7 @@ try {
                     $battleLimit = if ($extendBattle) { $ExtendedLimit } else { $Limit }
                     $recordTrace = $TraceResources -and (-not $ExtendPair -or $extendBattle)
                     $first, $second = if ($swapped) { $right, $left } else { $left, $right }
-                    $scene = [UnityWorld.Game.Domain.Combat.CombatScene]::new()
+                    $scene = [UnityWorld.Game.Domain.Combat.CombatStage]::new()
                     $a = $b = $null
                     $errorsBefore = $history.Count
                     try {
@@ -204,7 +204,9 @@ try {
                         $participants = [Array]::CreateInstance($pairType, 2)
                         $participants.SetValue([Activator]::CreateInstance($pairType, [object[]]@($a, $teamA)), 0)
                         $participants.SetValue([Activator]::CreateInstance($pairType, [object[]]@($b, $teamB)), 1)
-                        $scene.Init($seed, $participants, $battleLimit)
+                        # Init 返回值元组。配装不合法时保留原始原因，不再继续推进空场景。
+                        $ready = $scene.Init($seed, $participants, $battleLimit)
+                        if (!$ready.Item1) { throw "战斗装配失败 $($ready.Item2 -join '；')" }
                         $scene.EnablePresentationRecording($true)
                         $scene.PreStart()
                         if ($HistoricalRoster) {
@@ -238,7 +240,7 @@ try {
                                                 $cost[$entry.Key.ToString()] = $entry.Value
                                             }
                                             [ordered]@{
-                                                define = $card.DefineId; cost = $cost
+                                                define = $card.DefineId; cost = $cost; uses = $card.UseCount
                                                 assigned = @($card.AssignedElements | ForEach-Object { $_.ToString() })
                                                 canAssign = @($board.Mana.Values | Where-Object { $card.CanAcceptMana($_) } |
                                                     ForEach-Object { $_.ToString() } | Sort-Object -Unique)
@@ -277,7 +279,7 @@ try {
                                 pending = @{}; pendingValues = @{}; maxShieldAbsorption = 0; unsourcedDamageEvents = 0
                             }
                             foreach ($fieldCard in $actor.GetField()) {
-                                if ($fieldCard.HasKeyword('Wound')) { $metrics[$map[$actor.Id]].remainingWounds[$fieldCard.DefineId]++ }
+                                if ($fieldCard.IsWound) { $metrics[$map[$actor.Id]].remainingWounds[$fieldCard.DefineId]++ }
                             }
                         }
                         $artifactPhases = @{}

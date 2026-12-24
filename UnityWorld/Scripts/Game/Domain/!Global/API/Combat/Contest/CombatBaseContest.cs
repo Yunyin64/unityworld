@@ -1,19 +1,18 @@
 using UnityWorld.Core;
-using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
     /// 战斗域的 API 函数实现集合。
     /// 每个方法以 [APIFunc] 标记，由 APIMgr 反射扫描自动注册。
-    /// 从  ContextBase.Env 中取 "Caster"(CombatNpc) 和 "Target"(CombatNpc) 作为操作主体。
+    /// 从  ContextBase.Env 中取 "Caster"(StageNpc) 和 "Target"(StageNpc) 作为操作主体。
     /// </summary>
     public  static partial class CombatBaseFunc
     {
         // ── 拼点类 ────────────────────────────────────────────
 
         /// <summary>在卡牌 Contest 回调中创建本次攻击拼点。</summary>
-        [APIFunc("Attack", APIType.Contest, "生成攻击待发拼点",Scope.CombatNpc, "Element:String", "PhysicalType:String", "AttackValue:Int")]
+        [APIFunc("Attack", APIType.Contest, "生成攻击待发拼点",Scope.StageNpc, "Element:String", "PhysicalType:String", "AttackValue:Int")]
         public static APIContext Attack(APIContext ctx)
         {
             var card = ctx.SourceCard;
@@ -41,7 +40,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>防御拼点（统一入口）。参数：DefendType(String), DefendValue(Int)</summary>
-        [APIFunc("Defend", APIType.Contest, "防御拼点", Scope.CombatNpc, "DefendType:String", "DefendValue:Int")]
+        [APIFunc("Defend", APIType.Contest, "防御拼点", Scope.StageNpc, "DefendType:String", "DefendValue:Int")]
         public static APIContext Defend(APIContext ctx)
         {
             var card = ctx.SourceCard;

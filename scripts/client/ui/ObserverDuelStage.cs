@@ -2,7 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 using UnityWorld.Game.Data;
 using Xianxia.Client.Battle;
 using GroundPoint = System.Numerics.Vector2;
@@ -51,7 +51,7 @@ public partial class ObserverDuelStage : Control
     internal float BackpackOpacity { get; private set; } = 1;
     internal float ContestCardsOpacity { get; private set; }
     internal bool IsFighting => _shot != null;
-    internal bool HoldsDamage(CombatPresentationEvent fact) => exchanges.Any(cue => cue.IsHoldingImpact &&
+    internal bool HoldsDamage(StagePresentationEvent fact) => exchanges.Any(cue => cue.IsHoldingImpact &&
         (fact == cue.Event || fact.ContestId is { } id && id == cue.Event.ContestId));
 
     internal void Configure(ObserverBattleLayout layout)

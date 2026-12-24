@@ -8,7 +8,7 @@ namespace UnityWorld.Tests;
 
 public static partial class TcaAlignmentTests
 {
-    private static void VerifyResourceSettlement(Lua lua, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyResourceSettlement(Lua lua, StageNpc owner, StageNpc opponent)
     {
         var ctx = new APIContext { Caster = owner, Scene = owner.Scene };
         using var heal = lua.GetFunction("Heal");
@@ -79,7 +79,7 @@ public static partial class TcaAlignmentTests
         Check(owner.GetMp() == 0 && owner.Backpack.Mana.Count == mana + 2, "浩瀚的 2 MP 能用于当次基础补灵");
     }
 
-    private static void VerifyHealingBuffs(Lua lua, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyHealingBuffs(Lua lua, StageNpc owner, StageNpc opponent)
     {
         const string healOut = "All_HealOut_Changed";
         const string healOutOnce = "All_HealOut_Changed_Once";
@@ -145,7 +145,7 @@ public static partial class TcaAlignmentTests
         var b = BackpackModelTests.CreateNpc();
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         b.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7365, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 200);
         try
         {
@@ -165,7 +165,7 @@ public static partial class TcaAlignmentTests
     }
 
     // 两个普通状态直接定义获盾 Hook，验证 Lua 改值、消费与移除回调重入。
-    private static void VerifyScriptedModifierHooks(Lua lua, CombatNpc owner)
+    private static void VerifyScriptedModifierHooks(Lua lua, StageNpc owner)
     {
         void Attach(string id, string script)
         {
@@ -212,7 +212,7 @@ public static partial class TcaAlignmentTests
         }
     }
 
-    private static void VerifyShieldGainBuffs(Lua lua, APIContext ctx, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyShieldGainBuffs(Lua lua, APIContext ctx, StageNpc owner, StageNpc opponent)
     {
         const string gainId = "All_ShieldGain_Changed";
         const string onceId = "All_ShieldGain_Changed_Once";
@@ -244,7 +244,7 @@ public static partial class TcaAlignmentTests
         Check(opponent.ShieldValue == 5, "后续只保留持续灵盾获得量降低");
     }
 
-    private static void VerifyMpRecoveryBuffs(Lua lua, APIContext ctx, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyMpRecoveryBuffs(Lua lua, APIContext ctx, StageNpc owner, StageNpc opponent)
     {
         const string mpId = "All_MpRecovery_Changed";
         const string onceId = "All_MpRecovery_Changed_Once";
@@ -286,13 +286,13 @@ public static partial class TcaAlignmentTests
         Check(opponent.GetMp() == opponentMax - 7, "后续只应用持续 MP 回复量降低");
     }
 
-    private static void VerifyContestEvents(CombatNpc owner, CombatNpc opponent)
+    private static void VerifyContestEvents(StageNpc owner, StageNpc opponent)
     {
         var attacker = owner.GetField().First(card => card.DefineId == "bp_attack");
         var rival = opponent.GetField().First(card => card.DefineId == "bp_attack");
         var losing = new ContestData { SourceCard = attacker, ContestValue = 4, ContestType = ContestType.Zhan };
         var winning = new ContestData { SourceCard = rival, ContestValue = 5, ContestType = ContestType.Zhan };
-        var attacks = new List<CombatCard>();
+        var attacks = new List<StageCard>();
         var results = new List<APIContext>();
         var attackListener = new DelegateEventListener((_, _, args) => attacks.Add(((APIContext)args).SourceCard));
         var contestListener = new DelegateEventListener((_, _, args) => results.Add((APIContext)args));
@@ -304,8 +304,8 @@ public static partial class TcaAlignmentTests
             owner.Straight(losing);
             Check(attacks.SequenceEqual([rival, attacker, attacker]), "胜方、负方与直击均派发攻击事件");
             var result = results.Single();
-            Check(result.Get<CombatNpc>("Winner") == opponent && result.Get<CombatNpc>("Loser") == owner
-                && result.Get<CombatCard>("WinnerCard") == rival && result.Get<CombatCard>("LoserCard") == attacker
+            Check(result.Get<StageNpc>("Winner") == opponent && result.Get<StageNpc>("Loser") == owner
+                && result.Get<StageCard>("WinnerCard") == rival && result.Get<StageCard>("LoserCard") == attacker
                 && result.GetValue("Overflow", 0) == 1, "胜差只来自实际对拼且保留结果字段");
         }
         finally
@@ -315,7 +315,7 @@ public static partial class TcaAlignmentTests
         }
     }
 
-    private static void VerifyContestPair(Lua lua, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyContestPair(Lua lua, StageNpc owner, StageNpc opponent)
     {
         var attacker = owner.GetField().First(card => card.DefineId == "bp_attack");
         var rival = opponent.GetField().First(card => card.DefineId == "bp_attack");
@@ -334,12 +334,12 @@ public static partial class TcaAlignmentTests
         {
             owner.ProcessContest();
             var paired = pairs.Single();
-            Check(paired.Get<CombatNpc>("ContestA") == owner && paired.Get<CombatNpc>("ContestB") == opponent
-                && paired.Get<CombatCard>("ContestCardA") == attacker && paired.Get<CombatCard>("ContestCardB") == rival
+            Check(paired.Get<StageNpc>("ContestA") == owner && paired.Get<StageNpc>("ContestB") == opponent
+                && paired.Get<StageCard>("ContestCardA") == attacker && paired.Get<StageCard>("ContestCardB") == rival
                 && paired.GetStringValue("ContestTypeA") == "Zhan" && paired.GetStringValue("ContestTypeB") == "Ci",
                 "配对事件提供双方角色、来源及拼点类型");
             var result = results.Single();
-            Check(result.Get<CombatNpc>("Winner") == opponent && result.GetValue("WinnerValue", 0) == 5
+            Check(result.Get<StageNpc>("Winner") == opponent && result.GetValue("WinnerValue", 0) == 5
                 && result.GetObject("IsDraw") is false && result.GetValue("Overflow", 0) == 1,
                 "按入槽的 4 对 5 判胜负");
             Check(result.Caster == opponent && result.SourceCard == rival
@@ -354,7 +354,7 @@ public static partial class TcaAlignmentTests
             Check(pairs.Count == 2 && results.Count == 2, "平局和胜负均报告一次配对与结算");
             var draw = results[1];
             Check(draw.GetObject("IsDraw") is true && draw.GetValue("Overflow", -1) == 0
-                && draw.Get<CombatNpc>("Winner") == null && draw.Get<CombatNpc>("Loser") == null,
+                && draw.Get<StageNpc>("Winner") == null && draw.Get<StageNpc>("Loser") == null,
                 "平局差值为零，没有胜负角色");
             Check((bool)outcome.Call(draw, owner, "Draw")[0] && (bool)outcome.Call(draw, opponent, "Draw")[0]
                 && !(bool)outcome.Call(draw, owner, "Win")[0] && !(bool)outcome.Call(draw, owner, "Lose")[0],
@@ -369,7 +369,7 @@ public static partial class TcaAlignmentTests
         }
     }
 
-    private static void VerifyDamageDefense(Lua lua, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyDamageDefense(Lua lua, StageNpc owner, StageNpc opponent)
     {
         var ctx = new APIContext { Caster = owner, Scene = owner.Scene };
         using var shield = lua.GetFunction("GainShield");
@@ -415,7 +415,7 @@ public static partial class TcaAlignmentTests
     {
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7361, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 200);
         try
         {
@@ -519,7 +519,7 @@ public static partial class TcaAlignmentTests
         }
     }
 
-    private static void VerifyDeflection(Lua lua, CombatNpc owner, CombatNpc opponent)
+    private static void VerifyDeflection(Lua lua, StageNpc owner, StageNpc opponent)
     {
         var attacker = owner.GetField().First(card => card.DefineId == "bp_attack");
         var rival = opponent.GetField().First(card => card.DefineId == "bp_attack");
@@ -558,7 +558,7 @@ public static partial class TcaAlignmentTests
             "持有者用防御配对时也消耗卸力，敌方点数最低为零");
     }
 
-    private static void VerifyContestBuffs(Lua lua, CombatNpc owner)
+    private static void VerifyContestBuffs(Lua lua, StageNpc owner)
     {
         using var add = lua.GetFunction("AddNpcBuff");
         var ctx = new APIContext { Caster = owner, Scene = owner.Scene };
@@ -618,7 +618,7 @@ public static partial class TcaAlignmentTests
         owner.RemoveModifier("Jin_Changed");
     }
 
-    private static void VerifyValueBuffStacks(CombatNpc owner)
+    private static void VerifyValueBuffStacks(StageNpc owner)
     {
         const string id = "Ci_Changed";
         int? Layers() => owner.GetAllModifiers().SingleOrDefault(mod => mod.DefineId == id)?.CurrentStack;

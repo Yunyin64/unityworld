@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Tests
 {
@@ -144,7 +143,7 @@ namespace UnityWorld.Tests
                     !npc.GetAllCardIds().Contains(granted) && CardMgr.Instance.GetById(granted) == null &&
                     npc.GetAllCardIds().Contains(owned.Id) && npc.GetBackpackPlacements().Count == 0 &&
                     !npc.HasTrait("PracticePath_Ling"), "普通上场卡消失时清空配装、撤销道途并保留同名自有卡");
-                Check(CombatNpc.CreateCombatNpc(npc) == null, "清空配装后拒绝进战");
+                Check(StageNpc.CreateStageNpc(npc) == null, "清空配装后拒绝进战");
             }
             finally
             {

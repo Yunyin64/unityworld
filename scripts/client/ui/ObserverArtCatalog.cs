@@ -2,7 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI;
 
@@ -66,7 +66,7 @@ public sealed class ObserverArtCatalog
     public Color ManaColor(string id) => manaColors.GetValueOrDefault(id, ElementColor(id));
 
     // 每张卡单独选择施法表现。已有拼点和被动触发沿用自己的演出。
-    internal string? CastElement(CombatPresentationEvent fact) =>
+    internal string? CastElement(StagePresentationEvent fact) =>
         fact is { ContestId: null, Applied.IsPassive: false, Card: { } card } ? _casts.GetValueOrDefault(card.DefineId) : null;
 
     /// <summary>元素形色提示，名称仍由 UI 显示。</summary>

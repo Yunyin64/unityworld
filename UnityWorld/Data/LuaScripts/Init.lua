@@ -7,7 +7,7 @@
 -- ── C# 侧已注入全局变量：LuaMgr, KeywordMgr, LogMgr, API ────────────────
 
 -- ── 加载同级 Lua 模块 ──────────────────────────────────────
-local scopes = {"Global", "Npc", "Tile", "Plane", "Card", "CombatCard", "CombatNpc"}
+local scopes = {"Global", "Npc", "Tile", "Plane", "Card", "StageCard", "StageNpc"}
 local types  = {"Action", "Aura", "Condition", "Contest", "Scope"}
 
 for _, scope in ipairs(scopes) do

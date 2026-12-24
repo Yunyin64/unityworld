@@ -7,7 +7,7 @@ namespace UnityWorld.Game.Domain
     /// </summary>
     public struct Param
     {
-        /// <summary>参数类型（原始字符串，如 "Int"、"String"、"CombatNpc"、"List&lt;CombatCard&gt;"）</summary>
+        /// <summary>参数类型（原始字符串，如 "Int"、"String"、"StageNpc"、"List&lt;StageCard&gt;"）</summary>
         public string Type;
 
         /// <summary>参数名称（如 "Element"、"AttackValue"）</summary>

@@ -171,6 +171,9 @@ public partial class BattleWindowCheck : Control
         {
             if (!play)
             {
+                // 后台确认 Tick 时，前端可能还在播交手特写。等真正能点击再发下一步。
+                await Wait(() => View.DisplayedSession!.CanAdvance && !View.DisplayedSession.WaitingForCloseUp &&
+                    !View.Layout!.Step.Disabled, true);
                 int tick = View.DisplayedSession!.CurrentSnapshot.Tick;
                 ObserverVerificationDriver.Click(View.Layout!.Step);
                 await Wait(() => View.DisplayedSession.CurrentSnapshot.Tick == tick + 1 &&
@@ -261,7 +264,12 @@ public partial class BattleWindowCheck : Control
         {
             if (requireHealthy && View.Failure != null) throw new InvalidOperationException(View.Failure);
             if (condition()) return;
-            if (watch.Elapsed.TotalSeconds > timeoutSeconds) throw new TimeoutException("观察验收等待超时。");
+            if (watch.Elapsed.TotalSeconds > timeoutSeconds)
+            {
+                var session = GetParent().GetNodeOrNull<BattleObserverView>("EmbeddedBattle")?.DisplayedSession;
+                throw new TimeoutException($"观察验收等待超时。Tick={session?.CurrentSnapshot?.Tick} " +
+                    $"可推进={session?.CanAdvance} 特写={session?.WaitingForCloseUp} 播放={session?.IsPlaying}");
+            }
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }

@@ -168,7 +168,7 @@ namespace UnityWorld.Tests
                 template.InitCardPlacements[1].Value = new(2, 1);
                 var npc = NpcMgr.Instance.Assemble(template);
                 var opponent = BackpackModelTests.CreateNpc();
-                var scene = new CombatScene();
+                var scene = new CombatStage();
                 scene.Init(7481, [(npc, CombatTeam.TeamA), (opponent, CombatTeam.TeamB)], 100);
                 try
                 {
@@ -188,7 +188,7 @@ namespace UnityWorld.Tests
                         owner.Backpack.PlaceMana(cell, ElementType.Jin);
                         Check(owner.Backpack.TryAssign(cell, attack), "3格卡蓄满三枚灵元");
                     }
-                    Check(owner.SlideCombatCard(attack, CombatCardSlideType.Right)
+                    Check(owner.SlideStageCard(attack, StageCardSlideType.Right)
                         && owner.Backpack.GetCardCells(attack.Id).SequenceEqual([new(3, 0), new(3, 1), new(4, 1)]),
                         "整张 L 形按实际占格滑到矩形边缘");
                     for (int i = 0; i < 10; i++) scene.Tick();
@@ -231,7 +231,7 @@ namespace UnityWorld.Tests
             Check(npc.GetBackpackCardPosition(one.Id) == new BackpackPosition(5, 5), "右下角摆放");
             var corrupt = npc.GetBackpackSnapshot();
             corrupt.PlacedCards.Single(entry => entry.CardId == horizontal.Id).Position = new(4, 4);
-            Check(!ValidationMgr.Instance!.Backpack.ValidatePlacements(corrupt, npc.GetCombatCardSnapshot()).Success, "非法候选位置");
+            Check(!ValidationMgr.Instance!.Backpack.ValidatePlacements(corrupt, npc.GetStageCardSnapshot()).Success, "非法候选位置");
             Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4), "布局候选位置独立");
             int registered = CardMgr.Instance.Count;
             ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "no-shape", Keywords = ["Passive"] }),
@@ -274,8 +274,8 @@ namespace UnityWorld.Tests
             var duplicates = a.GetAllCards().Where(c => c.DefineId == "card_jin_slash").ToArray();
             Check(duplicates.Length == 2 && duplicates[0].Id != duplicates[1].Id, "同定义独立实例");
             Check(a.GetBackpackCardPosition(duplicates[0].Id) == new BackpackPosition(1, 1) && a.GetBackpackCardPosition(duplicates[1].Id) == new BackpackPosition(1, 2), "重复key独立位置");
-            var sa = CombatNpc.CreateCombatNpc(a); sa.InitDeck();
-            var sb = CombatNpc.CreateCombatNpc(a); sb.InitDeck();
+            var sa = StageNpc.CreateStageNpc(a); sa.InitDeck();
+            var sb = StageNpc.CreateStageNpc(a); sb.InitDeck();
             var ca = sa.GetField().Single(c => c.Id == duplicates[0].Id);
             var cb = sb.GetField().Single(c => c.Id == duplicates[0].Id);
             var privateLayout = sa.Backpack.GetLayoutSnapshot();
@@ -360,7 +360,7 @@ namespace UnityWorld.Tests
                 Check(layout.Width == expectedLayout.Width && layout.Height == expectedLayout.Height &&
                     layout.GetValidCells().ToHashSet().SetEquals(expectedLayout.GetValidCells()), definition.ID + "装配空间符合主功法配置");
                 Check(npc.GetAllCards().Count == definition.InitCardPlacements.Count && npc.GetReserveIds().Count == 0, definition.ID + "仅显式卡上场");
-                var combat = CombatNpc.CreateCombatNpc(npc); combat.InitDeck();
+                var combat = StageNpc.CreateStageNpc(npc); combat.InitDeck();
                 Check(combat.Backpack.Width == expectedLayout.Width && combat.Backpack.Height == expectedLayout.Height &&
                     combat.Backpack.GetCardCells(combat.Backpack.MainCardId).ToHashSet().SetEquals(expectedLayout.MainCardCells),
                     definition.ID + "战斗空间和主功法占格符合配置");
@@ -390,9 +390,9 @@ namespace UnityWorld.Tests
             Check(warrior.HasTrait("PracticePath_Wu") && spirit.HasTrait("PracticePath_Ling") &&
                 !wolf.HasTrait("PracticePath_Wu") && !wolf.HasTrait("PracticePath_Ling") && !wolf.HasTrait("PracticePath_Hun"),
                 "模板装配按背包道途授予对应 Trait");
-            Check(CombatNpc.CreateCombatNpc(warrior).GetStat("ManaDrawCost") == 3 &&
-                CombatNpc.CreateCombatNpc(wolf).GetStat("ManaDrawCost") == 3 &&
-                CombatNpc.CreateCombatNpc(spirit).GetStat("ManaDrawCost") == 6, "灵修常驻 Trait 随角色属性进入战斗");
+            Check(StageNpc.CreateStageNpc(warrior).GetStat("ManaDrawCost") == 3 &&
+                StageNpc.CreateStageNpc(wolf).GetStat("ManaDrawCost") == 3 &&
+                StageNpc.CreateStageNpc(spirit).GetStat("ManaDrawCost") == 6, "灵修常驻 Trait 随角色属性进入战斗");
             var method = spirit.GainCard("wu_stone_body");
             GongFaMgr.Instance.InstantiateFromDefine(method.Id, CultivationDefineMgr.Instance.Get(method.DefineId));
             CultivationMgr.Instance.AddCultivation(spirit, method.DefineId, 1);

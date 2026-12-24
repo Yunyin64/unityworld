@@ -20,7 +20,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     private long _lastPresentationSequence;
     private int presentationTraceOffset;
     private readonly bool _observeEvents;
-    private CombatScene? _scene;
+    private CombatStage? _scene;
     private bool _initialized;
     private bool _ownsWorld;
     private bool _disposed;
@@ -65,7 +65,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     public event Action<BattlePresentationFrame>? PresentationCommitted;
     public string SessionId { get; } = Guid.NewGuid().ToString("N");
     public BattlePresentationFrame? CurrentPresentationFrame { get; private set; }
-    public IReadOnlyList<CombatPresentationEvent> UncommittedEvents { get; private set; } = Array.Empty<CombatPresentationEvent>();
+    public IReadOnlyList<StagePresentationEvent> UncommittedEvents { get; private set; } = Array.Empty<StagePresentationEvent>();
 
     /// <summary>Initialize the only core host, assemble participants in input order, and pause at Tick 0.</summary>
     public void Initialize(BattleCase input, string dataRoot, AssetMgr? assets = null, NpcAppearanceCatalog? appearance = null,
@@ -232,7 +232,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
         Diagnostic ??= message;
         try { _collector?.FlushTrace(); } catch { /* 保留最初错误。 */ }
         _collector?.AddDiagnostic(Diagnostic);
-        UncommittedEvents = _scene?.DrainPresentationEvents() ?? Array.Empty<CombatPresentationEvent>();
+        UncommittedEvents = _scene?.DrainPresentationEvents() ?? Array.Empty<StagePresentationEvent>();
         // 核心可能只执行了一部分 Tick；不能把它包装成完整快照。
         CurrentSnapshot = CurrentSnapshot with { Error = Diagnostic };
     }

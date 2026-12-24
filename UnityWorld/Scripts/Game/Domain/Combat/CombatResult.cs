@@ -3,16 +3,6 @@ using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain.Combat
 {
-    /// <summary>记录原卡本次开战、耗用后和正式战斗结算后的次数。</summary>
-    /// <param name="CardId">所属世界卡实例 ID。</param>
-    /// <param name="InitialCount">开战时的次数。</param>
-    /// <param name="RemainingCount">本场实际耗用后剩余的次数。</param>
-    /// <param name="FinalCount">计入准备后的世界回写次数。</param>
-    public sealed record CombatConsumptionResult(int CardId, int InitialCount, int RemainingCount, int FinalCount)
-    {
-        /// <summary>卡牌规则是否请求正式结算时移除原卡。</summary>
-        internal bool RemoveFromInventory { get; init; }
-    }
     /// <summary>
     /// 单个参战者的战斗结算数据（用于回写大世界）
     /// </summary>
@@ -37,10 +27,10 @@ namespace UnityWorld.Game.Domain.Combat
         public int TurnsActed { get; set; }
 
         /// <summary>本场保留的新伤实例、定义和相对原主包的战末锚点。无占格时留空。</summary>
-        internal IReadOnlyList<(int CardId, string DefineId, BackpackCell? RelativeAnchor)> GainedWounds { get; set; } = [];
+        internal IReadOnlyList<StageWoundResult> GainedWounds { get; init; } = [];
 
         /// <summary>参战消耗卡的次数结算，含已离场卡。</summary>
-        public IReadOnlyList<CombatConsumptionResult> Consumption { get; init; } = Array.Empty<CombatConsumptionResult>();
+        public IReadOnlyList<StageConsumptionResult> Consumption { get; init; } = Array.Empty<StageConsumptionResult>();
     }
 
     /// <summary>
@@ -50,16 +40,16 @@ namespace UnityWorld.Game.Domain.Combat
     public class CombatResult : ContextBase
     {
         /// <summary>保护本场全部世界回写的锁</summary>
-        private readonly object _commitLock = new();
+        private readonly object commitLock = new();
         /// <summary>本场正式结果是否已提交</summary>
-        private bool _committed;
+        private bool committed;
 
         /// <summary>先核对所有参战者，再提交消耗次数和普通伤口。</summary>
         internal void CommitToWorld(IReadOnlyList<(Npc npc, CombatTeam team)> participants, Func<int, int> randomIndex)
         {
-            lock (_commitLock)
+            lock (commitLock)
             {
-                if (_committed) return;
+                if (committed) return;
                 var changes = new List<(Card Card, int Count)>();
                 var candidates = new List<(Npc Npc, NpcCardData Cards, NpcBackpackData Layout)>();
                 var created = new List<int>();
@@ -124,13 +114,13 @@ namespace UnityWorld.Game.Domain.Combat
                 foreach (var (npc, cards, layout) in candidates) backpack.Commit(npc, cards, layout);
                 foreach (var (card, count) in changes) card.BaseData.Stack = count;
                 foreach (var id in removedCards) CardMgr.Instance.UnregisterCard(id);
-                _committed = true;
+                committed = true;
             }
         }
         // ── 战斗场景结算 ────────────────────────────────────────
 
-        /// <summary>整场战斗结算结果（CombatScene.End() 生成，抛回大世界）</summary>
-        public static CombatResult CombatSceneResult(
+        /// <summary>整场战斗结算结果，供正式战斗回写与试战展示共用</summary>
+        public static CombatResult CombatStageResult(
             CombatEndReason endReason,
             CombatTeam winnerTeam,
             int totalTicks,
@@ -150,9 +140,9 @@ namespace UnityWorld.Game.Domain.Combat
         public static CombatResult SlotPushResult(
             bool overflowed,
             ContestData overflowedContestData,
-            CombatNpc overflowTarget,
+            StageNpc overflowTarget,
             bool triggeredContest,
-            (CombatNpc attacker, CombatNpc target)? contestPair)
+            (StageNpc attacker, StageNpc target)? contestPair)
         {
             var ret = new CombatResult();
             ret.Set("Overflowed", overflowed);
@@ -168,8 +158,8 @@ namespace UnityWorld.Game.Domain.Combat
 
         /// <summary>对拼结算结果</summary>
         public static CombatResult ContestResult(
-            CombatNpc winner,
-            CombatNpc loser,
+            StageNpc winner,
+            StageNpc loser,
             float damageValue,
             float healValue,
             bool hpZeroed,
@@ -193,7 +183,7 @@ namespace UnityWorld.Game.Domain.Combat
 
         /// <summary>直击结算结果</summary>
         public static CombatResult DirectHitResult(
-            CombatNpc target,
+            StageNpc target,
             float damageValue,
             bool hpZeroed,
             DamageInfo context)

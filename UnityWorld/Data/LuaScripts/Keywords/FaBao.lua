@@ -4,15 +4,15 @@
 local FaBao = {}
 
 local function inEffect(phase)
-    return phase == CombatCardPhase.Active or phase == CombatCardPhase.Applying
+    return phase == StageCardPhase.Active or phase == StageCardPhase.Applying
 end
 
 function FaBao.OnCardStart(card)
-    if not card:CheckPhase(CombatCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
+    if not card:CheckPhase(StageCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
 end
 
 function FaBao.CanCommitScan(card)
-    return (card:CheckPhase(CombatCardPhase.Fulling) or card:CheckPhase(CombatCardPhase.Active))
+    return (card:CheckPhase(StageCardPhase.Fulling) or card:CheckPhase(StageCardPhase.Active))
         and KeywordBase.CanPayScanCosts(card)
 end
 
@@ -24,10 +24,10 @@ end
 function FaBao.OnScanEnd(card, ctx, committed)
     if not committed then
         card:SetPhase(card.ChargePhase)
-    elseif card:CheckPhase(CombatCardPhase.Active) then
-        ctx.Scene:TriggerCombatEvent("OnArtifactRenewed", ctx)
+    elseif card:CheckPhase(StageCardPhase.Active) then
+        ctx.Scene:TriggerEvent("OnArtifactRenewed", ctx)
     else
-        card:SetPhase(CombatCardPhase.Active)
+        card:SetPhase(StageCardPhase.Active)
     end
 end
 
@@ -37,7 +37,7 @@ function FaBao.OnPhaseChanged(card, ctx, previous)
     if inEffect(previous) == active then return end
     card:CallLua(active and "OnPassiveActivated" or "OnPassiveDeactivated")
     if ctx.Scene ~= nil and not ctx.Scene.IsFinished then
-        ctx.Scene:TriggerCombatEvent(active and "OnArtifactActivated" or "OnArtifactDeactivated", ctx)
+        ctx.Scene:TriggerEvent(active and "OnArtifactActivated" or "OnArtifactDeactivated", ctx)
     end
 end
 
@@ -46,7 +46,7 @@ function FaBao.CanRespond(card)
 end
 
 function FaBao.OnCardTick(card, ctx)
-    if card.Owner ~= nil and card.Owner.IsActive and card:CheckPhase(CombatCardPhase.Active) then
+    if card.Owner ~= nil and card.Owner.IsActive and card:CheckPhase(StageCardPhase.Active) then
         card:RunKeywordHooks("OnTick", ctx, "Tick")
     end
     if FaBao.CanRespond(card) then card:InvokeOwnHook("OnPassiveTick", ctx) end

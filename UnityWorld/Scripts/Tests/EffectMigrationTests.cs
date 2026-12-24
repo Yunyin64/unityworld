@@ -20,18 +20,18 @@ namespace UnityWorld.Tests
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "effect-test"));
             return npc;
         }
-        private static CombatScene Scene(Npc a, Npc b)
+        private static CombatStage Scene(Npc a, Npc b)
         {
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(93471, new[] { (a, CombatTeam.TeamA), (b, CombatTeam.TeamB) }, 500);
             scene.PreStart(); scene.Start(); return scene;
         }
-        private static APIContext Ctx(CombatNpc npc, string domain = "Self", CombatCard source = null)
+        private static APIContext Ctx(StageNpc npc, string domain = "Self", StageCard source = null)
         {
             var ctx = new APIContext { Caster = npc, Scene = npc.Scene, SourceCard = source };
             ctx.Set("Domain", domain); return ctx;
         }
-        private static void Light(CombatNpc npc, CombatCard card)
+        private static void Light(StageNpc npc, StageCard card)
         {
             foreach (var (element, count) in card.GetManaCost())
                 for (int i = 0; i < count; i++)
@@ -61,19 +61,19 @@ namespace UnityWorld.Tests
             var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
             var card = npc.GetField().Single(c => c.Id == source.Id);
             var ctx = Ctx(npc, "Self", card); ctx.Set("DurationTicks", 20);
-            CombatBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 20, "加速只应用于目标角色的背包");
-            CombatBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 40, "同类加时");
-            CombatBaseFunc.Slow(ctx); Check(npc.Backpack.SlowTicks == 20, "减速独立时长");
-            ctx.Set("ProgressTicks", 10); CombatBaseFunc.Charge(ctx);
+            StageBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 20, "加速只应用于目标角色的背包");
+            StageBaseFunc.Haste(ctx); Check(npc.Backpack.HasteTicks == 40, "同类加时");
+            StageBaseFunc.Slow(ctx); Check(npc.Backpack.SlowTicks == 20, "减速独立时长");
+            ctx.Set("ProgressTicks", 10); StageBaseFunc.Charge(ctx);
             Check(npc.Backpack.ScanProgress == 10m && npc.Backpack.HasteTicks == 40 && npc.Backpack.SlowTicks == 20, "整包充能一次且不扣效果时间");
             Check(scene.GetCombatants()[b.Id].Backpack.ScanProgress == 0, "充能不推进对手");
 
             foreach (var candidate in npc.GetField().Where(c => c.Id != top.Id && c.BaseData.HasActiveAbility))
                 candidate.Freeze();
-            ctx = Ctx(npc, "Random", card); CombatBaseFunc.Freeze(ctx);
+            ctx = Ctx(npc, "Random", card); StageBaseFunc.Freeze(ctx);
             Check(npc.GetField().Single(c => c.Id == top.Id).IsFrozen && ctx.CardTargets.Count == 1,
                 "随机冻结命中范围内唯一未冻结的主动卡");
-            CombatBaseFunc.Freeze(ctx);
+            StageBaseFunc.Freeze(ctx);
             Check(ctx.CardTargets.Count == 0 && npc.GetField().Where(c => !c.BaseData.HasActiveAbility).All(c => !c.IsFrozen),
                 "主动卡全冻结后不会改冻被动卡");
             scene.Cleanup();
@@ -100,19 +100,19 @@ namespace UnityWorld.Tests
             var empty = npc.Backpack.EmptyCells();
             npc.Backpack.PlaceMana(empty[0], ElementType.Jin); npc.Backpack.PlaceMana(empty[1], ElementType.Huo);
             var ctx = Ctx(npc); ctx.Set("Element", "None"); ctx.Set("MaxAmount", 3);
-            CombatBaseFunc.Convert(ctx); Check(npc.Backpack.Mana.Count == 5 && npc.Backpack.Mana.Values.Count(e => e.Equals(ElementType.Dust)) == 3, "MP满回收0个实体，三尘两灵仍在");
-            npc.ReduceMP(1); var before = npc.GetMp(); CombatBaseFunc.Convert(ctx);
+            StageBaseFunc.Convert(ctx); Check(npc.Backpack.Mana.Count == 5 && npc.Backpack.Mana.Values.Count(e => e.Equals(ElementType.Dust)) == 3, "MP满回收0个实体，三尘两灵仍在");
+            npc.ReduceMP(1); var before = npc.GetMp(); StageBaseFunc.Convert(ctx);
             Check(npc.Backpack.Mana.Count == 4 && npc.GetMp() == before + 1, "仅差1MP只回收一个");
             Check(System.Convert.ToInt32(card.env["changes"]) == 2, "一次回收只发送一次MP变化，满MP回收不发送");
             Check(card.LitCount == 3, "回收保护卡上点亮");
-            ctx.Set("MaxAmount", -1); CombatBaseFunc.Convert(ctx); Check(npc.Backpack.Mana.Count == 4, "非正请求不删除");
-            ctx.Set("Amount", 5); CombatBaseFunc.ReduceMana(ctx);
+            ctx.Set("MaxAmount", -1); StageBaseFunc.Convert(ctx); Check(npc.Backpack.Mana.Count == 4, "非正请求不删除");
+            ctx.Set("Amount", 5); StageBaseFunc.ReduceMana(ctx);
             Check(npc.Backpack.Mana.Count == 0 && card.LitCount == 3, "减灵部分成功且不影响卡上资源");
             npc.ReduceMP(3);
             empty = npc.Backpack.EmptyCells();
             npc.Backpack.PlaceMana(empty[0], ElementType.Jin); npc.Backpack.PlaceMana(empty[1], ElementType.Huo);
             ctx.Set("Element", "Jin"); ctx.Set("MaxAmount", 5); before = npc.GetMp();
-            CombatBaseFunc.Convert(ctx);
+            StageBaseFunc.Convert(ctx);
             Check(npc.GetMp() == before + 1 && npc.Backpack.Mana.Count == 1 && npc.Backpack.Mana.Values.Single().Equals(ElementType.Huo), "元素过滤与候选不足只回收实际数量");
             var mp = npc.GetMp(); npc.RecoverMP(-2); npc.ReduceMP(-2); Check(npc.GetMp() == mp, "非正MP操作无副作用");
             scene.Cleanup();
@@ -137,7 +137,7 @@ namespace UnityWorld.Tests
             npc.Backpack.PlaceMana(new(4, 0), ElementType.Jin);
             using var lua = new NLua.Lua(); lua.LoadCLRPackage(); lua["API"] = APIMgr.Instance;
             var scripts = Path.Combine(Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!, "LuaScripts");
-            lua.DoString(File.ReadAllText(Path.Combine(scripts, "CombatNpc_Action.lua")));
+            lua.DoString(File.ReadAllText(Path.Combine(scripts, "StageNpc_Action.lua")));
             lua.DoString("function chain(ctx) ReduceMana(ctx, 'Self', 'None', 3); Draw(ctx, 'Self', 1) end");
             var apply = (NLua.LuaTable)lua.DoString("return {Apply=function(self,ctx) ReduceMana(ctx, 'Self', 'None', 3) end}")[0];
             card.env = apply; card.ScanLuaHooks();
@@ -159,7 +159,7 @@ namespace UnityWorld.Tests
             var card = npc.GetField().Single(c => c.Id == source.Id);
             var ctx = Ctx(npc, "Self", card);
             ctx.Set("StatId", "__unknown_stat__");
-            foreach (var action in new Func<APIContext, APIContext>[] { CombatBaseFunc.AddStatBuff, CombatBaseFunc.AddCardStatBuff })
+            foreach (var action in new Func<APIContext, APIContext>[] { StageBaseFunc.AddStatBuff, StageBaseFunc.AddCardStatBuff })
             {
                 var rejected = false;
                 try { action(ctx); }
@@ -190,7 +190,7 @@ namespace UnityWorld.Tests
             string[] names = ["OnCardEnter", "OnBattleStart", "OnRoundStart"];
             foreach (string name in names)
                 EventMgr.Instance.RegisterEvent("passive-event-timing", name, ScopeKey.Global, listener);
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             try
             {
                 scene.Init(93471, [(first, CombatTeam.TeamA), (second, CombatTeam.TeamB)], 500);

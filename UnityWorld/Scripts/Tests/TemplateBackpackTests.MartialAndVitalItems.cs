@@ -34,7 +34,7 @@ namespace UnityWorld.Tests
             var npc = NpcMgr.Instance.Assemble(template);
             var sword = npc.GetAllCards().Single(c => c.DefineId == "card_fabao_jian");
             var layout = npc.GetBackpackSnapshot();
-            Check(npc.GetCombatCardSnapshot().EquippedFaBao.Contains(sword.Id), "斜放长剑末格覆盖装备格");
+            Check(npc.GetStageCardSnapshot().EquippedFaBao.Contains(sword.Id), "斜放长剑末格覆盖装备格");
             NpcSystemBackpack.SetPosition(layout, sword, new(2, 2), BackpackRotation.None);
             var rejected = NpcMgr.Instance.BackpackSystem.SaveDraft(npc, NpcMgr.Instance.CardSystem.GetData(npc.Id), layout, []);
             Check(!rejected.Success && rejected.Issues.Any(s => s.Contains("父卡")) &&
@@ -81,8 +81,8 @@ namespace UnityWorld.Tests
             Check(forms.Length == 3 && !npc.GetAllCards().Any(card => IsForm(card) && card.ParentCardId == swords[1].Id),
                 "只给首次压格的法宝发招式");
             Check(npc.GetFieldSize() == sp + 3 && forms.All(card => npc.GetFieldIds().Contains(card.Id)) &&
-                npc.GetCombatCardSnapshot().EquippedFaBao.SequenceEqual([swords[0].Id]), "长剑末格压装备格自动摆放，只有命中的实例生效");
-            var battle = new CombatScene();
+                npc.GetStageCardSnapshot().EquippedFaBao.SequenceEqual([swords[0].Id]), "长剑末格压装备格自动摆放，只有命中的实例生效");
+            var battle = new CombatStage();
             battle.Init(8123, [(npc, CombatTeam.TeamA), (BackpackModelTests.CreateNpc(), CombatTeam.TeamB)]);
             var departed = new List<int>();
             var leave = new DelegateEventListener((_, _, args) => departed.Add(((APIContext)args).SourceCard.Id));
@@ -97,7 +97,7 @@ namespace UnityWorld.Tests
                 Check(!owner.TryRecall(equipped), "召回沿用已装备法宝离场保护");
                 var remove = new APIContext { Caster = owner, Scene = battle, SourceCard = equipped, CardTargets = [equipped, unequipped] };
                 remove.Set("Domain", "Selected");
-                CombatBaseFunc.RemoveCard(remove);
+                StageBaseFunc.RemoveCard(remove);
                 owner.DealFieldChange();
                 Check(departed.SequenceEqual([unequipped.Id]) &&
                     owner.GetField().Contains(equipped) && !owner.GetField().Contains(unequipped) &&
@@ -218,7 +218,7 @@ namespace UnityWorld.Tests
                 var projected = NpcMgr.ResolveTemplateSpace(top, CultivationDefineMgr.Instance.Get(top.MainGongFaId),
                     CardDefineMgr.Instance.Get, ShapeDefineMgr.Instance.Get);
                 var topNpc = NpcMgr.Instance.Assemble(Copy(top));
-                var topBattle = CombatNpc.CreateCombatNpc(topNpc);
+                var topBattle = StageNpc.CreateStageNpc(topNpc);
                 Check(projected.MainOrigin == new BackpackCell(0, 3) && projected.Height == 8 &&
                     topBattle.Backpack.GetLayoutSnapshot().ValidCells.SequenceEqual(projected.ValidCells) &&
                     topNpc.GetFieldSize() == 6 &&
@@ -226,7 +226,7 @@ namespace UnityWorld.Tests
                     "上扩包在预检和重载后保留固定格、SP 及八行扫描空间");
 
                 var opponent = NpcMgr.Instance.Assemble(Basic());
-                var scene = new CombatScene();
+                var scene = new CombatStage();
                 scene.Init(8123, [(right, CombatTeam.TeamA), (opponent, CombatTeam.TeamB)], 99);
                 try
                 {
@@ -234,11 +234,11 @@ namespace UnityWorld.Tests
                     scene.Start();
                     var owner = scene.GetCombatants()[right.Id];
                     var vital = owner.GetField().Single(item => item.Id == vitalId);
-                    Check(!owner.SlideCombatCard(vital, CombatCardSlideType.Up), "战斗内不能滑动本命物");
+                    Check(!owner.SlideStageCard(vital, StageCardSlideType.Up), "战斗内不能滑动本命物");
                     Check(!owner.TryRecall(vital), "召回本命物失败且保留扩展格");
                     var remove = new APIContext { Caster = owner, Scene = scene, SourceCard = vital };
                     remove.Set("Domain", "Self");
-                    CombatBaseFunc.RemoveCard(remove);
+                    StageBaseFunc.RemoveCard(remove);
                     owner.DealFieldChange();
                     Check(owner.Backpack.GetCardCells(vitalId).Count == 3 &&
                         !owner.Backpack.IsValid(new(7, 0)) && owner.Backpack.Capacity == 31, "战斗内锁定本命与有效空间");
@@ -268,17 +268,17 @@ namespace UnityWorld.Tests
                 var paired = NpcMgr.Instance.Assemble(Copy(two));
                 var pairedLayout = paired.GetBackpackSnapshot();
                 int firstVital = pairedLayout.PlacedCards[1].CardId, secondVital = pairedLayout.PlacedCards[2].CardId;
-                var combatBackpack = CombatNpc.CreateCombatNpc(paired).Backpack;
+                var combatBackpack = StageNpc.CreateStageNpc(paired).Backpack;
                 Check(combatBackpack.IsVitalCard(firstVital) && combatBackpack.IsVitalCard(secondVital) &&
                     !combatBackpack.IsVitalCard(pairedLayout.PlacedCards[3].CardId) &&
                     pairedLayout.ExpansionCells.Count() == 3, "模板保留多个本命，重叠扩展格只计一次");
                 paired.UnassignCard(firstVital);
                 Check(paired.GetBackpackCardPosition(pairedLayout.PlacedCards[3].CardId) == new BackpackPosition(4, 6) &&
-                    CombatNpc.CreateCombatNpc(paired).Backpack.IsVitalCard(secondVital),
+                    StageNpc.CreateStageNpc(paired).Backpack.IsVitalCard(secondVital),
                     "拆一件后另一件保留共享扩展格");
                 var placed = paired.GainCard(card.ID);
                 paired.PlaceBackpackCard(placed.Id, 2, 5);
-                Check(CombatNpc.CreateCombatNpc(paired).Backpack.IsVitalCard(placed.Id), "已有本命仍可贴边拼接另一件");
+                Check(StageNpc.CreateStageNpc(paired).Backpack.IsVitalCard(placed.Id), "已有本命仍可贴边拼接另一件");
 
                 var loose = right.GainCard(card.ID);
                 right.PlaceBackpackCard(loose.Id, 1, 4);
@@ -296,9 +296,9 @@ namespace UnityWorld.Tests
                 Check(right.GetBackpackPlacements().Count == 0 && right.GetFieldIds().Count == 0 &&
                     right.GetAllCardIds().Contains(dependent) && !right.GetAllCardIds().Contains(loose.Id) &&
                     !right.HasTrait("PracticePath_Hun"), "失去本命物时清空配装并保留其他卡");
-                Check(CombatNpc.CreateCombatNpc(right) == null, "失去本命物后拒绝进战");
+                Check(StageNpc.CreateStageNpc(right) == null, "失去本命物后拒绝进战");
                 right.SelectMainGongFa(layout.PlacedCards[0].CardId);
-                Check(CombatNpc.CreateCombatNpc(right).Backpack.Capacity == 25,
+                Check(StageNpc.CreateStageNpc(right).Backpack.Capacity == 25,
                     "重新选择仍持有的主功法后可以进战");
             }
             finally { card.SizeShape = original; }

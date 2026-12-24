@@ -1,5 +1,5 @@
 using System.Numerics;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
@@ -172,7 +172,7 @@ internal static class BattleStageFootworkChecks
         Check(with < without, "同一随机样本开回正后的长期偏移更小");
         return (without / 100, with / 100);
 
-        void Advance(BattleStageFootwork stage, CombatPresentationEvent fact)
+        void Advance(BattleStageFootwork stage, StagePresentationEvent fact)
         {
             var move = stage.Commit(stage.Plan(fact)!);
             Check((move.First.Moves || stage.Feet[move.First.NpcId] == move.First.Start) &&
@@ -219,17 +219,17 @@ internal static class BattleStageFootworkChecks
         new NpcSnapshot(id, id.ToString(), id <= partySize ? "TeamA" : "TeamB", "Active",
             100, 0, 0, 0, null, null, null, new(1, 1, 1, 0, 0, 1, 0, 0, 0, [new(0, 0)], []) { ScanBatches = [new(BackpackScanMode.TopDown, 0, [new(0, 0)])] }, [], [], null)).ToArray();
 
-    private static CombatPresentationEvent Contest(string a, string b, int first = 1, int second = 2,
+    private static StagePresentationEvent Contest(string a, string b, int first = 1, int second = 2,
         int pointsA = 5, int pointsB = 5, int sequence = 1) =>
-        new(1, sequence, false, CombatPresentationKind.ContestResolved, first, null, 1, null, 1, null,
+        new(1, sequence, false, StagePresentationKind.ContestResolved, first, null, 1, null, 1, null,
             Contest: new(new(first, Card, 1, a, "None", pointsA), new(second, Card, 2, b, "None", pointsB),
                 pointsA == pointsB ? null : pointsA > pointsB ? first : second, Math.Abs(pointsA - pointsB)));
 
-    private static CombatPresentationEvent Direct(string type, int source = 1, int target = 2, int sequence = 1) =>
-        new(1, sequence, false, CombatPresentationKind.DamageResolved, target, null, 1, null, null, null,
+    private static StagePresentationEvent Direct(string type, int source = 1, int target = 2, int sequence = 1) =>
+        new(1, sequence, false, StagePresentationKind.DamageResolved, target, null, 1, null, null, null,
             Damage: new(source, Card, target, 10, 5, 5, 0, type, "None"));
 
-    private static readonly CombatPresentationCard Card = new(1, "card", "测试", 1, [], [], [], [], []);
+    private static readonly StagePresentationCard Card = new(1, "card", "测试", 1, [], [], [], [], []);
 
     private static void Check(bool condition, string reason)
     {

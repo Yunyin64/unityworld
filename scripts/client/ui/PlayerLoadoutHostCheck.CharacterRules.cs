@@ -18,7 +18,7 @@ internal static partial class PlayerLoadoutHostCheck
         var tree = overlay.GetTree();
         var actor = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
         NpcMgr.Instance.Add(actor.Id, actor);
-        int mainId = actor.GetCombatCardSnapshot().MainGongFaCardId!.Value;
+        int mainId = actor.GetStageCardSnapshot().MainGongFaCardId!.Value;
         CultivationMgr.Instance.AddCultivation(actor, "wu_stone_body", 180);
         overlay.Open(actor);
         var cards = ReadView(overlay).Cards;
@@ -161,7 +161,7 @@ internal static partial class PlayerLoadoutHostCheck
             "两个固定详情显示各自的修炼状态。");
         Click(tree.Root, woodPractice.GetGlobalTransformWithCanvas() * (woodPractice.Size / 2));
         Check(actor.GetNowGongFaData()?.Id == wood.Id && woodPractice.ButtonPressed && !goldPractice.ButtonPressed &&
-            actor.GetCombatCardSnapshot().MainGongFaCardId == gold.Id, "点木法同步取消金法，出战主功法保持金法。");
+            actor.GetStageCardSnapshot().MainGongFaCardId == gold.Id, "点木法同步取消金法，出战主功法保持金法。");
         Click(tree.Root, woodPractice.GetGlobalTransformWithCanvas() * (woodPractice.Size / 2));
         Check(actor.GetNowGongFaData() == null && !woodPractice.ButtonPressed, "再次点击已勾选的功法后停练。");
         DetailTips.ClearPinnedCards(overlay);
@@ -177,7 +177,7 @@ internal static partial class PlayerLoadoutHostCheck
     {
         var define = NpcDefineMgr.Instance.Get("monster_wolf_0");
         var opponent = NpcMgr.Instance.Assemble(define);
-        var combat = new CombatScene();
+        var combat = new CombatStage();
         combat.Init(7481, [(actor, CombatTeam.TeamA), (opponent, CombatTeam.TeamB)], 100);
         try
         {
@@ -198,7 +198,7 @@ internal static partial class PlayerLoadoutHostCheck
     private static void CheckPathBattle(Npc actor, int cardId, bool vital)
     {
         var opponent = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("monster_wolf_0"));
-        var combat = new CombatScene();
+        var combat = new CombatStage();
         combat.Init(7482, [(actor, CombatTeam.TeamA), (opponent, CombatTeam.TeamB)], 100);
         try
         {
@@ -248,7 +248,7 @@ internal static partial class PlayerLoadoutHostCheck
         const string modifierSource = "soul-reserve-host-check";
         actor.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, modifierSource));
         actor.Stats.AddModifier("SpMax", StatModifier.Override(actor.GetFieldSize() + exchange.GetSize() + sword.GetSize() + supply.GetSize(), modifierSource));
-        var combat = new CombatScene();
+        var combat = new CombatStage();
         Control? observer = null;
         try
         {

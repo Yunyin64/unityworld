@@ -1,17 +1,15 @@
-using System.Collections;
 using UnityWorld.Core;
-using UnityWorld.Game.Data;
-using UnityWorld.Game.Domain;
 using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Game.Domain
 {
-    public class CombatMgr : IGameplayMgrBase,ISoulBase
+    /// <summary>组织正式战斗，在完整结算后统一写回世界。</summary>
+    public class CombatMgr : IGameplayMgrBase, ISoulBase
     {
-        /// <summary>按首位参战者编号索引的战斗场景</summary>
-        public Dictionary<int,CombatScene> combatScenes = new();
+        /// <summary>按首位参战者编号索引的进行中战斗，退出后不再持有局内副本</summary>
+        public Dictionary<int, CombatStage> combatScenes = new();
         /// <summary>串行执行世界战斗和回写的锁</summary>
-        private readonly object _worldCombatGate = new();
+        private readonly object worldCombatGate = new();
         /// <summary>战斗管理器名称</summary>
         public string Name => "战斗管理器";
 
@@ -36,10 +34,14 @@ namespace UnityWorld.Game.Domain
              
         }
 
-        /// <summary>保留世界结束回调</summary>
+        /// <summary>世界结束时释放仍登记的场景。</summary>
         public void End()
         {
-             
+            lock (worldCombatGate)
+            {
+                foreach (var stage in combatScenes.Values.ToArray()) stage.Cleanup();
+                combatScenes.Clear();
+            }
         }
 
         /// <summary>保留管理器初始化入口</summary>
@@ -97,16 +99,25 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public CombatResult RunCombat(IEnumerable<(Npc npc, CombatTeam team)> teamA, IEnumerable<(Npc npc, CombatTeam team)> teamB)
         {
-            lock (_worldCombatGate)
+            lock (worldCombatGate)
             {
                 var participants = teamA.Concat(teamB).ToArray();
-                var combatScene = new CombatScene();
-                var sceneId = participants[0].npc.Id;
-                if (!combatScene.Init(12345, participants, 2000).Success) return null;
-                combatScenes[sceneId] = combatScene;
-                var result = combatScene.Run();
-                result.CommitToWorld(participants, combatScene.RandomIndex);
-                return result;
+                var stage = new CombatStage();
+                if (!stage.Init(12345, participants, 2000).Success) return null;
+
+                // 保留进行中战斗的查询入口。成功、异常和回写失败都必须释放这次登记。
+                int sceneId = participants[0].npc.Id;
+                combatScenes.Add(sceneId, stage);
+                try
+                {
+                    var result = stage.Run();
+                    result.CommitToWorld(participants, stage.RandomIndex);
+                    return result;
+                }
+                finally
+                {
+                    combatScenes.Remove(sceneId);
+                }
             }
         }
     }

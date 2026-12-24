@@ -28,7 +28,7 @@ internal static class CombatBenchmarkChecks
             var target = NpcMgr.Instance.Assemble(dummy);
             actor.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, dummy.ID));
             target.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, dummy.ID));
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             scene.Init(1, [(actor, CombatTeam.TeamA), (target, CombatTeam.TeamB)], 200);
             var a = scene.GetCombatants()[actor.Id];
             var b = scene.GetCombatants()[target.Id];
@@ -185,7 +185,7 @@ internal static class CombatBenchmarkChecks
         });
         a.GainCard(artifactCard);
         a.PlaceBackpackCard(artifactCard.Id, 1, 1);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(2, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 60);
         try
         {

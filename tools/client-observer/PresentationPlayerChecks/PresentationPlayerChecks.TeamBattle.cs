@@ -1,5 +1,5 @@
 using System.Numerics;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
@@ -20,17 +20,17 @@ public static partial class PresentationPlayerChecks
         }
     };
 
-    private static CombatPresentationEvent TeamContest(long sequence, int first, int second,
+    private static StagePresentationEvent TeamContest(long sequence, int first, int second,
         string firstType = "Zhan", string secondType = "Parry") =>
-        Fact(CombatPresentationKind.ContestResolved, sequence, first) with
+        Fact(StagePresentationKind.ContestResolved, sequence, first) with
         {
             ContestId = sequence + 700,
             Contest = new(new(first, Card(first * 10 + 1), null, firstType, "Shui", 12),
                 new(second, Card(second * 10 + 1), null, secondType, "Jin", 10), first, 2)
         };
 
-    private static CombatPresentationEvent TeamHit(long sequence, int source, int target, string type, long? contestId = null) =>
-        Fact(CombatPresentationKind.DamageResolved, sequence, target) with
+    private static StagePresentationEvent TeamHit(long sequence, int source, int target, string type, long? contestId = null) =>
+        Fact(StagePresentationKind.DamageResolved, sequence, target) with
         {
             ActionId = sequence + 900,
             ContestId = contestId,

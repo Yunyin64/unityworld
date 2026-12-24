@@ -17,7 +17,7 @@ internal sealed class BattleSnapshotProjector
     private readonly Dictionary<int, (float? Hp, float? Mp, float? Sp, BattleActorLook? Appearance)> _initialReferences = new();
     private readonly Dictionary<int, BackpackSnapshot> layouts = new();
 
-    public void CaptureInitial(CombatScene scene)
+    public void CaptureInitial(CombatStage scene)
     {
         layouts.Clear();
         foreach (var npc in scene.GetCombatants().Values)
@@ -28,7 +28,7 @@ internal sealed class BattleSnapshotProjector
         }
     }
     // 布局整场不变。只复制一次纯值和只读集合，刷新时不再查询功法或重排格序。
-    private static BackpackSnapshot CopyLayout(CombatNpc npc)
+    private static BackpackSnapshot CopyLayout(StageNpc npc)
     {
         var pack = npc.Backpack;
         var batches = ReadOnly(pack.ScanBatches.Select(batch => batch with { Cells = ReadOnly(batch.Cells) }));
@@ -54,7 +54,7 @@ internal sealed class BattleSnapshotProjector
         };
     }
 
-    public NpcSnapshot CopyNpc(CombatNpc npc)
+    public NpcSnapshot CopyNpc(StageNpc npc)
     {
         var pack = npc.Backpack;
         if (!layouts.TryGetValue(npc.Id, out var layout)) layouts[npc.Id] = layout = CopyLayout(npc);
@@ -120,7 +120,7 @@ internal sealed class BattleSnapshotProjector
         catch (Exception ex) { return snapshot with { StatReadError = ex.Message }; }
     }
 
-    private static int ReadMax(CombatNpc npc, string key)
+    private static int ReadMax(StageNpc npc, string key)
     {
         var value = npc.Stats.GetReadOnly(key, float.NaN);
         if (!float.IsFinite(value)) throw new InvalidOperationException($"{key} 上限不可用。");

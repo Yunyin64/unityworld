@@ -76,7 +76,7 @@ public static partial class TcaAlignmentTests
         EventMgr.Instance.RegisterEvent("tca-consume-open", "OnRoundStart", ScopeKey.Global, opening);
         EventMgr.Instance.RegisterEvent("tca-consume-exhaust", "OnExhausted", ScopeKey.Global, exhaustion);
         EventMgr.Instance.RegisterEvent("tca-consume-leave", "OnCardLeave", ScopeKey.Global, leaving);
-        var preview = new CombatScene();
+        var preview = new CombatStage();
         try
         {
             preview.Init(7356, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 90);
@@ -93,7 +93,7 @@ public static partial class TcaAlignmentTests
             {
                 ID = "bp_focus", SizeShape = "1", StackMax = 3, Keywords = ["Active", "FaShu", "Consume"]
             });
-            var bulk = CombatCard.CreateFromData(bulkWorld);
+            var bulk = StageCard.CreateFromData(bulkWorld);
             bulk.Owner = owner;
             Check(bulk.TryConsume(2) == 2 && bulk.TryConsume(2) == 1 && bulk.TryConsume(2) == 0 &&
                 consumed.SequenceEqual([(bulk.Id, 2, 1), (bulk.Id, 1, 0)]) && exhausted.Count == 1,
@@ -112,7 +112,7 @@ public static partial class TcaAlignmentTests
                 "最后一次先扣到零并耗尽，攻击待发期间仍在场");
             var freezeContext = new APIContext { Caster = owner, SourceCard = attack, Scene = preview };
             freezeContext.Set("Domain", "Self");
-            CombatBaseFunc.Freeze(freezeContext);
+            StageBaseFunc.Freeze(freezeContext);
             Check(!attack.IsFrozen && freezeContext.CardTargets.Count == 0,
                 "耗尽仍在场的主动卡不会成为冻结目标");
             for (int i = 10; i < 30; i++) preview.Tick();
@@ -124,13 +124,13 @@ public static partial class TcaAlignmentTests
                 "被冻结的失败扫描保留次数与蓄灵");
             while (!preview.IsFinished) preview.Tick();
             var previewResult = preview.GetResult().Get<List<CombatantResult>>("Combatants").Single(value => value.NpcId == a.Id);
-            Check(previewResult.Consumption.Single(entry => entry.CardId == shieldItem.Id) == new CombatConsumptionResult(shieldItem.Id, 1, 0, 0)
+            Check(previewResult.Consumption.Single(entry => entry.CardId == shieldItem.Id) == new StageConsumptionResult(shieldItem.Id, 1, 0, 0)
                 && flexible.GetStack() == 1 && shieldItem.GetStack() == 1 && ordinary.GetStack() == 1,
                 "试战记录实际耗用，世界物品仍保留开战份数");
             Check(stay.ApplyCount == 1 && stay.GetStack() == 0 && owner.GetField().Contains(stay),
                 "非灵活耗尽后仍占格且只使用一次");
 
-            var timedOut = new CombatScene();
+            var timedOut = new CombatStage();
             timedOut.Init(7357, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 10);
             timedOut.Run();
             var timeLimitOwner = timedOut.GetCombatants()[a.Id];
@@ -147,7 +147,7 @@ public static partial class TcaAlignmentTests
                     .Consumption.Single(entry => entry.CardId == shieldItem.Id).FinalCount == 0,
                 "即时护盾物品离场后按原实例提交库存，零份退出备战");
 
-            Check(reserve.GetStack() == 2 && CombatCard.CreateFromData(reserve).ConsumeStack == 2,
+            Check(reserve.GetStack() == 2 && StageCard.CreateFromData(reserve).ConsumeStack == 2,
                 "实战保留剩余两份，下场从实际库存开始");
 
             bool RejectZero(Action attempt)
@@ -218,7 +218,7 @@ public static partial class TcaAlignmentTests
 
         var sand = BackpackModelTests.Place(npc, dust, 2, 0);
         var partners = new[] { (npc, CombatTeam.TeamA), (enemy, CombatTeam.TeamB) };
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7359, partners, 270);
         scene.PreStart();
         scene.Start();
@@ -238,7 +238,7 @@ public static partial class TcaAlignmentTests
         Check(actual[0].GetStack() == 5 && held.GetStack() == 93, "试战快照未写库存");
         BackpackModelTests.Place(npc, "card_item_yaoxiang", 1, 1);
         var ammoItem = BackpackModelTests.Place(npc, "card_item_shuangyu", 2, 1);
-        CombatCard firedItem = null;
+        StageCard firedItem = null;
         var charge = new DelegateEventListener((_, _, args) =>
         {
             if (args is APIContext { Caster: { } caster } && caster.Id == npc.Id)
@@ -255,10 +255,10 @@ public static partial class TcaAlignmentTests
             !npc.GetAllCardIds().Contains(actual[0].Id) && npc.GetBackpackCardPosition(actual[0].Id) == null &&
             actual[1].GetStack() == 5 && held.GetStack() == 93, "正式战斗只清除耗尽的堆及登记");
         Check(firedItem?.CurrentAmount == 0 && CardMgr.Instance.GetById(ammoItem.Id) == ammoItem &&
-            CombatCard.CreateFromData(ammoItem).CurrentAmount == 2, "正式战斗中的空弹饰品留库，下场满弹");
+            StageCard.CreateFromData(ammoItem).CurrentAmount == 2, "正式战斗中的空弹饰品留库，下场满弹");
         scene.Cleanup();
 
-        void TryCards(string[] ids, Action<CombatNpc> steps)
+        void TryCards(string[] ids, Action<StageNpc> steps)
         {
             var tested = BackpackModelTests.CreateNpc();
             tested.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "item-cases"));
@@ -268,7 +268,7 @@ public static partial class TcaAlignmentTests
                 var card = definition.Keywords?.Contains("Consume") == true ? tested.GainCard(ids[i], 3) : tested.GainCard(ids[i]);
                 tested.PlaceBackpackCardInternal(card.Id, i + 1, 0);
             }
-            var trial = new CombatScene();
+            var trial = new CombatStage();
             trial.Init(7360, [(tested, CombatTeam.TeamA), (enemy, CombatTeam.TeamB)], 160);
             try
             {
@@ -279,13 +279,13 @@ public static partial class TcaAlignmentTests
             finally { trial.Cleanup(); }
         }
 
-        void ScanFirstRow(CombatNpc actor)
+        void ScanFirstRow(StageNpc actor)
         {
             int next = actor.Scene.CurrentTick + (actor.Backpack.Row == 0 ? 1 : actor.Backpack.Height - actor.Backpack.Row + 1) * 10;
             while (actor.Scene.CurrentTick < next && !actor.Scene.IsFinished) actor.Scene.Tick();
         }
 
-        bool Fire(CombatCard card, ElementType element)
+        bool Fire(StageCard card, ElementType element)
         {
             Check(card.TryChargeMana(element), $"{card.DisplayName} 能蓄满费用");
             int before = card.UseCount;
@@ -299,7 +299,7 @@ public static partial class TcaAlignmentTests
         const string harmony = "card_item_hehe_dan";
         const string fireSand = "card_item_yinhuosha";
         const string fang = "card_monster_langya";
-        CombatCard Find(CombatNpc owner, string id) => owner.GetField().Single(card => card.DefineId == id);
+        StageCard Find(StageNpc owner, string id) => owner.GetField().Single(card => card.DefineId == id);
 
         TryCards([stone, "bp_attack"], owner =>
         {
@@ -354,7 +354,7 @@ public static partial class TcaAlignmentTests
             var pendant = Find(owner, jade);
             Check(Fire(pendant, ElementType.Shui) && Fire(pendant, ElementType.Shui) &&
                 owner.ShieldValue == 6 && pendant.CurrentAmount == 0, "玉佩两次各给 3 盾，余弹归零");
-            Check(CombatCard.CreateFromData(CardMgr.Instance.GetById(pendant.Id)).CurrentAmount == 2,
+            Check(StageCard.CreateFromData(CardMgr.Instance.GetById(pendant.Id)).CurrentAmount == 2,
                 "下一场玉佩仍为满弹");
         });
 

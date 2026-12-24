@@ -12,7 +12,7 @@ namespace UnityWorld.Game.Domain.Combat
             var a = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
             var b = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_b"));
             LogMgr.Instance.Dbg("真实模板背包战斗：test_npc_a / test_npc_b；主功法与位置直接来自JSON，种子12345。");
-            var scene = new CombatScene();
+            var scene = new CombatStage();
             try
             {
                 scene.Init(12345, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 5000);

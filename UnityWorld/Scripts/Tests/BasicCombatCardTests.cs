@@ -39,7 +39,7 @@ public static class BasicCombatCardTests
         var martial = fighters["test_npc_a"];
         Check(martial.GetPath() == PracticePath.Wu && fighters["test_npc_b"].GetPath() == PracticePath.Ling &&
             fighters["monster_wolf_0"].GetPath() == PracticePath.None, "保留武修、灵修、怪物的装配规则");
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         try
         {
             Check(scene.Init(173, [(martial, CombatTeam.TeamA), (fighters["test_npc_b"], CombatTeam.TeamB)]).Success, "真实配装进战");
@@ -78,7 +78,7 @@ public static class BasicCombatCardTests
         }
     }
 
-    private static void Use(CombatCard card, params ElementType[] mana)
+    private static void Use(StageCard card, params ElementType[] mana)
     {
         foreach (var element in mana) Check(card.TryChargeMana(element), card.DefineId + " 蓄灵");
         bool used = false;
@@ -102,7 +102,7 @@ public static class BasicCombatCardTests
         BackpackModelTests.Place(a, "card_item_jie_yuan_huan", 3, 2);
         BackpackModelTests.Place(b, "card_fabao_hou_dun", 1, 0);
         BackpackModelTests.Place(b, "card_basic_lei_ji", 3, 0);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         try
         {
             Check(scene.Init(171, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)]).Success, "符箓样本装配");
@@ -133,7 +133,7 @@ public static class BasicCombatCardTests
             {
                 var ctx = new APIContext { Caster = owner, Scene = scene };
                 ctx.Set("Loser", rival);
-                scene.TriggerCombatEvent("OnContestOverflow", ctx);
+                scene.TriggerEvent("OnContestOverflow", ctx);
             }
             Lose();
             Check(rival.ShieldValue == 0, "未激活法宝不响应");
@@ -155,7 +155,7 @@ public static class BasicCombatCardTests
         BackpackModelTests.Place(a, "card_item_jie_gu_dan", 2, 1);
         BackpackModelTests.Place(a, "card_wound_crush", 3, 1);
         BackpackModelTests.Place(a, "card_wound_huo", 4, 1);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         try
         {
             Check(scene.Init(172, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)]).Success, "法术样本装配");
@@ -163,7 +163,7 @@ public static class BasicCombatCardTests
             scene.Start();
             var owner = scene.GetCombatants()[a.Id];
             var rival = scene.GetCombatants()[b.Id];
-            CombatCard Find(string id) => owner.GetField().Single(c => c.DefineId == id);
+            StageCard Find(string id) => owner.GetField().Single(c => c.DefineId == id);
             owner.ChangeShield(6);
             Use(Find("card_basic_po_fu_chen_zhou"), ElementType.Huo);
             Check(owner.ShieldValue == 0 && owner.GetAllModifiers().Single(m => m.DefineId == "Attack_Changed_Once").CurrentStack == 6, "按实际扣盾强化");
@@ -192,7 +192,7 @@ public static class BasicCombatCardTests
         BackpackModelTests.Place(a, "card_item_ling_zhu_huo", 2, 0);
         var extraCard = BackpackModelTests.Place(a, "bp_main_6x5", 3, 0);
         BackpackModelTests.Place(b, "card_item_suo_huo_yin", 1, 0);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         using var lua = new NLua.Lua();
         try
         {

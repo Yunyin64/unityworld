@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.UI;
 
@@ -363,7 +362,7 @@ public partial class PlayerCardLoadout
 
     private PlayerLoadoutCardView RequireEditableCard(int cardId)
     {
-        if (actor == null || actor is CombatNpc || !ReferenceEquals(NpcMgr.Instance.GetById(actor.Id), actor))
+        if (actor == null || actor is StageNpc || !ReferenceEquals(NpcMgr.Instance.GetById(actor.Id), actor))
             throw new InvalidOperationException("只能更改当前世界中角色的战前功法背包。");
         return FindCard(cardId) ?? throw new InvalidOperationException("未持有这张卡。");
     }

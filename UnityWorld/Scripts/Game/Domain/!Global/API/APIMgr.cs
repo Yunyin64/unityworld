@@ -2,7 +2,6 @@ using System.Collections;
 using System.Reflection;
 using UnityWorld.Game.Data;
 using UnityWorld.Core;
-using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Game.Domain
 {
@@ -293,13 +292,13 @@ namespace UnityWorld.Game.Domain
 
         
         /// <summary>按指定范围名查询目标卡</summary>
-        public List<CombatCard> GetTargetCard(string key, APIContext ctx)
+        public List<StageCard> GetTargetCard(string key, APIContext ctx)
         {
            return Funcs.GetTargetCard(key,ctx);
         }
 
         /// <summary>按指定范围名查询目标角色</summary>
-        public List<CombatNpc> GetTargetNpc(string key, APIContext ctx)
+        public List<StageNpc> GetTargetNpc(string key, APIContext ctx)
         {
            return Funcs.GetTargetNpc(key,ctx);
         }

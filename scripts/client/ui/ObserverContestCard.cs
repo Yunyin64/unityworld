@@ -1,6 +1,6 @@
 using Godot;
 using System;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI;
 
@@ -22,7 +22,7 @@ public partial class ObserverContestCard : Control
     private bool _won;
     private string _contestType = "Zhan";
     private Color _element = ObserverArtCatalog.ElementColor("Jin");
-    private CombatPresentationCard? shownCard;
+    private StagePresentationCard? shownCard;
     private bool directStrike;
     private ObserverArtCatalog? _art;
 
@@ -63,7 +63,7 @@ public partial class ObserverContestCard : Control
         => Submit(art, action.Card, action.ContestType, action.Element, action.Value.ToString(),
             bounds, opacity, left, won, direct: false);
 
-    internal void Submit(ObserverArtCatalog art, CombatPresentationCard source, DamagePresentation impact, int? strikePoints,
+    internal void Submit(ObserverArtCatalog art, StagePresentationCard source, DamagePresentation impact, int? strikePoints,
         Rect2 bounds, float opacity, bool left)
     {
         // 旧回放只有实际结算，保留可核对的伤害数字。
@@ -72,7 +72,7 @@ public partial class ObserverContestCard : Control
         Submit(art, source, impact.DamageType, impact.Element, value, bounds, opacity, left, won: false, direct: true);
     }
 
-    private void Submit(ObserverArtCatalog art, CombatPresentationCard source, string type, string element,
+    private void Submit(ObserverArtCatalog art, StagePresentationCard source, string type, string element,
         string value, Rect2 bounds, float opacity, bool left, bool won, bool direct)
     {
         bool resized = Size != bounds.Size;

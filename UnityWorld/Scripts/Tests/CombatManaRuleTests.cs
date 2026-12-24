@@ -91,20 +91,20 @@ public static class CombatManaRuleTests
         {
             var combatNpc = next.GetCombatants()[npc.Id];
             var wound = combatNpc.GetField().Single(card => card.Id == woundCard.Id);
-            Check(!combatNpc.SlideCombatCard(wound, CombatCardSlideType.Down), "直接请求不能移动固定重伤");
+            Check(!combatNpc.SlideStageCard(wound, StageCardSlideType.Down), "直接请求不能移动固定重伤");
             var ctx = new APIContext { Caster = combatNpc, SourceCard = wound, Scene = next };
             ctx.Set("Direction", "Down");
             foreach (var domain in new[] { "Self", "Selected" })
             {
                 ctx.CardTargets = [wound];
                 ctx.Set("Domain", domain);
-                CombatBaseFunc.SlideCard(ctx);
+                StageBaseFunc.SlideCard(ctx);
                 Check(ctx.GetValue("MovedCount", -1) == 0, "位移 Action 排除指定的固定重伤");
             }
             ctx.Set("Domain", "Self");
             ctx.Set("Size", 2);
             ctx.Set("Exact", true);
-            CombatBaseFunc.RemoveRandomWound(ctx);
+            StageBaseFunc.RemoveRandomWound(ctx);
             combatNpc.DealFieldChange();
             Check(!combatNpc.GetField().Contains(wound), "固定重伤仍可作为治愈目标");
         }
@@ -187,7 +187,7 @@ public static class CombatManaRuleTests
         var npc = Character();
         var other = Character();
         var participants = new[] { (npc, CombatTeam.TeamA), (other, CombatTeam.TeamB) };
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(4711, participants, 1);
         scene.PreStart();
         scene.Start();
@@ -199,7 +199,7 @@ public static class CombatManaRuleTests
             var first = owner.AddWound("bp_wound_small");
             var second = owner.AddWound("bp_wound_small");
             owner.DealFieldChange();
-            Check(owner.SlideCombatCard(first, CombatCardSlideType.Down), "普通伤口可在战斗内移动");
+            Check(owner.SlideStageCard(first, StageCardSlideType.Down), "普通伤口可在战斗内移动");
             firstPosition = owner.Backpack.GetCardPosition(first.Id).Value;
             secondPosition = owner.Backpack.GetCardPosition(second.Id).Value;
             scene.Tick();
@@ -212,7 +212,7 @@ public static class CombatManaRuleTests
         outcomes.Add(new CombatantResult
         {
             NpcId = other.Id, Team = CombatTeam.TeamB,
-            Consumption = [new CombatConsumptionResult(-1, 1, 0, 0)]
+            Consumption = [new StageConsumptionResult(-1, 1, 0, 0)]
         });
         var commit = typeof(CombatResult).GetMethod("CommitToWorld",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
@@ -256,16 +256,16 @@ public static class CombatManaRuleTests
         return card;
     }
 
-    private static CombatScene Start(Npc a, Npc b)
+    private static CombatStage Start(Npc a, Npc b)
     {
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(4711, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 180);
         scene.PreStart();
         scene.Start();
         return scene;
     }
 
-    private static bool Charge(CombatNpc owner, CombatCard card, ElementType element)
+    private static bool Charge(StageNpc owner, StageCard card, ElementType element)
     {
         var cell = owner.Backpack.EmptyCells()[0];
         owner.Backpack.PlaceMana(cell, element);
@@ -360,7 +360,7 @@ public static class CombatManaRuleTests
             for (int i = 0; i < 48 && hits.Count < 3; i++)
             {
                 cleared.Clear();
-                CombatBaseFunc.ReduceMana(ctx);
+                StageBaseFunc.ReduceMana(ctx);
                 var fact = scene.DrainPresentationEvents().Single(e => e.ManaRemoved != null);
                 var lost = cells.Single(c => !bag.Mana.ContainsKey(c));
                 var element = lost == cells[2] ? ElementType.Huo : ElementType.Dust;
@@ -373,20 +373,20 @@ public static class CombatManaRuleTests
             }
             Check(hits.SetEquals(cells), "一火两尘均可被随机减灵抽中");
             ctx.Set("Element", "Huo");
-            CombatBaseFunc.ReduceMana(ctx);
+            StageBaseFunc.ReduceMana(ctx);
             Check(scene.DrainPresentationEvents().Single(e => e.ManaRemoved != null).ManaRemoved.Element == "Huo"
                 && bag.Mana.Count == 2, "指定火只移除火");
             ctx.Set("Element", "None");
             ctx.Set("MaxAmount", 2);
             owner.ReduceMP(2);
             var mp = owner.GetMp();
-            CombatBaseFunc.Convert(ctx);
+            StageBaseFunc.Convert(ctx);
             Check(owner.GetMp() == mp && bag.Mana.Count == 2 && scene.DrainPresentationEvents().All(e => e.ManaRemoved == null),
                 "盘面只剩尘时回收不会扣尘或回蓝");
             ctx.Set("Element", "Dust");
             ctx.Set("Amount", 3);
             cleared.Clear();
-            CombatBaseFunc.ReduceMana(ctx);
+            StageBaseFunc.ReduceMana(ctx);
             Check(cleared.Count == 2 && cleared.ToHashSet().SetEquals(cells.Take(2))
                 && !bag.Mana.Any() && scene.DrainPresentationEvents().Count(e => e.ManaRemoved?.Element == "Dust") == 2,
                 "点名软尘按实际数量移除，每格一次消散");
@@ -474,7 +474,7 @@ public static class CombatManaRuleTests
             var actor = scene.GetCombatants()[npc.Id];
             var bag = actor.Backpack;
             var source = new BackpackCell(2, 2);
-            CombatCard Find(Card card) => actor.GetField().Single(c => c.Id == card.Id);
+            StageCard Find(Card card) => actor.GetField().Single(c => c.Id == card.Id);
             Check(bag.ManaTargetDistance(source, bag.GetCardCells(edge.Id)) == 1 &&
                 bag.ManaTargetDistance(source, bag.GetCardCells(far.Id)) == 2 &&
                 bag.SelectManaTarget(source, ElementType.Jin, [Find(far), Find(edge)]).Id == edge.Id,
@@ -492,7 +492,7 @@ public static class CombatManaRuleTests
         var npc = BackpackModelTests.CreateNpc(5, 5, mainCell: new(2, 2));
         var other = Character();
         npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(3, "扫法补灵"));
-        var method = NpcSystemBackpack.GetMainDefinition(npc.GetCombatCardSnapshot());
+        var method = NpcSystemBackpack.GetMainDefinition(npc.GetStageCardSnapshot());
         string Draw(BackpackScanMode mode)
         {
             method.ScanMode = mode;
@@ -538,7 +538,7 @@ public static class CombatManaRuleTests
         try
         {
             var owner = scene.GetCombatants()[a.Id];
-            CombatCard Find(Card c) => owner.GetField().Single(current => current.Id == c.Id);
+            StageCard Find(Card c) => owner.GetField().Single(current => current.Id == c.Id);
             var source = new BackpackCell(2, 0);
             Check(owner.Backpack.SelectManaTarget(source, ElementType.Huo, [Find(generic), Find(cheap)]) == Find(cheap),
                 "远处缺火先于近处通用");
@@ -552,7 +552,7 @@ public static class CombatManaRuleTests
                 && Charge(owner, card, ElementType.Huo) && card.HasActivationResources(), "木先填通用，火留给本色");
             var ctx = new APIContext { Caster = owner, SourceCard = card, Scene = scene };
             ctx.Set("Domain", "Self"); ctx.Set("Element", "Huo"); ctx.Set("Amount", 1);
-            CombatBaseFunc.StripCardMana(ctx);
+            StageBaseFunc.StripCardMana(ctx);
             Check(!card.CanAcceptMana(ElementType.Tu) && Charge(owner, card, ElementType.Huo), "剥离火后只剩指定火缺口");
             Check(owner.GetSp() == 7 && Find(cheap).HasActivationResources(), "SP 仍按各卡真实体量");
             while (scene.CurrentTick < 30) scene.Tick();
@@ -609,14 +609,14 @@ public static class CombatManaRuleTests
             ID = "temp-spell", SizeShape = "1", Keywords = ["Active", "FaShu", "Temp"], ManaCost = new() { ["Huo"] = 1 }
         };
         const System.Reflection.BindingFlags nonPublic = System.Reflection.BindingFlags.NonPublic;
-        var createTemp = typeof(CombatCard).GetMethod("CreateFromDefine", nonPublic | System.Reflection.BindingFlags.Static)!;
+        var createTemp = typeof(StageCard).GetMethod("CreateFromDefine", nonPublic | System.Reflection.BindingFlags.Static)!;
         a.Stats.SetBase("ShenShi", 4);
         Check(!APIMgr.Instance.Contains("DestroyCard")
-            && typeof(CombatCard).GetMethod("DestroyCard") == null, "销毁请求仅由关键词回调返回");
+            && typeof(StageCard).GetMethod("DestroyCard") == null, "销毁请求仅由关键词回调返回");
         using var probeLua = new NLua.Lua();
         using var ownHook = (NLua.LuaTable)probeLua.DoString(
             "return { OnLeave = function(self, ctx) self.called = true; return true end }")[0];
-        CombatCard survivingWound = null!;
+        StageCard survivingWound = null!;
         int earlyId = -1;
         int stayedId = -1;
         var opening = new DelegateEventListener((_, _, args) =>
@@ -629,17 +629,17 @@ public static class CombatManaRuleTests
             ordinary.env = ownHook;
             ordinary.ScanLuaHooks();
             ctx.Set("Domain", "Self"); ctx.Set("Size", 1); ctx.Set("Exact", true);
-            CombatBaseFunc.RemoveRandomWound(ctx);
-            var temp = (CombatCard)createTemp.Invoke(null, [tempSpell])!;
-            var stayed = (CombatCard)createTemp.Invoke(null, [tempSpell])!;
+            StageBaseFunc.RemoveRandomWound(ctx);
+            var temp = (StageCard)createTemp.Invoke(null, [tempSpell])!;
+            var stayed = (StageCard)createTemp.Invoke(null, [tempSpell])!;
             earlyId = temp.Id;
             stayedId = stayed.Id;
-            owner.AddCombatCard(temp);
-            owner.AddCombatCard(stayed);
+            owner.AddStageCard(temp);
+            owner.AddStageCard(stayed);
             owner.DealFieldChange();
             Check(CardMgr.Instance.GetById(earlyId) == null && CardMgr.Instance.GetById(stayedId) == null,
                 "临时法术入场时没有世界实例");
-            owner.RemoveCombatCard(temp);
+            owner.RemoveStageCard(temp);
             owner.DealFieldChange();
             Check(!owner.GetField().Contains(temp) && !owner.Backpack.Placements.ContainsKey(earlyId)
                 && owner.GetAllCards().Contains(temp), "离场先释放占格，实例留到下一 Tick 清理");
@@ -648,7 +648,7 @@ public static class CombatManaRuleTests
             var newWound = owner.GetField().Single(c => c.IsWound);
             Check(newWound.DefineId != Exhausted && CardMgr.Instance.GetById(newWound.Id) == null,
                 "普通轻伤直接创建为战斗实例");
-            CombatBaseFunc.RemoveRandomWound(ctx);
+            StageBaseFunc.RemoveRandomWound(ctx);
             owner.DealFieldChange();
             survivingWound = owner.AddWound(newWound.DefineId);
             owner.DealFieldChange();

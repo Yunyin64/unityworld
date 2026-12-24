@@ -6,6 +6,15 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $engine = (Get-Command $Godot).Source
+# 具名案例的时长由配置决定。同窗先单步后自动，长局仅正常播放就可能超过旧的固定上限。
+# 单步卡死仍由 BattleWindowCheck 的每步超时检出，外层只负责回收失联进程。
+$caseSeconds = 0
+if ($CaseId) {
+    $catalog = Get-Content -LiteralPath (Join-Path $RepoRoot 'assets/testing/battle_cases.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $selectedCase = @($catalog | Where-Object { $_.id -ceq $CaseId })
+    if ($selectedCase.Count -ne 1) { throw "找不到唯一的战斗案例 $CaseId" }
+    $caseSeconds = [math]::Ceiling($selectedCase[0].maxTicks / 10.0)
+}
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $RepoRoot '.local-verification\battle-windows' }
 # 每次使用独立目录，防止把上次完成标记或旧进程号用于本次检查。
 $run = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) ([Guid]::NewGuid().ToString('N'))
@@ -19,7 +28,7 @@ function Start-Game([string[]]$Arguments) {
     return [Diagnostics.Process]::Start($start)
 }
 function Wait-Game($Child) {
-    $timeoutMilliseconds = if ($CaseId) { 360000 } else { 120000 }
+    $timeoutMilliseconds = if ($CaseId) { [int](1000 * (120 + 2 * $caseSeconds)) } else { 120000 }
     if (!$Child.WaitForExit($timeoutMilliseconds)) {
         $Child.Kill($true)
         throw "游戏验收超时，进程号 $($Child.Id)"
@@ -29,7 +38,7 @@ function Wait-Game($Child) {
 function Wait-File([string]$File) {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while (!(Test-Path -LiteralPath $File)) {
-        if ($watch.Elapsed.TotalSeconds -gt 90) { throw "等待验收输出超时 $File" }
+        if ($watch.Elapsed.TotalSeconds -gt (90 + $caseSeconds)) { throw "等待验收输出超时 $File" }
         Start-Sleep -Milliseconds 100
     }
 }

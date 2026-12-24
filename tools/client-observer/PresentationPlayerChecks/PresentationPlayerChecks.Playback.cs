@@ -1,4 +1,4 @@
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
@@ -9,7 +9,7 @@ public static partial class PresentationPlayerChecks
     {
         var player = new BattlePresentationPlayer();
         var initial = Snapshot(0);
-        var add = Fact(CombatPresentationKind.CardAddedToBackpack, 1, 10, Card(101)) with
+        var add = Fact(StagePresentationKind.CardAddedToBackpack, 1, 10, Card(101)) with
         { Tick = 0, IsInitialization = true, CardAdded = new(Array.Empty<PresentationManaCell>()) };
         player.Submit(Frame(initial, 0, new[] { add }, initialization: true));
         checks.Check(player.IsIdle && player.StartedCueCount == 0, "initial cards do not fly into backpack");
@@ -29,7 +29,7 @@ public static partial class PresentationPlayerChecks
         player.CueCompleted += c => callbacks.Add("E" + c.Event.Sequence);
         var first = Mana(1, Card(101), 10, 3, Array.Empty<string>(), new[] { "Shui" });
         var second = Mana(2, Card(101), 10, 4, new[] { "Shui" }, new[] { "Shui", "Shui" });
-        var used = Fact(CombatPresentationKind.CardUsed, 3, 10, Card(101)) with
+        var used = Fact(StagePresentationKind.CardUsed, 3, 10, Card(101)) with
         { CardUsed = new(new[] { "Shui", "Shui" }, Array.Empty<string>()) };
         var end = Change(Snapshot(1), 10, n => n with
         {
@@ -44,7 +44,7 @@ public static partial class PresentationPlayerChecks
         checks.Check(Visible(player, 101).AssignedElements.Count == 1, "first arrival lights half of size two card");
         player.Update(.18);
         checks.Check(Visible(player, 101).AssignedElements.Count == 2, "full light remains during use flash");
-        checks.Check(player.ActiveCues.Single().Event.Kind == CombatPresentationKind.CardUsed, "use waits for both arrivals");
+        checks.Check(player.ActiveCues.Single().Event.Kind == StagePresentationKind.CardUsed, "use waits for both arrivals");
         checks.Drain(player);
         checks.Same(end, player.DisplaySnapshot, "use returns to final zero light state");
         checks.Check(string.Join(",", callbacks) == "S1,E1,S2,E2,S3,E3", "same Tick absorption and use preserve causal order");
@@ -86,7 +86,7 @@ public static partial class PresentationPlayerChecks
         player.Update(.1);
         checks.Check(player.DisplaySnapshot.Participants[0].Pending?.CardId == 101, "replacement does not overwrite unfinished collision");
         player.Update(BattlePresentationPlayer.PendingFlightSeconds - .1 + .001);
-        checks.Check(player.ActiveCues.Single().Event.Kind == CombatPresentationKind.ContestResolved,
+        checks.Check(player.ActiveCues.Single().Event.Kind == StagePresentationKind.ContestResolved,
             "the contest begins once the two actual entries have arrived");
         checks.Drain(player);
         checks.Same(end, player.DisplaySnapshot, "new pending card survives old collision completion");
@@ -103,7 +103,7 @@ public static partial class PresentationPlayerChecks
         var straight = Start();
         straight.Submit(Frame(Snapshot(1), 0, new[]
         { PendingFact(1, 10, Card(101), true), PendingFact(2, 10, Card(101), false) }));
-        checks.Check(straight.ActiveCues.All(c => c.Event.Kind != CombatPresentationKind.ContestResolved), "direct hit invents no collision");
+        checks.Check(straight.ActiveCues.All(c => c.Event.Kind != StagePresentationKind.ContestResolved), "direct hit invents no collision");
         checks.Check(straight.DisplaySnapshot.Participants[1].Pending == null, "direct hit invents no opponent slot");
         checks.Drain(straight);
     }
@@ -214,10 +214,10 @@ public static partial class PresentationPlayerChecks
         {
             Mana(1, Card(101), 10, 3, Array.Empty<string>(), new[] { "Shui" }),
             Mana(2, Card(201), 20, 3, Array.Empty<string>(), new[] { "Shui" }),
-            Fact(CombatPresentationKind.CardUsed, 3, 10, Card(101)) with
+            Fact(StagePresentationKind.CardUsed, 3, 10, Card(101)) with
                 { CardUsed = new(new[] { "Shui" }, Array.Empty<string>()) },
             Contest(4), Damage(5) with { ContestId = 700 },
-            Fact(CombatPresentationKind.CardApplied, 6, 10, Card(101)) with
+            Fact(StagePresentationKind.CardApplied, 6, 10, Card(101)) with
                 { ContestId = 700, Applied = new("Apply", false) }
         };
         var frame = Frame(Snapshot(1), 0, facts);
@@ -244,7 +244,7 @@ public static partial class PresentationPlayerChecks
     private static void CrossTickAnimationsOverlapWithoutBlockingProgress(CheckContext checks)
     {
         var player = Start();
-        var name = Fact(CombatPresentationKind.CardApplied, 1, 10, Card(101)) with
+        var name = Fact(StagePresentationKind.CardApplied, 1, 10, Card(101)) with
             { ActionId = 55, EffectId = 77, Applied = new("Apply", false) };
         player.Submit(Frame(Snapshot(1), 0, new[] { name, Damage(2) with { Card = Card(101), ActionId = 55, EffectId = 77 } }));
         checks.Check(player.ActiveCues.Count == 2, "name and related damage appear together instead of serial full fades");
@@ -253,7 +253,7 @@ public static partial class PresentationPlayerChecks
         player.Submit(Frame(next, 2, new[]
         {
             Mana(3, Card(101), 10, 3, Array.Empty<string>(), new[] { "Shui" }) with { Tick = 2 },
-            Fact(CombatPresentationKind.CardUsed, 4, 10, Card(101)) with
+            Fact(StagePresentationKind.CardUsed, 4, 10, Card(101)) with
                 { Tick = 2, CardUsed = new(new[] { "Shui" }, Array.Empty<string>()) },
             Mana(5, Card(201), 20, 3, Array.Empty<string>(), new[] { "Shui" }) with { Tick = 2 }
         }));

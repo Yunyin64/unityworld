@@ -28,19 +28,19 @@ namespace UnityWorld.Tests
                 var leftCard = fighter.GetReserve().Single(card => card.Id == pair.Id);
                 var rightCard = fighter.GetReserve().Single(card => card.Id == right.Id);
                 var randomCard = fighter.GetReserve().Single(card => card.Id == random.Id);
-                Check(!fighter.TryDeploy(leftCard, CombatCardSlideType.Left, null) && fighter.GetReserve().Contains(leftCard),
+                Check(!fighter.TryDeploy(leftCard, StageCardSlideType.Left, null) && fighter.GetReserve().Contains(leftCard),
                     "定向部署没有来源占格时保留候补");
-                Check(fighter.TryDeploy(leftCard, CombatCardSlideType.Left, sourceCard) &&
+                Check(fighter.TryDeploy(leftCard, StageCardSlideType.Left, sourceCard) &&
                     fighter.Backpack.GetCardCells(pair.Id).SequenceEqual([new BackpackCell(2, 1), new(3, 1)]),
                     "向左跳过相邻的挡牌，在同一行找最近的两格");
                 Check(!fighter.Backpack.IsCardCompleteAt(pair.Id, new(3, 1)),
                     "部署到扫过的行，本轮不补算卡牌末格");
-                Check(fighter.TryDeploy(rightCard, CombatCardSlideType.Right, sourceCard) &&
+                Check(fighter.TryDeploy(rightCard, StageCardSlideType.Right, sourceCard) &&
                     fighter.Backpack.GetCardPosition(right.Id) == new BackpackPosition(8, 2),
                     "向右跳过挡牌，落到来源右侧同一行");
-                var legal = fighter.Backpack.FindPlacementAnchors(randomCard.BaseData.Shape, CombatCardSlideType.Random, []);
+                var legal = fighter.Backpack.FindPlacementAnchors(randomCard.BaseData.Shape, StageCardSlideType.Random, []);
                 Check(legal.Count == fighter.Backpack.Capacity - fighter.GetSp() &&
-                    fighter.TryDeploy(randomCard, CombatCardSlideType.Random, null) &&
+                    fighter.TryDeploy(randomCard, StageCardSlideType.Random, null) &&
                     fighter.Backpack.GetCardPosition(random.Id) is { } position && legal.Contains(position),
                     "随机部署在整包的合法位置取一个，部署后有本场坐标");
             }
@@ -58,13 +58,13 @@ namespace UnityWorld.Tests
                 var fighter = scene.GetCombatants()[npc.Id];
                 var origin = Card(scene, npc, source);
                 var candidate = fighter.GetReserve().Single();
-                Check(!fighter.TryDeploy(candidate, CombatCardSlideType.Up, origin) &&
-                    !fighter.TryDeploy(candidate, CombatCardSlideType.UpRight, null) &&
-                    fighter.TryDeploy(candidate, CombatCardSlideType.UpRight, origin) &&
+                Check(!fighter.TryDeploy(candidate, StageCardSlideType.Up, origin) &&
+                    !fighter.TryDeploy(candidate, StageCardSlideType.UpRight, null) &&
+                    fighter.TryDeploy(candidate, StageCardSlideType.UpRight, origin) &&
                     fighter.Backpack.CardAt(new(3, 2)) == single.Id, "右上首格被挡，沿同一条斜线找到第二格");
                 var spell = Card(scene, npc, rotated);
                 Check(fighter.TryRecall(spell) && fighter.Backpack.GetCardRotation(spell.Id) == null &&
-                    fighter.TryDeploy(spell, CombatCardSlideType.Left, origin) &&
+                    fighter.TryDeploy(spell, StageCardSlideType.Left, origin) &&
                     fighter.Backpack.GetCardCells(spell.Id).SequenceEqual([new(0, 4), new(1, 4)]) &&
                     fighter.Backpack.GetCardRotation(spell.Id) == BackpackRotation.None &&
                     npc.GetBackpackSnapshot().GetRotation(spell.Id) == BackpackRotation.Clockwise60,
@@ -97,17 +97,17 @@ namespace UnityWorld.Tests
                 var otherMana = new BackpackCell(0, 4);
                 fighter.Backpack.PlaceMana(dust, ElementType.Dust);
                 fighter.Backpack.PlaceMana(otherMana, ElementType.Jin);
-                Check(fighter.SlideCombatCard(blade, CombatCardSlideType.Right) && fighter.Backpack.CardAt(dust) == sword.Id,
+                Check(fighter.SlideStageCard(blade, StageCardSlideType.Right) && fighter.Backpack.CardAt(dust) == sword.Id,
                     "把法宝滑到仍带尘的格上");
-                blade.SetPhase(CombatCardPhase.Active);
+                blade.SetPhase(StageCardPhase.Active);
                 int sp = fighter.GetSp();
                 Check(fighter.TryRecall(blade) && !fighter.TryRecall(blade) &&
-                    blade.CheckPhase(CombatCardPhase.Waiting) && fighter.GetReserve().Contains(blade) &&
+                    blade.CheckPhase(StageCardPhase.Waiting) && fighter.GetReserve().Contains(blade) &&
                     fighter.GetSp() == sp - 2 && fighter.Backpack.GetCardPosition(sword.Id) == null &&
                     !fighter.Backpack.Mana.ContainsKey(dust) && fighter.Backpack.Mana.ContainsKey(otherMana) &&
                     departures.SequenceEqual(["Recall"]), "召回仅提交一次，法宝失活，腾格和清尘只作用于原占格");
                 var recalls = scene.ReadPresentationEvents()
-                    .Where(fact => fact.Kind == CombatPresentationKind.CardRecalledFromBackpack).ToArray();
+                    .Where(fact => fact.Kind == StagePresentationKind.CardRecalledFromBackpack).ToArray();
                 Check(recalls.Length == 1 && recalls[0].Card is { } recalled &&
                     recalled.Id == sword.Id && recalled.Size == 2 &&
                     recalled.Cells.SequenceEqual([new PresentationCell(4, 1), new(5, 1)]),
@@ -154,24 +154,24 @@ namespace UnityWorld.Tests
                     fighter.GetReserve().Contains(recalled) && fighter.Backpack.CardAt(new(2, 1)) == null,
                     "召回先结算，原牌进入候补并释放实际占格和 SP");
 
-                Check(fighter.TryDeploy(deployed, CombatCardSlideType.Left, Card(scene, npc, source)) == canFit &&
+                Check(fighter.TryDeploy(deployed, StageCardSlideType.Left, Card(scene, npc, source)) == canFit &&
                     fighter.GetReserve().Contains(recalled), "部署成败都不撤销前一步召回");
                 var changes = scene.ReadPresentationEvents()
-                    .Where(fact => fact.Kind is CombatPresentationKind.CardRecalledFromBackpack or CombatPresentationKind.CardAddedToBackpack)
+                    .Where(fact => fact.Kind is StagePresentationKind.CardRecalledFromBackpack or StagePresentationKind.CardAddedToBackpack)
                     .Select(fact => (fact.Kind, fact.Card!.Id)).ToArray();
                 if (canFit)
                 {
                     Check(fighter.Backpack.GetCardCells(incoming.Id).SequenceEqual([new BackpackCell(2, 1), new(3, 1)]) &&
                         fighter.GetSp() == spAfterRecall + 2 && changes.SequenceEqual([
-                            (CombatPresentationKind.CardRecalledFromBackpack, outgoing.Id),
-                            (CombatPresentationKind.CardAddedToBackpack, incoming.Id)]),
+                            (StagePresentationKind.CardRecalledFromBackpack, outgoing.Id),
+                            (StagePresentationKind.CardAddedToBackpack, incoming.Id)]),
                         "腾出两格时补进整张牌，回放先收走再放入");
                 }
                 else
                 {
                     Check(fighter.Backpack.CardAt(new(2, 1)) == null && fighter.GetReserve().Contains(deployed) &&
                         fighter.GetSp() == spAfterRecall &&
-                        changes.SequenceEqual([(CombatPresentationKind.CardRecalledFromBackpack, outgoing.Id)]),
+                        changes.SequenceEqual([(StagePresentationKind.CardRecalledFromBackpack, outgoing.Id)]),
                         "只腾出一格时部署失败，空位和 SP 保持召回后的状态，回放只记录召回");
                 }
             }

@@ -2,7 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 using Xianxia.Client.Battle;
 
 namespace Xianxia.Client.UI;
@@ -68,7 +68,7 @@ public partial class ObserverDuelStage
         foreach (var cue in heard.Keys.Where(cue => !current.Contains(cue)).ToArray()) heard.Remove(cue);
     }
 
-    private static Sound ContactSound(CombatPresentationEvent fact, DuelExchange exchange)
+    private static Sound ContactSound(StagePresentationEvent fact, DuelExchange exchange)
     {
         var hit = fact.Damage ?? exchange.ContestImpact;
         if (fact.Contest is { } contest)

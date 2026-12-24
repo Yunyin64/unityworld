@@ -51,14 +51,19 @@ namespace UnityWorld.Game.Domain
             return copy;
         }
 
-        /// <summary>只复制本场选中的卡及标记，闲置卡不进入战斗实例集合。</summary>
-        public NpcCardData CloneSelectedCards()
+        /// <summary>仅复制上场与候补卡。预览和装配使用独立的数据快照。</summary>
+        public NpcCardData CloneSelectedCards() => CloneSelectedCards(card => card.CreateDataSnapshot());
+
+        // 选择范围只有一套。正式入场直接生成局内卡，避免中间反复复制整张卡和属性块。
+        internal NpcCardData CloneSelectedCards(Func<Card, Card> copyCard)
         {
             var selected = Field.Concat(Reserve).ToHashSet();
-            var copy = CloneSelection();
+            var copy = (NpcCardData)MemberwiseClone();
+            copy.Field = [.. Field];
+            copy.Reserve = [.. Reserve];
+            copy.EquippedFaBao = [.. EquippedFaBao];
             copy.AllCardIds = AllCardIds.Where(selected.Contains).ToList();
-            copy.AllCards = AllCards.Where(card => selected.Contains(card.Id)).Select(card => card.CreateDataSnapshot()).ToList();
-            // 父装备可以在包外提供已放置的招式，战斗保留装备标记但不复制闲置卡实体。
+            copy.AllCards = AllCards.Where(card => selected.Contains(card.Id)).Select(copyCard).ToList();
             return copy;
         }
 

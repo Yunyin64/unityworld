@@ -1,19 +1,19 @@
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.Domain.Combat;
 
-namespace UnityWorld.Game.Domain
-{
+namespace UnityWorld.Game.Domain;
+
+/// <summary>一次局内事件或效果调用的上下文，指向本场副本。</summary>
 public class APIContext : ContextBase
 {
     /// <summary>本次效果的施术者</summary>
-    public CombatNpc Caster { get; set; }
+    public StageNpc Caster { get; set; }
     /// <summary>本次效果的来源卡</summary>
-    public CombatCard SourceCard { get; set; }
+    public StageCard SourceCard { get; set; }
     /// <summary>本次效果的来源状态</summary>
-    public CombatNpcModifier SourceBuff { get; set; }
-    /// <summary>当前战斗场景</summary>
-    public CombatScene Scene { get; set; }
+    public StageNpcModifier SourceBuff { get; set; }
+    /// <summary>本次运转的场景</summary>
+    public Stage Scene { get; set; }
     /// <summary>同一次实际事件在卡、Keyword、EventMgr 通道共享身份。</summary>
     public long EventId { get; internal set; }
     /// <summary>所属事件链编号</summary>
@@ -23,7 +23,7 @@ public class APIContext : ContextBase
     /// <summary>主动效果的直接触发事件；Caster/SourceCard 仍属于本次发动卡。</summary>
     public APIContext TriggerEvent { get; internal set; }
     /// <summary>直接触发事件的来源卡；普通结算及无卡来源的事件返回空。</summary>
-    public CombatCard? EventSourceCard => EventId != 0 ? SourceCard : TriggerEvent?.SourceCard;
+    public StageCard? EventSourceCard => EventId != 0 ? SourceCard : TriggerEvent?.SourceCard;
     /// <summary>已在本事件成功响应的卡牌编号</summary>
     internal HashSet<int> SuccessfulEventCards { get; } = new();
     /// <summary>本条发动路径经过的卡牌编号</summary>
@@ -71,12 +71,13 @@ public class APIContext : ContextBase
     /// <summary>
     /// 要通讯的目标
     /// </summary>
-    public List<CombatNpc> NpcTargets { get; set; } = new();
+    public List<StageNpc> NpcTargets { get; set; } = new();
     /// <summary>本次效果选中的卡牌</summary>
-    public List<CombatCard> CardTargets { get; set; } = new();
+    public List<StageCard> CardTargets { get; set; } = new();
 
     /// <summary>用来源卡及其持有者建立上下文，保留直接触发事件。</summary>
-    public APIContext CreateContextFromCard(CombatCard SourceCard,CombatScene scene) { 
+    public APIContext CreateContextFromCard(StageCard SourceCard, Stage scene)
+    {
         return new APIContext
         {
             SourceCard = SourceCard,
@@ -87,18 +88,14 @@ public class APIContext : ContextBase
     }
     /// <summary>输出上下文的参数与目标信息</summary>
     public override string LogAllInfo()
-        {
-                var sb = new System.Text.StringBuilder();
-                sb.AppendLine("APIContext:");
-                foreach (var kvp in _causes)
-                {
-                    sb.AppendLine($"  {kvp.Key}: {kvp.Value}");
-                }
-                    sb.AppendLine($"  Caster: {Caster}");
-                    sb.AppendLine($"  SourceCard: {SourceCard}");
-                LogMgr.Instance.Dbg(sb.ToString());
-                return sb.ToString();
-        }
-}
-    
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("APIContext:");
+        foreach (var kvp in _causes)
+            sb.AppendLine($"  {kvp.Key}: {kvp.Value}");
+        sb.AppendLine($"  Caster: {Caster}");
+        sb.AppendLine($"  SourceCard: {SourceCard}");
+        LogMgr.Instance.Dbg(sb.ToString());
+        return sb.ToString();
+    }
 }

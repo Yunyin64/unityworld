@@ -1,4 +1,4 @@
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
@@ -12,7 +12,7 @@ public static partial class PresentationPlayerChecks
         return player;
     }
 
-    private static CombatPresentationCard Card(int id) => new(id, "WaterCard", "水卡", 2, Array.Empty<string>(),
+    private static StagePresentationCard Card(int id) => new(id, "WaterCard", "水卡", 2, Array.Empty<string>(),
         new[] { new PresentationManaCost("Shui", 2) }, Array.Empty<string>(),
         new[] { new PresentationCell(0, 0), new PresentationCell(1, 0) },
         new[] { new PresentationCell(0, 0), new PresentationCell(1, 0) }) { Rotation = BackpackRotation.None };
@@ -32,26 +32,26 @@ public static partial class PresentationPlayerChecks
     private static CardSnapshot Visible(BattlePresentationPlayer player, int card) =>
         player.DisplaySnapshot.Participants.SelectMany(n => n.Cards).Single(c => c.Id == card);
     private static BattlePresentationFrame Frame(BattleSnapshot snapshot, long previousSequence,
-        IReadOnlyList<CombatPresentationEvent>? events = null, string session = "test", bool initialization = false)
+        IReadOnlyList<StagePresentationEvent>? events = null, string session = "test", bool initialization = false)
     {
-        events ??= Array.Empty<CombatPresentationEvent>();
+        events ??= Array.Empty<StagePresentationEvent>();
         return new(BattlePresentationFrame.CurrentSchemaVersion, session, snapshot.Tick, initialization, snapshot,
             events, events.Count == 0 ? previousSequence : events[0].Sequence,
             events.Count == 0 ? previousSequence : events[^1].Sequence);
     }
-    private static CombatPresentationEvent Fact(CombatPresentationKind kind, long sequence, int npc = 10,
-        CombatPresentationCard? card = null) => new(1, sequence, false, kind, npc, card, null, null, null, null);
-    private static CombatPresentationEvent Mana(long sequence, CombatPresentationCard card, int npc, int x,
-        IReadOnlyList<string> before, IReadOnlyList<string> after) => Fact(CombatPresentationKind.ManaAssigned, sequence, npc, card) with
+    private static StagePresentationEvent Fact(StagePresentationKind kind, long sequence, int npc = 10,
+        StagePresentationCard? card = null) => new(1, sequence, false, kind, npc, card, null, null, null, null);
+    private static StagePresentationEvent Mana(long sequence, StagePresentationCard card, int npc, int x,
+        IReadOnlyList<string> before, IReadOnlyList<string> after) => Fact(StagePresentationKind.ManaAssigned, sequence, npc, card) with
         { ManaAssigned = new(new(x, 0), "Shui", before, after) };
-    private static PendingSnapshot Pending(CombatPresentationCard card) => new(card.Id, card.DefineId, card.Name, "Attack", 10, "Shui");
-    private static CombatPresentationEvent PendingFact(long sequence, int npc, CombatPresentationCard card, bool entered) =>
-        Fact(CombatPresentationKind.PendingChanged, sequence, npc, card) with { Pending = new(entered, "test", "Attack", "Shui", 10) };
-    private static CombatPresentationEvent Contest(long sequence) => Fact(CombatPresentationKind.ContestResolved, sequence) with
+    private static PendingSnapshot Pending(StagePresentationCard card) => new(card.Id, card.DefineId, card.Name, "Attack", 10, "Shui");
+    private static StagePresentationEvent PendingFact(long sequence, int npc, StagePresentationCard card, bool entered) =>
+        Fact(StagePresentationKind.PendingChanged, sequence, npc, card) with { Pending = new(entered, "test", "Attack", "Shui", 10) };
+    private static StagePresentationEvent Contest(long sequence) => Fact(StagePresentationKind.ContestResolved, sequence) with
     {
         ContestId = 700,
         Contest = new(new(10, Card(101), null, "Attack", "Shui", 12), new(20, Card(201), null, "Attack", "Shui", 10), 10, 2)
     };
-    private static CombatPresentationEvent Damage(long sequence) => Fact(CombatPresentationKind.DamageResolved, sequence, 20) with
+    private static StagePresentationEvent Damage(long sequence) => Fact(StagePresentationKind.DamageResolved, sequence, 20) with
     { Damage = new(10, Card(101), 20, 100, 80, 20, 0, "Physical", "Shui") };
 }

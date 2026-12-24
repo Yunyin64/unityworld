@@ -19,9 +19,9 @@ public static partial class TcaAlignmentTests
         lua.State.Encoding = System.Text.Encoding.UTF8;
         lua.LoadCLRPackage();
         lua["API"] = APIMgr.Instance;
-        lua["templateCard"] = new CombatCard();
-        lua["templateNpc"] = new CombatNpc(0);
-        foreach (var file in new[] { "CombatCard_Condition", "CombatCard_Scope", "CombatCard_Action", "CombatCard_Aura", "CombatNpc_Action", "CombatNpc_Contest" })
+        lua["templateCard"] = new StageCard();
+        lua["templateNpc"] = new StageNpc(0);
+        foreach (var file in new[] { "StageCard_Condition", "StageCard_Scope", "StageCard_Action", "StageCard_Aura", "StageNpc_Action", "StageNpc_Contest" })
             lua.DoString(File.ReadAllText(Path.Combine(dataDir, "LuaScripts", file + ".lua")));
 
         BackpackCombatTests.VerifyDeploySelection(lua);
@@ -39,7 +39,7 @@ public static partial class TcaAlignmentTests
         BackpackModelTests.Place(a, "bp_attack", 1, 0);
         BackpackModelTests.Place(a, "bp_focus", 2, 0);
         BackpackModelTests.Place(b, "bp_attack", 1, 0);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7351, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 200);
         try
         {

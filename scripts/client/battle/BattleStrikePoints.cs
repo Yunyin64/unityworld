@@ -4,7 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
-using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
 
@@ -16,7 +16,7 @@ internal static class BattleStrikePoints
         RegexOptions.CultureInvariant);
 
     internal static IReadOnlyDictionary<long, int>? Capture(BattleSnapshot snapshot,
-        IReadOnlyList<CombatPresentationEvent> events, IEnumerable<string> trace)
+        IReadOnlyList<StagePresentationEvent> events, IEnumerable<string> trace)
     {
         var strikes = events.Where(BattlePresentationPlayer.IsDirectStrike).ToArray();
         if (strikes.Length == 0) return null;
@@ -38,7 +38,7 @@ internal static class BattleStrikePoints
         return values.Count == 0 ? null : new ReadOnlyDictionary<long, int>(values);
     }
 
-    private static void CaptureShots(BattleSnapshot snapshot, CombatPresentationEvent[] shots,
+    private static void CaptureShots(BattleSnapshot snapshot, StagePresentationEvent[] shots,
         IEnumerable<string> trace, Dictionary<long, int> values)
     {
         // 射击跳过待发槽。现有战报在入伤害队列前记录射手、卡、目标和出手点数。

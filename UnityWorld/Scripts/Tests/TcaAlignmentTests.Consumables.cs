@@ -13,8 +13,8 @@ public static partial class TcaAlignmentTests
         var definition = new CardDefine { ID = "bp_focus", SizeShape = "1", AmountMax = 3, Keywords = ["Active", "FaShu", "Amount"] };
         var worldCard = CardMgr.Instance.InstantiateFromDefine(definition);
         worldCard.Stats.AddModifier("AmountMaxAdd", StatModifier.Flat(1, "world-ammo-test"));
-        var first = CombatCard.CreateFromData(worldCard);
-        var second = CombatCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine(definition));
+        var first = StageCard.CreateFromData(worldCard);
+        var second = StageCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine(definition));
         first.AddCardBuff(CardModifier.StatBuff("ammo-test", "AmountMaxAdd", 1));
         first.ConsumeAmount(2);
         first.ConsumeAmount(-1);
@@ -22,10 +22,10 @@ public static partial class TcaAlignmentTests
             "同名卡各有余弹，有效上限含修正，非正扣量无效");
         first.ConsumeAmount(int.MaxValue);
         Check(first.IsAmount && !first.HasAmount && first.RefillAmount(int.MaxValue) == 5 &&
-            first.RefillAmount(1) == 0 && CombatCard.CreateFromData(worldCard).CurrentAmount == 4,
+            first.RefillAmount(1) == 0 && StageCard.CreateFromData(worldCard).CurrentAmount == 4,
             "空弹可补至上限，新战斗从满弹开始");
         definition.Keywords = ["Active", "FaShu"];
-        var plain = CombatCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine(definition));
+        var plain = StageCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine(definition));
         plain.ConsumeAmount();
         Check(!plain.IsAmount && plain.CurrentAmount == -1 && plain.RefillAmount(3) == 0,
             "普通卡不产生弹药");
@@ -46,7 +46,7 @@ public static partial class TcaAlignmentTests
         var attack = BackpackModelTests.Place(a, "bp_attack", 1, 1);
         attack.BaseData.Keywords.Add("Amount");
         attack.BaseData.AmountMax = 1;
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         using var refill = lua.GetFunction("RefillAmmo");
         using var empty = lua.GetFunction("CheckAmmoExhausted");
         using var keyword = lua.GetFunction("HasKeyword");
@@ -67,10 +67,10 @@ public static partial class TcaAlignmentTests
             scene.PreStart();
             scene.Start();
             var owner = scene.GetCombatants()[a.Id];
-            CombatCard Find(Card original) => owner.GetField().Single(card => card.Id == original.Id);
+            StageCard Find(Card original) => owner.GetField().Single(card => card.Id == original.Id);
             var artifact = Find(world);
             var spell = Find(attack);
-            void Charge(CombatCard card)
+            void Charge(StageCard card)
             {
                 var cell = owner.Backpack.EmptyCells()[0];
                 var element = card.GetManaCost().Keys.Single();
@@ -92,11 +92,11 @@ public static partial class TcaAlignmentTests
             {
                 Charge(artifact);
                 To(tick);
-                Check(artifact.Phase == CombatCardPhase.Active && artifact.CurrentAmount == 2 - (tick - 10) / 50,
+                Check(artifact.Phase == StageCardPhase.Active && artifact.CurrentAmount == 2 - (tick - 10) / 50,
                     "激活或成功续期只支付一发，最后一发保持 Active");
                 if (tick == 10)
                 {
-                    for (int i = 0; i < 3; i++) scene.TriggerCombatEvent("OnAmmoProbe", query);
+                    for (int i = 0; i < 3; i++) scene.TriggerEvent("OnAmmoProbe", query);
                     Check(Convert.ToInt32(script["hits"]) == 3 && artifact.CurrentAmount == 2,
                         "法宝激活期内每次响应卡面效果都不再扣弹");
                     To(20);
@@ -125,7 +125,7 @@ public static partial class TcaAlignmentTests
                 refill.Call(query, "Self", 1);
                 Check(!(bool)empty.Call(query, artifact)[0] && artifact.LitCount == 1, "补弹立即解除空弹，蓄灵保留");
                 To(160);
-                Check(artifact.Phase == CombatCardPhase.Active && artifact.CurrentAmount == 0 &&
+                Check(artifact.Phase == StageCardPhase.Active && artifact.CurrentAmount == 0 &&
                     lastAmmo.Count(id => id == artifact.Id) == 2 && exits.Count == 0, "到期前补一发，继续完整维持一期");
                 Charge(artifact);
                 To(210);
@@ -134,15 +134,15 @@ public static partial class TcaAlignmentTests
                 return;
             }
             To(160);
-            Check(artifact.LitCount == 1 && artifact.Phase == CombatCardPhase.Fulling &&
+            Check(artifact.LitCount == 1 && artifact.Phase == StageCardPhase.Fulling &&
                 Find(right).UseCount == 1, "空弹法宝续期失败，保留点亮并给同行右侧卡留出额度");
-            Check(artifact.RefillAmount(1) == 1 && artifact.Phase == CombatCardPhase.Fulling, "补弹不直接激活法宝");
+            Check(artifact.RefillAmount(1) == 1 && artifact.Phase == StageCardPhase.Fulling, "补弹不直接激活法宝");
             To(210);
-            Check(artifact.UseCount == 4 && artifact.CurrentAmount == 0 && artifact.Phase == CombatCardPhase.Active,
+            Check(artifact.UseCount == 4 && artifact.CurrentAmount == 0 && artifact.Phase == StageCardPhase.Active,
                 "补弹后的下一次成功扫描可再激活");
-            owner.RemoveCombatCard(artifact);
+            owner.RemoveStageCard(artifact);
             owner.DealFieldChange();
-            owner.AddCombatCard(artifact);
+            owner.AddStageCard(artifact);
             owner.DealFieldChange();
             Check(artifact.CurrentAmount == 0 && owner.GetField().Contains(artifact), "同场重入不会重新装满");
         }
@@ -167,7 +167,7 @@ public static partial class TcaAlignmentTests
         a.GainCard(source);
         a.PlaceBackpackCardInternal(source.Id, 1, 1);
         var listener = BackpackModelTests.Place(a, "bp_focus", 4, 3);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7360, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 30);
         var reasons = new List<string>();
         var releases = new List<(int Sp, int Cells)>();
@@ -204,7 +204,7 @@ public static partial class TcaAlignmentTests
             owner.DealFieldChange();
             Check(reasons.SequenceEqual(["Effect"]) && releases.Count == 0 && watchScript["sp"] == null,
                 "外部移除先入队时，即使灵活也提交了请求，仍只报告普通离场");
-            owner.AddCombatCard(card);
+            owner.AddStageCard(card);
             owner.DealFieldChange();
             card.RefillAmount(1);
             card.ConsumeAmount();
@@ -230,7 +230,7 @@ public static partial class TcaAlignmentTests
         var source = BackpackModelTests.Place(a, "bp_focus", 1, 0);
         source.BaseData.Keywords = ["FaBao", "Amount", "Flexible"];
         source.BaseData.AmountMax = 1;
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7362, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 11);
         try
         {
@@ -243,7 +243,7 @@ public static partial class TcaAlignmentTests
             owner.Backpack.PlaceMana(cell, element);
             owner.Backpack.TryAssign(cell, card);
             while (scene.CurrentTick < 10) scene.Tick();
-            Check(card.Phase == CombatCardPhase.Active && card.CurrentAmount == 0 && owner.GetField().Contains(card),
+            Check(card.Phase == StageCardPhase.Active && card.CurrentAmount == 0 && owner.GetField().Contains(card),
                 "最后一发激活后仍占位并生效");
             scene.Tick();
             Check(scene.IsFinished && !owner.GetField().Contains(card), "战斗在下次扫描前结束，灵活法宝完成离场");
@@ -258,11 +258,11 @@ public static partial class TcaAlignmentTests
         var source = BackpackModelTests.Place(a, "bp_attack", 1, 0);
         source.BaseData.Keywords.AddRange(["Amount", "Flexible"]);
         source.BaseData.AmountMax = 1;
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7361, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
         var owner = scene.GetCombatants()[a.Id];
         var opponent = scene.GetCombatants()[b.Id];
-        var defeats = new List<(CombatNpc Caster, bool Finished, bool PendingCancelled)>();
+        var defeats = new List<(StageNpc Caster, bool Finished, bool PendingCancelled)>();
         int? hpAtWound = null;
         var listener = new DelegateEventListener((_, _, args) =>
         {
@@ -311,7 +311,7 @@ public static partial class TcaAlignmentTests
     {
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7361, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
         var first = scene.GetCombatants()[a.Id];
         var second = scene.GetCombatants()[b.Id];

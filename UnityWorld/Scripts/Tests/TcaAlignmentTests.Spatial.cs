@@ -18,7 +18,7 @@ public static partial class TcaAlignmentTests
         var shape = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "tca-L3", SizeShape = "L3", Keywords = ["Passive"] });
         b.GainCard(shape);
         b.PlaceBackpackCardInternal(shape.Id, 1, 1);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7333, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)]);
         try
         {
@@ -33,14 +33,14 @@ public static partial class TcaAlignmentTests
             for (int i = 0; i < sides.Length; i++)
             {
                 var (side, x, y) = sides[i];
-                var card = ((List<CombatCard>)select.Call(ctx, side)[0]).Single();
+                var card = ((List<StageCard>)select.Call(ctx, side)[0]).Single();
                 var cell = new BackpackCell(x, y);
                 Check(owner.Backpack.CardAt(cell) == card.Id && (bool)has.Call(ctx, side, "FaShu")[0] &&
                     !(bool)has.Call(new APIContext(), side, "Any")[0], side + " 单向选卡、关键词及无来源");
-                Check(owner.SlideCombatCard(card, Enum.Parse<CombatCardSlideType>(side)) &&
+                Check(owner.SlideStageCard(card, Enum.Parse<StageCardSlideType>(side)) &&
                     owner.Backpack.CardAt(BackpackCoordinates.Neighbor(cell, i)) == card.Id, side + " 沿六边格线直滑");
                 if (side == "UpRight") Check(card.Freeze() && card.Thaw(), "离开右上光环后能冻结");
-                Check(owner.SlideCombatCard(card, Enum.Parse<CombatCardSlideType>(sides[(i + 3) % 6].Item1)) &&
+                Check(owner.SlideStageCard(card, Enum.Parse<StageCardSlideType>(sides[(i + 3) % 6].Item1)) &&
                     owner.Backpack.CardAt(cell) == card.Id, side + " 反向滑回主功法旁");
                 if (side == "UpRight") Check(!card.Freeze(), "滑回右上共边格后免冻");
             }
@@ -56,10 +56,10 @@ public static partial class TcaAlignmentTests
                 var moved = (APIContext)args;
                 if (moved.SourceCard != actor) return;
                 moves.Add(moved);
-                if (moves.Count == 1) enemy.SlideCombatCard(actor, CombatCardSlideType.Right);
+                if (moves.Count == 1) enemy.SlideStageCard(actor, StageCardSlideType.Right);
             });
             EventMgr.Instance.RegisterEvent("tca-hex-chain", "OnCardDisplaced", ScopeKey.Global, listener);
-            try { enemy.SlideCombatCard(actor, CombatCardSlideType.DownLeft); }
+            try { enemy.SlideStageCard(actor, StageCardSlideType.DownLeft); }
             finally { EventMgr.Instance.RemoveEvent("OnCardDisplaced", ScopeKey.Global, listener); }
             using var entered = lua.GetFunction("WasCardMovedIntoSide");
             Check(moves.Count == 2 && moves[0].ChainId == moves[1].ChainId && moves[0].Caster == enemy &&
@@ -86,7 +86,7 @@ public static partial class TcaAlignmentTests
         var grid = NpcMgr.Instance.BackpackSystem.GetData(a.Id).Cells;
         foreach (var gap in new[] { (2, 2), (3, 1), (4, 2), (2, 3) }) grid.Remove(gap);
         NpcMgr.Instance.BackpackSystem.GetData(b.Id).Cells.Remove((1, 1));
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7334, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)]);
         var moves = new List<APIContext>();
         var listener = new DelegateEventListener((_, _, args) => moves.Add((APIContext)args));
@@ -96,11 +96,11 @@ public static partial class TcaAlignmentTests
             scene.PreStart();
             scene.Start();
             var owner = scene.GetCombatants()[a.Id];
-            CombatCard Find(Card data) => owner.GetField().Single(c => c.Id == data.Id);
-            Check(owner.SlideCombatCard(Find(left), CombatCardSlideType.Down) && owner.Backpack.CardAt(new(1, 1)) == left.Id &&
-                owner.SlideCombatCard(Find(right), CombatCardSlideType.Down) && owner.Backpack.CardAt(new(4, 1)) == right.Id,
+            StageCard Find(Card data) => owner.GetField().Single(c => c.Id == data.Id);
+            Check(owner.SlideStageCard(Find(left), StageCardSlideType.Down) && owner.Backpack.CardAt(new(1, 1)) == left.Id &&
+                owner.SlideStageCard(Find(right), StageCardSlideType.Down) && owner.Backpack.CardAt(new(4, 1)) == right.Id,
                 "下滑先左后右，中线阻塞时停在第一层");
-            Check(!owner.SlideCombatCard(Find(wide), CombatCardSlideType.Up) && moves.Count == 2 &&
+            Check(!owner.SlideStageCard(Find(wide), StageCardSlideType.Up) && moves.Count == 2 &&
                 owner.Backpack.GetCardCells(wide.Id).SequenceEqual([new(2, 4), new(3, 4)]), "两侧都只能放半张牌，整张留在原位");
             Find(flow).CallLua("Apply");
             var enemy = scene.GetCombatants()[b.Id];
@@ -144,7 +144,7 @@ public static partial class TcaAlignmentTests
         var slider = PlaceWide("tca-grid-slider", 0, 3);
         var blocker = BackpackModelTests.Place(a, "bp_attack", 5, 3);
         var enemySlider = BackpackModelTests.Place(b, "bp_focus", 0, 1);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7355, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 200);
         var movedEvents = new List<APIContext>();
         var listener = new DelegateEventListener((_, _, args) => movedEvents.Add((APIContext)args));
@@ -157,7 +157,7 @@ public static partial class TcaAlignmentTests
             scene.PreStart();
             scene.Start();
             var npc = scene.GetCombatants()[a.Id];
-            CombatCard CardInBattle(Card card) => npc.GetField().Single(current => current.Id == card.Id);
+            StageCard CardInBattle(Card card) => npc.GetField().Single(current => current.Id == card.Id);
             var reference = CardInBattle(anchor);
             var source = CardInBattle(right);
             var wide = CardInBattle(slider);
@@ -165,17 +165,17 @@ public static partial class TcaAlignmentTests
             var ctx = new APIContext { Caster = npc, SourceCard = reference, Scene = scene };
             using var select = lua.GetFunction("SelectDirectionalCards");
             using var selectByDomain = lua.GetFunction("SelectCards");
-            Check(((List<CombatCard>)selectByDomain.Call(ctx, "UpLeft")[0]).SequenceEqual([CardInBattle(above)]) &&
-                ((List<CombatCard>)selectByDomain.Call(ctx, "UpRight")[0]).SequenceEqual([CardInBattle(above), CardInBattle(corner)]) &&
-                ((List<CombatCard>)selectByDomain.Call(ctx, "Right")[0]).SequenceEqual([source]) &&
-                ((List<CombatCard>)selectByDomain.Call(ctx, "Adjacent")[0]).SequenceEqual([CardInBattle(above), CardInBattle(corner), source]),
+            Check(((List<StageCard>)selectByDomain.Call(ctx, "UpLeft")[0]).SequenceEqual([CardInBattle(above)]) &&
+                ((List<StageCard>)selectByDomain.Call(ctx, "UpRight")[0]).SequenceEqual([CardInBattle(above), CardInBattle(corner)]) &&
+                ((List<StageCard>)selectByDomain.Call(ctx, "Right")[0]).SequenceEqual([source]) &&
+                ((List<StageCard>)selectByDomain.Call(ctx, "Adjacent")[0]).SequenceEqual([CardInBattle(above), CardInBattle(corner), source]),
                 "奇数行右错半格，右上角实际共边。多边接触按实例去重并保持锚点顺序");
             using var count = lua.GetFunction("CountDirectionalCards");
             using var has = lua.GetFunction("HasDirectionalCard");
             using var slide = lua.GetFunction("SlideCard");
             using var wasMoved = lua.GetFunction("WasCardDisplaced");
             using var wasUsed = lua.GetFunction("WasCardUsedOnSide");
-            Check(((List<CombatCard>)select.Call(ctx, "UpLeft", "Any")[0]).SequenceEqual([CardInBattle(above)]),
+            Check(((List<StageCard>)select.Call(ctx, "UpLeft", "Any")[0]).SequenceEqual([CardInBattle(above)]),
                 "多格卡的两条左上共边只选一次");
             Check(APIMgr.Instance.GetTargetCard("Selected", ctx).SequenceEqual([CardInBattle(above)]),
                 "空间选中结果可交给现有动作使用");
@@ -190,8 +190,8 @@ public static partial class TcaAlignmentTests
             ctx.SourceCard = wide;
             slide.Call(ctx, "Self", "First");
             Check(!ctx.GetValue("Ret", true) && movedEvents.Count == 0 &&
-                !npc.SlideCombatCard(wide, CombatCardSlideType.None), "旧列表位置和空方向都不会移动卡牌");
-            slide.Call(ctx, "Self", CombatCardSlideType.Right);
+                !npc.SlideStageCard(wide, StageCardSlideType.None), "旧列表位置和空方向都不会移动卡牌");
+            slide.Call(ctx, "Self", StageCardSlideType.Right);
             Check(npc.Backpack.GetCardPosition(wide.Id) == new BackpackPosition(4, 4) &&
                 npc.Backpack.Mana.ContainsKey(new(2, 3)) && !npc.Backpack.Mana.ContainsKey(new(3, 3)) &&
                 npc.Backpack.GetCardCells(wide.Id).SequenceEqual([new BackpackCell(3, 3), new BackpackCell(4, 3)])
@@ -253,7 +253,7 @@ public static partial class TcaAlignmentTests
                 Check(npc.ShieldValue == 2, "真实 Lua 组合右邻发动、相对方位条件和获得灵盾");
                 for (int i = 20; i < 50; i++) scene.Tick();
                 ctx.SourceCard = wide;
-                Check(npc.SlideCombatCard(wide, CombatCardSlideType.Down), "C# 方向枚举立即提交背包滑移");
+                Check(npc.SlideStageCard(wide, StageCardSlideType.Down), "C# 方向枚举立即提交背包滑移");
                 slide.Call(ctx, "Self", "Left");
                 Check(!npc.Backpack.IsValid(new(0, 4)) && npc.Backpack.GetCardPosition(wide.Id) == new BackpackPosition(2, 5),
                     "向下遇边界停住，向左滑到无效格之前");
@@ -273,11 +273,11 @@ public static partial class TcaAlignmentTests
                 var displaced = movedEvents[^1];
                 var displacedCard = enemy.GetField().Single(card => card.Id == enemySlider.Id);
                 Check(displaced.Caster == enemy && displaced.SourceCard == displacedCard &&
-                    displaced.Get<CombatCard>("MovedCard") == displacedCard,
+                    displaced.Get<StageCard>("MovedCard") == displacedCard,
                     "跨阵营滑移的被位移事件报告被移动牌和它的主人");
                 var displacedOther = otherCardMoves.Single();
                 Check(displacedOther.Caster == npc && displacedOther.SourceCard == source &&
-                    displacedOther.Get<CombatCard>("MovedCard") == displacedCard &&
+                    displacedOther.Get<StageCard>("MovedCard") == displacedCard &&
                     displacedOther.GetValue("NewX", 0) == displaced.GetValue("NewX", -1),
                     "移动他人卡牌事件报告位移发起者，同时保留相同的目标和位移坐标");
                 using var gainShield = lua.GetFunction("GainShield");
@@ -328,7 +328,7 @@ public static partial class TcaAlignmentTests
         var enemy = BackpackModelTests.CreateNpc();
         var enemyWound = BackpackModelTests.Place(enemy, "bp_wound_wide", 1, 0);
         var enemyMovable = BackpackModelTests.Place(enemy, "bp_focus", 1, 1);
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(7355, [(owner, CombatTeam.TeamA), (enemy, CombatTeam.TeamB)]);
         var moves = new List<APIContext>();
         var listener = new DelegateEventListener((_, _, args) => moves.Add((APIContext)args));
@@ -338,7 +338,7 @@ public static partial class TcaAlignmentTests
             scene.PreStart();
             scene.Start();
             var npc = scene.GetCombatants()[owner.Id];
-            CombatCard Find(Card card) => npc.GetField().Single(c => c.Id == card.Id);
+            StageCard Find(Card card) => npc.GetField().Single(c => c.Id == card.Id);
             var card = Find(wide);
             var ctx = new APIContext { Caster = npc, SourceCard = card, Scene = scene };
             using var slide = lua.GetFunction("SlideCard");
@@ -351,14 +351,14 @@ public static partial class TcaAlignmentTests
             Check(!ctx.GetValue("Ret", true) && moves.Count == 0 && npc.Backpack.GetCardPosition(movable.Id) == otherPosition,
                 "点名的卡受阻时，Selected 只尝试该卡");
 
-            npc.RemoveCombatCard(Find(rightBlock));
+            npc.RemoveStageCard(Find(rightBlock));
             npc.DealFieldChange();
             slide.Call(ctx, "Self", "Random");
             Check(ctx.GetValue("MovedCount", 0) == 1 && moves.Single().GetStringValue("Direction") == "Right" &&
                 npc.Backpack.GetCardPosition(card.Id) == new BackpackPosition(5, 1), "只有右方可走时一定向右滑到头");
-            npc.SlideCombatCard(card, CombatCardSlideType.Left);
+            npc.SlideStageCard(card, StageCardSlideType.Left);
 
-            npc.RemoveCombatCard(Find(downBlock));
+            npc.RemoveStageCard(Find(downBlock));
             npc.DealFieldChange();
             var directions = new HashSet<string>();
             for (int i = 0; i < 24; i++)
@@ -370,7 +370,7 @@ public static partial class TcaAlignmentTests
                 Check((direction == "Right" && position == new BackpackPosition(5, 1)) ||
                     (direction == "DownRight" && position == new BackpackPosition(2, 2)), "随机滑移的事件方向和完整卡形终点一致");
                 directions.Add(direction);
-                npc.SlideCombatCard(card, direction == "Right" ? CombatCardSlideType.Left : CombatCardSlideType.UpLeft);
+                npc.SlideStageCard(card, direction == "Right" ? StageCardSlideType.Left : StageCardSlideType.UpLeft);
             }
             Check(directions.SetEquals(["Right", "DownRight"]), "固定种子下既能抽到三格的右方，也能抽到一格的右下方");
 

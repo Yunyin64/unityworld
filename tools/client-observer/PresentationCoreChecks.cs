@@ -47,11 +47,11 @@ internal static class PresentationCoreChecks
             layout.Cells[(x, y)] = new(x, y) { IsMainCard = BackpackCoordinates.Distance(center, new(x, y)) <= 1 };
         var method = new CultivationDefine { ScanMode = BackpackScanMode.Outward, BackpackLevels =
             [new() { Width = 5, Height = 3, MainCardCells = layout.MainCardCells, ScanCenter = center }] };
-        var batches = CombatBackpack.BuildScanBatches(layout, method, 1, out _);
+        var batches = StageBackpack.BuildScanBatches(layout, method, 1, out _);
         Check(batches[0].Cells.Count == 7 && batches[1].Number == 2 && batches.SelectMany(b => b.Cells).Count() == 15,
             "非方盘跳过空圈，保留每个本体格");
         method.ScanMode = BackpackScanMode.LeftToRight;
-        Check(CombatBackpack.BuildScanBatches(layout, method, 1, out _).Count == 5, "五列三行的逐列轮长为五批");
+        Check(StageBackpack.BuildScanBatches(layout, method, 1, out _).Count == 5, "五列三行的逐列轮长为五批");
 
         string manifest = Path.Combine(root, "assets/testing/battle_cases.json");
         var sample = BattleCaseCatalog.Load(manifest);
@@ -95,7 +95,7 @@ internal static class PresentationCoreChecks
                     "召回后战斗位置和朝向同时释放");
             }
             var events = scene.DrainPresentationEvents();
-            var recalled = events.Where(e => e.Kind == CombatPresentationKind.CardRecalledFromBackpack).Select(e => e.Card!).ToArray();
+            var recalled = events.Where(e => e.Kind == StagePresentationKind.CardRecalledFromBackpack).Select(e => e.Card!).ToArray();
             Check(recalled.Length == 2 && recalled[0].Cells.ToHashSet().SetEquals(recalled[1].Cells) &&
                 recalled[0].Rotation == BackpackRotation.None && recalled[1].Rotation == BackpackRotation.Clockwise180,
                 "同占格的相反朝向未丢失");
@@ -125,17 +125,17 @@ internal static class PresentationCoreChecks
     }
     private static Card Place(Npc npc, string id, int x, int y)
     { var card = npc.GainCard(id); npc.PlaceBackpackCardInternal(card.Id, x, y); return card; }
-    private static CombatScene Scene(Npc a, Npc b, bool observe = true)
+    private static CombatStage Scene(Npc a, Npc b, bool observe = true)
     {
-        var scene = new CombatScene();
+        var scene = new CombatStage();
         scene.Init(48031, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 2000);
         scene.EnablePresentationRecording(observe);
         scene.PreStart(); scene.Start(); scene.DrainPresentationEvents();
         return scene;
     }
-    private static CombatCard Card(CombatScene scene, Npc owner, Card source) => scene.GetCombatants()[owner.Id].GetField().Single(c => c.Id == source.Id);
-    private static void To(CombatScene scene, int tick) { while (scene.CurrentTick < tick && !scene.IsFinished) scene.Tick(); }
-    private static void Light(CombatCard card)
+    private static StageCard Card(CombatStage scene, Npc owner, Card source) => scene.GetCombatants()[owner.Id].GetField().Single(c => c.Id == source.Id);
+    private static void To(CombatStage scene, int tick) { while (scene.CurrentTick < tick && !scene.IsFinished) scene.Tick(); }
+    private static void Light(StageCard card)
     {
         foreach (var cost in card.GetManaCost())
             while (card.AssignedElements.Count(e => e.Equals(cost.Key)) < cost.Value)
@@ -145,7 +145,7 @@ internal static class PresentationCoreChecks
                 Check(card.Owner.Backpack.TryAssign(cell, card), "测试补灵成功");
             }
     }
-    private static void Script(CombatCard card, string body)
+    private static void Script(StageCard card, string body)
     {
         card.env = (LuaTable)_lua.DoString("return {" + body + "}")[0];
         card.env["m_Self"] = card; card.env["m_Owner"] = card.Owner;
@@ -188,7 +188,7 @@ internal static class PresentationCoreChecks
                 change.Set("Stat", "Attack");
                 change.Set("Delta", 4f);
                 change.Set("Rounds", 4);
-                CombatBaseFunc.ChangeEquipmentStat(change);
+                StageBaseFunc.ChangeEquipmentStat(change);
                 owner.AddModifier("Zhan_Changed_Once", 3);
                 target.AddModifier("Zhan_DamageIn_Changed", -2);
                 if (observe) Read(12);
@@ -253,14 +253,14 @@ internal static class PresentationCoreChecks
         one.Owner.Backpack.PlaceMana(new(3, 0), ElementType.Jin);
         To(scene, 10);
         var events = scene.DrainPresentationEvents();
-        var assigned = events.Where(e => e.Kind == CombatPresentationKind.ManaAssigned).ToArray();
+        var assigned = events.Where(e => e.Kind == StagePresentationKind.ManaAssigned).ToArray();
         Check(assigned.Length == 2 && assigned[0].Card!.Id == one.Id && assigned[1].Card!.Id == two.Id, "同名实例按实际分配目标区分");
         Check(assigned[0].ManaAssigned!.SourceCell == new PresentationCell(1, 0) && assigned[1].ManaAssigned!.SourceCell == new PresentationCell(3, 0), "两个灵元真实零基源格");
-        var used = events.Single(e => e.Kind == CombatPresentationKind.CardUsed);
+        var used = events.Single(e => e.Kind == StagePresentationKind.CardUsed);
         Check(used.Tick == 10 && assigned[0].Sequence < used.Sequence && used.CardUsed!.Before.Count == 1 && used.CardUsed.After.Count == 0, "同 Tick 分配后使用清空保留顺序");
         Check(one.LitCount == 0 && two.LitCount == 1, "最终点亮与中间记录独立");
-        Check(events.Single(e => e.Kind == CombatPresentationKind.PendingChanged).ActionId == used.ActionId, "使用与真实入槽关联");
-        Check(!events.Any(e => e.Kind == CombatPresentationKind.CardApplied), "只待发不提前生效");
+        Check(events.Single(e => e.Kind == StagePresentationKind.PendingChanged).ActionId == used.ActionId, "使用与真实入槽关联");
+        Check(!events.Any(e => e.Kind == StagePresentationKind.CardApplied), "只待发不提前生效");
         one.Owner.Backpack.PlaceMana(new(5, 0), ElementType.Huo);
         Check(one.Owner.Backpack.AssignManaAt(new(5, 0), one.Owner.GetField()) == null, "不匹配灵元留格");
         Check(scene.ReadPresentationEvents().Count == 0, "未分配不伪造事件");
@@ -271,7 +271,7 @@ internal static class PresentationCoreChecks
         APIMgr.Instance.Execute("SlideCard", move);
         To(scene, 50);
         Check(one.Owner.Backpack.GetCardPosition(two.Id)?.Y == 5 &&
-            scene.ReadPresentationEvents().Count(e => e.Kind == CombatPresentationKind.CardUsed && e.Card!.Id == two.Id) == 1
+            scene.ReadPresentationEvents().Count(e => e.Kind == StagePresentationKind.CardUsed && e.Card!.Id == two.Id) == 1
             && two.LitCount == 0 && one.ApplyCount == 1 && two.ApplyCount == 1, "满槽攻击末格只支付一次并催出前招，末行两招各生效一次");
         Check(assigned[0].Card!.AssignedElements.Count == 1 && assigned[0].ManaAssigned!.After.Count == 1, "历史值不会被使用清空");
         scene.Cleanup();
@@ -291,14 +291,14 @@ internal static class PresentationCoreChecks
             }
             To(scene, 10);
             var events = scene.DrainPresentationEvents();
-            var contest = events.Single(e => e.Kind == CombatPresentationKind.ContestResolved);
+            var contest = events.Single(e => e.Kind == StagePresentationKind.ContestResolved);
             Check(new[] { contest.Contest!.Left.Card.Id, contest.Contest.Right.Card.Id }.ToHashSet().SetEquals(new[] { one.Id, two.Id }), "真实双待发卡身份");
             Check(contest.Contest.Left.ActionId != null && contest.Contest.Right.ActionId != null, "双方独立使用关联");
             Check((contest.Contest.WinnerNpcId == null) == equal, "平局早返回与胜负均有记录");
-            var applied = events.Where(e => e.Kind == CombatPresentationKind.CardApplied && (e.Card!.Id == one.Id || e.Card.Id == two.Id)).ToArray();
+            var applied = events.Where(e => e.Kind == StagePresentationKind.CardApplied && (e.Card!.Id == one.Id || e.Card.Id == two.Id)).ToArray();
             Check(applied.Length == 2 && applied.All(e => e.ContestId == contest.ContestId && e.Sequence > contest.Sequence), "赢家输家和平局双方 Apply 归属同一对拼");
-            Check(one.Owner.PendingSlot == null && two.Owner.PendingSlot == null && events.Count(e => e.Kind == CombatPresentationKind.PendingChanged) == 4, "同 Tick 双入槽双出槽，终态空");
-            var damage = events.Where(e => e.Kind == CombatPresentationKind.DamageResolved).ToArray();
+            Check(one.Owner.PendingSlot == null && two.Owner.PendingSlot == null && events.Count(e => e.Kind == StagePresentationKind.PendingChanged) == 4, "同 Tick 双入槽双出槽，终态空");
+            var damage = events.Where(e => e.Kind == StagePresentationKind.DamageResolved).ToArray();
             var winnerAction = contest.Contest.Left.NpcId == contest.Contest.WinnerNpcId ? contest.Contest.Left.ActionId : contest.Contest.Right.ActionId;
             Check(equal ? damage.Length == 0 : damage.Length == 1 && damage[0].ContestId == contest.ContestId && damage[0].ActionId == winnerAction, "延迟伤害保留对拼使用来源");
             scene.Cleanup();
@@ -307,8 +307,8 @@ internal static class PresentationCoreChecks
             var a = NewNpc(); var b = NewNpc(); var ca = Place(a, "bp_attack", 1, 0);
             var scene = Scene(a, b); var one = Card(scene, a, ca); Light(one); To(scene, 50);
             var events = scene.DrainPresentationEvents();
-            Check(!events.Any(e => e.Kind == CombatPresentationKind.ContestResolved), "单方直击不伪造对手");
-            Check(events.Any(e => e.Kind == CombatPresentationKind.DamageResolved && e.ContestId == null), "直击伤害保留无对拼关联");
+            Check(!events.Any(e => e.Kind == StagePresentationKind.ContestResolved), "单方直击不伪造对手");
+            Check(events.Any(e => e.Kind == StagePresentationKind.DamageResolved && e.ContestId == null), "直击伤害保留无对拼关联");
             scene.Cleanup();
         }
         {
@@ -346,15 +346,15 @@ internal static class PresentationCoreChecks
         target.DealFieldChange();
         var wound = scene.DrainPresentationEvents().Single(e => e.CardAdded != null);
         Check(wound.Card!.Keywords.Contains("Wound") && wound.Card.Cells.Count == wound.Card.Size && wound.Card.Shape.Count == wound.Card.Size, "伤口成功实际占格完整");
-        var regular = CombatCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine("bp_charge"));
-        target.AddCombatCard(regular); Check(scene.ReadPresentationEvents().Count == 0, "普通卡仅排队不报成功");
+        var regular = StageCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine("bp_charge"));
+        target.AddStageCard(regular); Check(scene.ReadPresentationEvents().Count == 0, "普通卡仅排队不报成功");
         target.DealFieldChange(); var added = scene.DrainPresentationEvents().Single(e => e.CardAdded != null);
         Check(added.Card!.Id == regular.Id && added.Card.Cells.Count == 3 && added.Card.ManaCost.Sum(c => c.Count) == 3, "通用多格卡完整值");
-        target.RemoveCombatCard(regular); target.DealFieldChange();
+        target.RemoveStageCard(regular); target.DealFieldChange();
         Check(!target.Backpack.Placements.ContainsKey(regular.Id) && added.Card.Cells.Count == 3, "后续移除不污染历史值");
         foreach (var cell in target.Backpack.EmptyCells()) target.Backpack.PlaceMana(cell, ElementType.Shui);
-        var blocked = CombatCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine("bp_focus"));
-        target.AddCombatCard(blocked);
+        var blocked = StageCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine("bp_focus"));
+        target.AddStageCard(blocked);
         var rejected = false; try { target.DealFieldChange(); } catch (InvalidOperationException) { rejected = true; }
         Check(rejected && !scene.ReadPresentationEvents().Any(e => e.CardAdded != null), "普通卡失败不发布成功落位");
         var replacement = target.AddWound("bp_wound_small"); target.DealFieldChange();
@@ -367,8 +367,8 @@ internal static class PresentationCoreChecks
         var a = NewNpc(); var b = NewNpc(); var scene = Scene(a, b);
         To(scene, 1); scene.DrainPresentationEvents();
         var owner = scene.GetCombatants()[a.Id];
-        var card = CombatCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine("card_monster_langya"));
-        owner.AddCombatCard(card);
+        var card = StageCard.CreateFromData(CardMgr.Instance.InstantiateFromDefine("card_monster_langya"));
+        owner.AddStageCard(card);
         Check(scene.ReadPresentationEvents().Count == 0, "新被动卡请求时既不提前生效也不提前入包");
         owner.DealFieldChange();
         var events = scene.DrainPresentationEvents();
@@ -376,7 +376,7 @@ internal static class PresentationCoreChecks
         var added = events.Single(e => e.CardAdded != null && e.Card!.Id == card.Id);
         Check(applied.Sequence < added.Sequence && applied.Tick == 1 && added.Tick == 1 && !added.IsInitialization,
             "战中新被动卡 Start 的真实 Apply 事实先于入场流程完成后的 Added");
-        Check(added.Card!.Phase == CombatCardPhase.Active && BattlePresentationState.Copy(added.Card, 0).Phase == "Active",
+        Check(added.Card!.Phase == StageCardPhase.Active && BattlePresentationState.Copy(added.Card, 0).Phase == "Active",
             "新增被动卡的入场事实与回放均显示 Active");
         Check(applied.NpcId == owner.Id && added.NpcId == owner.Id && applied.Card!.DefineId == "card_monster_langya" && applied.Applied!.IsPassive,
             "真实新增被动卡的执行身份与入包所属者一致");
@@ -398,7 +398,7 @@ internal static class PresentationCoreChecks
         Script(one, "Probe=function(self,ctx) self.m_Owner:ChangeShield(2); self.m_Owner:RecoverHP(1) end");
         one.CallLua("Probe", new APIContext { Caster = two.Owner, SourceCard = two, Scene = scene });
         var passive = scene.DrainPresentationEvents().Single();
-        Check(passive.Kind == CombatPresentationKind.CardApplied && passive.NpcId == one.Owner.Id && passive.Card!.Id == one.Id && passive.Applied!.IsPassive, "多动作一次生效，归属执行卡而非 ctx.SourceCard");
+        Check(passive.Kind == StagePresentationKind.CardApplied && passive.NpcId == one.Owner.Id && passive.Card!.Id == one.Id && passive.Applied!.IsPassive, "多动作一次生效，归属执行卡而非 ctx.SourceCard");
         Script(two, "Probe=function(self,ctx) self.m_Owner:ChangeShield(3) end");
         Script(one, "Probe=function(self,ctx) self.m_Owner:ChangeShield(1); self.other:CallLua('Probe',ctx); self.m_Owner:RecoverHP(1) end");
         one.env["other"] = two; one.CallLua("Probe");
@@ -425,7 +425,7 @@ internal static class PresentationCoreChecks
         var triggerBuff = CardModifier.StatBuff("presentation-trigger", "AmountMaxAdd", 1);
         triggerBuff.ExpirePolicy = ExpirePolicy.TriggerBased; triggerBuff.RemoveTriggerId = "OnProbe";
         one.AddCardBuff(triggerBuff);
-        scene.TriggerCombatEvent("OnProbe", new APIContext { Caster = one.Owner, SourceCard = one, Scene = scene });
+        scene.TriggerEvent("OnProbe", new APIContext { Caster = one.Owner, SourceCard = one, Scene = scene });
         Check(scene.DrainPresentationEvents().Single().Applied!.Origin == "CardBuffTrigger:OnProbe", "卡直接事件回调有实际效果时归属卡实例");
         scene.Cleanup();
     }

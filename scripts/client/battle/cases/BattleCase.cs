@@ -90,7 +90,7 @@ public sealed record BattleCase
     public string SourceMethod { get; init; } = "";
     /// <summary>Seed passed to WorldMgr.Initialize.</summary>
     public int WorldSeed { get; init; }
-    /// <summary>Seed passed to CombatScene.Init.</summary>
+    /// <summary>Seed passed to CombatStage.Init.</summary>
     public int CombatSeed { get; init; }
     /// <summary>Core termination cap; not a display-frame cap.</summary>
     public int MaxTicks { get; init; } = 5000;
@@ -218,7 +218,7 @@ public static class BattleCaseFactory
     }
 
     /// <summary>Assembly identity usable even when Godot loads the DLL from memory.</summary>
-    public static string CoreVersion => typeof(CombatScene).Assembly.ManifestModule.ModuleVersionId.ToString("D");
+    public static string CoreVersion => typeof(CombatStage).Assembly.ManifestModule.ModuleVersionId.ToString("D");
 
     /// <summary>Reject unsupported input before initializing the global core host.</summary>
     public static void Validate(BattleCase input)
@@ -253,7 +253,7 @@ public static class BattleCaseFactory
     }
 
     // Called only after WorldMgr.Initialize -> Start. Assembly order matches the original console.
-    internal static CombatScene? Assemble(BattleCase input, out BattleCase assembled, out int mainPlayerId,
+    internal static CombatStage? Assemble(BattleCase input, out BattleCase assembled, out int mainPlayerId,
         out IReadOnlyList<int> participantOrder, out List<string> issues)
     {
         assembled = input;
@@ -279,7 +279,7 @@ public static class BattleCaseFactory
             participant.MainPlayer == true ? (int?)index : null).FirstOrDefault(index => index.HasValue) ?? 0;
         mainPlayerId = participants[playerIndex].Item1.Id;
         participantOrder = Array.AsReadOnly(participants.Select(participant => participant.Item1.Id).ToArray());
-        var scene = new CombatScene { TicksPerRow = input.TicksPerBatch };
+        var scene = new CombatStage { TicksPerRow = input.TicksPerBatch };
         var initialization = scene.Init(input.CombatSeed, participants, input.MaxTicks);
         if (!initialization.Success)
         {
