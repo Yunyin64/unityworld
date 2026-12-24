@@ -36,22 +36,50 @@ namespace UnityWorld.Game.Domain.Combat
             int actual = Math.Min(due, available);
             bool exhausted = basicDraw && due > available;
             int emptyCount = empty.Count;
-            var affinity = GetAffinity();
-            var weights = new (ElementType Element, int Weight)[]
+            if (actual > 0)
             {
+                PlaceManaInEmptyCells(empty, actual, ElementType.None);
+                ChangeMP(-actual);
+            }
+            if (exhausted) AddWound(ManaExhaustionWoundId);
+            Log($"补灵 计划={planned} 空格={emptyCount} 应补={due} 支付前MP={available} 实际={actual} MP成本={actual} 剩余MP={Mp} 耗尽伤口={exhausted}");
+            if (actual > 0) Scene.TriggerCombatEvent("OnManaDraw", new APIContext { Caster = this, Scene = Scene });
+        }
+
+        /// <summary>直接生成灵元，None 按自身亲和逐枚取色。返回实际落格数，不消耗 MP 或触发抽灵。</summary>
+        public int GenerateMana(ElementType element, int amount)
+        {
+            if (!IsActive || Scene == null || amount <= 0 || (!element.IsBasic && !element.Equals(ElementType.None)))
+                return 0;
+
+            var empty = Backpack.EmptyCells();
+            int actual = Math.Min(amount, empty.Count);
+            var placements = new List<string>(actual);
+            if (actual > 0) PlaceManaInEmptyCells(empty, actual, element, placements);
+            Log($"生成灵元 请求={amount} 实际={actual} 格={string.Join(",", placements)}");
+            return actual;
+        }
+
+        // 抽灵和直接生成共用落格规则。每枚先选格再取色，保持原抽灵的随机调用顺序。
+        private void PlaceManaInEmptyCells(List<BackpackCell> empty, int count, ElementType element, List<string>? placements = null)
+        {
+            bool random = element.Kind == BaseElementType.None;
+            var affinity = random ? GetAffinity() : default;
+            (ElementType Element, int Weight)[] weights = random ?
+            [
                 (ElementType.Jin, Math.Max(0, affinity.Jin)),
                 (ElementType.Mu, Math.Max(0, affinity.Mu)),
                 (ElementType.Shui, Math.Max(0, affinity.Shui)),
                 (ElementType.Huo, Math.Max(0, affinity.Huo)),
                 (ElementType.Tu, Math.Max(0, affinity.Tu))
-            };
+            ] : [];
             var total = weights.Sum(w => w.Weight);
-            for (int i = 0; i < actual; i++)
+            for (int i = 0; i < count; i++)
             {
                 var index = Scene.Soul.Random(0, empty.Count);
                 var cell = empty[index];
                 empty.RemoveAt(index);
-                var chosen = weights[0].Element;
+                var chosen = element;
                 if (total > 0)
                 {
                     var roll = Scene.Soul.Random(0, total);
@@ -61,14 +89,10 @@ namespace UnityWorld.Game.Domain.Combat
                         if (roll < 0) { chosen = item.Element; break; }
                     }
                 }
-                else chosen = weights[Scene.Soul.Random(0, weights.Length)].Element;
+                else if (random) chosen = weights[Scene.Soul.Random(0, weights.Length)].Element;
                 Backpack.PlaceMana(cell, chosen);
-                //Log($"生成灵元 {chosen} → 格({cell.X + 1},{cell.Y + 1})");
+                placements?.Add($"({cell.X + 1},{cell.Y + 1}):{chosen}");
             }
-            if (actual > 0) ChangeMP(-actual);
-            if (exhausted) AddWound(ManaExhaustionWoundId);
-            Log($"补灵 计划={planned} 空格={emptyCount} 应补={due} 支付前MP={available} 实际={actual} MP成本={actual} 剩余MP={Mp} 耗尽伤口={exhausted}");
-            if (actual > 0) Scene.TriggerCombatEvent("OnManaDraw", new APIContext { Caster = this, Scene = Scene });
         }
 
         // 字典支付签名保留并拒绝；Convert/ReduceMana API直接操作背包格实体。

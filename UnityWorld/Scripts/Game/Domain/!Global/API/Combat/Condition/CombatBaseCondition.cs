@@ -6,6 +6,30 @@ namespace UnityWorld.Game.Domain
 {
     public  static partial class CombatBaseFunc
     {
+        /// <summary>统计背包格上的指定五行灵元，排除软尘与卡内已蓄灵元。</summary>
+        [APIFunc("CountBackpackMana", APIType.Condition, "计算背包中的指定元素灵元", Scope.CombatCard,
+            "ManaElement:String", "Result:Int")]
+        public static APIContext CountBackpackMana(APIContext ctx)
+        {
+            var element = ElementType.GetElementType(ctx.GetStringValue("ManaElement"));
+            int count = element.IsBasic ? ctx.Caster?.GetManaCount(element) ?? 0 : 0;
+            ctx.Set("Result", count);
+            return ctx;
+        }
+
+        /// <summary>按持有者和装备父卡匹配选区，避免查询最终攻击时再次读取最终装备。</summary>
+        [APIFunc("MatchWeaponAuraTarget", APIType.Condition, "判断当前读取的武器是否属于选区", Scope.CombatCard,
+            "Domain:CardDomain", "Reader:CombatNpc", "EquipmentId:Int", "Result:Bool")]
+        public static APIContext MatchWeaponAuraTarget(APIContext ctx)
+        {
+            var reader = ctx.Get<CombatNpc>("Reader");
+            int id = ctx.GetValue("EquipmentId", 0);
+            bool matches = reader != null && APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx)
+                .Any(card => card.Owner == reader && card.Id == id);
+            ctx.Set("Result", matches);
+            return ctx;
+        }
+
         /// <summary>判断指定角色在实际对拼中获胜、落败或打平。</summary>
         [APIFunc("CheckContestOutcome", APIType.Condition, "判断目标角色在实际对拼中获胜、落败或打平", Scope.CombatCard,
             "Reference:CombatNpc", "Outcome:String", "Result:Bool")]
@@ -295,7 +319,7 @@ namespace UnityWorld.Game.Domain
         [APIFunc("IsEquip",APIType.Condition, "判断目标卡牌是否为装备", Scope.CombatCard, "Target:CombatCard", "Result:Bool")]
         public static APIContext IsEquip(APIContext ctx)
         {
-            return MatchTarget(ctx, card => card.GetKeywords().Contains("Equip"));
+            return MatchTarget(ctx, card => card.GetEquip() != null);
         }
         
         /// <summary>检查目标卡是否有招式关键词</summary>

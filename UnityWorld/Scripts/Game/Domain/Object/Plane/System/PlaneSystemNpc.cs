@@ -67,6 +67,16 @@ public sealed class PlaneSystemNpc
         ArgumentNullException.ThrowIfNull(context);
         if (context.AssemblySource != NpcAssemblySource.Generated || context.MainNpc != null)
             throw new ArgumentException("随机出生需要新的Generated创建上下文。");
+        return BirthAndPlace(plane, context);
+    }
+
+    /// <summary>玩家的出生来源由开局模板入口确定，普通出生仍只接受 Generated。</summary>
+    internal Npc SpawnPlayer(Plane plane)
+        => BirthAndPlace(plane, NpcMgr.Instance.CreatePlayerBirthContext());
+
+    // 两种来源共用同一套落点、出生序号和失败清理。
+    private Npc BirthAndPlace(Plane plane, BirthContext context)
+    {
         var candidates = plane.Tiles.Values.Where(tile => plane.CanWalk(tile.Id))
             .OrderBy(tile => Plane.AxialToOffset(tile.Id).row).ThenBy(tile => Plane.AxialToOffset(tile.Id).col).ToArray();
         if (candidates.Length == 0) throw new InvalidOperationException("此位面没有合法的可步行陆地出生格。");
@@ -77,7 +87,7 @@ public sealed class PlaneSystemNpc
         {
             var npc = mgr.Birth(context);
             if (!mgr.PositionSystem.TryPlace(npc.Id, plane.Id.Value, target))
-                throw new InvalidOperationException("随机出生落地失败。");
+                throw new InvalidOperationException($"角色 {npc.Id} 在位面 {plane.Id.Value} 的出生格 {target} 落地失败。");
             return npc;
         }
         catch

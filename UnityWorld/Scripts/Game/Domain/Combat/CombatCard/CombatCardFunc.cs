@@ -48,7 +48,7 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>用卡牌自己的 Lua 回调修正即将配对的拼点</summary>
         internal void ModifyPairedContest(ContestData contest)
         {
-            if (!this.HasHook("OnBeforePairedContest") || CallMainKeyword("CanRespond", argument: true) is not true) return;
+            if (!this.HasHook("OnBeforePairedContest") || !HasFieldEffect) return;
             var ctx = new APIContext { Caster = contest.OwnerNpc, Scene = Scene, SourceCard = contest.SourceCard };
             ctx.Set("ContestData", contest);
             var previous = contest.ContestValue;

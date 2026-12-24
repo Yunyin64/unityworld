@@ -259,10 +259,8 @@ namespace UnityWorld.Game.Domain.Combat
         /// </summary>
         public override float GetStat(string statId)
         {
-            float val = base.GetStat(statId);
-            // 全场 NpcModifier 的 OnModifierStat hook 贡献
-            if (Owner?.Scene != null)
-                val += Owner.Scene.CollectModifierStat(this, statId);
+            float val = Scene == null || Stats == null ? base.GetStat(statId)
+                : Stats.GetModified(statId, id => Scene.CollectModifierStat(this, id));
             // CardModifier 贡献（含 Flat/Percent/ClampMax/ClampMin/Override）
             val = ApplyCardModifierStat(statId, val);
             return val;

@@ -24,6 +24,10 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>已提交的用卡是否仍待生效</summary>
         private bool AwaitingApply => CallMainKeyword("PaidUseAwaitsApply") is true;
 
+        // 同时供属性光环、结算修正和冻结免疫判定。候补卡也有脚本，必须同时检查场地。
+        internal bool HasFieldEffect => Owner?.IsActive == true && Owner.GetField().Contains(this)
+            && CallMainKeyword("CanRespond", argument: true) is true;
+
         // ── 定身与冻结 ──
 
         /// <summary>本卡是否处于定身，定身期间无法滑移。</summary>
@@ -75,7 +79,7 @@ namespace UnityWorld.Game.Domain.Combat
             if (Owner == null || !Owner.Backpack.Placements.TryGetValue(Id, out var cells)) return false;
             foreach (var source in Owner.GetField())
             {
-                if (source._freezeImmunityAuras.Count == 0 || source.CallMainKeyword("CanRespond", argument: true) is not true) continue;
+                if (source._freezeImmunityAuras.Count == 0 || !source.HasFieldEffect) continue;
                 var sourceCells = Owner.Backpack.GetCardCells(source.Id);
                 foreach (var (direction, keyword) in source._freezeImmunityAuras)
                 {

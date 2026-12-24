@@ -8,6 +8,8 @@ namespace UnityWorld.Game.Domain
         // 对外只给快照，候选数组也必须复制，防止调用者改变下一次领取校验。
         internal Dictionary<int, string[]> Candidates { get; } = new();
         internal Dictionary<int, string> Selected { get; } = new();
+        // 同名法术可以有多张，界面需要知道这一册、这一节点实际发给了哪一张。
+        internal Dictionary<int, int> GrantedCardIds { get; } = new();
 
         /// <summary>已解锁的奖励节点序号。</summary>
         public IEnumerable<int> Nodes => Candidates.Keys;
@@ -19,12 +21,16 @@ namespace UnityWorld.Game.Domain
         /// <summary>读取本节点实际获得的卡定义，待领时为空。</summary>
         public string? GetSelected(int node) => Selected.GetValueOrDefault(node);
 
+        /// <summary>读取领取当时的卡实例编号。待领时为空，卡牌离手后仍保留领取记录。</summary>
+        public int? GetGrantedCardId(int node) => GrantedCardIds.TryGetValue(node, out int id) ? id : null;
+
         /// <summary>复制全部节点和候选数组。</summary>
         public GongFaRewardData Clone()
         {
             var copy = new GongFaRewardData();
             foreach (var (node, ids) in Candidates) copy.Candidates.Add(node, [.. ids]);
             foreach (var (node, id) in Selected) copy.Selected.Add(node, id);
+            foreach (var (node, id) in GrantedCardIds) copy.GrantedCardIds.Add(node, id);
             return copy;
         }
 

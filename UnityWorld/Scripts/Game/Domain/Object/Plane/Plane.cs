@@ -294,6 +294,15 @@ namespace UnityWorld.Game.Domain
             return PlaneMgr.Instance.NpcSystem.Spawn(this, context);
         }
 
+        /// <summary>从开局模板创建玩家，成功登记到主位面的可步行格后返回该角色。</summary>
+        public Npc SpawnPlayer()
+        {
+            WorldMgr.EnsureMutable();
+            if (State == PlaneTypes.PlaneState.Destroyed || !ReferenceEquals(this, PlaneMgr.Instance.MainPlane))
+                throw new InvalidOperationException("开局玩家只能在当前主位面出生。");
+            return PlaneMgr.Instance.NpcSystem.SpawnPlayer(this);
+        }
+
         /// <summary>判断NPC是否在本位面</summary>
         public bool ContainsNpc(int npcId) => NpcData.Members.Contains(npcId);
 

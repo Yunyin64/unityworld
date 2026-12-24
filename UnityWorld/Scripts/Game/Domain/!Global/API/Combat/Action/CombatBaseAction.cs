@@ -275,10 +275,13 @@ namespace UnityWorld.Game.Domain
 
         // ── 卡组操作类 ────────────────────────────────────────
 
-        /// <summary>移除目标随机一张伤势卡（按体量筛选）。参数：Domain(NpcDomain), Size(Int), Exact(Bool)</summary>
-        [APIFunc("RemoveRandomWound", APIType.Action, "移除目标随机一张伤势卡", Scope.CombatNpc, "Domain:NpcDomain", "Size:Int", "Exact:Bool")]
+        /// <summary>按体量和可选伤势标签筛选后，随机治愈一张符合条件的伤势卡。</summary>
+        [APIFunc("RemoveRandomWound", APIType.Action, "移除目标随机一张伤势卡", Scope.CombatNpc,
+            "Domain:NpcDomain", "Size:Int", "Exact:Bool", "?WoundTag:String")]
         public static APIContext RemoveRandomWound(APIContext ctx)
         {
+            string tag = ctx.GetStringValue("WoundTag");
+            ctx.Set("WoundTag", ""); // 同卡的下一段普通治疗不继承本次筛选。
             var caster = ctx.Caster;
             if (caster == null) return ctx;
             ctx.NpcTargets = APIMgr.Instance.GetTargetNpc(ctx.GetStringValue("Domain"), ctx);
@@ -289,7 +292,8 @@ namespace UnityWorld.Game.Domain
             foreach (var npc in ctx.NpcTargets)
             {
                 var deck = npc.GetField();
-                var wounds = deck.Where(c => c.IsWound && (exact ? c.GetSize() == size : c.GetSize() <= size)).ToList();
+                var wounds = deck.Where(c => c.IsWound && (exact ? c.GetSize() == size : c.GetSize() <= size)
+                    && (tag.Length == 0 || c.BaseData.Tags.Contains(tag))).ToList();
                 if (wounds.Count == 0) continue;
 
                 var picked = wounds[npc.Scene.Soul.Random(0, wounds.Count)];

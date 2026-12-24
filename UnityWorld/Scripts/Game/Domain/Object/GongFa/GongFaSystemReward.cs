@@ -73,8 +73,9 @@ namespace UnityWorld.Game.Domain
                     !ids.Contains(cardId, StringComparer.Ordinal)) return false;
 
                 // 只有正常获得卡牌才提交领取；失败保留这一批候选供重试。
-                npc.GainCard(cardId);
+                var granted = npc.GainCard(cardId);
                 data.Selected.Add(node, cardId);
+                data.GrantedCardIds.Add(node, granted.Id);
                 return true;
             }
         }

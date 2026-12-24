@@ -148,6 +148,13 @@ namespace UnityWorld.Game.Domain.Combat
             Hp,GetCombatHpMax(),Mp,GetCombatMpMax(),GetSp(),GetCombatSpMax()));
         }
 
+        // 上限提高不赠送资源。只有结算阶段截断溢出，界面读取不改变战斗状态。
+        internal void ClampResources()
+        {
+            Hp = Math.Min(Hp, GetCombatHpMax());
+            Mp = Math.Min(Mp, GetCombatMpMax());
+        }
+
         // ── 招式轮转 ──────────────────────────────────────────
         /// <summary>招式轮转当前指向的卡牌编号</summary>
         public int CurrentZhaoShiCardId { get; set; } = -1;

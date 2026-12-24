@@ -97,21 +97,30 @@ namespace UnityWorld.Game.Domain
             data.PracticeData.CurrentRealmLevel = context.GetValue("InitCultivationLevel", 0);
             Register(npc, data);
 
-            
-            data.Affinity = new ElementalAffinity(npc.Soul);
-            npc.Stats.SetBase("AffinityJin", data.Affinity.Jin);
-            npc.Stats.SetBase("AffinityMu", data.Affinity.Mu);
-            npc.Stats.SetBase("AffinityShui", data.Affinity.Shui);
-            npc.Stats.SetBase("AffinityHuo", data.Affinity.Huo);
-            npc.Stats.SetBase("AffinityTu", data.Affinity.Tu);
-
-            // InitStat 写入（来自 NpcDefine 或外部预设）
+            // 模板只覆盖明确填写的五行。闭关保留这份先天值，战斗修正只作用于属性系统。
+            var affinity = new ElementalAffinity(npc.Soul);
             var initStat = context.Get<Dictionary<string, int>>("InitStat");
             if (initStat != null)
             {
-                foreach (var kv in initStat)
-                    npc.Stats.SetBase(kv.Key, kv.Value);
+                foreach (var (id, value) in initStat)
+                {
+                    switch (id)
+                    {
+                        case "AffinityJin": affinity.Jin = value; break;
+                        case "AffinityMu": affinity.Mu = value; break;
+                        case "AffinityShui": affinity.Shui = value; break;
+                        case "AffinityHuo": affinity.Huo = value; break;
+                        case "AffinityTu": affinity.Tu = value; break;
+                        default: npc.Stats.SetBase(id, value); break;
+                    }
+                }
             }
+            data.Affinity = affinity;
+            npc.Stats.SetBase("AffinityJin", affinity.Jin);
+            npc.Stats.SetBase("AffinityMu", affinity.Mu);
+            npc.Stats.SetBase("AffinityShui", affinity.Shui);
+            npc.Stats.SetBase("AffinityHuo", affinity.Huo);
+            npc.Stats.SetBase("AffinityTu", affinity.Tu);
             
             // InitGongFa：从 NpcDefine 预配的功法列表，逐一装配
             var initGongFa = context.Get<List<InitGongFaEntry>>("InitGongFa");

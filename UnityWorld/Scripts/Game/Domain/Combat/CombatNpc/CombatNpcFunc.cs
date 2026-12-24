@@ -74,6 +74,7 @@ namespace UnityWorld.Game.Domain.Combat
         public bool CheckDefeated()
         {
             if (!IsActive) return false;
+            ClampResources();
             int sp = GetSp();
             int spMax = GetSpMax();
             if (sp <= spMax) return false;

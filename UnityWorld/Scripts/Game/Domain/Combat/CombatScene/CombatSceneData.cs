@@ -62,26 +62,26 @@ namespace UnityWorld.Game.Domain.Combat
             Log($"\n战斗结束！原因={reason}，胜者={winnerNames}，共{CurrentTick} Tick。");
         }
 
-        /// <summary>汇总场上存活 NPC 的 Modifier 对指定属性的贡献。caller 是读取属性的 NPC 或卡牌。</summary>
+        /// <summary>按当前阵容汇总 Buff 和有效卡牌在这次属性读取中的贡献。</summary>
         public float CollectModifierStat(object caller, string statId)
         {
             float sum = 0f;
             var hookName = "OnModifierStat" + statId;
+
+            // 属性钩子可能间接读回自身。仅阻止本次求值重入，同一 Tick 再次读取仍要重新算。
+            float Read(ILuaBindable source)
+            {
+                if (!source.HookUse.Add(hookName)) return 0f;
+                try { return (float)source.CallLuaHook<double>(hookName, source.env, caller); }
+                finally { source.HookUse.Remove(hookName); }
+            }
+
             foreach (var npc in ActiveCombatants)
             {
                 foreach (var mod in npc.GetAllModifiers())
-                {
-                    if (!mod.HasHook(hookName)) continue;
-                    try
-                    {
-                        sum += (float)mod.CallLuaHook<double>(hookName, mod.env, caller);
-                    }
-                    catch (Exception ex)
-                    {
-                        LogMgr.Instance.Err("[CombatScene] CollectModifierStat '{0}' hook '{1}' 异常: {2}",
-                            mod.DefineId, hookName, ex.Message);
-                    }
-                }
+                    if (mod.HasHook(hookName)) sum += Read(mod);
+                foreach (var card in npc.GetField())
+                    if (card.HasHook(hookName) && card.HasFieldEffect) sum += Read(card);
             }
             return sum;
         }

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/loadout/RewardClaimEffect.cs" id="1"]
+
+[node name="RewardClaimEffect" type="Control" unique_id=173659502]
+z_index = 120
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Orb" type="Node2D" parent="." unique_id=173659503]

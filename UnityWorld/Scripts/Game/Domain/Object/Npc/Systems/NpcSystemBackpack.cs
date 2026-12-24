@@ -343,7 +343,8 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>判断卡牌类型能否作为本命物。</summary>
         public static bool CanBeVitalItem(IEnumerable<string> keywords)
-            => !keywords.Any(keyword => keyword is "Consume" or "Temp" or "ZhaoShi" or "Wound");
+            // 符箓结算后必须能召回，本命物会锁定占格。
+            => !keywords.Any(keyword => keyword is "Consume" or "Temp" or "ZhaoShi" or "Wound" or "FuLu");
 
         /// <summary>按占格的本命标记识别卡牌。扩展格上的普通卡不带本命标记。</summary>
         public static bool IsVitalCard(NpcBackpackData layout, IReadOnlyList<BackpackCell> cells)

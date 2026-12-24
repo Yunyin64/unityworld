@@ -268,7 +268,12 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>清理世界角色出生失败留下的组件和索引</summary>
-        internal void CleanupFailedWorldBirth(Npc npc) => RemoveCore(npc.Id, npc);
+        internal void CleanupFailedWorldBirth(Npc npc)
+        {
+            // 造壳时就登记属性块。授书失败和位面落地失败都可能进入这里，只清理本次实例一次。
+            if (ReferenceEquals(StatMgr.Instance.GetBlock(npc, npc.Id), npc.Stats))
+                RemoveCore(npc.Id, npc);
+        }
 
         /// <summary>临时装配不占名额，角色实际登记时再次核对本世界仍可用的先天份额。</summary>
         public override void Add(int id, Npc npc)
@@ -314,6 +319,44 @@ namespace UnityWorld.Game.Domain
             PersonalitySystem.Unregister(id); BehaviorSystem.Unregister(id);
             if (hadData) StatMgr.Instance.RemoveBlock(id, typeof(Npc));
             base.Remove(id);
+        }
+
+        /// <summary>在分配角色编号前解析开局模板和首份奖励。试战摆位只留在模板中。</summary>
+        internal BirthContext CreatePlayerBirthContext()
+        {
+            string id = GlobalSettingMgr.Instance!.GetString("OpeningNpcId");
+            if (string.IsNullOrWhiteSpace(id))
+                throw new InvalidDataException("GlobalSetting.json 的 OpeningNpcId 不能为空。");
+            var template = NpcDefineMgr.Instance.Get(id)
+                ?? throw new InvalidDataException($"找不到开局人物模板 {id}。");
+            if (template.InitialTraits is not { Length: > 0 })
+                throw new InvalidDataException($"开局人物模板 {id} 没有配置 InitialTraits。");
+            foreach (string traitId in template.InitialTraits)
+                if (string.IsNullOrWhiteSpace(traitId) || TraitDefineMgr.Instance.Get(traitId)?.Type != nameof(Npc))
+                    throw new InvalidDataException($"开局人物模板 {id} 的 NPC 特质 '{traitId}' 无效。");
+
+            if (template.InitGongFa is not [var book] || string.IsNullOrWhiteSpace(book.DefineId))
+                throw new InvalidDataException($"开局人物模板 {id} 的 InitGongFa 需要指定一本功法。");
+            if (book.CurrentPoint != 0)
+                throw new InvalidDataException($"开局人物模板 {id} 的功法 {book.DefineId} 应从 0 点开始。");
+            var method = CultivationDefineMgr.Instance.Get(book.DefineId)
+                ?? throw new InvalidDataException($"开局人物模板 {id} 找不到功法 {book.DefineId}。");
+            if (CardDefineMgr.Instance.Get(book.DefineId)?.Keywords?.Contains("GongFa") != true)
+                throw new InvalidDataException($"开局人物模板 {id} 缺少同名功法卡 {book.DefineId}。");
+
+            var rewards = (method.Points ?? []).Where(point => point?.Threshold == 0).ToArray();
+            if (rewards.Length != 1 || rewards[0].Type != CultivationPointType.Card)
+                throw new InvalidDataException($"开局功法 {method.ID} 需要一份 0 点固定卡牌奖励。");
+            string rewardId = rewards[0].RefId;
+            if (string.IsNullOrWhiteSpace(rewardId) || CardDefineMgr.Instance.Get(rewardId)?.Keywords?.Contains("FaShu") != true)
+                throw new InvalidDataException($"开局功法 {method.ID} 的 0 点奖励法术 '{rewardId}' 无效。");
+
+            // 在授书之前确定由玩家手动领奖。只覆盖新上下文，不能清空模板持有的列表。
+            var context = NpcDefineMgr.ToBirthContext(template);
+            context.AssemblySource = NpcAssemblySource.Player;
+            context.Set("MainGongFaId", "");
+            context.Set("InitCardPlacements", new List<InitCardPlacement>());
+            return context;
         }
 
         /// <summary>

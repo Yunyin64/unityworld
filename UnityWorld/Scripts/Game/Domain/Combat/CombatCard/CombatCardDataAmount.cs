@@ -31,7 +31,8 @@ namespace UnityWorld.Game.Domain.Combat
         public int? ReadAmmoCapacity()
         {
             if (!IsAmount || Scene?.GetCombatants().Values.Any(npc => npc.IsActive &&
-                npc.GetAllModifiers().Any(modifier => modifier.HasHook("OnModifierStatAmountMaxAdd"))) == true)
+                (npc.GetAllModifiers().Any(modifier => modifier.HasHook("OnModifierStatAmountMaxAdd")) ||
+                 npc.GetField().Any(card => card.HasHook("OnModifierStatAmountMaxAdd")))) == true)
                 return null;
 
             try

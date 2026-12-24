@@ -272,10 +272,9 @@ namespace UnityWorld.Game.Domain.Combat
         //  战斗数值修正管线
         // ══════════════════════════════════════════════════════════
 
-        /// <summary>逐个调用有效 Buff 的 Lua 回调。脚本直接修改本次事件，并可消费自己的实例。</summary>
+        /// <summary>先结算角色 Buff，再由场上有效卡牌修改同一份数值。单次 Buff 仍在本次结算后移除。</summary>
         public void ModifyHook(string hookName, APIContext ctx)
         {
-            if (Modifiers.Count == 0) return;
             var active = GetAllModifiers();
             var hook = "Modify" + hookName;
             foreach (var mod in active)
@@ -283,6 +282,14 @@ namespace UnityWorld.Game.Domain.Combat
                 if (mod.Consumed) continue;
                 ctx.Set("Modifier", mod);
                 mod.CallLuaHook<object>(hook, mod.env, ctx);
+            }
+            // 保留原始出手卡。实际配对的来源卡已在 ApplySourceContestModifier 中处理过。
+            foreach (var card in Field.Where(c => c.HasHook(hook)).ToArray())
+            {
+                if (hookName == "PairedContest" && card == ctx.SourceCard) continue;
+                if (!card.HasFieldEffect) continue;
+                ctx.Set("Modifier", card);
+                card.InvokeOwnHook(hook, ctx);
             }
             // 全部命中的单次实例已失效，OnRemove 触发的新结算不会再次兑现它们。
             foreach (var mod in active)

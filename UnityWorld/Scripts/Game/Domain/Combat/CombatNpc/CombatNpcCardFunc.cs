@@ -162,6 +162,7 @@ namespace UnityWorld.Game.Domain.Combat
 
             // 候补在开战前已初始化脚本。此处只启动它的在场生命周期。
             card.Start();
+            ClampResources();
             Scene.NotifyCardEnteredField(card);
             foreach (var pair in replaced)
                 if (pair.Value.Equals(ElementType.Dust)) Backpack.DispatchDustCleared(pair.Key);
@@ -218,6 +219,7 @@ namespace UnityWorld.Game.Domain.Combat
             card.InvokeOwnHook("OnLeave", left);
             card.DispatchKeywordHooks("OnLeave", left, acceptDestruction: acceptDestruction);
             card.End();
+            ClampResources();
             return left;
         }
 

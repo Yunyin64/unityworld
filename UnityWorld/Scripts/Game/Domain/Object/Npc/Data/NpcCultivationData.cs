@@ -112,35 +112,35 @@ namespace UnityWorld.Game.Domain
         /// <summary>战前预览使用世界角色当前的基础补灵值。</summary>
         public int GetBaseManaDraw() => (int)Stats.GetReadOnly("ManaDrawCost");
         /// <summary>读取气血属性并转为整数</summary>
-        public int GetQiXue()=> (int)Stats.Get("QiXue");
+        public int GetQiXue()=> (int)GetStat("QiXue");
         /// <summary>读取体魄属性并转为整数</summary>
-        public int GetTiPo()=> (int)Stats.Get("TiPo");
+        public int GetTiPo()=> (int)GetStat("TiPo");
         /// <summary>读取气感属性并转为整数</summary>
-        public int GetQiGan()=> (int)Stats.Get("QiGan");
+        public int GetQiGan()=> (int)GetStat("QiGan");
         /// <summary>读取灵机属性并转为整数</summary>
-        public int GetLingJi()=> (int)Stats.Get("LingJi");
+        public int GetLingJi()=> (int)GetStat("LingJi");
         /// <summary>读取神识属性并转为整数</summary>
-        public int GetShenShi()=> (int)Stats.Get("ShenShi");
+        public int GetShenShi()=> (int)GetStat("ShenShi");
         /// <summary>读取悟性属性并转为整数</summary>
-        public int GetWuXing()=> (int)Stats.Get("WuXing");
+        public int GetWuXing()=> (int)GetStat("WuXing");
         /// <summary>读取魅力属性并转为整数</summary>
-        public int GetMeiLi()=> (int)Stats.Get("MeiLi");
+        public int GetMeiLi()=> (int)GetStat("MeiLi");
         /// <summary>读取机缘属性并转为整数</summary>
-        public int GetJiYuan()=> (int)Stats.Get("JiYuan");
+        public int GetJiYuan()=> (int)GetStat("JiYuan");
         /// <summary>读取角色生命值上限</summary>
-        public int GetHpMax() =>  (int)Stats.Get("HpMax");
+        public int GetHpMax() =>  (int)GetStat("HpMax");
         /// <summary>读取角色蓝条上限</summary>
-        public int GetMpMax() =>  (int)Stats.Get("MpMax");
+        public int GetMpMax() =>  (int)GetStat("MpMax");
         /// <summary>读取角色可承载的体量上限</summary>
-        public int GetSpMax() => (int)Stats.Get("SpMax");
+        public int GetSpMax() => (int)GetStat("SpMax");
         /// <summary>从属性表读取当前的五行亲和数值</summary>
         public ElementalAffinity GetAffinity() => new ElementalAffinity
         {
-            Jin = (int)Stats.Get("AffinityJin"),
-            Mu = (int)Stats.Get("AffinityMu"),
-            Shui = (int)Stats.Get("AffinityShui"),
-            Huo = (int)Stats.Get("AffinityHuo"),
-            Tu = (int)Stats.Get("AffinityTu")
+            Jin = (int)GetStat("AffinityJin"),
+            Mu = (int)GetStat("AffinityMu"),
+            Shui = (int)GetStat("AffinityShui"),
+            Huo = (int)GetStat("AffinityHuo"),
+            Tu = (int)GetStat("AffinityTu")
         };
         /// <summary>角色的功法数据</summary>
         public NpcGongFaData GongFaData =>CultivationData.GongFaData;

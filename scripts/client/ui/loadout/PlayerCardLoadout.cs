@@ -38,6 +38,7 @@ public partial class PlayerCardLoadout : Control
     private TabBar libraryTabs = null!, bagTabs = null!;
     private Label notice = null!;
     private CultivationRewardPicker rewardPicker = null!;
+    private RewardClaimEffect? claimEffect;
 
     /// <summary>配装关闭后通知宿主。</summary>
     public event Action? Closed;
@@ -122,7 +123,11 @@ public partial class PlayerCardLoadout : Control
         rewardPicker.CardChosen += ClaimRewardCard;
         VisibilityChanged += () =>
         {
-            if (!IsVisibleInTree()) rewardPicker.Dismiss();
+            if (!IsVisibleInTree())
+            {
+                rewardPicker.Dismiss();
+                claimEffect?.Stop();
+            }
         };
         GetNode<CultivationRewardMilestones>("%Milestones").RewardNodePressed += OpenRewardNode;
         WorldMgr.WeekCompleted += RefreshAfterWeek;
@@ -355,6 +360,7 @@ public partial class PlayerCardLoadout : Control
 
     private void ClaimRewardCard(int gongFaId, int nodeIndex, string cardId)
     {
+        var origin = GetLocalMousePosition();
         var method = RewardMethod(gongFaId);
         string? errorMessage = null;
         try
@@ -364,9 +370,28 @@ public partial class PlayerCardLoadout : Control
                 // 先把已到账的卡补进当前草稿，保留尚未保存的功法和落点。
                 SyncWorldLoadout();
                 Refresh();
-                if (method.GetRewards()?.GetGrantedCardId(nodeIndex) is int grantedId)
-                    RevealRewardSpell(grantedId);
+                var granted = method.GetRewards()?.GetGrantedCardId(nodeIndex);
+                bool revealed = granted is int id && RevealRewardSpell(id);
                 if (rewardPicker.Visible) rewardPicker.ConfirmChoice(cardId);
+                var reward = granted is int key ? FindCard(key) : null;
+                var title = reward?.Name ?? CardDefineMgr.Instance?.Get(cardId)?.DisplayName ?? cardId;
+                if (claimEffect == null)
+                {
+                    claimEffect = GD.Load<PackedScene>("res://scenes/loadout/reward_claim_effect.tscn").Instantiate<RewardClaimEffect>();
+                    AddChild(claimEffect);
+                }
+                claimEffect.Play(origin, () =>
+                {
+                    // RevealCard 延迟滚动，飞行期间按当前容器变换读取卡格。
+                    var area = libraryScroll.GetGlobalRect();
+                    var target = area.GetCenter();
+                    if (revealed && reward?.ShelfPosition is { } cell && LibraryFilters[libraryTabs.CurrentTab] == PlayerLoadoutCategory.Spell)
+                    {
+                        var point = library.GetGlobalTransform() * library.GetCellCenter(cell);
+                        if (area.HasPoint(point)) target = point;
+                    }
+                    return GetGlobalTransform().AffineInverse() * target;
+                }, title);
                 return;
             }
         }

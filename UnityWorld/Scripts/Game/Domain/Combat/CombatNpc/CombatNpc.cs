@@ -116,10 +116,9 @@ namespace UnityWorld.Game.Domain.Combat
         /// </summary>
         public override float GetStat(string statId)
         {
-            float val = base.GetStat(statId);
-            if (Scene != null)
-                val += Scene.CollectModifierStat(this, statId);
-            return val;
+            // 公式中的气血、气感等依赖也走本次查询，避免只修正最外层的上限。
+            return Scene == null || Stats == null ? base.GetStat(statId)
+                : Stats.GetModified(statId, id => Scene.CollectModifierStat(this, id));
         }
 
         /// <summary>按入队顺序结算伤害</summary>
@@ -237,11 +236,12 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>初始化角色战斗数值并启动场上卡</summary>
         public void Start()
         {
-            InitData();
             foreach (var card in Field)
             {
                 card.Start();
             }
+            // 在场被动先激活，开战时按含光环的上限初始化 HP、MP。
+            InitData();
         }
 
 

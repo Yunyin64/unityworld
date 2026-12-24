@@ -188,6 +188,27 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
+        /// <summary>在目标空格直接生成指定五行或按目标亲和随机生成灵元。</summary>
+        [APIFunc("GenerateMana", APIType.Action, "在空格生成灵元，None 按目标亲和随机，不消耗 MP", Scope.CombatNpc,
+            "Domain:NpcDomain", "Element:String", "Amount:Int")]
+        public static APIContext GenerateMana(APIContext ctx)
+        {
+            var domain = ctx.GetStringValue("Domain");
+            var element = ctx.GetStringValue("Element");
+            int amount = ctx.GetValue("Amount", 0);
+            // 未知元素也会被 GetElementType 解析成 None，必须先校验原始名称。
+            if (ctx.Caster == null || string.IsNullOrEmpty(domain) || amount <= 0 ||
+                element is not ("None" or "Jin" or "Mu" or "Shui" or "Huo" or "Tu")) return ctx;
+
+            var kind = ElementType.GetElementType(element);
+            ctx.NpcTargets = APIMgr.Instance.GetTargetNpc(domain, ctx)
+                .Where(npc => npc != null && npc.IsActive && ReferenceEquals(npc.Scene, ctx.Caster.Scene))
+                .DistinctBy(npc => npc.Id).ToList();
+            foreach (var npc in ctx.NpcTargets)
+                npc.GenerateMana(kind, amount);
+            return ctx;
+        }
+
         /// <summary>减少目标指定元素的灵元。参数：Domain(NpcDomain), Element(String), Amount(Int)</summary>
         [APIFunc("ReduceMana", APIType.Action, "移除格上指定元素灵元（不足部分成功，不触碰卡上点亮）", Scope.CombatNpc, "Domain:NpcDomain", "Element:String", "Amount:Int")]
         public static APIContext ReduceMana( APIContext ctx)
