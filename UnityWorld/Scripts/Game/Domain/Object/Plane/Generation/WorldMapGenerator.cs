@@ -10,12 +10,10 @@ public static partial class WorldMapGenerator
     public static GeneratedWorld Generate(MapCatalog catalog, WorldGenerationOptions profile, int seed,
         IReadOnlySet<string> reservedSingletons = null)
     {
-        if (catalog == null || profile == null) throw new ArgumentNullException("catalog/profile");
-        try { catalog.Validate(profile); }
-        catch (InvalidDataException error) { throw new MapGenerationException("configuration", error.Message, new()); }
+        // 配置问题在尝试生成前暴露，只有某次候选图本身不合格时才更换随机序列。
+        catalog.Validate(profile);
         var failed = new List<string>();
-        MapGenerationException last = null;
-        for (int attempt = 0; attempt < profile.WholeMapAttempts; attempt++)
+        for (int attempt = 0; ; attempt++)
         {
             var c = new Context(catalog, profile, seed, attempt, reservedSingletons);
             try
@@ -37,13 +35,13 @@ public static partial class WorldMapGenerator
             }
             catch (MapGenerationException ex)
             {
-                last = ex;
                 failed.Add($"Attempt {attempt + 1} failed at {ex.Stage}: {ex.Message}");
+                if (attempt + 1 < profile.WholeMapAttempts) continue;
+                ex.Diagnostics.Warnings.InsertRange(0, failed);
+                // 在最后一次失败的位置原样抛出，保留具体地块和阶段的调用栈。
+                throw;
             }
         }
-        last ??= new MapGenerationException("configuration", "WholeMapAttempts must be positive.", new());
-        last.Diagnostics.Warnings.InsertRange(0, failed);
-        throw last;
     }
 
     private sealed class Context

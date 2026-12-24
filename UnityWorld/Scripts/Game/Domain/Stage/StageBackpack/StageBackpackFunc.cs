@@ -149,7 +149,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>原子地插入整张卡，返回实际被替代的灵元位置；不拆格或移动其他卡。</summary>
         public IReadOnlyList<BackpackCell> Insert(Card card, bool replaceMana)
         {
-            NpcSystemCard.ValidateCard(card);
             if (placementsByCard.ContainsKey(card.Id)) throw new InvalidOperationException("卡牌已在背包中。");
             var cells = FindPlacement(card, replaceMana) ?? throw new InvalidOperationException($"无法容纳完整卡牌形状：{card.DefineId}。布局违反完整放置的设计约束，请修正数据。");
             var position = BackpackCoordinates.ToPosition(new(cells.Min(c => c.X), cells.Min(c => c.Y)));

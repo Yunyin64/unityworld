@@ -32,27 +32,14 @@ public sealed class KeywordMgr : IDomainMgrBase
         foreach (var definition in GameDataMgr.Instance.Keywords.GetAll().OrderBy(word => word.ID, StringComparer.Ordinal))
         {
             var path = Path.Combine(_baseDir, "Data", "LuaScripts", "Keywords", definition.Script);
-            try
-            {
-                var behavior = LuaMgr.Instance.DoFileUtf8(path)?.FirstOrDefault() as LuaTable
-                    ?? throw new InvalidDataException("脚本必须返回行为表。");
-                RegisterKeyword(definition, behavior);
-            }
-            catch (Exception ex)
-            {
-                // 单个脚本出错时保留其余词的行为，日志能定位到声明与脚本。
-                LogMgr.Instance.Err("[KeywordMgr] 关键词 {0} 加载失败：{1}，{2}", definition.ID, path, ex.Message);
-            }
+            var behavior = LuaMgr.Instance.LoadScriptTable(path);
+            if (behavior != null) RegisterKeyword(definition, behavior);
         }
     }
 
     /// <summary>注册或覆盖行为，记录当前来源。主词只替换事件时继承原有生命周期。</summary>
     public void RegisterKeyword(KeywordDefine definition, LuaTable behavior)
     {
-        ArgumentNullException.ThrowIfNull(definition);
-        ArgumentNullException.ThrowIfNull(behavior);
-        ArgumentException.ThrowIfNullOrWhiteSpace(definition.ID);
-        ArgumentException.ThrowIfNullOrWhiteSpace(definition.Script);
         var id = definition.ID;
         if (GameDataMgr.Instance.Keywords.Get(id)?.IsMain == true && behavior["Lifecycle"] == null &&
             _entries.TryGetValue(id, out var previous))
@@ -81,18 +68,8 @@ public sealed class KeywordMgr : IDomainMgrBase
             using var func = entry.Behavior["CheckCondition"] as LuaFunction;
             if (func == null) continue;
 
-            try
-            {
-                var results = LuaRuntime.Call(func, card);
-                if (results != null && results.Length > 0 && results[0] is bool b && b)
-                {
-                    added.Add(id);
-                }
-            }
-            catch (Exception ex)
-            {
-                LogMgr.Instance.Err("[KeywordMgr] Keyword '{0}' CheckCondition 异常: {1}", id, ex.Message);
-            }
+            var results = LuaRuntime.Call(func, card);
+            if (results is [true, ..]) added.Add(id);
         }
         return added;
     }

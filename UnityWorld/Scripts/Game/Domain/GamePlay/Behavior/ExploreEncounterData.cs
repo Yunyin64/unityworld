@@ -27,17 +27,8 @@ internal sealed class ExploreEncounterData
     internal static ExploreEncounterData Load(string path, MapCatalog map, BehaviorCardDataMgr cards)
     {
         var result = new ExploreEncounterData();
-        Encounter?[] entries;
-        try
-        {
-            using var file = File.OpenRead(path);
-            entries = JsonSerializer.Deserialize<Encounter?[]>(file, MapCatalog.JsonOptions)
-                ?? throw new InvalidDataException($"{path}: expected an array of encounters.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{path}: {ex.Message}", ex);
-        }
+        using var file = File.OpenRead(path);
+        var entries = JsonSerializer.Deserialize<Encounter?[]>(file, MapCatalog.JsonOptions)!;
         for (int index = 0; index < entries.Length; index++)
         {
             var entry = entries[index];
@@ -47,8 +38,10 @@ internal sealed class ExploreEncounterData
                 throw new InvalidDataException($"{path}: duplicate encounter ID '{entry.ID}'.");
             if (!double.IsFinite(entry.Chance) || entry.Chance < 0 || entry.Chance > 1)
                 throw new InvalidDataException($"{path}: '{entry.ID}'.Chance must be finite and within [0,1], got {entry.Chance}.");
-            if (!string.IsNullOrEmpty(entry.BehaviorCardId) && !cards.Contains(entry.BehaviorCardId))
-                throw new InvalidDataException($"{path}: '{entry.ID}'.BehaviorCardId '{entry.BehaviorCardId}' does not exist.");
+            if (!string.IsNullOrEmpty(entry.BehaviorCardId) &&
+                (!cards.Contains(entry.BehaviorCardId) ||
+                 CardDefineMgr.Instance.Get(entry.BehaviorCardId)?.Keywords?.Contains("Behavior") != true))
+                throw new InvalidDataException($"{path}: '{entry.ID}'.BehaviorCardId '{entry.BehaviorCardId}' 缺少对应的行为定义或带 Behavior 的卡牌。");
         }
 
         foreach (var terrain in map.Tiles.Values)
@@ -78,7 +71,7 @@ internal sealed class ExploreEncounterData
 
         string? cardId = encounter.BehaviorCardId;
         if (string.IsNullOrEmpty(cardId)) return (id, null);
-        if (BehaviorCardMgr.Instance?.TryGiveCard(npcId, cardId) != true)
+        if (BehaviorMgr.Instance?.GiveCard(npcId, cardId) == null)
             throw new InvalidOperationException($"Encounter '{id}' could not grant behavior card '{cardId}' to NPC {npcId}.");
         return (id, cardId);
     }

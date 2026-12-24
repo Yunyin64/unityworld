@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using UnityWorld.Core;
-using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -73,7 +72,6 @@ namespace UnityWorld.Game.Domain
         /// <returns>是否成功添加</returns>
         public bool AddPrimary(int npcId, BehaviorBase behavior)
         {
-            WorldMgr.EnsureMutable();
             // 周实例已绑定特定位置，不能由旧行为卡入口挂到别的角色。
             if (behavior.IsWeeklyManaged) return false;
             if (behavior is PracticeBehavior && NpcMgr.Instance.TraitSystem.HasFlag(npcId, "no_seclusion")) return false;
@@ -99,17 +97,14 @@ namespace UnityWorld.Game.Domain
         /// <summary>
         /// 打断当前主行为
         /// </summary>
-        public void InterruptPrimary(int npcId)
+        public bool InterruptPrimary(int npcId)
         {
-            WorldMgr.EnsureMutable();
-            if (!_dataTable.TryGetValue(npcId, out var data)) return;
-            if (data.PrimaryBehavior == null) return;
-            // 普通打断入口不能让NPC绕过途中锁定；受阻／注销由内部提交清理。
-            if (data.PrimaryBehavior.IsWeeklyManaged)
-                throw new InvalidOperationException("周主行为尚未结算完成，不能普通打断。");
+            if (!_dataTable.TryGetValue(npcId, out var data) ||
+                data.PrimaryBehavior == null || data.PrimaryBehavior.IsWeeklyManaged) return false;
 
             data.PrimaryBehavior.OnInterrupt();
             data.PrimaryBehavior = null;
+            return true;
         }
 
         /// <summary>
@@ -152,21 +147,19 @@ namespace UnityWorld.Game.Domain
         // ── 次要行为管理（V1 预留）─────────────────────────────────────────────
 
         /// <summary>添加次要行为</summary>
-        public void AddSecondary(int npcId, BehaviorBase behavior)
+        public bool AddSecondary(int npcId, BehaviorBase behavior)
         {
-            WorldMgr.EnsureMutable();
-            if (behavior.IsWeeklyManaged) throw new ArgumentException("周主行为不能放入次要槽。", nameof(behavior));
-            if (!_dataTable.TryGetValue(npcId, out var data)) return;
+            if (behavior.IsWeeklyManaged || !_dataTable.TryGetValue(npcId, out var data)) return false;
             
             behavior.Ownerint = npcId;
             data.SecondaryBehaviors.Add(behavior);
             behavior.OnStart();
+            return true;
         }
 
         /// <summary>移除次要行为</summary>
         public void RemoveSecondary(int npcId, string behaviorId)
         {
-            WorldMgr.EnsureMutable();
             if (!_dataTable.TryGetValue(npcId, out var data)) return;
 
             for (int i = data.SecondaryBehaviors.Count - 1; i >= 0; i--)

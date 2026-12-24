@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -274,21 +273,18 @@ namespace UnityWorld.Game.Domain
         /// <summary>将NPC加入本位面</summary>
         public bool AddNpc(int npcId)
         {
-            WorldMgr.EnsureMutable();
             return State != PlaneTypes.PlaneState.Destroyed && PlaneMgr.Instance.NpcSystem.AddNpc(this, npcId);
         }
 
         /// <summary>将NPC从本位面移除</summary>
         public bool RemoveNpc(int npcId)
         {
-            WorldMgr.EnsureMutable();
             return State != PlaneTypes.PlaneState.Destroyed && PlaneMgr.Instance.NpcSystem.RemoveNpc(Id, npcId);
         }
 
         /// <summary>在本位面为新生成的NPC选择可走落点并完成出生。</summary>
         public Npc Spawn(BirthContext context)
         {
-            WorldMgr.EnsureMutable();
             if (State == PlaneTypes.PlaneState.Destroyed)
                 throw new InvalidOperationException("已销毁的位面不能生成NPC。");
             return PlaneMgr.Instance.NpcSystem.Spawn(this, context);
@@ -297,7 +293,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>从开局模板创建玩家，成功登记到主位面的可步行格后返回该角色。</summary>
         public Npc SpawnPlayer()
         {
-            WorldMgr.EnsureMutable();
             if (State == PlaneTypes.PlaneState.Destroyed || !ReferenceEquals(this, PlaneMgr.Instance.MainPlane))
                 throw new InvalidOperationException("开局玩家只能在当前主位面出生。");
             return PlaneMgr.Instance.NpcSystem.SpawnPlayer(this);

@@ -34,13 +34,12 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>生成/测试布置统一入口，不允许覆盖卡或已存在的灵元。</summary>
-        public void PlaceMana(BackpackCell cell, ElementType element)
+        public bool PlaceMana(BackpackCell cell, ElementType element)
         {
-            if (!CanPlaceMana(cell))
-                throw new InvalidOperationException($"灵元无法占据格 ({cell.X + 1},{cell.Y + 1})。");
-            if (element.Equals(ElementType.None)) throw new InvalidOperationException("灵元必须有元素。");
+            if (!CanPlaceMana(cell) || element.Equals(ElementType.None)) return false;
             manaByCell.Add(cell, element);
             Owner?.Scene?.MarkPresentationEffect();
+            return true;
         }
 
         /// <summary>将源格灵元充入卡牌，并在原格留下软尘。</summary>

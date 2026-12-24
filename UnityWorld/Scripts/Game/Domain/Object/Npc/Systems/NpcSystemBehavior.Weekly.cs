@@ -1,8 +1,6 @@
 // 重要 TODO：未来建立独立的 NPC 周行动系统时，将周决策和结算流程迁入该系统。主次行为槽继续由 NpcSystemBehavior 管理。
 #nullable enable annotations
 
-using UnityWorld.Game.World;
-
 namespace UnityWorld.Game.Domain;
 
 public partial class NpcSystemBehavior
@@ -33,20 +31,13 @@ public partial class NpcSystemBehavior
             move?.Progress ?? 0, move != null ? MoveBehavior.AdjacentDistance : 0);
     }
 
+    // 显式指令和 NPC 自主决策共用启动规则。这里只占用主行为槽，进度由 OnWeek 结算。
     /// <summary>尝试占用主行为槽并发起到目标格的周制移动</summary>
-    public bool TryStartMove(int id, TileId target) => TryStartExplicit(id, Move, target);
+    public bool TryStartMove(int id, TileId target) => TryStartWeeklyAction(id, Move, target) != null;
     /// <summary>尝试启动周制原地探索</summary>
-    public bool TryStartExplore(int id) => TryStartExplicit(id, Explore, null);
+    public bool TryStartExplore(int id) => TryStartWeeklyAction(id, Explore, null) != null;
     /// <summary>尝试启动周制原地工作</summary>
-    public bool TryStartWork(int id) => TryStartExplicit(id, Work, null);
-
-    /// <summary>确保世界可修改后启动周制行动</summary>
-    private bool TryStartExplicit(int id, string action, TileId? target)
-    {
-        // 公开命令只占主槽，不推周；自动决策已经处在周结算内，直接共用下方的校验与提交。
-        WorldMgr.EnsureMutable();
-        return TryStartWeeklyAction(id, action, target) != null;
-    }
+    public bool TryStartWork(int id) => TryStartWeeklyAction(id, Work, null) != null;
 
     /// <summary>确认角色已登记、仍存活且属于当前位面</summary>
     private static bool IsLiveMember(Npc? npc, NpcPositionData? position, Plane? plane)
@@ -189,8 +180,7 @@ public partial class NpcSystemBehavior
         if (weekly == null || weekly is MoveBehavior)
         {
             // 空闲者用速度确定可选种类，途中 Move 每周重新读速度。原地行动与速度无关。
-            try { speed = mgr.PositionSystem.GetActionSpeed(npc); }
-            catch (Exception ex) { return Result("invalid_state", ex.Message); }
+            speed = mgr.PositionSystem.GetActionSpeed(npc);
         }
         if (weekly == null)
         {

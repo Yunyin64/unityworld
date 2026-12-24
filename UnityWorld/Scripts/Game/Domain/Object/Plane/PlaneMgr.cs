@@ -2,7 +2,6 @@
 using System.Collections;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -55,7 +54,6 @@ namespace UnityWorld.Game.Domain
         public Plane CreatePlane(PlaneConfig config)
         {
             ArgumentNullException.ThrowIfNull(config);
-            WorldMgr.EnsureMutable();
             if (!Enum.IsDefined(config.GenerationMode)) throw new ArgumentException("未知位面生成模式。");
             if (config.Kind == PlaneTypes.PlaneKind.MainPlane && config.GenerationMode != PlaneGenerationMode.Continent)
                 throw new ArgumentException("主位面必须使用完整大陆生成模式，不允许基础填充降级。");
@@ -66,7 +64,7 @@ namespace UnityWorld.Game.Domain
                 throw new ArgumentException("大陆生成固定 200×200，不能混用 InitialTiles 恢复。");
             var id = config.Kind == PlaneTypes.PlaneKind.MainPlane ? new PlaneId(0) : PlaneIdGenerator.Generate();
             if (_planes.ContainsKey(id)) throw new InvalidOperationException($"位面 {id} 已存在。");
-            var aura = AuraDaoMgr.Instance ?? throw new InvalidOperationException("缺少 AuraDaoMgr。");
+            var aura = AuraDaoMgr.Instance;
             if (aura.HasSnapshot(id)) throw new InvalidOperationException($"位面 {id} 已登记快照。");
             var plane = CreatePlaneWithTiles(id, config);
 
@@ -82,8 +80,8 @@ namespace UnityWorld.Game.Domain
                 foreach (var landmark in prepared.LandMarks)
                     LandMarkMgr.Instance.Publish(landmark, plane.GetTile(landmark.Position));
                 FailIfRequested("landmarks");
-                aura.RegisterSnapshot(plane, prepared.NaturalSnapshot);
-                snapshotRegistered = true;
+                snapshotRegistered = aura.RegisterSnapshot(plane, prepared.NaturalSnapshot);
+                if (!snapshotRegistered) throw new InvalidOperationException($"位面 {id} 的原初快照未能登记。");
                 FailIfRequested("snapshot");
                 NpcSystem.Register(id);
                 npcDataRegistered = true;
@@ -136,13 +134,10 @@ namespace UnityWorld.Game.Domain
             if (config.GenerationMode == PlaneGenerationMode.BasicFill)
                 return new PlaneGenerator.PreparedContent { NaturalSnapshot = AuraDaoMgr.PrepareSnapshot(plane) };
 
-            var catalog = GameDataMgr.Instance?.MapCatalog ?? throw new InvalidOperationException("缺少严格地图定义库。");
-            var regions = RegionMgr.Instance ?? throw new InvalidOperationException("缺少 RegionMgr。");
-            var landmarks = LandMarkMgr.Instance ?? throw new InvalidOperationException("缺少 LandMarkMgr。");
-            if (TileMgr.Instance == null) throw new InvalidOperationException("缺少 TileMgr。");
-            var profile = config.GenerationOptions;
-            if (profile == null && !catalog.Profiles.TryGetValue(config.GenerationProfileId, out profile))
-                throw new InvalidDataException($"缺少大陆配置 {config.GenerationProfileId}");
+            var catalog = GameDataMgr.Instance.MapCatalog;
+            var regions = RegionMgr.Instance;
+            var landmarks = LandMarkMgr.Instance;
+            var profile = config.GenerationOptions ?? catalog.Profiles[config.GenerationProfileId];
             catalog.Validate();
             landmarks.SetCatalog(catalog);
             var generated = WorldMapGenerator.Generate(catalog, profile, config.GenerationSeed, landmarks.ReservedSingletons);
@@ -173,7 +168,6 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public bool Destroy(PlaneId id)
         {
-            WorldMgr.EnsureMutable();
             if (!_planes.TryGetValue(id, out var plane)) return false;
             if (plane.Kind == PlaneTypes.PlaneKind.MainPlane) return false; // 主世界不可销毁
 

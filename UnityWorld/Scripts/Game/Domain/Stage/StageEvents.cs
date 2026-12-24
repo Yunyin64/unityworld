@@ -33,7 +33,6 @@ namespace UnityWorld.Game.Domain
         public void TriggerEvent(string eventId, APIContext ctx)
         {
             ThrowIfEventAborted();
-            ArgumentNullException.ThrowIfNull(ctx);
 
             var queued = ctx.CopyForEvent();
             queued.Scene = this;

@@ -5,8 +5,7 @@ namespace UnityWorld.Game.Domain
     public partial class StageNpc
     {
         // 只提供 C# 和 Lua 的访问入口。战斗状态始终从所属场景取，不在局内角色上保存第二份。
-        private CombatStage Battle => Scene as CombatStage
-            ?? throw new InvalidOperationException("该角色当前没有参加战斗。");
+        private CombatStage Battle => (CombatStage)Scene;
         private CombatantData BattleData => Battle.GetCombatantData(this);
 
         /// <summary>读取战斗生命值上限</summary>

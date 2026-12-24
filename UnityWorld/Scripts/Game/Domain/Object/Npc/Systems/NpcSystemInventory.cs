@@ -29,7 +29,7 @@ namespace UnityWorld.Game.Domain
                 if (card.DefineId != define.ID || card.DisplayName != define.DisplayName || card.GetStack() >= template.StackMax ||
                     data.Field.Contains(card.Id) || data.Reserve.Contains(card.Id) || data.EquippedFaBao.Contains(card.Id) ||
                     layout.PendingWounds.ContainsKey(card.Id) ||
-                    card.IsEquipCard || card.IsGongFaCard || card.ParentCardId != card.Id ||
+                    card.IsEquipCard || card.IsGongFaCard || card.IsBehaviorCard || card.ParentCardId != card.Id ||
                     card.Stats.HasInstanceChanges || CardMgr.Instance.GetTraitDefinitions(card.Id).Count != 0 ||
                     !card.BaseData.MatchesStackDefinition(template))
                     continue;

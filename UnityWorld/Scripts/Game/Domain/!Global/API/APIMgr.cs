@@ -113,7 +113,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>
         /// 执行指定函数名的 Handler。
-        /// 未注册时打 Warning 跳过，Handler 内部异常时 catch + Warning。
+        /// 未注册的处理器给出提示。已注册的处理器保留原始调用栈，由发起操作的一方处理失败。
         /// </summary>
         public void Execute(string funcName, ContextBase ctx)
         {
@@ -123,14 +123,7 @@ namespace UnityWorld.Game.Domain
                 return;
             }
 
-            try
-            {
-                handler(ctx);
-            }
-            catch (Exception e)
-            {
-                LogMgr.Instance.Warn("[APIMgr] Execute: 执行 '{0}' 时异常：{1}", funcName, e.Message);
-            }
+            handler(ctx);
         }
 
         // ── 反射扫描 ──────────────────────────────────────────
@@ -179,7 +172,8 @@ namespace UnityWorld.Game.Domain
                     else
                     {
                         var capturedMethod = method;
-                        del = (ctx) => capturedMethod.Invoke(null, new object[] { ctx });
+                        // 反射分派时保留实际抛错的业务方法，避免套一层 TargetInvocationException。
+                        del = ctx => capturedMethod.Invoke(null, BindingFlags.DoNotWrapExceptions, null, [ctx], null);
                     }
                     _handlers[attr.FuncName] = del;
 

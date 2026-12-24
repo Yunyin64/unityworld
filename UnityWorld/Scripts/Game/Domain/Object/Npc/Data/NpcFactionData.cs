@@ -12,11 +12,8 @@ namespace UnityWorld.Game.Domain
     /// </summary>
     public class NpcFactionData : IDomainDataBase
     {
-        /// <summary>阵营数据复制入口，当前抛出未实现异常</summary>
-        public IDomainDataBase Clone()
-        {
-            throw new NotImplementedException();
-        }
+        /// <summary>当前没有派系状态，副本仍需独立持有自己的数据块。</summary>
+        public IDomainDataBase Clone() => new NpcFactionData();
 
         // TODO: 待实现
         /// <summary>保留阵营数据日志入口</summary>

@@ -16,6 +16,15 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>卡牌显示名称（用于日志/UI，优先使用此字段）</summary>
         public string DisplayName { get; set; } = "";
+
+        /// <summary>是否带有「行为」附加关键词。</summary>
+        public bool IsBehavior => HasKeyword("Behavior");
+
+        /// <summary>是否已按本张卡的实例 ID 绑定行为。</summary>
+        public bool IsBehaviorCard => GetBehaviorCard() != null;
+
+        /// <summary>读取行为附属实例。普通卡没有对应数据。</summary>
+        public BehaviorCard? GetBehaviorCard() => BehaviorCardMgr.Instance?.GetById(Id);
         // ── 日志 ──────────────────────────────────────────────
 
 

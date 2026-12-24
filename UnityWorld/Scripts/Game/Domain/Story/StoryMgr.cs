@@ -8,7 +8,7 @@ namespace UnityWorld.Game.Domain
     /// 叙事管理器：天地人三池调度与统一触发入口
     /// 天（宿命池）：时间到达后触发预写事件
     /// 地（劫缘池）：周期性权重随机触发环境事件
-    /// 人（抉择池）：由 BehaviorCardMgr 驱动，通过此管理器统一触发
+    /// 人（抉择池）：由 BehaviorMgr 驱动，通过此管理器统一触发
     /// </summary>
     public class StoryMgr : IDomainMgrBase
     {

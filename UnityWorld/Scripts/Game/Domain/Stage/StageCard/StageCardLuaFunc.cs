@@ -130,10 +130,8 @@ namespace UnityWorld.Game.Domain
         private LuaFunction GetMainKeywordHook(string hookName)
         {
             var name = BaseData.MainKeyword;
-            var keyword = KeywordMgr.Instance?.GetKeyword(name)
-                ?? throw new InvalidOperationException($"卡牌 {DefineId} 的主关键词 {name} 未注册。");
-            using var lifecycle = keyword["Lifecycle"] as LuaTable
-                ?? throw new InvalidOperationException($"卡牌 {DefineId} 的主关键词 {name} 缺少 Lifecycle 定义。");
+            var keyword = KeywordMgr.Instance.GetKeyword(name);
+            using var lifecycle = (LuaTable)keyword["Lifecycle"];
             return lifecycle[hookName] as LuaFunction;
         }
 
@@ -205,24 +203,16 @@ namespace UnityWorld.Game.Domain
                     continue;
                 }
 
-                var func = kwTable[hookName] as NLua.LuaFunction;
-                if (func == null && fallback != null) func = kwTable[fallback] as NLua.LuaFunction;
-                if (func == null) continue; // hook 不存在，静默跳过
+                using var func = kwTable[hookName] as LuaFunction ??
+                    (fallback == null ? null : kwTable[fallback] as LuaFunction);
+                if (func == null) continue;
 
-                try
-                {
-                    using var presentation = Scene?.BeginPresentationEffect(this, "Keyword:" + kw + ":" + hookName);
-                    var result = func.Call(this, ctx);
-                    Scene?.ThrowIfEventAborted();
-                    if (acceptDestruction && result.Length > 0 && result[0] is "DestroyCard")
-                        MarkedForDestruction = true;
-                    presentation?.Complete();
-                }
-                catch (Exception ex)
-                {
-                    Scene?.ThrowIfEventAborted();
-                    Log($"Keyword '{kw}' hook '{hookName}' 异常: {ex.Message}");
-                }
+                using var presentation = Scene?.BeginPresentationEffect(this, "Keyword:" + kw + ":" + hookName);
+                var result = func.Call(this, ctx);
+                Scene?.ThrowIfEventAborted();
+                if (acceptDestruction && result.Length > 0 && result[0] is "DestroyCard")
+                    MarkedForDestruction = true;
+                presentation?.Complete();
             }
         }
     }

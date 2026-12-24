@@ -38,7 +38,7 @@ namespace UnityWorld.Game.Domain
             int emptyCount = empty.Count;
             if (actual > 0)
             {
-                PlaceManaInEmptyCells(empty, actual, ElementType.None);
+                actual = PlaceManaInEmptyCells(empty, actual, ElementType.None);
                 ChangeMP(-actual);
             }
             if (exhausted) AddWound(ManaExhaustionWoundId);
@@ -58,14 +58,14 @@ namespace UnityWorld.Game.Domain
             var empty = Backpack.EmptyCells();
             int actual = Math.Min(amount, empty.Count);
             var placements = new List<string>(actual);
-            if (actual > 0) PlaceManaInEmptyCells(empty, actual, element, placements);
+            if (actual > 0) actual = PlaceManaInEmptyCells(empty, actual, element, placements);
             GeneratedManaCount += actual;
             Log($"生成灵元 请求={amount} 实际={actual} 格={string.Join(",", placements)}");
             return actual;
         }
 
         // 抽灵和直接生成共用落格规则。每枚先选格再取色，保持原抽灵的随机调用顺序。
-        private void PlaceManaInEmptyCells(List<BackpackCell> empty, int count, ElementType element, List<string>? placements = null)
+        private int PlaceManaInEmptyCells(List<BackpackCell> empty, int count, ElementType element, List<string>? placements = null)
         {
             bool random = element.Kind == BaseElementType.None;
             var affinity = random ? GetAffinity() : default;
@@ -78,6 +78,7 @@ namespace UnityWorld.Game.Domain
                 (ElementType.Tu, Math.Max(0, affinity.Tu))
             ] : [];
             var total = weights.Sum(w => w.Weight);
+            int placed = 0;
             for (int i = 0; i < count; i++)
             {
                 var index = Scene.Soul.Random(0, empty.Count);
@@ -94,9 +95,11 @@ namespace UnityWorld.Game.Domain
                     }
                 }
                 else if (random) chosen = weights[Scene.Soul.Random(0, weights.Length)].Element;
-                Backpack.PlaceMana(cell, chosen);
+                if (!Backpack.PlaceMana(cell, chosen)) continue;
+                placed++;
                 placements?.Add($"({cell.X + 1},{cell.Y + 1}):{chosen}");
             }
+            return placed;
         }
 
         // 字典支付签名保留并拒绝；Convert/ReduceMana API直接操作背包格实体。

@@ -34,7 +34,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>校验持续时间并复制元气变化量，创建地块状态</summary>
         public TileModifier(string id, string sourceId, TileAura auraData, float duration = -1f)   
         {
-            ArgumentNullException.ThrowIfNull(auraData);
             if (!float.IsFinite(duration) || duration < -1f)
                 throw new ArgumentOutOfRangeException(nameof(duration));
             Id = id;

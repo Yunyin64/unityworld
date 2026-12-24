@@ -50,20 +50,8 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>尝试以指定类型获取值，失败返回 defaultValue</summary>
-        public T GetAs<T>(TKey id, string key, T defaultValue = default!)
-        {
-            var raw = Get(id, key);
-            if (raw is T typed) return typed;
-            try
-            {
-                if (raw != null) return (T)Convert.ChangeType(raw, typeof(T));
-            }
-            catch
-            {
-                LogMgr.Instance.Warn("[FlagBoard] GetAs<{0}> 转型失败 key={1}", typeof(T).Name, key);
-            }
-            return defaultValue;
-        }
+        public T GetAs<T>(TKey id, string key, T defaultValue = default!) =>
+            GlobalFlagBoard.ConvertValue(Get(id, key), defaultValue);
 
         /// <summary>获取 bool 值（不存在返回 false）</summary>
         public bool GetBool(TKey id, string key) => GetAs<bool>(id, key, false);

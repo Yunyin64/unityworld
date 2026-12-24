@@ -7,28 +7,10 @@ namespace UnityWorld.Game.Domain
     {
         private Dictionary<string, int> initialTraitCounts = new(StringComparer.OrdinalIgnoreCase);
 
-        internal void LoadInitialTraitCounts(JsonElement settings)
-        {
-            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entry in settings.EnumerateArray())
-            {
-                if (entry.ValueKind != JsonValueKind.Object ||
-                    !entry.TryGetProperty("Category", out var categoryField) ||
-                    categoryField.ValueKind != JsonValueKind.String ||
-                    string.IsNullOrWhiteSpace(categoryField.GetString()) ||
-                    !entry.TryGetProperty("Count", out var countField) ||
-                    countField.ValueKind != JsonValueKind.Number ||
-                    !countField.TryGetInt32(out int count) || count < 0)
-                {
-                    throw new InvalidDataException("GlobalSetting.json 的 InitialTraitCounts 需要非空 Category 和非负整数 Count。");
-                }
-
-                string category = categoryField.GetString()!;
-                if (!counts.TryAdd(category, count))
-                    throw new InvalidDataException($"GlobalSetting.json 的 InitialTraitCounts 重复配置了分类 {category}。");
-            }
-            initialTraitCounts = counts;
-        }
+        internal void LoadInitialTraitCounts(JsonElement settings) =>
+            initialTraitCounts = settings.EnumerateArray().ToDictionary(
+                entry => entry.GetProperty("Category").GetString()!,
+                entry => entry.GetProperty("Count").GetInt32(), StringComparer.OrdinalIgnoreCase);
 
         /// <summary>出生时登记持有数据，并按创建上下文授予初始 Trait。</summary>
         public override void OnEntityBorn(BirthContext context)
@@ -41,12 +23,8 @@ namespace UnityWorld.Game.Domain
             var selected = new List<TraitDefine>();
             foreach (string id in context.Get<string[]>("InitTraits") ?? [])
             {
-                var define = Find(id) ?? throw new InvalidOperationException($"找不到初始 Trait {id}。");
-                if (define.Type != nameof(Npc))
-                    throw new InvalidOperationException($"初始 Trait {id} 不能授予 NPC。");
-                if (selected.Any(item => Same(item.ID, id))) continue;
-                if (selected.Any(item => TraitMgr.Conflicts(item, define)))
-                    throw new InvalidOperationException($"初始 Trait {id} 与已指定的特质冲突。");
+                var define = Find(id)!;
+                if (selected.Contains(define)) continue;
                 selected.Add(define);
                 if (define.Inheritance != null && context.FirstParent == null && context.SecondParent == null)
                 {
@@ -79,9 +57,6 @@ namespace UnityWorld.Game.Domain
             foreach (var (category, quantity) in quotas.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
             {
                 int missing = quantity - selected.Count(item => Same(item.Category, category));
-                int candidates = definitions.Count(item => Same(item.Category, category));
-                if (missing < 0 || missing > candidates)
-                    throw new InvalidOperationException($"初始 Trait 的 {category} 分类无法满足数量 {quantity}。");
                 slots.AddRange(Enumerable.Repeat(category, missing));
             }
 

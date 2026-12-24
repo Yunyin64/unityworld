@@ -39,24 +39,16 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public bool Evaluate(StoryContext ctx)
         {
-            try
+            return TargetType switch
             {
-                return TargetType switch
-                {
-                    StoryConditionTargetType.WorldTime    => EvaluateWorldTime(ctx),
-                    StoryConditionTargetType.NpcStat      => EvaluateNpcStat(ctx),
-                    StoryConditionTargetType.NpcTag       => EvaluateNpcTag(ctx),
-                    StoryConditionTargetType.NpcTrait     => EvaluateNpcTrait(ctx),
-                    StoryConditionTargetType.AuraElement  => EvaluateAuraElement(ctx),
-                    StoryConditionTargetType.Relation     => EvaluateRelation(ctx),
-                    _ => false,
-                };
-            }
-            catch (Exception e)
-            {
-                LogMgr.Instance.Warn("[StoryCondition] Evaluate 异常 TargetType={0} Field={1}: {2}", TargetType, FieldName, e.Message);
-                return false;
-            }
+                StoryConditionTargetType.WorldTime    => EvaluateWorldTime(ctx),
+                StoryConditionTargetType.NpcStat      => EvaluateNpcStat(ctx),
+                StoryConditionTargetType.NpcTag       => EvaluateNpcTag(ctx),
+                StoryConditionTargetType.NpcTrait     => EvaluateNpcTrait(ctx),
+                StoryConditionTargetType.AuraElement  => EvaluateAuraElement(ctx),
+                StoryConditionTargetType.Relation     => EvaluateRelation(ctx),
+                _ => false,
+            };
         }
 
         // ── 各类型求值 ─────────────────────────────────────────

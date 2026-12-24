@@ -60,18 +60,8 @@ public static class LuaBindableExtensions
     {
         var func = self.GetHookFunc(hookName);
         if (func == null) return default;
-        //这里要用下HookUse，确保同来源Hook一个Tick只能用一次
-        try
-        {
-            // Core 负责调用和转换；下方保留 Game 的致命战斗错误传播。
-            return LuaRuntime.Call<T>(func, args);
-        }
-        catch (System.Exception ex)
-        {
-            foreach (var ctx in args.OfType<APIContext>()) ctx.Scene?.ThrowIfEventAborted();
-            UnityWorld.Core.LogMgr.Instance.Err("[ILuaBindable]{0} hook '{1}' 异常: {2}",self.GetOwnerID(), hookName, ex.Message);
-        }
-        return default;
+        // 缺少可选钩子可以跳过；钩子已执行却出错时，不要伪造返回值。
+        return LuaRuntime.Call<T>(func, args);
     }
 }
 

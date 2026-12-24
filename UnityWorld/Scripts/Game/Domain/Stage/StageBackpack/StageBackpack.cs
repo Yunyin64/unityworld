@@ -16,7 +16,7 @@ namespace UnityWorld.Game.Domain
         {
             var layout = npc.GetBackpackSnapshot();
             var cards = npc.GetStageCardSnapshot(StageCard.CreateFromData);
-            return new StageBackpack((layout, cards), NpcSystemBackpack.GetMainDefinition(cards));
+            return new StageBackpack((layout, cards), NpcSystemBackpack.GetMainDefinition(cards)!);
         }
 
         private StageBackpack((NpcBackpackData Layout, NpcCardData Cards) snapshot, CultivationDefine main)

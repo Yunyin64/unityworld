@@ -67,7 +67,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>是否为可拆分的普通物品堆。独立状态的卡按原实例保存。</summary>
         public bool CanSplitStack => IsItem && IsConsume && GetStack() > 1 &&
-            !IsWound && !IsTemp && !IsEquipCard && !IsGongFaCard &&
+            !IsWound && !IsTemp && !IsEquipCard && !IsGongFaCard && !IsBehaviorCard &&
             !Stats.HasInstanceChanges && CardMgr.Instance.GetTraitDefinitions(Id).Count == 0;
 
         /// <summary>获取物品实例</summary>

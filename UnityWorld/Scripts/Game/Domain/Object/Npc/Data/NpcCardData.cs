@@ -8,6 +8,9 @@ namespace UnityWorld.Game.Domain
     /// </summary>
     public class NpcCardData : IDomainDataBase
     {
+        /// <summary>正式登记持卡数据时确定归属，未提交的模板候选暂不绑定。</summary>
+        internal int? NpcId { get; set; }
+
         /// <summary>角色持有的卡牌编号</summary>
         public List<int> AllCardIds { get; set; } = new();
         /// <summary>角色实际持有的卡牌实例</summary>

@@ -1,5 +1,4 @@
 using UnityWorld.Game.Data;
-using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain;
 
@@ -22,19 +21,13 @@ public sealed class PlaneSystemTile
     /// <summary>结束世界时清空全部地块表。</summary>
     internal void Clear() => _dataTable.Clear();
 
-    /// <summary>检查世界可修改后写入或覆盖指定地块</summary>
+    /// <summary>写入或覆盖指定位面的地块。</summary>
     internal void SetTile(PlaneId planeId, Tile tile)
-    {
-        WorldMgr.EnsureMutable();
-        _dataTable[planeId].Entries[tile.Id] = tile;
-    }
+        => _dataTable[planeId].Entries[tile.Id] = tile;
 
-    /// <summary>检查世界可修改后移除指定地块</summary>
+    /// <summary>移除指定位面的地块。</summary>
     internal bool RemoveTile(PlaneId planeId, TileId id)
-    {
-        WorldMgr.EnsureMutable();
-        return _dataTable[planeId].Entries.Remove(id);
-    }
+        => _dataTable[planeId].Entries.Remove(id);
 
     /// <summary>读取地块覆盖或定义中的允许移动方式</summary>
     public IReadOnlyList<string> GetMovementModes(Tile tile)

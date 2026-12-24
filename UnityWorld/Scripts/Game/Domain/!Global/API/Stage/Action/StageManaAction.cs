@@ -187,6 +187,18 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
+        /// <summary>为本场闭关增加卡牌直接产生的修炼点数。</summary>
+        [APIFunc("GainCultivation", APIType.Action, "闭关中获得修炼点数", Scope.StageNpc,
+            "Domain:NpcDomain", "Amount:Int")]
+        public static APIContext GainCultivation(APIContext ctx)
+        {
+            if (ctx.Caster?.Scene is not PracticeStage stage) return ctx;
+            int amount = ctx.GetValue("Amount", 0);
+            foreach (var npc in APIMgr.Instance.GetTargetNpc(ctx.GetStringValue("Domain"), ctx).DistinctBy(npc => npc.Id))
+                if (ReferenceEquals(npc.Scene, stage)) npc.GainCultivation(amount);
+            return ctx;
+        }
+
         /// <summary>在目标空格直接生成指定五行或按目标亲和随机生成灵元。</summary>
         [APIFunc("GenerateMana", APIType.Action, "在空格生成灵元，None 按目标亲和随机，不消耗 MP", Scope.StageNpc,
             "Domain:NpcDomain", "Element:String", "Amount:Int")]

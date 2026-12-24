@@ -79,7 +79,16 @@ namespace UnityWorld.Game.Domain
             {
                 var cards = new List<int>();
                 GetData(npc.Id).GrantedCards.Add(traitId, cards);
-                foreach (var id in define.Cards) cards.Add(GrantCard(npc, id).Id);
+                try
+                {
+                    foreach (var id in define.Cards) cards.Add(GrantCard(npc, id).Id);
+                }
+                catch
+                {
+                    // 授卡中断时撤回已登记的特质、属性修正和前面发出的卡。
+                    RemoveTrait(npc, traitId);
+                    throw;
+                }
             }
             return true;
         }

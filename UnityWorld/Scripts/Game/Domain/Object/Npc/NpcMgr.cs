@@ -1,7 +1,6 @@
 using System.Collections;
 using UnityWorld.Game.Data;
 using UnityWorld.Core;
-using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -67,9 +66,10 @@ namespace UnityWorld.Game.Domain
 
             }
         }
-        /// <summary>初始化普通 NPC 共用的 Trait 生成规则。</summary>
+        /// <summary>初始化全局持卡配置与普通 NPC 共用的 Trait 生成规则。</summary>
         public override void Init()
         {
+            CardSystem.LoadInitialCardIds(GlobalSettingMgr.Instance!.GetList("InitialCardIds"));
             TraitSystem.LoadInitialTraitCounts(GlobalSettingMgr.Instance!.GetList("InitialTraitCounts"));
         }
 
@@ -126,31 +126,28 @@ namespace UnityWorld.Game.Domain
             ctx.AssemblySource = NpcAssemblySource.Template;
             var npc = ctx.MainNpc = new Npc(Soul.NewId());
             var candidateCards = new NpcCardData();
+            bool assembled = false;
             try
             {
                 InitializeSystems(ctx);
                 AssembleTemplateBackpack(npc, define, candidateCards, templateSpace);
                 TraitSystem.OnEntityBorn(ctx);
-                CultivationSystem.SyncPracticePath(npc, templateSpace.Path);
+                if (!CultivationSystem.SyncPracticePath(npc, templateSpace.Path)) return null;
 
-                // 特质已生效，候选卡组补入特质授予的持有卡，SP 也按当前属性校验。
+                // 初始持卡和特质授卡只加入持有列表，不改变模板的初始位置与上场顺序。
                 foreach (var card in CardSystem.GetData(npc.Id).AllCards)
                     CardSystem.GainCard(candidateCards, card);
-                if (!ValidationMgr.Instance!.Backpack.ValidateLoadout(npc, templateSpace, candidateCards).Success)
-                {
-                    CleanupFailedAssembly(npc, candidateCards);
-                    return null;
-                }
+                if (!ValidationMgr.Instance!.Backpack.ValidateLoadout(npc, templateSpace, candidateCards).Success) return null;
 
                 candidateCards.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, candidateCards);
                 BackpackSystem.Commit(npc, candidateCards, templateSpace);
                 CultivationSystem.SelectMainForPracticeIfEmpty(npc, candidateCards.MainGongFaCardId!.Value);
+                assembled = true;
                 return npc;
             }
-            catch
+            finally
             {
-                CleanupFailedAssembly(npc, candidateCards);
-                throw;
+                if (!assembled) CleanupFailedAssembly(npc, candidateCards);
             }
         }
 
@@ -287,19 +284,15 @@ namespace UnityWorld.Game.Domain
             // 已注销或尚未装配的角色缺少持有表，不能当作没有先天特质直接登记。
             if (!BioSystem.Contains(id) || !TraitSystem.Contains(id))
                 throw new InvalidOperationException($"角色 {id} 缺少生理或特质数据，无法入世。");
-            var pool = TalentMgr.Instance ?? throw new InvalidOperationException("天道库存尚未初始化。");
+            var pool = TalentMgr.Instance;
             foreach (var trait in TraitSystem.ActiveDefinitions(id))
                 if (!pool.IsBonus(npc, trait) && !pool.CanGrant(trait))
                     throw new InvalidOperationException($"无法接入角色，{trait.DisplayName} 的天道库存已用尽。");
             base.Add(id, npc);
         }
 
-        /// <summary>检查世界可修改后注销指定角色</summary>
-        public override void Remove(int id)
-        {
-            WorldMgr.EnsureMutable();
-            RemoveCore(id);
-        }
+        /// <summary>注销角色并清理其持卡、位置和各系统数据。</summary>
+        public override void Remove(int id) => RemoveCore(id);
 
         /// <summary>解除角色登记并清理持卡、位置和各系统数据</summary>
         private void RemoveCore(int id, Npc knownNpc = null)
@@ -309,8 +302,6 @@ namespace UnityWorld.Game.Domain
             if (CardSystem.Contains(id))
                 foreach (var card in CardSystem.GetData(id).AllCards)
                     CardMgr.Instance?.UnregisterCard(card.Id);
-            // 探索获得的行为卡由持卡管理器保存，角色注销时一并释放。
-            BehaviorCardMgr.Instance?.RemoveNpcCards(id);
             BioSystem.Unregister(id); AppearanceSystem.Unregister(id);
             PositionSystem.Unregister(id); TraitSystem.Unregister(id);
             CardSystem.Unregister(id); CultivationSystem.Unregister(id);
@@ -324,35 +315,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>在分配角色编号前解析开局模板和首份奖励。试战摆位只留在模板中。</summary>
         internal BirthContext CreatePlayerBirthContext()
         {
-            string id = GlobalSettingMgr.Instance!.GetString("OpeningNpcId");
-            if (string.IsNullOrWhiteSpace(id))
-                throw new InvalidDataException("GlobalSetting.json 的 OpeningNpcId 不能为空。");
-            var template = NpcDefineMgr.Instance.Get(id)
-                ?? throw new InvalidDataException($"找不到开局人物模板 {id}。");
-            if (template.InitialTraits is not { Length: > 0 })
-                throw new InvalidDataException($"开局人物模板 {id} 没有配置 InitialTraits。");
-            foreach (string traitId in template.InitialTraits)
-                if (string.IsNullOrWhiteSpace(traitId) || TraitDefineMgr.Instance.Get(traitId)?.Type != nameof(Npc))
-                    throw new InvalidDataException($"开局人物模板 {id} 的 NPC 特质 '{traitId}' 无效。");
-
-            if (template.InitGongFa is not [var book] || string.IsNullOrWhiteSpace(book.DefineId))
-                throw new InvalidDataException($"开局人物模板 {id} 的 InitGongFa 需要指定一本功法。");
-            if (book.CurrentPoint != 0)
-                throw new InvalidDataException($"开局人物模板 {id} 的功法 {book.DefineId} 应从 0 点开始。");
-            var method = CultivationDefineMgr.Instance.Get(book.DefineId)
-                ?? throw new InvalidDataException($"开局人物模板 {id} 找不到功法 {book.DefineId}。");
-            if (CardDefineMgr.Instance.Get(book.DefineId)?.Keywords?.Contains("GongFa") != true)
-                throw new InvalidDataException($"开局人物模板 {id} 缺少同名功法卡 {book.DefineId}。");
-
-            var rewards = (method.Points ?? []).Where(point => point?.Threshold == 0).ToArray();
-            if (rewards.Length != 1 || rewards[0].Type != CultivationPointType.Card)
-                throw new InvalidDataException($"开局功法 {method.ID} 需要一份 0 点固定卡牌奖励。");
-            string rewardId = rewards[0].RefId;
-            if (string.IsNullOrWhiteSpace(rewardId) || CardDefineMgr.Instance.Get(rewardId)?.Keywords?.Contains("FaShu") != true)
-                throw new InvalidDataException($"开局功法 {method.ID} 的 0 点奖励法术 '{rewardId}' 无效。");
-
-            // 在授书之前确定由玩家手动领奖。只覆盖新上下文，不能清空模板持有的列表。
-            var context = NpcDefineMgr.ToBirthContext(template);
+            var id = GlobalSettingMgr.Instance!.GetString("OpeningNpcId");
+            var context = NpcDefineMgr.ToBirthContext(NpcDefineMgr.Instance.Get(id));
             context.AssemblySource = NpcAssemblySource.Player;
             context.Set("MainGongFaId", "");
             context.Set("InitCardPlacements", new List<InitCardPlacement>());
@@ -369,27 +333,22 @@ namespace UnityWorld.Game.Domain
             // 1. 造壳：分配唯一 ID，创建 Npc 实例
             ctx.MainNpc = new Npc(Soul.NewId());
 
-            // 2. 玩法系统介入：铭刻姓名、性别等简单键值到 ctx kv
-            GlyphMgr.Instance.GeneratorNpc(ctx);
+            try
+            {
+                GlyphMgr.Instance.GeneratorNpc(ctx);
+                InitializeSystems(ctx);
 
-            // 3. 各系统依次初始化角色数据
-            BioSystem.OnEntityBorn(ctx);
-            AppearanceSystem.OnEntityBorn(ctx);
-            PositionSystem.OnEntityBorn(ctx);
-            BackpackSystem.OnEntityBorn(ctx);
-            InventorySystem.OnEntityBorn(ctx);
-            CardSystem.OnEntityBorn(ctx);
-            CultivationSystem.OnEntityBorn(ctx);
-            PersonalitySystem.OnEntityBorn(ctx);
-            BehaviorSystem.OnEntityBorn(ctx);
-
-            // 初始 Trait 可能发卡，等持卡、背包和修炼数据就绪后再授予。
-            TraitSystem.OnEntityBorn(ctx);
-
-            // 4. 注册到 _allEntities，NPC 正式进入世界接受 Tick
-            Add(ctx.MainNpc.Id, ctx.MainNpc);
-
-            return ctx.MainNpc;
+                // 初始 Trait 可能发卡，等持卡、背包和修炼数据就绪后再授予。
+                TraitSystem.OnEntityBorn(ctx);
+                Add(ctx.MainNpc.Id, ctx.MainNpc);
+                return ctx.MainNpc;
+            }
+            catch
+            {
+                // 直接出生也可能在发放初始持卡之后失败，须一并释放已创建的卡及绑定。
+                CleanupFailedWorldBirth(ctx.MainNpc);
+                throw;
+            }
         }
     }
 }

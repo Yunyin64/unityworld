@@ -50,26 +50,23 @@ namespace UnityWorld.Game.Domain
         /// <summary>
         /// 为指定位面拍摄元气原初快照（创世自然地标生成完毕、人工地标尚未生成时调用）
         /// </summary>
-        public void TakeSnapshot(Plane plane)
-        {
-            RegisterSnapshot(plane, PrepareSnapshot(plane));
-        }
+        public bool TakeSnapshot(Plane plane) =>
+            !HasSnapshot(plane.Id) && RegisterSnapshot(plane, PrepareSnapshot(plane));
 
         /// <summary>仅准备自然值的深拷贝，不登记位面或任何公开快照。</summary>
         public static Dictionary<TileId, TileAura> PrepareSnapshot(Plane plane)
             => plane.Tiles.ToDictionary(pair => pair.Key, pair => Copy(pair.Value.CurrentAura));
 
         /// <summary>发布候选的自然快照；先完整校验和复制，再写入任何公开记录。</summary>
-        public void RegisterSnapshot(Plane plane, IReadOnlyDictionary<TileId, TileAura> values)
+        public bool RegisterSnapshot(Plane plane, IReadOnlyDictionary<TileId, TileAura> values)
         {
-            if (_registeredPlanes.Any(p => p.Id == plane.Id))
-                throw new InvalidOperationException($"位面 {plane.Id} 已登记原初快照。");
-            if (values.Count != plane.TileCount || values.Keys.Any(id => !plane.HasTile(id)))
-                throw new InvalidOperationException("自然快照必须与位面实际地块完全对应。");
+            if (HasSnapshot(plane.Id) || values.Count != plane.TileCount || values.Keys.Any(id => !plane.HasTile(id)))
+                return false;
             var prepared = values.ToDictionary(pair => pair.Key, pair => Copy(pair.Value));
             foreach (var pair in prepared) _originSnapshot.Add((plane.Id, pair.Key), pair.Value);
             _registeredPlanes.Add(plane);
             _cacheValid = false;
+            return true;
         }
 
         /// <summary>是否已登记该位面，包括明确允许的空位面。</summary>

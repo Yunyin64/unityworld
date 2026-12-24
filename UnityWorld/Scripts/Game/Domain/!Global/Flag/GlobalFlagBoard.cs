@@ -29,20 +29,11 @@ namespace UnityWorld.Game.Domain
         public object Get(string key) => _flags.TryGetValue(key, out var val) ? val : null;
 
         /// <summary>尝试以指定类型获取值，失败返回 defaultValue</summary>
-        public T GetAs<T>(string key, T defaultValue = default!)
-        {
-            var raw = Get(key);
-            if (raw is T typed) return typed;
-            try
-            {
-                if (raw != null) return (T)Convert.ChangeType(raw, typeof(T));
-            }
-            catch
-            {
-                LogMgr.Instance.Warn("[GlobalFlagBoard] GetAs<{0}> 转型失败 key={1}", typeof(T).Name, key);
-            }
-            return defaultValue;
-        }
+        public T GetAs<T>(string key, T defaultValue = default!) => ConvertValue(Get(key), defaultValue);
+
+        // 只有未设置的值使用默认值。类型错误由实际转换位置报出。
+        internal static T ConvertValue<T>(object? raw, T defaultValue) =>
+            raw == null ? defaultValue : raw is T typed ? typed : (T)Convert.ChangeType(raw, typeof(T));
 
         /// <summary>获取 bool 值（不存在返回 false）</summary>
         public bool GetBool(string key) => GetAs<bool>(key, false);

@@ -81,9 +81,12 @@ namespace UnityWorld.Game.Domain
         /// <summary>读取指定结构下的具体费用，不依赖分数和权重。</summary>
         public IReadOnlyList<TcaCost> EnumerateCosts(string id) => colors.TryGetValue(id, out var values) ? values : [];
 
+        internal TcaCostDefine? FindEnabled(TcaCost cost) =>
+            rows.TryGetValue(cost, out var row) && row.Enabled ? row : null;
+
         /// <summary>由具体费用查回已启用的行。</summary>
-        public TcaCostDefine Find(TcaCost cost) => rows.TryGetValue(cost, out var row) && row.Enabled
-            ? row : throw new InvalidDataException($"费用 {cost} 未配置或已停用。");
+        public TcaCostDefine Find(TcaCost cost) => FindEnabled(cost)
+            ?? throw new InvalidDataException($"费用 {cost} 未配置或已停用。");
 
         /// <summary>取得修正分，缺分不得作为零分。</summary>
         public double GetScore(TcaCost cost)

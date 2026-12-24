@@ -28,32 +28,18 @@ public sealed class ValidationMgr : IDomainMgrBase
         var issues = new List<string>();
         foreach (var check in checks)
         {
-            try
-            {
-                var result = check();
-                if (result.Issues is { Count: > 0 })
-                    issues.AddRange(result.Issues);
-                else if (!result.Success)
-                    issues.Add("有一项检查未通过，未返回具体原因。");
-            }
-            catch (Exception error)
-            {
-                // 检查代码本身出错时，记录故障并继续运行其他独立检查。
-                issues.Add($"检查执行失败（{error.GetType().Name}）{error.Message}");
-            }
+            // 只汇总规则明确返回的问题。校验器本身的故障不能伪装成玩家操作失败。
+            var result = check();
+            if (result.Issues is { Count: > 0 })
+                issues.AddRange(result.Issues);
+            else if (!result.Success)
+                issues.Add("有一项检查未通过，未返回具体原因。");
         }
 
         if (issues.Count == 0) return (true, issues);
 
-        try
-        {
-            LogMgr.Instance?.Warn("[ValidationMgr] {0} 校验未通过{1}{2}",
-                operation, Environment.NewLine, string.Join(Environment.NewLine, issues));
-        }
-        catch (Exception)
-        {
-            // 日志接收方的故障不能阻止调用方取得校验结果。
-        }
+        LogMgr.Instance?.Warn("[ValidationMgr] {0} 校验未通过{1}{2}",
+            operation, Environment.NewLine, string.Join(Environment.NewLine, issues));
         return (false, issues);
     }
 

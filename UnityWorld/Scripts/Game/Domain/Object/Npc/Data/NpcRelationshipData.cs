@@ -12,11 +12,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>关系表：目标 int → 关系值（正=友好，负=敌对）</summary>
         public Dictionary<int, float> Relations { get; set; } = new();
 
-        /// <summary>关系数据复制入口，当前抛出未实现异常</summary>
-        public IDomainDataBase Clone()
-        {
-            throw new NotImplementedException();
-        }
+        /// <summary>复制角色关系，修改副本不能改变原角色好感度。</summary>
+        public IDomainDataBase Clone() => new NpcRelationshipData { Relations = new(Relations) };
 
         // ── 日志 ────────────────────────────────────
 

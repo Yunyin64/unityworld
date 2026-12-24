@@ -82,10 +82,21 @@ namespace UnityWorld.Game.Domain
             ItemSystem.Register(card, new CardItemData { CardId = card.Id });
             TraitMgr.Instance!.Register(nameof(Card), card.Id, card.Stats, []);
 
-            if (itemDefine != null)
-                ItemMgr.Instance.InstantiateFromDefine(card.Id, itemDefine);
-            Add(card.Id, card);
-            return card;
+            try
+            {
+                if (itemDefine != null)
+                    ItemMgr.Instance.InstantiateFromDefine(card.Id, itemDefine);
+                // 只在世界卡首次登记时创建行为。装配草稿和 StageCard 副本不重复绑定。
+                if (data.Keywords.Contains("Behavior"))
+                    BehaviorMgr.Instance.BindCard(card);
+                Add(card.Id, card);
+                return card;
+            }
+            catch
+            {
+                UnregisterCard(card.Id);
+                throw;
+            }
         }
 
         /// <summary>把配置转换为独立的卡牌基础数据。</summary>
@@ -112,6 +123,7 @@ namespace UnityWorld.Game.Domain
             DataSystem.Unregister(cardId); GongFaSystem.Unregister(cardId);
             EquipSystem.Unregister(cardId); ItemSystem.Unregister(cardId);
             GongFaMgr.Instance?.Remove(cardId); EquipMgr.Instance?.Remove(cardId); ItemMgr.Instance?.Remove(cardId);
+            BehaviorCardMgr.Instance?.Remove(cardId);
             StatMgr.Instance.RemoveBlock(cardId, GetType());
             Remove(cardId);
         }

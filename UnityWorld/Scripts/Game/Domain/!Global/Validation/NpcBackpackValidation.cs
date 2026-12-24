@@ -9,6 +9,8 @@ namespace UnityWorld.Game.Domain
         public (bool Success, List<string> Issues) ValidateLoadout(Npc npc, NpcBackpackData layout, NpcCardData cards,
             bool allowEmpty = false, bool replenishWounds = false)
         {
+            if (layout.PlacedCards.Select(entry => entry.CardId).Distinct().Count() != layout.PlacedCards.Count)
+                return (false, ["同一张卡出现多条摆放记录。"]);
             var issues = new List<string>();
             var missing = cards.AllCards.Where(card => (card.IsResident || layout.PendingWounds.ContainsKey(card.Id)) &&
                 (!cards.MainGongFaCardId.HasValue || !cards.Field.Contains(card.Id) || !layout.GetPosition(card.Id).HasValue) &&
@@ -23,6 +25,9 @@ namespace UnityWorld.Game.Domain
                 return (issues.Count == 0, issues);
             }
 
+            if (cards.MainGongFaCardId is int mainId && cards.AllCards.Count(card => card.Id == mainId) == 1 &&
+                (NpcSystemBackpack.GetMainDefinition(cards) is not { } method || !NpcSystemBackpack.HasLevel(method, cards.MainGongFaLevel)))
+                issues.Add($"主功法 {mainId} 没有有效绑定或对应等级的布局。");
             var placement = ValidatePlacements(layout, cards);
             issues.AddRange(placement.Issues);
             if (placement.Success)
@@ -79,9 +84,7 @@ namespace UnityWorld.Game.Domain
             if (main == null) issues.Add("背包必须显式选择一张已持有的主功法卡。");
             else if (main.IsConsume) issues.Add("固定主功法不能使用消耗次数。");
             var definition = data.ToLevelDefinition(cards.MainGongFaLevel);
-            HashSet<BackpackCell>? valid = null;
-            try { valid = definition.GetValidCells(); }
-            catch (InvalidOperationException error) { issues.Add(error.Message); }
+            var valid = definition.GetValidCells();
 
             var field = cards.Field.ToHashSet();
             var reserve = cards.Reserve.ToHashSet();
@@ -93,8 +96,7 @@ namespace UnityWorld.Game.Domain
             {
                 if (!byId.TryGetValue(id, out var card)) continue;
                 if (reserve.Contains(id) && card.IsZhaoShi) issues.Add($"招式 {card.DisplayName}/{id} 不能备战。");
-                try { NpcSystemCard.ValidateCard(card); }
-                catch (InvalidOperationException error) { issues.Add(error.Message); }
+                issues.AddRange(NpcSystemCard.ValidateCard(card).Issues);
             }
 
             var occupied = new HashSet<BackpackCell>();
@@ -110,26 +112,24 @@ namespace UnityWorld.Game.Domain
                 }
                 if (entry.Position is not { } position || !byId.TryGetValue(entry.CardId, out var card)) continue;
                 if (isField) placed.Add(card.Id);
-                List<BackpackCell> cells;
-                try { cells = NpcSystemBackpack.CellsFromPosition(card, position, entry.Rotation, data.MainOrigin); }
-                catch (Exception error) when (error is InvalidOperationException or OverflowException)
+                // 备战区允许负坐标。只有无法转成内部坐标的锚点、空形状和非法朝向不能展开。
+                if (position.X == int.MinValue || position.Y == int.MinValue || !Enum.IsDefined(entry.Rotation) ||
+                    card.BaseData.Shape is not { Count: > 0 })
                 {
                     issues.Add($"卡 {card.DefineId}/{card.Id} 的锚点或朝向无效。");
                     continue;
                 }
+                var cells = NpcSystemBackpack.CellsFromPosition(card, position, entry.Rotation, data.MainOrigin);
                 if (!cells.SequenceEqual(entry.OccupiedCells))
                     issues.Add($"卡 {card.DefineId}/{card.Id} 的占格与锚点或朝向不一致。");
                 if (card.Id == main?.Id && (entry.Rotation != BackpackRotation.None ||
                     !cells.ToHashSet().SetEquals(definition.MainCardCells)))
                     issues.Add($"主功法 {card.DefineId}/{card.Id} 位置 {position} 与固定格冲突，不能移动。");
-                if (valid != null)
-                {
-                    if (!isField)
-                        foreach (string issue in ValidatePreparationPlacement(valid, cells, data.MainOrigin).Issues)
-                            issues.Add($"卡 {card.DisplayName}/{card.Id} 备战位置 {position}：{issue}");
-                    if (isField && cells.Any(cell => !valid.Contains(cell)))
-                        issues.Add($"卡 {card.DefineId}/{card.Id} 位置 {position} 越出背包有效空间。");
-                }
+                if (!isField)
+                    foreach (string issue in ValidatePreparationPlacement(valid, cells, data.MainOrigin).Issues)
+                        issues.Add($"卡 {card.DisplayName}/{card.Id} 备战位置 {position}：{issue}");
+                if (isField && cells.Any(cell => !valid.Contains(cell)))
+                    issues.Add($"卡 {card.DefineId}/{card.Id} 位置 {position} 越出背包有效空间。");
                 if (occupied.Overlaps(cells))
                     issues.Add($"卡 {card.DefineId}/{card.Id} 位置 {position} 与其他卡重叠。");
                 occupied.UnionWith(cells);

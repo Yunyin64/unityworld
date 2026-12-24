@@ -26,7 +26,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>按当前配置复核一份草稿，返回相容候选、各槽可用档位和评分。</summary>
         public TcaEffectResult Evaluate(TcaTemplate template)
         {
-            ArgumentNullException.ThrowIfNull(template);
             return Evaluate(CurrentCatalog(), template);
         }
 

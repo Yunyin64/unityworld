@@ -28,71 +28,22 @@ public sealed class GlobalSettingMgr : IDomainMgrBase
     /// <summary>加载并校验全部配置，成功后发布给世界。</summary>
     public void Init()
     {
-        var settings = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        try
-        {
-            using var file = File.OpenRead(_path);
-            using var document = JsonDocument.Parse(file);
-            if (document.RootElement.ValueKind != JsonValueKind.Array)
-                throw new InvalidDataException($"{_path}: 根节点必须是数组。");
-
-            int index = 0;
-            foreach (var row in document.RootElement.EnumerateArray())
-            {
-                if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty("Key", out var keyField)
-                    || keyField.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(keyField.GetString()))
-                    throw new InvalidDataException($"{_path}[{index}]: Key 必须是非空字符串。");
-
-                string key = keyField.GetString()!;
-                var fields = row.EnumerateObject().ToArray();
-                if (fields.Length != 2)
-                    throw new InvalidDataException($"{_path}: '{key}' 必须且只能填写一个值字段。");
-
-                var field = fields[0].NameEquals("Key") ? fields[1] : fields[0];
-                var value = field.Value;
-                bool valid = field.Name switch
-                {
-                    "Value" => value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double number)
-                        && double.IsFinite(number),
-                    "StringValue" => value.ValueKind == JsonValueKind.String,
-                    "ListValue" => value.ValueKind == JsonValueKind.Array,
-                    _ => false
-                };
-                if (!valid)
-                    throw new InvalidDataException($"{_path}: '{key}' 的值字段 '{field.Name}' 或值类型无效。");
-
-                // 配置值在 JSON 文档释放后仍需可读。
-                if (!settings.TryAdd(key, value.Clone()))
-                    throw new InvalidDataException($"{_path}: 重复的 Key '{key}'。");
-                index++;
-            }
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{_path}: {ex.Message}", ex);
-        }
-
-        _settings = settings;
+        using var file = File.OpenRead(_path);
+        using var document = JsonDocument.Parse(file);
+        // 保留整行，使用时按调用方需要的字段读取，格式有误由 JSON 读取器直接报告。
+        _settings = document.RootElement.EnumerateArray().ToDictionary(
+            row => row.GetProperty("Key").GetString()!, row => row.Clone(), StringComparer.Ordinal);
         Instance = this;
     }
 
     /// <summary>读取必填的数值配置。</summary>
-    public double GetNumber(string key) => GetValue(key, JsonValueKind.Number, "Value").GetDouble();
+    public double GetNumber(string key) => _settings[key].GetProperty("Value").GetDouble();
 
     /// <summary>读取必填的字符串配置。</summary>
-    public string GetString(string key) => GetValue(key, JsonValueKind.String, "StringValue").GetString()!;
+    public string GetString(string key) => _settings[key].GetProperty("StringValue").GetString()!;
 
     /// <summary>读取必填的只读 JSON 数组，可按索引访问或枚举其中的值和对象。</summary>
-    public JsonElement GetList(string key) => GetValue(key, JsonValueKind.Array, "ListValue");
-
-    private JsonElement GetValue(string key, JsonValueKind kind, string fieldName)
-    {
-        if (!_settings.TryGetValue(key, out var value))
-            throw new KeyNotFoundException($"{_path}: 找不到配置 '{key}'。");
-        if (value.ValueKind != kind)
-            throw new InvalidDataException($"{_path}: 配置 '{key}' 需要使用 '{fieldName}'。");
-        return value;
-    }
+    public JsonElement GetList(string key) => _settings[key].GetProperty("ListValue");
 
     /// <summary>清理当前世界的配置。</summary>
     public void End()

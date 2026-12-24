@@ -115,7 +115,7 @@ public static class WorldMapExport
         File.WriteAllText(Path.Combine(directory, "failure.json"), JsonSerializer.Serialize(new
         {
             status = "failed", seed, profile, configHash,
-            stage = generation?.Stage ?? "configuration-or-export", reasonCode = error.GetType().Name,
+            stage = generation?.Stage ?? (error is InvalidDataException ? "configuration" : "configuration-or-export"), reasonCode = error.GetType().Name,
             message = error.Message, diagnostics = generation?.Diagnostics
         }, Json), new UTF8Encoding(false));
         return directory;

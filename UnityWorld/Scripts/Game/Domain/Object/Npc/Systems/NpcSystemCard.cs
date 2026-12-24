@@ -1,3 +1,4 @@
+using System.Text.Json;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 
@@ -11,27 +12,35 @@ namespace UnityWorld.Game.Domain
         /// <summary>按角色编号保存的持卡数据</summary>
         protected override Dictionary<int, NpcCardData> _dataTable { get; set ; } = new();
 
+        private string[] initialCardIds = [];
+
+        /// <summary>加载所有角色出生时获得的普通卡定义，保留配置顺序和重复条目。</summary>
+        internal void LoadInitialCardIds(JsonElement settings) =>
+            initialCardIds = settings.EnumerateArray().Select(entry => entry.GetString()!).ToArray();
+
+        /// <summary>提交持卡或整套装配，补齐模板候选中尚未登记持有者的行为实例。</summary>
+        public override void Register(Npc npc, NpcCardData data)
+        {
+            data.NpcId = npc.Id;
+            foreach (var card in data.AllCards) card.GetBehaviorCard()?.Attach(npc.Id);
+            base.Register(npc, data);
+        }
+
         /// <summary>
-        /// NPC 诞生时：创建空卡牌数据并注册
+        /// NPC 诞生时注册持卡数据，依次发放全局初始卡和自身来源指定的卡牌。
         /// </summary>
         public override void OnEntityBorn(BirthContext context)
         {
             var npc = context.MainNpc;
             var cardData = new NpcCardData();
             Register(npc, cardData);
+
+            foreach (var id in initialCardIds) npc.GainCard(id);
             if (context.AssemblySource == NpcAssemblySource.Template) return;
 
-            var initialCardIds = context.Get<string[]>("InitialCardIds");
-            if (initialCardIds != null && initialCardIds.Length > 0)
-            {
-                foreach (var cardDefineId in initialCardIds) npc.GainCard(cardDefineId);
-            }
-
-            var initEquip = context.Get<List<InitEquipEntry>>("InitEquip");
-            if (initEquip != null && initEquip.Count > 0)
-            {
-                foreach (var entry in initEquip) npc.GainEquip(entry.CardID, entry.EquipID);
-            }
+            foreach (var id in context.Get<string[]>("InitialCardIds") ?? []) npc.GainCard(id);
+            foreach (var entry in context.Get<List<InitEquipEntry>>("InitEquip") ?? [])
+                npc.GainEquip(entry.CardID, entry.EquipID);
         }
 
         /// <summary>从定义创建卡牌并记入角色的持卡数据</summary>
@@ -41,13 +50,14 @@ namespace UnityWorld.Game.Domain
         /// <summary>登记一张现有的卡及其实例编号</summary>
         public Card GainCard(NpcCardData data, Card card)
         {
+            if (data.NpcId is int npcId) card.GetBehaviorCard()?.Attach(npcId);
             data.AllCardIds.Add(card.Id);
             data.AllCards.Add(card);
             return card;
         }
 
         /// <summary>验证形状、资源总数；被动卡也必须占用正数格子。</summary>
-        public static void ValidateCard(Card card)
+        public static (bool Success, List<string> Issues) ValidateCard(Card card)
         {
             var data = card.BaseData;
             // 卡自身的形状、资源和关键词约束统一由卡牌系统维护。
@@ -76,29 +86,18 @@ namespace UnityWorld.Game.Domain
                 issues.Add("主动卡至少需要一份灵元，且各项需求须为正数。");
             if (card.IsZhaoShi && validMain && main != "Active")
                 issues.Add("招式必须使用 Active 主词。");
-            if (issues.Count > 0)
-                throw new InvalidOperationException($"卡 {card.DefineId}/{card.Id}：" + string.Join("；", issues));
+            if (issues.Count == 0) return (true, []);
+            return (false, [$"卡 {card.DefineId}/{card.Id}：" + string.Join("；", issues)]);
         }
 
-        /// <summary>校验消耗卡尚有合法的剩余次数可用于备战</summary>
-        internal static void ValidateConsumeSelection(Card card)
-        {
-            if (card.IsConsume && (card.GetStack() <= 0 || card.GetStack() > card.GetStackMax()))
-                throw new InvalidOperationException($"消耗卡 {card.DefineId}/{card.Id} 剩余 {card.GetStack()}/{card.GetStackMax()}，不能加入备战。");
-        }
+        internal static bool CanSelect(Card card) =>
+            !card.IsConsume || card.GetStack() > 0 && card.GetStack() <= card.GetStackMax();
 
         /// <summary>取得可修改的世界卡数据，战斗子类不能经由此入口修改世界。</summary>
         internal NpcCardData GetWorldData(Npc npc)
         {
             npc.EnsureWorldCardOperation();
             return GetData(npc.Id);
-        }
-
-        /// <summary>主功法不能通过普通卸卡操作取消上场或转入候补。</summary>
-        private static void GuardMainCard(NpcCardData data, int cardId)
-        {
-            if (data.MainGongFaCardId == cardId)
-                throw new InvalidOperationException("不能卸下或候补当前主功法，请先显式选择另一主功法。");
         }
 
         /// <summary>移除角色持有的卡实例，清理配装、修炼索引和实例登记。</summary>
@@ -123,41 +122,37 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>更新上场标记；已选主功法时要求背包已有卡位。</summary>
-        public void AssignToField(Npc npc, int cardId)
+        public (bool Success, List<string> Issues) AssignToField(Npc npc, int cardId)
         {
             var data = GetWorldData(npc);
-            if (!data.AllCardIds.Contains(cardId)) throw new InvalidOperationException($"未持有卡 {cardId}。");
-            ValidateConsumeSelection(data.AllCards.Single(card => card.Id == cardId));
+            var card = data.AllCards.SingleOrDefault(held => held.Id == cardId);
+            if (card == null) return (false, [$"未持有卡 {cardId}。"]);
+            if (!CanSelect(card)) return (false, [$"消耗卡 {card.DefineId}/{card.Id} 剩余 {card.GetStack()}/{card.GetStackMax()}，不能上场。"]);
             if (data.MainGongFaCardId != null && (data.Reserve.Contains(cardId) ||
                 NpcMgr.Instance.BackpackSystem.GetData(npc.Id).GetPosition(cardId) == null))
-                throw new InvalidOperationException("背包卡请通过 PlaceBackpackCard 显式指定位置。");
+                return (false, ["背包卡请通过 PlaceBackpackCard 显式指定位置。"]);
             data.Reserve.Remove(cardId);
             if (!data.Field.Contains(cardId)) data.Field.Add(cardId);
+            return (true, []);
         }
 
         /// <summary>将持有卡标记为候补，并通知背包卸下其位置。</summary>
-        public void AssignToReserve(Npc npc, int cardId)
+        public (bool Success, List<string> Issues) AssignToReserve(Npc npc, int cardId)
         {
             var data = GetWorldData(npc);
-            if (!data.AllCardIds.Contains(cardId)) throw new InvalidOperationException($"未持有卡 {cardId}。");
-            GuardMainCard(data, cardId);
-            ValidateConsumeSelection(data.AllCards.Single(card => card.Id == cardId));
-            NpcMgr.Instance.BackpackSystem.RemovePlacement(npc, cardId);
-            data = GetWorldData(npc);
-            data.Field.Remove(cardId);
-            if (!data.Reserve.Contains(cardId)) data.Reserve.Add(cardId);
+            var card = data.AllCards.SingleOrDefault(held => held.Id == cardId);
+            if (card == null) return (false, [$"未持有卡 {cardId}。"]);
+            if (!CanSelect(card)) return (false, [$"消耗卡 {card.DefineId}/{card.Id} 剩余 {card.GetStack()}/{card.GetStackMax()}，不能加入备战。"]);
+            // 收回失败时不能让同一张牌同时留在场上和候补中。
+            var result = NpcMgr.Instance.BackpackSystem.RemovePlacement(npc, cardId);
+            if (!result.Success) return result;
+            GetWorldData(npc).Reserve.Add(cardId);
+            return result;
         }
 
         /// <summary>清除上场和候补标记，同时卸下位置，持有关系不变。</summary>
-        public void UnassignCard(Npc npc, int cardId)
-        {
-            var data = GetWorldData(npc);
-            GuardMainCard(data, cardId);
+        public (bool Success, List<string> Issues) UnassignCard(Npc npc, int cardId) =>
             NpcMgr.Instance.BackpackSystem.RemovePlacement(npc, cardId);
-            data = GetWorldData(npc);
-            data.Field.Remove(cardId);
-            data.Reserve.Remove(cardId);
-        }
 
         /// <summary>按 Field 标记统计持有卡的总 Size。</summary>
         public int GetFieldSize(NpcCardData data)
@@ -193,11 +188,8 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public Card GainEquip(NpcCardData data, string cardDefineId, string equipDefineId)
         {
-            var equipDef = EquipDefineMgr.Instance?.Get(equipDefineId)
-                ?? throw new InvalidOperationException($"找不到装备定义 {equipDefineId}。");
-            var equip = Equip.FromDefine(equipDef);
-            var card = CardMgr.Instance.InstantiateFromDefine(cardDefineId)
-                ?? throw new InvalidOperationException($"找不到装备卡定义 {cardDefineId}。");
+            var equip = Equip.FromDefine(EquipDefineMgr.Instance.Get(equipDefineId));
+            var card = CardMgr.Instance.InstantiateFromDefine(CardDefineMgr.Instance.Get(cardDefineId));
             equip.Id = card.Id;
             try { EquipMgr.Instance.Add(card.Id, equip); }
             catch
@@ -211,33 +203,44 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>装备法宝并返回整套招式，复用同一父装备已有的卡实例。</summary>
-        public IReadOnlyList<Card> EquipFaBao(NpcCardData data, int fabaoCardId)
+        public (bool Success, List<string> Issues) EquipFaBao(NpcCardData data, int fabaoCardId, out List<Card> forms)
         {
-            var equip = EquipMgr.Instance?.GetById(fabaoCardId);
+            forms = [];
+            var equip = EquipMgr.Instance.GetById(fabaoCardId);
             if (equip == null || !data.AllCardIds.Contains(fabaoCardId))
-                throw new InvalidOperationException($"不能装备未持有或没有装备实例的卡 {fabaoCardId}。");
+                return (false, [$"不能装备未持有或没有装备实例的卡 {fabaoCardId}。"]);
+            if (equip.FormList == null)
+                return (false, [$"装备 {equip.DefineId}/{equip.Id} 的招式清单无效。"]);
+
+            // 所有招式都合法才创建实例。同名招式按清单顺序逐张复用，不能重复使用同一实例。
             var held = data.AllCards.Where(card => card.Id != fabaoCardId && card.ParentCardId == fabaoCardId &&
                 card.IsZhaoShi).ToList();
+            var missing = new List<(int Index, CardDefine Define)>();
+            foreach (var defineId in equip.FormList)
+            {
+                if (string.IsNullOrWhiteSpace(defineId))
+                    return (false, [$"装备 {equip.DefineId}/{equip.Id} 的招式 ID 不能为空。"]);
+                var form = held.Find(card => card.DefineId == defineId);
+                if (form != null) held.Remove(form);
+                else
+                {
+                    var define = CardDefineMgr.Instance.Get(defineId);
+                    if (define?.Keywords?.Contains("ZhaoShi") != true)
+                        return (false, [$"装备 {equip.DefineId}/{equip.Id} 缺少有效招式 {defineId}。"]);
+                    missing.Add((forms.Count, define));
+                }
+                forms.Add(form);
+            }
+
             var created = new List<Card>();
-            var forms = new List<Card>();
             try
             {
-                foreach (var defineId in equip.FormList ?? throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 的招式清单无效。"))
+                foreach (var (index, define) in missing)
                 {
-                    var form = held.Find(card => card.DefineId == defineId);
-                    if (form != null) held.Remove(form);
-                    else
-                    {
-                        if (string.IsNullOrWhiteSpace(defineId))
-                            throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 的招式 ID 不能为空。");
-                        var define = CardDefineMgr.Instance.Get(defineId);
-                        if (define?.Keywords?.Contains("ZhaoShi") != true)
-                            throw new InvalidOperationException($"装备 {equip.DefineId}/{equip.Id} 缺少有效招式 {defineId}。");
-                        form = CardMgr.Instance.InstantiateFromDefine(define);
-                        form.ParentCardId = fabaoCardId;
-                        created.Add(form);
-                    }
-                    forms.Add(form);
+                    var form = CardMgr.Instance.InstantiateFromDefine(define);
+                    created.Add(form);
+                    form.ParentCardId = fabaoCardId;
+                    forms[index] = form;
                 }
             }
             catch
@@ -245,10 +248,9 @@ namespace UnityWorld.Game.Domain
                 foreach (var form in created) CardMgr.Instance.UnregisterCard(form.Id);
                 throw;
             }
-
             foreach (var form in created) GainCard(data, form);
             if (!data.EquippedFaBao.Contains(fabaoCardId)) data.EquippedFaBao.Add(fabaoCardId);
-            return forms;
+            return (true, []);
         }
 
         /// <summary>
@@ -285,11 +287,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>获取上场卡的 SP 占用。</summary>
         public int GetFieldSize() => NpcMgr.Instance.CardSystem.GetFieldSize(CardData);
         /// <summary>将卡标记为上场。</summary>
-        public void AssignToField(int cardId) => NpcMgr.Instance.CardSystem.AssignToField(this, cardId);
+        public (bool Success, List<string> Issues) AssignToField(int cardId) => NpcMgr.Instance.CardSystem.AssignToField(this, cardId);
         /// <summary>将卡标记为候补。</summary>
-        public void AssignToReserve(int cardId) => NpcMgr.Instance.CardSystem.AssignToReserve(this, cardId);
+        public (bool Success, List<string> Issues) AssignToReserve(int cardId) => NpcMgr.Instance.CardSystem.AssignToReserve(this, cardId);
         /// <summary>取消上场和候补选择。</summary>
-        public void UnassignCard(int cardId) => NpcMgr.Instance.CardSystem.UnassignCard(this, cardId);
+        public (bool Success, List<string> Issues) UnassignCard(int cardId) => NpcMgr.Instance.CardSystem.UnassignCard(this, cardId);
 
         /// <summary>从定义创建新卡并加入本角色的持有列表</summary>
         public Card GainCard(string cardDefineId)
@@ -299,7 +301,7 @@ namespace UnityWorld.Game.Domain
                 ?? throw new InvalidOperationException($"找不到卡定义 {cardDefineId}。");
             if (define.Keywords?.Contains("Item") == true && define.Keywords.Contains("Consume"))
                 return NpcMgr.Instance.InventorySystem.GainItem(this, define, 1);
-            return NpcMgr.Instance.CardSystem.GainCard(CardData, cardDefineId);
+            return NpcMgr.Instance.CardSystem.GainCard(CardData, CardMgr.Instance.InstantiateFromDefine(define));
         }
 
         /// <summary>获得若干份普通物品。已有闲置同种堆优先接收。</summary>
@@ -328,26 +330,24 @@ namespace UnityWorld.Game.Domain
         /// <summary>汇总本角色所有持有卡的体量</summary>
         public int GetAllCardSize() => NpcMgr.Instance.CardSystem.GetAllCardSize(CardData);
         /// <summary>装备法宝并补齐该装备实例的持有招式。</summary>
-        public void EquipFaBao(int fabaoCardId)
+        public (bool Success, List<string> Issues) EquipFaBao(int fabaoCardId)
         {
             EnsureWorldCardOperation();
-            if (BackpackData.Path != PracticePath.None)
-            {
-                if (BackpackData.GetPosition(fabaoCardId) is not { } at ||
-                    !NpcSystemBackpack.ResolveEquipment(BackpackData, CardData).Contains(fabaoCardId))
-                    throw new InvalidOperationException("法宝必须覆盖装备格才能装备。");
-                PlaceBackpackCard(fabaoCardId, at.X, at.Y);
-                return;
-            }
-            NpcMgr.Instance.CardSystem.EquipFaBao(CardData, fabaoCardId);
+            if (BackpackData.Path == PracticePath.None)
+                return NpcMgr.Instance.CardSystem.EquipFaBao(CardData, fabaoCardId, out _);
+            if (BackpackData.GetPosition(fabaoCardId) is not { } at ||
+                !NpcSystemBackpack.ResolveEquipment(BackpackData, CardData).Contains(fabaoCardId))
+                return (false, ["法宝必须覆盖装备格才能装备。"]);
+            return PlaceBackpackCard(fabaoCardId, at.X, at.Y);
         }
-        /// <summary>卸装法宝</summary>
-        public void UnequipFaBao(int fabaoCardId)
+
+        public (bool Success, List<string> Issues) UnequipFaBao(int fabaoCardId)
         {
             EnsureWorldCardOperation();
             if (BackpackData.Path != PracticePath.None)
-                throw new InvalidOperationException("请将法宝移出装备格来卸装。");
+                return (false, ["请将法宝移出装备格来卸装。"]);
             NpcMgr.Instance.CardSystem.UnequipFaBao(CardData, fabaoCardId);
+            return (true, []);
         }
 
         /// <summary>获得法宝（Card + Equip），返回 Card 实例</summary>
@@ -361,12 +361,14 @@ namespace UnityWorld.Game.Domain
         /// 测试用：将所有持有卡牌全部塞入运转池（Field）。
         /// 装备自带招式已在获得或装备时发放。
         /// </summary>
-        public void AssignAllToField()
+        public (bool Success, List<string> Issues) AssignAllToField()
         {
             EnsureWorldCardOperation();
             if (CardData.MainGongFaCardId != null)
-                throw new InvalidOperationException("背包布局必须逐张显式摆放，不能 AssignAllToField。");
-            foreach (var card in CardData.AllCards) NpcSystemCard.ValidateConsumeSelection(card);
+                return (false, ["背包布局必须逐张显式摆放，不能 AssignAllToField。"]);
+            foreach (var card in CardData.AllCards)
+                if (!NpcSystemCard.CanSelect(card))
+                    return (false, [$"消耗卡 {card.DefineId}/{card.Id} 剩余 {card.GetStack()}/{card.GetStackMax()}，不能上场。"]);
             // 先把已有卡全入 Field
             foreach (var cardId in CardData.AllCardIds)
             {
@@ -374,6 +376,7 @@ namespace UnityWorld.Game.Domain
                     CardData.Field.Add(cardId);
             }
             CardData.Reserve.Clear();
+            return (true, []);
         }
     }
 }

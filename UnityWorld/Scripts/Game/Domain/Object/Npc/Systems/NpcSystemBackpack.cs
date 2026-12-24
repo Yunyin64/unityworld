@@ -46,10 +46,11 @@ namespace UnityWorld.Game.Domain
                 EquipMgr.Instance.GetById(entry.Key) != null).Select(entry => entry.Key).ToList();
         }
 
-        private void ApplyPlacement(Npc npc, NpcCardData cards, NpcBackpackData layout,
+        private (bool Success, List<string> Issues) ApplyPlacement(Npc npc, NpcCardData cards, NpcBackpackData layout,
             Action<NpcBackpackData>? beforeCommit)
         {
-            CheckFixedCards(cards, GetData(npc.Id), layout);
+            var fixedCards = CheckFixedCards(cards, GetData(npc.Id), layout);
+            if (!fixedCards.Success) return fixedCards;
             var placements = GetPlacements(layout, cards);
             var previous = cards.EquippedFaBao.ToHashSet();
             var active = ResolveEquipment(layout, cards, placements);
@@ -66,39 +67,47 @@ namespace UnityWorld.Game.Domain
                 if (returning.Contains(id)) continue;
                 var card = RequireCard(cards, id);
                 if (cells.Any(cell => !layout.Cells.ContainsKey((cell.X, cell.Y))))
-                    throw new InvalidOperationException($"卡 {card.DisplayName} 位置 {layout.GetPosition(id)} 越出背包有效空间。");
+                    return (false, [$"卡 {card.DisplayName} 位置 {layout.GetPosition(id)} 越出背包有效空间。"]);
                 if (cells.Any(cell => !occupied.Add(cell)))
-                    throw new InvalidOperationException($"卡 {card.DisplayName} 位置 {layout.GetPosition(id)} 与其他卡重叠。");
+                    return (false, [$"卡 {card.DisplayName} 位置 {layout.GetPosition(id)} 与其他卡重叠。"]);
             }
 
             var ownedIds = cards.AllCardIds.ToHashSet();
+            bool committed = false;
             try
             {
                 if (layout.Path == PracticePath.Wu)
                 {
                     foreach (var id in active.Except(previous))
-                    foreach (var form in NpcMgr.Instance.CardSystem.EquipFaBao(cards, id))
                     {
-                        if (layout.GetPosition(form.Id).HasValue) continue;
-                        NpcSystemCard.ValidateCard(form);
-                        var position = layout.Cells.Values.Select(BackpackCoordinates.ToPosition).FirstOrDefault(candidate =>
-                            CellsFromPosition(form, candidate, mainOrigin: layout.MainOrigin).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)));
-                        if (position == default) throw new InvalidOperationException($"没有空位摆放招式 {form.DisplayName}。");
-                        occupied.UnionWith(CellsFromPosition(form, position, mainOrigin: layout.MainOrigin));
-                        cards.Reserve.Remove(form.Id);
-                        if (!cards.Field.Contains(form.Id)) cards.Field.Add(form.Id);
-                        SetPosition(layout, form, position);
+                        var equipped = NpcMgr.Instance.CardSystem.EquipFaBao(cards, id, out var forms);
+                        if (!equipped.Success) return equipped;
+                        foreach (var form in forms)
+                        {
+                            if (layout.GetPosition(form.Id).HasValue) continue;
+                            var validation = NpcSystemCard.ValidateCard(form);
+                            if (!validation.Success) return validation;
+                            var position = layout.Cells.Values.Select(BackpackCoordinates.ToPosition).FirstOrDefault(candidate =>
+                                CellsFromPosition(form, candidate, mainOrigin: layout.MainOrigin).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)));
+                            if (position == default) return (false, [$"没有空位摆放招式 {form.DisplayName}。"]);
+                            occupied.UnionWith(CellsFromPosition(form, position, mainOrigin: layout.MainOrigin));
+                            cards.Reserve.Remove(form.Id);
+                            if (!cards.Field.Contains(form.Id)) cards.Field.Add(form.Id);
+                            SetPosition(layout, form, position);
+                        }
                     }
                 }
 
                 beforeCommit?.Invoke(layout);
-                Commit(npc, cards, layout);
+                committed = CommitLoadout(npc, cards, layout);
+                if (!committed) return (false, [$"无法授予道途 PracticePath_{layout.Path}，已保留原配装。"]);
+                return (true, []);
             }
-            catch
+            finally
             {
-                // 失败时丢弃候选，撤销此次创建的招式实例。
-                foreach (var id in cards.AllCardIds.Except(ownedIds)) CardMgr.Instance.UnregisterCard(id);
-                throw;
+                // 规则拒绝和意外中断都要撤销新招式。原持有卡属于正式背包，不能一起注销。
+                if (!committed)
+                    foreach (var id in cards.AllCardIds.Except(ownedIds)) CardMgr.Instance.UnregisterCard(id);
             }
         }
 
@@ -115,6 +124,25 @@ namespace UnityWorld.Game.Domain
         {
             NpcMgr.Instance.CardSystem.Register(npc, cards);
             Register(npc, layout);
+        }
+
+        // 道途特质读写角色当前持卡。先接入候选数据，授予失败时把两份旧数据一起放回。
+        private bool CommitLoadout(Npc npc, NpcCardData cards, NpcBackpackData layout)
+        {
+            var previous = GetData(npc.Id);
+            var held = NpcMgr.Instance.CardSystem.GetWorldData(npc);
+            Commit(npc, cards, layout);
+            if (previous.Path == layout.Path) return true;
+            bool applied = false;
+            try
+            {
+                applied = NpcMgr.Instance.CultivationSystem.SyncPracticePath(npc, layout.Path);
+                return applied;
+            }
+            finally
+            {
+                if (!applied) Commit(npc, held, previous);
+            }
         }
 
         /// <summary>在候选布局中先还原位，再从各伤口剩余的完整合法落点中抽选。</summary>
@@ -163,11 +191,16 @@ namespace UnityWorld.Game.Domain
         {
             var cardSystem = NpcMgr.Instance.CardSystem;
             var currentCards = cardSystem.GetWorldData(npc);
-            var previousPath = GetData(npc.Id).Path;
             splitSources ??= new Dictionary<int, int>();
-            if (!currentCards.AllCardIds.ToHashSet().SetEquals(cards.AllCardIds.Except(splitSources.Keys)))
-                throw new InvalidOperationException("角色持有的卡牌已变化，请重新打开功法背包。");
+            if (!currentCards.AllCardIds.ToHashSet().SetEquals(cards.AllCardIds.Except(splitSources.Keys)) ||
+                cards.AllCards.Count != cards.AllCardIds.Count || !cards.AllCards.Select(card => card.Id).ToHashSet().SetEquals(cards.AllCardIds) ||
+                cards.AllCardIds.Distinct().Count() != cards.AllCardIds.Count)
+                return (false, ["角色持有的卡牌已变化，请重新打开功法背包。"]);
+            if (splitSources.Any(pair => pair.Key >= 0 || !cards.AllCardIds.Contains(pair.Key) || !currentCards.AllCardIds.Contains(pair.Value)))
+                return (false, ["拆分来源或临时卡已变化，请重新拆分。"]);
 
+            if (layout.PlacedCards.Select(entry => entry.CardId).Distinct().Count() != layout.PlacedCards.Count)
+                return (false, ["同一张卡出现多条摆放记录。"]);
             cards = cards.CloneSelection();
             layout = layout.Clone();
             var sourceStacks = new List<(Card Card, int Remaining)>();
@@ -180,31 +213,37 @@ namespace UnityWorld.Game.Domain
                     remaining.GetStack() + splits.Sum(card => (long)card.GetStack()) != source.GetStack() ||
                     splits.Any(card => card.Id >= 0 || card.GetStack() <= 0 || card.DefineId != source.DefineId ||
                         !card.BaseData.MatchesStackDefinition(source.BaseData)))
-                    throw new InvalidOperationException($"物品 {source.DisplayName} 的份数或状态已变化，请重新拆分。");
+                    return (false, [$"物品 {source.DisplayName} 的份数或状态已变化，请重新拆分。"]);
                 sourceStacks.Add((source, remaining.GetStack()));
             }
 
             // 校验时只需要卡的基础数据，待保存通过才分配正式编号。
-            var forms = newForms.Select(form => new DraftFormCard(form.Id, form.ParentId,
-                CardDefineMgr.Instance.Get(form.DefineId) ?? throw new InvalidOperationException($"找不到招式 {form.DefineId}。"))).ToArray();
-            foreach (var form in forms) cardSystem.GainCard(cards, form);
+            var forms = new List<DraftFormCard>();
+            var usedIds = cards.AllCardIds.ToHashSet();
+            foreach (var (id, parentId, defineId) in newForms)
+            {
+                var define = CardDefineMgr.Instance.Get(defineId);
+                if (define?.Keywords?.Contains("ZhaoShi") != true || !usedIds.Add(id) ||
+                    !cards.Field.Contains(id) || !layout.GetPosition(id).HasValue)
+                    return (false, [$"招式 {defineId}/{id} 无效或未摆放。"]);
+                var form = new DraftFormCard(id, parentId, define);
+                forms.Add(form);
+                cardSystem.GainCard(cards, form);
+            }
             var validation = ValidationMgr.Instance!;
+            // 卡牌、锚点和朝向通过校验后才能按本命物重算空间。
             var result = validation.Validate("保存配装",
-                () =>
-                {
-                    try { CheckFixedCards(cards, GetData(npc.Id), layout); }
-                    catch (InvalidOperationException error) { return (false, [error.Message]); }
-                    if (cards.MainGongFaCardId.HasValue && !MatchesSpace(npc, layout, cards))
-                        return (false, ["配装草稿的空间与主功法和本命物不符。"]);
-                    return (true, []);
-                },
+                () => CheckFixedCards(cards, GetData(npc.Id), layout),
                 () => validation.Backpack.ValidateLoadout(npc, layout, cards, allowEmpty: true, replenishWounds: replenishWounds));
             if (!result.Success) return result;
+            if (cards.MainGongFaCardId.HasValue && !MatchesSpace(npc, layout, cards))
+                return (false, ["配装草稿的空间与主功法和本命物不符。"]);
 
             if (replenishWounds && !PlacePendingWounds(cards, layout, count => npc.Soul.Random(0, count)))
                 return (false, ["背包暂时没有可用于补入伤势的合法落点。"]);
 
             var created = new List<int>();
+            bool committed = false;
             try
             {
                 foreach (var (id, sourceId) in splitSources)
@@ -232,16 +271,16 @@ namespace UnityWorld.Game.Domain
                     cards.Field[cards.Field.IndexOf(form.Id)] = card.Id;
                     layout.PlacedCards.Single(entry => entry.CardId == form.Id).CardId = card.Id;
                 }
-                Commit(npc, cards, layout);
+                committed = CommitLoadout(npc, cards, layout);
+                if (!committed) return (false, [$"无法授予道途 PracticePath_{layout.Path}，已保留原配装。"]);
                 foreach (var (source, remaining) in sourceStacks) source.BaseData.Stack = remaining;
             }
-            catch
+            finally
             {
-                foreach (int id in created) CardMgr.Instance.UnregisterCard(id);
-                throw;
+                if (!committed)
+                    foreach (int id in created) CardMgr.Instance.UnregisterCard(id);
             }
             var cultivation = NpcMgr.Instance.CultivationSystem;
-            if (previousPath != layout.Path) cultivation.SyncPracticePath(npc, layout.Path);
             if (cards.MainGongFaCardId is int mainId && currentCards.MainGongFaCardId != mainId)
                 cultivation.SelectMainForPracticeIfEmpty(npc, mainId);
             return (true, []);
@@ -260,19 +299,15 @@ namespace UnityWorld.Game.Domain
             }
         }
 
-        /// <summary>取得指定持有卡，不存在时抛出异常</summary>
-        private static Card RequireCard(NpcCardData cards, int cardId) => cards.AllCards.SingleOrDefault(card => card.Id == cardId)
-            ?? throw new InvalidOperationException($"未持有卡 {cardId}。");
+        // 仅在确认卡牌已持有后取实例。内部索引不一致时保留原始报错。
+        private static Card RequireCard(NpcCardData cards, int cardId) => cards.AllCards.Single(card => card.Id == cardId);
 
-        // 主功法实例决定出战规则，当前修炼进度由独立的修炼系统管理。
-        internal static CultivationDefine GetMainDefinition(NpcCardData cards)
+        internal static CultivationDefine? GetMainDefinition(NpcCardData cards)
         {
-            if (cards.MainGongFaCardId is not int mainId) throw new InvalidOperationException("背包必须显式选择一张已持有的主功法卡。");
-            var card = RequireCard(cards, mainId);
+            if (cards.MainGongFaCardId is not int mainId) return null;
+            var card = cards.AllCards.SingleOrDefault(held => held.Id == mainId);
             var gongFa = GongFaMgr.Instance.GetById(mainId);
-            var define = gongFa?.DefineId == card.DefineId ? CultivationDefineMgr.Instance.Get(card.DefineId) : null;
-            if (define == null) throw new InvalidOperationException($"主功法 {mainId} 没有有效功法绑定。");
-            return define;
+            return card != null && gongFa?.DefineId == card.DefineId ? CultivationDefineMgr.Instance.Get(card.DefineId) : null;
         }
 
         // 主功法定原包。各本命物独立与原包接合，扩展交叠后的格子只算一次。
@@ -350,7 +385,7 @@ namespace UnityWorld.Game.Domain
         public static bool IsVitalCard(NpcBackpackData layout, IReadOnlyList<BackpackCell> cells)
             => cells.Count > 0 && cells.All(cell => layout.Cells.TryGetValue((cell.X, cell.Y), out var tile) && tile.IsVitalCard);
 
-        private static void RebuildSpace(NpcBackpackData layout, NpcCardData cards, BackpackLevelDefine main,
+        private static (bool Success, List<string> Issues) RebuildSpace(NpcBackpackData layout, NpcCardData cards, BackpackLevelDefine main,
             IReadOnlySet<int> vitalIds, int? editedCardId = null)
         {
             var attachments = new List<(List<BackpackCell> Body, List<BackpackCell> Expansion)>();
@@ -368,7 +403,7 @@ namespace UnityWorld.Game.Domain
                         BackpackCoordinates.Rotate(body, card.BaseData.ExpansionCells, entry.Rotation));
                     if (attachment.HasValue) attachments.Add(attachment.Value);
                     else if (entry.CardId != editedCardId)
-                        throw new InvalidOperationException($"本命物 {card.DisplayName} 无法与原主包共边。");
+                        return (false, [$"本命物 {card.DisplayName} 无法与原主包共边。"]);
                 }
             }
             var shift = ComposeSpace(layout, main, attachments);
@@ -377,6 +412,7 @@ namespace UnityWorld.Game.Domain
                     if (entry.Position is { } position)
                         SetPosition(layout, RequireCard(cards, entry.CardId),
                             new(checked(position.X + shift.X), checked(position.Y + shift.Y)), entry.Rotation);
+            return (true, []);
         }
 
         private static HashSet<int> FindVitalItems(NpcBackpackData layout, NpcCardData cards)
@@ -387,10 +423,11 @@ namespace UnityWorld.Game.Domain
         // 玩家可以编辑摆放，不能改写主功法、本命物或装备格提供的空间。
         private static bool MatchesSpace(Npc npc, NpcBackpackData layout, NpcCardData cards)
         {
-            var method = GetMainDefinition(cards);
+            var method = GetMainDefinition(cards)!;
             var expected = layout.Clone();
             expected.Path = npc.GetNpcType() == NpcTypes.NpcType.Human ? method.PathType : PracticePath.None;
-            RebuildSpace(expected, cards, method.GetBackpackDefinition(cards.MainGongFaLevel), FindVitalItems(layout, cards));
+            if (!RebuildSpace(expected, cards, method.GetBackpackDefinition(cards.MainGongFaLevel), FindVitalItems(layout, cards)).Success)
+                return false;
             return expected.Path == layout.Path && expected.MainOrigin == layout.MainOrigin &&
                 expected.Width == layout.Width && expected.Height == layout.Height && expected.Cells.Count == layout.Cells.Count &&
                 expected.Cells.All(pair => layout.Cells.TryGetValue(pair.Key, out var cell) && cell == pair.Value &&
@@ -415,7 +452,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>已落位的固定卡锁住相对主包的占格和朝向。</summary>
-        public static void CheckFixedCards(NpcCardData cards, NpcBackpackData previous, NpcBackpackData next)
+        public static (bool Success, List<string> Issues) CheckFixedCards(NpcCardData cards, NpcBackpackData previous, NpcBackpackData next)
         {
             foreach (var card in cards.AllCards.Where(card => card.IsFixed))
             {
@@ -427,12 +464,16 @@ namespace UnityWorld.Game.Domain
                     previous.GetRotation(card.Id) != next.GetRotation(card.Id) ||
                     next.PlacedCards.Single(entry => entry.CardId == card.Id).OccupiedCells
                         .Any(cell => !next.Cells.ContainsKey((cell.X, cell.Y))))
-                    throw new InvalidOperationException($"固定卡 {card.DisplayName} 已落位，无法移动或旋转。");
+                    return (false, [$"固定卡 {card.DisplayName} 已落位，无法移动或旋转。"]);
             }
+            return (true, []);
         }
 
+        internal static bool HasLevel(CultivationDefine method, int level) => method.BackpackLevels.Count == 0
+            ? level == 1 : method.BackpackLevels.Count(layout => layout.Level == level) == 1;
+
         /// <summary>选择主功法，原子更新卡牌标记和固定摆放。</summary>
-        public void SelectMainGongFa(Npc npc, int cardId, int level, Action<NpcBackpackData>? beforeCommit = null)
+        public (bool Success, List<string> Issues) SelectMainGongFa(Npc npc, int cardId, int level, Action<NpcBackpackData>? beforeCommit = null)
         {
             var (cards, layout) = BeginEdit(npc);
             var vitalIds = FindVitalItems(layout, cards);
@@ -443,38 +484,46 @@ namespace UnityWorld.Game.Domain
             }
             cards.MainGongFaCardId = cardId; cards.MainGongFaLevel = level;
             var cultivation = GetMainDefinition(cards);
+            if (cultivation == null || !HasLevel(cultivation, level))
+                return (false, [$"主功法 {cardId} 没有有效的功法绑定或等级 {level} 布局。"]);
             var main = cultivation.GetBackpackDefinition(level);
             var oldPath = layout.Path;
             layout.Path = npc.GetNpcType() == NpcTypes.NpcType.Human ? cultivation.PathType : PracticePath.None;
-            RebuildSpace(layout, cards, main, vitalIds);
+            var space = RebuildSpace(layout, cards, main, vitalIds);
+            if (!space.Success) return space;
             cards.Reserve.Remove(cardId);
             if (!cards.Field.Contains(cardId)) cards.Field.Add(cardId);
             var fixedCells = layout.MainCardCells.ToHashSet();
             var anchor = BackpackCoordinates.ToPosition(new(fixedCells.Min(cell => cell.X), fixedCells.Min(cell => cell.Y)));
             var mainCard = RequireCard(cards, cardId);
-            NpcSystemCard.ValidateCard(mainCard);
+            var validation = NpcSystemCard.ValidateCard(mainCard);
+            if (!validation.Success) return validation;
             if (mainCard.IsConsume || !fixedCells.SetEquals(CellsFromPosition(mainCard, anchor, mainOrigin: layout.MainOrigin)))
-                throw new InvalidOperationException($"主功法 {mainCard.DisplayName} 形状与固定格冲突或带有消耗次数。");
+                return (false, [$"主功法 {mainCard.DisplayName} 形状与固定格冲突或带有消耗次数。"]);
             SetPosition(layout, mainCard, anchor, BackpackRotation.None);
             if (oldPath != PracticePath.None && layout.Path == PracticePath.None)
                 cards.EquippedFaBao.Clear();
-            ApplyPlacement(npc, cards, layout, beforeCommit);
-            var cultivationSystem = NpcMgr.Instance.CultivationSystem;
-            if (oldPath != layout.Path) cultivationSystem.SyncPracticePath(npc, layout.Path);
-            cultivationSystem.SelectMainForPracticeIfEmpty(npc, cardId);
+            var result = ApplyPlacement(npc, cards, layout, beforeCommit);
+            if (!result.Success) return result;
+            NpcMgr.Instance.CultivationSystem.SelectMainForPracticeIfEmpty(npc, cardId);
+            return result;
         }
 
         /// <summary>显式摆放持有卡，更新 Field/Reserve 标记；失败不提交任何候选数据。</summary>
-        public void PlaceCard(Npc npc, int cardId, BackpackPosition position, Action<NpcBackpackData>? beforeCommit = null,
+        public (bool Success, List<string> Issues) PlaceCard(Npc npc, int cardId, BackpackPosition position, Action<NpcBackpackData>? beforeCommit = null,
             BackpackRotation? rotation = null)
         {
             var (cards, layout) = BeginEdit(npc);
-            if (cards.MainGongFaCardId == cardId) throw new InvalidOperationException("主功法固定卡不可移动。");
-            var card = RequireCard(cards, cardId);
-            NpcSystemCard.ValidateCard(card);
+            if (cards.MainGongFaCardId == cardId) return (false, ["主功法固定卡不可移动。"]);
+            var card = cards.AllCards.SingleOrDefault(held => held.Id == cardId);
+            if (card == null) return (false, [$"未持有卡 {cardId}。"]);
+            if (position.X == int.MinValue || position.Y == int.MinValue || rotation.HasValue && !Enum.IsDefined(rotation.Value))
+                return (false, ["卡牌锚点或朝向无效。"]);
+            var validation = NpcSystemCard.ValidateCard(card);
+            if (!validation.Success) return validation;
             if (layout.Path != PracticePath.None && card.IsZhaoShi &&
                 !ResolveEquipment(layout, cards).Contains(card.ParentCardId))
-                throw new InvalidOperationException("只能移动已装备法宝提供的招式。");
+                return (false, ["只能移动已装备法宝提供的招式。"]);
             cards.Reserve.Remove(cardId);
             if (!cards.Field.Contains(cardId)) cards.Field.Add(cardId);
             var vitalIds = FindVitalItems(layout, cards);
@@ -482,36 +531,40 @@ namespace UnityWorld.Game.Domain
             if (layout.Path == PracticePath.Hun &&
                 card.BaseData.ExpansionCells.Count > 0 && CanBeVitalItem(card.BaseData.Keywords))
             {
-                var main = GetMainDefinition(cards).GetBackpackDefinition(cards.MainGongFaLevel);
-                RebuildSpace(layout, cards, main, vitalIds, cardId);
+                var method = GetMainDefinition(cards);
+                if (method == null) return (false, ["请先选择有效的主功法。"]);
+                var space = RebuildSpace(layout, cards, method.GetBackpackDefinition(cards.MainGongFaLevel), vitalIds, cardId);
+                if (!space.Success) return space;
             }
-            ApplyPlacement(npc, cards, layout, beforeCommit);
+            return ApplyPlacement(npc, cards, layout, beforeCommit);
         }
 
         /// <summary>卸下位置，按正常配装规则校验剩余布局。</summary>
-        public void RemovePlacement(Npc npc, int cardId, Action<NpcBackpackData>? beforeCommit = null)
+        public (bool Success, List<string> Issues) RemovePlacement(Npc npc, int cardId, Action<NpcBackpackData>? beforeCommit = null)
         {
             var (cards, layout) = BeginEdit(npc);
-            if (layout.Path != PracticePath.None && cards.Field.Contains(cardId) &&
-                RequireCard(cards, cardId).IsZhaoShi)
-                throw new InvalidOperationException("招式随父装备收回。");
+            if (cards.MainGongFaCardId == cardId) return (false, ["不能卸下或候补当前主功法，请先显式选择另一主功法。"]);
+            var card = cards.AllCards.SingleOrDefault(held => held.Id == cardId);
+            if (card == null) return (false, [$"未持有卡 {cardId}。"]);
+            if (layout.Path != PracticePath.None && cards.Field.Contains(cardId) && card.IsZhaoShi)
+                return (false, ["招式随父装备收回。"]);
             var vitalIds = FindVitalItems(layout, cards);
-            if (cards.Field.Contains(cardId) && layout.GetPosition(cardId).HasValue && RequireCard(cards, cardId).IsFixed)
-                throw new InvalidOperationException("固定卡已落位，无法取下。");
+            if (cards.Field.Contains(cardId) && layout.GetPosition(cardId).HasValue && card.IsFixed)
+                return (false, ["固定卡已落位，无法取下。"]);
             layout.PlacedCards.RemoveAll(entry => entry.CardId == cardId);
             cards.Field.Remove(cardId);
             cards.Reserve.Remove(cardId);
             if (vitalIds.Remove(cardId))
             {
-                var main = GetMainDefinition(cards).GetBackpackDefinition(cards.MainGongFaLevel);
-                RebuildSpace(layout, cards, main, vitalIds);
+                var method = GetMainDefinition(cards);
+                if (method == null) return (false, ["请先选择有效的主功法。"]);
+                var space = RebuildSpace(layout, cards, method.GetBackpackDefinition(cards.MainGongFaLevel), vitalIds);
+                if (!space.Success) return space;
             }
-            if (layout.Path == PracticePath.None)
-            {
-                beforeCommit?.Invoke(layout);
-                Commit(npc, cards, layout);
-            }
-            else ApplyPlacement(npc, cards, layout, beforeCommit);
+            if (layout.Path != PracticePath.None) return ApplyPlacement(npc, cards, layout, beforeCommit);
+            beforeCommit?.Invoke(layout);
+            Commit(npc, cards, layout);
+            return (true, []);
         }
 
         /// <summary>失去已装配的卡时清空整套配装，等待角色重新选择主功法。</summary>

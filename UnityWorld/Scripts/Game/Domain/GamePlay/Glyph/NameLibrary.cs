@@ -28,7 +28,7 @@ namespace UnityWorld.Game.Domain
         // ── 加载 ─────────────────────────────────────────────
 
         /// <summary>
-        /// 从 JSON 文件加载名字库，加载失败时返回空库并输出警告日志
+        /// 未提供名字库时允许为空，文件内容有误时保留原始解析错误
         /// </summary>
         /// <param name="path">JSON 文件路径</param>
         /// <returns>NameLibrary 实例（永不为 null）</returns>
@@ -40,21 +40,8 @@ namespace UnityWorld.Game.Domain
                 return new NameLibrary();
             }
 
-            try
-            {
-                string json = File.ReadAllText(path);
-                var options = new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true,
-                };
-                return JsonSerializer.Deserialize<NameLibrary>(json, options)
-                       ?? new NameLibrary();
-            }
-            catch (Exception ex)
-            {
-                LogMgr.Instance.Warn("[NameLibrary] 解析名字库失败：{0}", ex.Message);
-                return new NameLibrary();
-            }
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            return JsonSerializer.Deserialize<NameLibrary>(File.ReadAllText(path), options)!;
         }
     }
 }

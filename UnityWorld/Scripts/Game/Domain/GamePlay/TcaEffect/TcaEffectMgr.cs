@@ -76,36 +76,23 @@ namespace UnityWorld.Game.Domain
                 var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip };
                 foreach (var (path, source) in sources)
                 {
-                    try
-                    {
-                        using var json = JsonDocument.Parse(source, options);
-                        if (json.RootElement.ValueKind != JsonValueKind.Array)
-                            throw new InvalidDataException($"TCA 文件 {path} 的根节点应为数组。");
-                        next.Add(path, new CatalogFile(source, json.RootElement.Clone()));
-                    }
-                    catch (JsonException ex)
-                    {
-                        throw new InvalidDataException($"TCA 文件 {path} 解析失败：{ex.Message}", ex);
-                    }
+                    using var json = JsonDocument.Parse(source, options);
+                    next.Add(path, new CatalogFile(source, json.RootElement.Clone()));
                 }
 
                 string directory = Path.Combine(dataRoot, "Data");
                 var global = next[Path.Combine(directory, TcaCompositionDefine.SettingsFile)].Root;
-                var composition = TcaCompositionDefine.Read(global, directory);
+                var composition = TcaCompositionDefine.Read(global);
                 var slots = new TcaSlotCatalog(directory, next.Keys);
                 // 只读取本批次已解析的定义，制卡工具不替换世界的 ShapeDefineMgr.Instance。
                 var shapes = new Dictionary<string, ShapeDefine>(StringComparer.Ordinal);
                 foreach (var (path, file) in next.Where(p => Path.GetDirectoryName(p.Key) == Path.Combine(directory, "Shape")))
                 foreach (var item in file.Root.EnumerateArray())
                 {
-                    var id = item.ValueKind == JsonValueKind.Object && item.TryGetProperty("ID", out var key) ? key.ToString() : "";
-                    ShapeDefine shape;
-                    try { shape = item.Deserialize<ShapeDefine>() ?? throw new JsonException("空形状"); }
-                    catch (JsonException ex) { throw new InvalidDataException($"{path} 形状 {id}：{ex.Message}", ex); }
-                    if (string.IsNullOrWhiteSpace(shape.ID) || !shapes.TryAdd(shape.ID, shape))
-                        throw new InvalidDataException($"{path} 形状 ID 为空或重复：{id}。");
+                    var shape = item.Deserialize<ShapeDefine>()!;
+                    shapes.Add(shape.ID, shape);
                     if (!float.IsFinite(shape.Weight) || shape.Weight < 0)
-                        throw new InvalidDataException($"{path} 形状 {id} 的 Weight 必须是有限非负数。");
+                        throw new InvalidDataException($"{path} 形状 {shape.ID} 的 Weight 必须是有限非负数。");
                 }
                 var costs = new TcaCostDefineMgr(Path.Combine(directory, "TcaCost"));
                 costs.LoadSnapshot(next.Where(p => Path.GetDirectoryName(p.Key) == Path.Combine(directory, "TcaCost"))

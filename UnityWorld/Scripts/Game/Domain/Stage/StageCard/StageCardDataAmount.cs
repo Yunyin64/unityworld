@@ -35,15 +35,8 @@ namespace UnityWorld.Game.Domain
                  npc.GetField().Any(card => card.HasHook("OnModifierStatAmountMaxAdd")))) == true)
                 return null;
 
-            try
-            {
-                float modifier = Stats?.GetReadOnly("AmountMaxAdd") ?? 0;
-                return float.IsFinite(modifier) ? CalculateAmmoCapacity(modifier) : null;
-            }
-            catch (InvalidOperationException)
-            {
-                return null;
-            }
+            float modifier = Stats?.GetReadOnly("AmountMaxAdd") ?? 0;
+            return float.IsFinite(modifier) ? CalculateAmmoCapacity(modifier) : null;
         }
 
         private int CalculateAmmoCapacity(float modifier) =>

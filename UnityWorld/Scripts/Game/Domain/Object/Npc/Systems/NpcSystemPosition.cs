@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -34,7 +33,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>位置和位面成员只在全部检查通过后一起写入。</summary>
         public bool TryPlace(int id, int planeId, TileId tile)
         {
-            WorldMgr.EnsureMutable();
             // 周行动锁定启动时的格子，普通放置不能在执行前把探索或工作搬到别处。
             if (NpcMgr.Instance.BehaviorSystem.GetPrimary(id)?.IsWeeklyManaged == true) return false;
             return PlaceCore(id, planeId, tile);
@@ -83,7 +81,7 @@ namespace UnityWorld.Game.Domain
         public IReadOnlyList<TileId> GetMoveCandidates(int id)
         {
             var mgr = NpcMgr.Instance;
-            var npc = mgr.GetById(id) ?? throw new ArgumentException("NPC不存在。");
+            var npc = mgr.GetById(id);
             var data = GetPosition(id) ?? throw new InvalidOperationException("NPC尚未落地。");
             if (!mgr.BioSystem.GetData(id).IsAlive || mgr.BehaviorSystem.GetPrimary(id) != null)
                 return Array.Empty<TileId>();
@@ -102,10 +100,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>位置提供中心和半径，实际空间查询交给本位面的地块系统。</summary>
         public IReadOnlyList<Tile> GetVisibleTiles(int id)
         {
-            var npc = NpcMgr.Instance.GetById(id) ?? throw new ArgumentException("NPC不存在。");
+            var npc = NpcMgr.Instance.GetById(id);
             var data = GetPosition(id) ?? throw new InvalidOperationException("NPC尚未落地。");
-            var plane = PlaneMgr.Instance?.GetPlaneById(data.PlaneId);
-            if (plane?.GetTile(data.TileId) == null) throw new InvalidOperationException("NPC所在位面或地块不存在。");
+            var plane = PlaneMgr.Instance.GetPlaneById(data.PlaneId);
             return plane.GetTilesInRange(data.TileId, GetDisplayRadius(npc));
         }
 
@@ -133,7 +130,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>校验探索属性定义并读取非负有限的最终值</summary>
         private static float ReadExplorationValue(Npc npc, string id)
         {
-            ArgumentNullException.ThrowIfNull(npc);
             ValidateDefinition(npc.Stats?.FindDefinition(id), id);
             // 直接复用现有属性计算；不新建属性包装类，也不以默认0掩盖缺定义。
             float value = npc.Stats.GetReadOnly(id);

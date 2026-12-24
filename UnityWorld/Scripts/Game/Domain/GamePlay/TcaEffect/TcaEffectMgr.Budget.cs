@@ -20,29 +20,33 @@ namespace UnityWorld.Game.Domain
         public (double Space, double Adjustment, double Total) CalculateBudget(CardDefine card,
             IReadOnlyCollection<int>? totals = null, bool equal = false)
         {
-            return CalculateBudget(CurrentCatalog(), card, totals, equal);
+            var snapshot = CurrentCatalog();
+            var price = Price(snapshot, card.SizeShape, TcaCost.FromManaCost(card.ManaCost), card.Keywords.Contains("Passive"), totals, equal);
+            // 单张报价调用方要求有效数值。批量报价直接使用每条结果，不能把无效报价当成零分。
+            return price.Value ?? throw new InvalidDataException(price.Issue);
         }
 
-        private static (double Space, double Adjustment, double Total) CalculateBudget(CatalogSnapshot snapshot, CardDefine card,
-            IReadOnlyCollection<int>? totals, bool equal)
+        private static ((double Space, double Adjustment, double Total)? Value, string Issue) Price(
+            CatalogSnapshot snapshot, string shapeId, TcaCost cost, bool passive, IReadOnlyCollection<int>? totals, bool equal)
         {
-            int size = card.GetSize(snapshot.Shapes.GetValueOrDefault)
-                ?? throw new InvalidDataException($"形状 {card.SizeShape} 缺失或不合法。");
-            var shape = snapshot.Shapes[card.SizeShape];
-            if (shape.Score is not double space || !double.IsFinite(space))
-                throw new InvalidDataException($"形状 {shape.ID} 缺少有效 Score。");
-            var cost = TcaCost.FromManaCost(card.ManaCost);
-            if (card.Keywords.Contains("Passive"))
+            var card = new CardDefine { SizeShape = shapeId };
+            if (card.GetSize(snapshot.Shapes.GetValueOrDefault) is not int size)
+                return (null, $"形状 {shapeId} 缺失或不合法。");
+            if (snapshot.Shapes[shapeId].Score is not double space || !double.IsFinite(space))
+                return (null, $"形状 {shapeId} 缺少有效 Score。");
+            if (cost.HasNegativeCount) return (null, "灵元费用不能为负数。");
+            if (passive)
             {
-                if (cost != default) throw new InvalidDataException("常驻被动应使用空费用。");
-                return (space, 0, space);
+                if (cost != default) return (null, "常驻被动应使用空费用。");
+                return ((space, 0, space), "");
             }
-            if (cost == default) throw new InvalidDataException("主动卡至少需要一份费用。");
-            int total = snapshot.Costs.Find(cost).Total;
-            if ((equal && size != total) || (totals != null && !totals.Contains(total)))
-                throw new InvalidDataException($"{size} 格 {total} 费不在本次配表范围。");
-            double adjustment = snapshot.Costs.GetScore(cost);
-            return (space, adjustment, space + adjustment);
+            if (cost == default) return (null, "主动卡至少需要一份费用。");
+            var row = snapshot.Costs.FindEnabled(cost);
+            if (row == null) return (null, $"费用 {cost} 未配置或已停用。");
+            if (equal && size != row.Total || totals != null && !totals.Contains(row.Total))
+                return (null, $"{size} 格 {row.Total} 费不在本次配表范围。");
+            if (row.Score is not double adjustment) return (null, $"费用 {row.ID} 缺少 Score。");
+            return ((space, adjustment, space + adjustment), "");
         }
 
         /// <summary>锁定一个基础端口及已填实参，对每个成本独立选择最贴近预算的合法档位。</summary>
@@ -50,31 +54,45 @@ namespace UnityWorld.Game.Domain
             TcaSlot locked, IEnumerable<string> shapes, IEnumerable<TcaCost> costs, bool equal = false)
         {
             var snapshot = CurrentCatalog();
-            var mode = locked.Kind switch
+            var shapeIds = shapes.Distinct().ToArray();
+            var fees = costs.Distinct().ToArray();
+            var results = new List<(string, TcaCost, double?, TcaEffectResult?, string)>();
+            List<(string, TcaCost, double?, TcaEffectResult?, string)> RejectAll(string issue)
+            {
+                foreach (var shape in shapeIds)
+                    foreach (var fee in fees) results.Add((shape, fee, null, null, issue));
+                return results;
+            }
+            TcaMode? mode = locked.Kind switch
             {
                 APIType.Action => TcaMode.Action,
                 APIType.Contest => TcaMode.Contest,
                 APIType.Aura => TcaMode.Aura,
-                _ => throw new InvalidDataException("批量制卡需要选择动作、拼点或光环。")
+                _ => null
             };
-            var template = CreateTemplate(mode, null);
-            var entry = Candidates(snapshot.Slots, template.Effects[0], 0).FirstOrDefault(e => e.Id == locked.TemplateId)
-                ?? throw new InvalidDataException($"素材 {locked.TemplateId} 无法单独作为基础效果。");
+            if (mode == null) return RejectAll("批量制卡需要选择动作、拼点或光环。");
+            var template = CreateTemplate(mode.Value, null);
+            var entry = Candidates(snapshot.Slots, template.Effects[0], 0).FirstOrDefault(e => e.Id == locked.TemplateId);
+            if (entry == null) return RejectAll($"素材 {locked.TemplateId} 无法单独作为基础效果。");
             var options = Completions(entry, null, locked, false)
                 .Select(slot => (Slot: slot, Score: NodeScore(slot, entry)!.Value * entry.Multiplier))
                 .OrderByDescending(item => item.Score).ToArray();
-            if (options.Length == 0) throw new InvalidDataException("锁定参数没有相容档位。");
-            var results = new List<(string, TcaCost, double?, TcaEffectResult?, string)>();
-            var fees = costs.Distinct().ToArray();
-            foreach (string shape in shapes.Distinct())
-            foreach (var fee in fees)
+            if (options.Length == 0) return RejectAll("锁定参数没有相容档位。");
+            foreach (string shape in shapeIds)
             {
-                try
+                int? size = new CardDefine { SizeShape = shape }.GetSize(snapshot.Shapes.GetValueOrDefault);
+                foreach (var fee in fees)
                 {
-                    var card = new CardDefine { SizeShape = shape, ManaCost = fee.ToManaCost(),
-                        Keywords = [mode == TcaMode.Aura ? "Passive" : "Active"] };
-                    if (equal && mode != TcaMode.Aura && card.GetSize(snapshot.Shapes.GetValueOrDefault) is int size && size != card.ManaCost.Values.Sum()) continue;
-                    var budget = CalculateBudget(snapshot, card, null, equal).Total;
+                    // 等费筛选只排除占格数不同的组合。非法费用仍须显示原因，不能中断其它组合。
+                    if (equal && mode != TcaMode.Aura && size.HasValue && !fee.HasNegativeCount &&
+                        size.Value != (long)fee.Jin + fee.Mu + fee.Shui + fee.Huo + fee.Tu + fee.Generic) continue;
+                    var price = Price(snapshot, shape, fee, mode == TcaMode.Aura, null, equal);
+                    if (!price.Value.HasValue)
+                    {
+                        results.Add((shape, fee, null, null, price.Issue));
+                        continue;
+                    }
+                    var budget = price.Value.Value.Total;
                     var choice = options.FirstOrDefault(item => item.Score <= budget);
                     if (choice.Slot == null)
                     {
@@ -83,10 +101,9 @@ namespace UnityWorld.Game.Domain
                     }
                     template.Effects[0].Slots[0] = choice.Slot;
                     var result = Evaluate(snapshot, template.Copy());
-                    if (!(result.Score <= budget)) throw new InvalidDataException("档位未通过预算复核。");
-                    results.Add((shape, fee, budget, result, ""));
+                    if (result.Score <= budget) results.Add((shape, fee, budget, result, ""));
+                    else results.Add((shape, fee, budget, null, "档位未通过预算复核。"));
                 }
-                catch (InvalidDataException error) { results.Add((shape, fee, null, null, error.Message)); }
             }
             return results;
         }

@@ -31,11 +31,8 @@ namespace UnityWorld.Game.Domain
         {
             if (_registry.TryGetValue(entry.FuncName, out var action))
             {
-                try { action(ctx, entry.Args); }
-                catch (Exception e)
-                {
-                    LogMgr.Instance.Warn("[StoryEffectFunc] 执行 '{0}' 时异常：{1}", entry.FuncName, e.Message);
-                }
+                // 效果执行中断时不能继续发放后续奖励。
+                action(ctx, entry.Args);
             }
             else
             {

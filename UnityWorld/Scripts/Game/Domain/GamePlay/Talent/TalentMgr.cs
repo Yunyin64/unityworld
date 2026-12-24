@@ -1,6 +1,5 @@
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
-using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -37,34 +36,42 @@ namespace UnityWorld.Game.Domain
         /// <summary>检查时代配额、先天库存和所有效果引用。</summary>
         public void Init()
         {
-            bonusDefinitions.Clear();
+            var errors = new List<string>();
+            var bonuses = new HashSet<TraitDefine>();
             foreach (var era in EraMgr.Instance.Definitions)
             {
                 if (string.IsNullOrWhiteSpace(era.PoolId) || !TalentPoolDefineMgr.Instance.Contains(era.PoolId))
-                    throw new InvalidDataException($"时代 {era.DisplayName} 缺少有效小池 {era.PoolId}。");
-                if (era.BonusTraits == null) throw new InvalidDataException($"时代 {era.ID} 的 BonusTraits 需要填写对象。");
-                foreach (var (id, count) in era.BonusTraits)
+                    errors.Add($"时代 {era.DisplayName} 缺少有效小池 {era.PoolId}。");
+                if (era.BonusTraits == null) errors.Add($"时代 {era.ID} 的 BonusTraits 需要填写对象。");
+                foreach (var (id, count) in era.BonusTraits ?? [])
                 {
                     if (string.IsNullOrWhiteSpace(id) || count <= 0)
-                        throw new InvalidDataException($"时代 {era.DisplayName} 的 BonusTraits 必须提供有效编号和正整数份数。");
-                    bonusDefinitions.Add(TraitDefineMgr.Instance.Get(id)
-                        ?? throw new InvalidDataException($"时代 {era.DisplayName} 的加赠特质 {id} 不存在。"));
+                        errors.Add($"时代 {era.DisplayName} 的 BonusTraits 必须提供有效编号和正整数份数。");
+                    else if (TraitDefineMgr.Instance.Get(id) is { } trait) bonuses.Add(trait);
+                    else errors.Add($"时代 {era.DisplayName} 的加赠特质 {id} 不存在。");
                 }
             }
+
             var definitions = TraitDefineMgr.Instance.GetAll().OrderBy(item => item.ID, StringComparer.Ordinal).ToArray();
-            entries = definitions.Where(item => item.WorldCount > 0).ToArray();
-            personalities = definitions.Where(item => item.Type == nameof(Npc) && item.Category == "personality").ToArray();
-            if (personalities.Length == 0 || (entries.Length == 0 && bonusDefinitions.Count == 0))
-                throw new InvalidDataException("仙苗需要至少一种性格与一条可分配的禀赋。");
+            var stock = definitions.Where(item => item.WorldCount > 0).ToArray();
+            var characters = definitions.Where(item => item.Type == nameof(Npc) && item.Category == "personality").ToArray();
+            if (characters.Length == 0 || (stock.Length == 0 && bonuses.Count == 0))
+                errors.Add("仙苗需要至少一种性格与一条可分配的禀赋。");
 
             var stats = new StatBlock();
-            foreach (var entry in entries.Union(bonusDefinitions))
+            foreach (var entry in stock.Union(bonuses))
             {
                 if (entry.DurationWeeks != -1 || entry.Category is "personality" or "practice_path" ||
                     !TraitMgr.Instance!.Validate(nameof(Npc), stats, entry) ||
                     entry.Cards.Any(id => CardDefineMgr.Instance.Get(id) == null))
-                    throw new InvalidDataException($"仙苗词条 {entry.ID} 的类别、期限或效果配置有误。");
+                    errors.Add($"仙苗词条 {entry.ID} 的类别、期限或效果配置有误。");
             }
+            if (errors.Count > 0) throw new InvalidDataException(string.Join(Environment.NewLine, errors));
+            // 加载中途失败时不改动上次已发布的小池与加赠清单。
+            entries = stock;
+            personalities = characters;
+            bonusDefinitions.Clear();
+            bonusDefinitions.UnionWith(bonuses);
         }
 
         /// <summary>开局生成首榜，此后由时代管理器通知换榜。</summary>
@@ -192,24 +199,27 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>确认时释放此人的预留份额，由正式出生流程接管。失败回到原榜位。</summary>
-        public Npc Recruit(TalentCandidate candidate)
+        public Npc? Recruit(TalentCandidate candidate)
         {
-            WorldMgr.EnsureMutable();
+            if (this != Instance) return null;
             var candidates = EnsureRoster().Candidates;
             int index = candidates.IndexOf(candidate);
-            if (index < 0) throw new InvalidOperationException("该仙苗已入世或已过招募期。");
+            if (index < 0) return null;
             var context = new BirthContext { Applicant = candidate };
+            // 入世时要释放本人预占的名额。没有落点或出生流程中断，都按原顺序恢复。
             candidates.RemoveAt(index);
+            bool recruited = false;
             try
             {
                 var npc = PlaneMgr.Instance.MainPlane.Spawn(context);
+                if (npc == null) return null;
                 recruits.Add(npc.Id, candidate);
+                recruited = true;
                 return npc;
             }
-            catch (Exception error)
+            finally
             {
-                candidates.Insert(index, candidate);
-                throw new InvalidOperationException($"招募{candidate.Name}失败，名额已保留。{error.Message}", error);
+                if (!recruited) candidates.Insert(index, candidate);
             }
         }
     }

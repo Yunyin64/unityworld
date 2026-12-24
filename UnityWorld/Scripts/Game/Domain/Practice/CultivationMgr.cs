@@ -34,9 +34,77 @@ namespace UnityWorld.Game.Domain
             Instance = this;
         }
 
+        /// <summary>
+        /// 点「开始」时按本人持有的行为卡和最新正式配装创建闭关副本。
+        /// 准备阶段不占用行动、不用卡、不推进时间。由持有副本的界面在离开时清理。
+        /// </summary>
+        public (PracticeStage? Stage, string Issue) PreparePractice(Npc npc, int cardId)
+        {
+            var npcs = NpcMgr.Instance;
+            if (npc == null || npcs == null || !ReferenceEquals(npcs.GetById(npc.Id), npc))
+                return (null, "当前修士已离开。");
 
+            var card = BehaviorMgr.Instance.GetCard(npc.Id, cardId);
+            var definition = card == null ? null : BehaviorCardDataMgr.Instance.Get(card.DefineId);
+            if (definition is not { IsBasicAction: true, BehaviorId: PracticeBehavior.BehaviorIdConstant })
+                return (null, "当前修士未持有这张修炼卡。");
+            if (definition.DurationWeeks <= 0 || definition.RunTicks <= 0)
+                return (null, "修炼卡缺少有效的闭关时长。");
+            if (!npcs.BehaviorSystem.IsIdle(npc.Id) || npcs.TraitSystem.HasFlag(npc.Id, "no_seclusion"))
+                return (null, "当前修士暂时无法闭关。");
+            if (npcs.CardSystem.GetWorldData(npc).MainGongFaCardId is not int mainId ||
+                GongFaMgr.Instance.GetById(mainId) is not { } book ||
+                CultivationDefineMgr.Instance.Get(book.DefineId) is not { } method)
+                return (null, "请先在整备中装上主功法并保存。");
 
-        
+            // 行为卡可以只在持有栏中。Stage 自行校验并复制真正上场与备战的卡。
+            var stage = new PracticeStage();
+            var ready = stage.Init(Soul.NewId(), npc, definition.RunTicks);
+            if (!ready.Success) return (null, string.Join("、", ready.Issues));
+            decimal bonus = TraitMgr.Instance.GetDefinitions(nameof(Npc), npc.Id)
+                .Sum(trait => (decimal)trait.Numbers.GetValueOrDefault("CultivationSpeedPercent"));
+            stage.BindAction(card!, definition.DurationWeeks, PracticePerWeek(npc.GetWuXing()),
+                method.PracticePointsPerGeneratedMana, Math.Max(0m, 1m + bonus / 100m));
+            return (stage, "");
+        }
+
+        // 暂定的悟性档位。离基准每跨过一个三角数，基础收益再增减一点。
+        private static int PracticePerWeek(int insight)
+        {
+            long difference = (long)insight - 10;
+            int grade = (int)((Math.Sqrt(1 + 8 * Math.Abs(difference)) - 1) / 2);
+            return Math.Max(0, 5 + Math.Sign(difference) * grade);
+        }
+
+        /// <summary>完整收功后只提交一次。使用入场主功法实例，不借世界周结算或当前日常练功选择。</summary>
+        public PracticeResult SettlePractice(PracticeStage stage)
+        {
+            if (stage.Settlement is { } settled) return settled;
+            var action = stage.ActionCard ?? throw new InvalidOperationException("独立试运行不能写回修士。");
+            var outcome = stage.GetSettlements().Single();
+            var npc = stage.GetParticipants()[outcome.NpcId].Owner;
+            if (!ReferenceEquals(NpcMgr.Instance.GetById(npc.Id), npc) ||
+                !ReferenceEquals(BehaviorMgr.Instance.GetCard(npc.Id, action.Id), action) ||
+                action.UsageCount != stage.InitialUsage ||
+                NpcMgr.Instance.CardSystem.GetWorldData(npc).MainGongFaCardId != outcome.MainGongFaCardId ||
+                GongFaMgr.Instance.GetById(outcome.MainGongFaCardId) is not { } book)
+                throw new InvalidOperationException("修士、修炼卡或主功法已变化，不能提交本次闭关。");
+
+            var method = CultivationDefineMgr.Instance.Get(book.DefineId);
+            var practice = npc.PracticeData;
+            var realm = RealmDefineMgr.Instance.GetByPathAndLevel(method.PathType, practice.CurrentRealmLevel);
+            int requested = (int)Math.Min(int.MaxValue, checked(stage.BasePoints + stage.OperationPoints));
+            StageSettlement.CommitBackpacks([(npc, outcome.Consumption, outcome.GainedWounds)], stage.RandomIndex);
+
+            // 满修为不阻断功法进度。玩家节点此时只解锁，领取及生效仍走紫府。
+            int gained = AddProgress(npc, book, requested);
+            int realmGain = Math.Min(gained, Math.Max(0, (realm?.ProgressRequired ?? 0) - practice.RealmProgress));
+            practice.RealmProgress += realmGain;
+            action.UsageCount++;
+            return stage.Settlement = new PracticeResult(stage.DurationWeeks, stage.BasePoints,
+                stage.OperationPoints, gained, realmGain, outcome);
+        }
+
         /// <summary>
         /// 为 NPC 添加并激活功法。
         /// 固定卡和抽取卡均按角色来源登记待领或自动发放。
@@ -109,9 +177,10 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         /// <returns>实际增加的点数（已满则返回 0）</returns>
         public int AddProgress(Npc npc, int amount)
-        {
+            => AddProgress(npc, npc.GetNowGongFaData(), amount);
 
-            var slot = npc.GetNowGongFaData();
+        private int AddProgress(Npc npc, GongFa? slot, int amount)
+        {
             if (slot == null || amount <= 0 ||
                 !NpcMgr.Instance.CardSystem.GetWorldData(npc).AllCardIds.Contains(slot.Id)) return 0;
 

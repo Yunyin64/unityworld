@@ -28,7 +28,7 @@ namespace UnityWorld.Game.Domain
             foreach (var plan in world.Regions.OrderBy(r => r.Index))
             {
                 var region = regions.Prepare(plane.Id, plan, world);
-                if (!regionByIndex.TryAdd(plan.Index, region)) throw new InvalidDataException("重复地区生成序号。");
+                regionByIndex.Add(plan.Index, region);
                 prepared.Regions.Add(region);
             }
             var filled = new HashSet<TileId>();

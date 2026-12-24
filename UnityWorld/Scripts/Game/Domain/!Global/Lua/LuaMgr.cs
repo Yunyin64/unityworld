@@ -112,27 +112,12 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         private void LoadInitScript()
         {
-            if (!File.Exists(_luaInitPath))
-            {
-                LogMgr.Instance.Err("[LuaMgr] Init.lua 不存在: {0}", _luaInitPath);
-                return;
-            }
-
-            try
-            {
-                RegisterGlobals();
-                RegisterEnumTables();
-
-                // 设置 package.path，让 require 能找到 Data/LuaScripts/ 下的模块
-                _runtime.AddModuleDirectory(Path.GetDirectoryName(_luaInitPath));
-
-                DoFileUtf8(_luaInitPath);
-                LogMgr.Instance.Dbg("[LuaMgr] Init.lua 加载成功");
-            }
-            catch (Exception ex)
-            {
-                LogMgr.Instance.Err("[LuaMgr] Init.lua 加载失败: {0}", ex.Message);
-            }
+            // Init.lua 是所有玩法脚本的共同前提。初始化失败时不能继续发布“已就绪”。
+            RegisterGlobals();
+            RegisterEnumTables();
+            _runtime.AddModuleDirectory(Path.GetDirectoryName(_luaInitPath));
+            DoFileUtf8(_luaInitPath);
+            LogMgr.Instance.Dbg("[LuaMgr] Init.lua 加载成功");
         }
 
         /// <summary>
@@ -186,12 +171,6 @@ namespace UnityWorld.Game.Domain
         public LuaTable LoadCardScript(CardDefine? define)
         {
             if (define == null) return null;
-            if (_runtime == null)
-            {
-                LogMgr.Instance.Err("[LuaMgr] LoadCardScript: Lua State 未初始化");
-                return null;
-            }
-
             var filePath = Path.Combine(CardDefineMgr.Instance.DataDir, "Lua", $"{define.ID}.lua");
             if (!File.Exists(filePath))
             {
@@ -199,25 +178,7 @@ namespace UnityWorld.Game.Domain
                 return null;
             }
 
-            try
-            {
-                var results = DoFileUtf8(filePath);
-
-                if (results != null && results.Length > 0 && results[0] is LuaTable cardTable)
-                {
-                    return cardTable;
-                }
-                else
-                {
-                    LogMgr.Instance.Warn("[LuaMgr] LoadCardScript '{0}': 脚本未 return table", define.ID);
-                    return null;
-                }
-            }
-            catch (Exception ex)
-            {
-                LogMgr.Instance.Err("[LuaMgr] LoadCardScript '{0}' 失败: {1}", define.ID, ex.Message);
-                return null;
-            }
+            return LoadScriptTable(filePath);
         }
 
         // ══════════════════════════════════════════════════════════
@@ -232,12 +193,6 @@ namespace UnityWorld.Game.Domain
         /// <returns>脚本 return 的 table，文件不存在或加载失败返回 null</returns>
         public LuaTable LoadModifierScript(string defineId)
         {
-            if (_runtime == null)
-            {
-                LogMgr.Instance.Err("[LuaMgr] LoadModifierScript: Lua State 未初始化");
-                return null;
-            }
-
             var definitions = StageNpcModifierDefineMgr.Instance;
             var define = definitions.Get(defineId);
             if (define == null) return null;
@@ -245,19 +200,11 @@ namespace UnityWorld.Game.Domain
             var filePath = Path.Combine(definitions.DataDir, "Lua", $"{define.ID}.lua");
             if (!File.Exists(filePath)) return null;
 
-            try
-            {
-                var buff = DoFileUtf8(filePath)?.FirstOrDefault() as LuaTable;
-                if (buff == null)
-                    LogMgr.Instance.Warn("[LuaMgr] LoadModifierScript '{0}': 脚本未 return table", defineId);
-                return buff;
-            }
-            catch (Exception ex)
-            {
-                LogMgr.Instance.Err("[LuaMgr] LoadModifierScript '{0}' 失败: {1}", defineId, ex.Message);
-                return null;
-            }
+            return LoadScriptTable(filePath);
         }
+
+        // 可选脚本不存在时由调用方跳过。已提供的脚本有错时直接保留 Lua 的文件与行号。
+        internal LuaTable LoadScriptTable(string filePath) => (LuaTable)DoFileUtf8(filePath)[0];
 
         // ══════════════════════════════════════════════════════════
         //  UTF-8 脚本加载（替代 DoFile，避免 GBK 乱码）

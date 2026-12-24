@@ -28,22 +28,11 @@ namespace UnityWorld.Game.Domain
             StructureIssue = structureIssue;
             SlotResults = slotResults;
 
-            if (slotResults.Length != template.Effects.Count)
-                throw new ArgumentException("每条效果都需要对应的一行槽位结果。", nameof(slotResults));
-
-            bool filled = template.HasSupportedEffectCount;
-            for (int i = 0; i < template.Effects.Count; i++)
-            {
-                var effect = template.Effects[i];
-                var slots = effect.Slots;
-                if (!slots.Select(slot => slot.Kind).SequenceEqual(slotResults[i].Select(result => result.Kind)))
-                    throw new ArgumentException($"第 {i + 1} 条效果的槽位与结果顺序不一致。", nameof(slotResults));
-                filled &= TcaEffect.ModeSlots.TryGetValue(effect.Mode, out var expected) &&
-                    expected.SequenceEqual(slots.Select(slot => slot.Kind)) &&
-                    slots.All(slot => !string.IsNullOrWhiteSpace(slot.TemplateId));
-            }
-
-            if (filled) Score = score;
+            if (template.HasSupportedEffectCount && template.Effects.All(effect =>
+                TcaEffect.ModeSlots.TryGetValue(effect.Mode, out var expected) &&
+                expected.SequenceEqual(effect.Slots.Select(slot => slot.Kind)) &&
+                effect.Slots.All(slot => !string.IsNullOrWhiteSpace(slot.TemplateId))))
+                Score = score;
         }
     }
 

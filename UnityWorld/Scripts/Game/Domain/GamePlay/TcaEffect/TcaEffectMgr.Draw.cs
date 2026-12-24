@@ -169,8 +169,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>按同一份配置连续抽取指定张数，返回各自的复核结果。</summary>
         public IReadOnlyList<TcaEffectResult> Draw(int count, Rng rng, double? budget = null, string? main = null)
         {
-            ArgumentOutOfRangeException.ThrowIfNegative(count);
-            ArgumentNullException.ThrowIfNull(rng);
             if (count == 0) return [];
             var snapshot = CurrentCatalog();
             var drawn = new List<TcaEffectResult>(count);
@@ -189,15 +187,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>只替换指定效果的一个槽。指定素材 ID 时直选该素材，其自由参数按当前配置填写。</summary>
         public TcaEffectResult DrawSlot(TcaTemplate template, int effectIndex, int slotIndex, Rng rng, string? slotTemplateId = null, double? budget = null)
         {
-            ArgumentNullException.ThrowIfNull(template);
-            ArgumentNullException.ThrowIfNull(rng);
             var snapshot = CurrentCatalog();
             if (StructureIssue(template) != null) return Evaluate(snapshot, template);
-            ArgumentOutOfRangeException.ThrowIfNegative(effectIndex);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(effectIndex, template.Effects.Count);
             var effect = template.Effects[effectIndex];
-            ArgumentOutOfRangeException.ThrowIfNegative(slotIndex);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(slotIndex, effect.Slots.Count);
 
             double? limit = budget;
             if (budget.HasValue && template.Effects.Count == 2)

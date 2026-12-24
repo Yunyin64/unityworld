@@ -5,9 +5,20 @@ namespace UnityWorld.Game.Domain
 {
     public partial class StageNpc
     {
+        /// <summary>卡牌在本场闭关中直接贡献的点数。生成灵元由主功法另外计分。</summary>
+        public long DirectPracticePoints { get; private set; }
+
+        /// <summary>只改闭关副本。战斗中同一张卡仍照常发动、支付灵元。</summary>
+        internal void GainCultivation(int amount)
+        {
+            if (Scene is not PracticeStage || !IsActive || amount <= 0) return;
+            DirectPracticePoints = checked(DirectPracticePoints + amount);
+            Scene.MarkPresentationEffect();
+        }
+
         // 收尾后只采集一次。消耗卡可能已离场，监听者仍按来源卡实例确定是否应从世界移除。
         internal StageSettlement CollectSettlement() => new(Id, Backpack.MainCardId, GeneratedManaCount,
-            GetConsumptionResults(), GetGainedWounds());
+            GetConsumptionResults(), GetGainedWounds()) { DirectPracticePoints = this.DirectPracticePoints };
 
         private IReadOnlyList<StageWoundResult> GetGainedWounds()
         {

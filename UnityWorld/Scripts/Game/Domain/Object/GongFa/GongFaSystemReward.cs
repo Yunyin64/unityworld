@@ -14,7 +14,7 @@ namespace UnityWorld.Game.Domain
         internal GongFaRewardData? GetData(int id)
         {
             if (!records.TryGetValue(id, out var data)) return null;
-            lock (data) return data.Clone();
+            return data.Clone();
         }
 
         internal static string[] DrawCandidates(IReadOnlyList<string> matches, IEnumerable<Card> owned, SoulData soul)
@@ -39,24 +39,21 @@ namespace UnityWorld.Game.Domain
         internal void Unlock(Npc npc, GongFa method, CultivationPointDefine point, int node, SoulData soul)
         {
             var data = records[method.Id];
-            lock (data)
+            if (data.Selected.ContainsKey(node)) return;
+            if (!data.Candidates.TryGetValue(node, out var ids))
             {
-                if (data.Selected.ContainsKey(node)) return;
-                if (!data.Candidates.TryGetValue(node, out var ids))
-                {
-                    ids = point.Type == CultivationPointType.Card
-                        ? [point.RefId]
-                        : DrawCandidates(point.MatchingCardIds,
-                            NpcMgr.Instance.CardSystem.GetWorldData(npc).AllCards, soul);
-                    data.Candidates.Add(node, ids);
-                }
-                // 玩家的固定卡和抽取卡都在手动领取时入包。
-                if (NpcMgr.Instance.CultivationSystem.GetData(npc.Id).ChoosesCultivationRewards) return;
-
-                string id = ids[soul.Random(0, ids.Length)];
-                if (!TryClaim(npc, method, node, id))
-                    throw new InvalidOperationException($"功法 {method.Id} 节点 {node + 1} 无法授予 {id}。");
+                ids = point.Type == CultivationPointType.Card
+                    ? [point.RefId]
+                    : DrawCandidates(point.MatchingCardIds,
+                        NpcMgr.Instance.CardSystem.GetWorldData(npc).AllCards, soul);
+                data.Candidates.Add(node, ids);
             }
+            // 玩家的固定卡和抽取卡都在手动领取时入包。
+            if (NpcMgr.Instance.CultivationSystem.GetData(npc.Id).ChoosesCultivationRewards) return;
+
+            string id = ids[soul.Random(0, ids.Length)];
+            if (!TryClaim(npc, method, node, id))
+                throw new InvalidOperationException($"功法 {method.Id} 节点 {node + 1} 无法授予 {id}。");
         }
 
         internal bool TryClaim(Npc npc, GongFa method, int node, string cardId)
@@ -67,17 +64,14 @@ namespace UnityWorld.Game.Domain
                 !cultivation.GongFaData.AllSlotCardIds.Contains(method.Id) ||
                 !NpcMgr.Instance.CardSystem.GetWorldData(npc).AllCardIds.Contains(method.Id)) return false;
 
-            lock (data)
-            {
-                if (!data.Candidates.TryGetValue(node, out var ids) || data.Selected.ContainsKey(node) ||
-                    !ids.Contains(cardId, StringComparer.Ordinal)) return false;
+            if (!data.Candidates.TryGetValue(node, out var ids) || data.Selected.ContainsKey(node) ||
+                !ids.Contains(cardId, StringComparer.Ordinal)) return false;
 
-                // 只有正常获得卡牌才提交领取；失败保留这一批候选供重试。
-                var granted = npc.GainCard(cardId);
-                data.Selected.Add(node, cardId);
-                data.GrantedCardIds.Add(node, granted.Id);
-                return true;
-            }
+            // 只有正常获得卡牌才提交领取；失败保留这一批候选供重试。
+            var granted = npc.GainCard(cardId);
+            data.Selected.Add(node, cardId);
+            data.GrantedCardIds.Add(node, granted.Id);
+            return true;
         }
     }
 }

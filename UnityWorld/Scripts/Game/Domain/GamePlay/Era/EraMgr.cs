@@ -37,15 +37,17 @@ namespace UnityWorld.Game.Domain
         {
             // 允许跨文件增补时代，轮替顺序与目录枚举、文件名和 JSON 行序无关。
             var eras = EraDefineMgr.Instance.GetAll().OrderBy(era => era.Order).ToArray();
-            if (eras.Length == 0) throw new InvalidDataException("至少需要一个时代定义。");
+            var errors = new List<string>();
+            if (eras.Length == 0) errors.Add("至少需要一个时代定义。");
             int previous = 0;
             foreach (var era in eras)
             {
-                if (string.IsNullOrWhiteSpace(era.DisplayName)) throw new InvalidDataException($"时代 {era.ID} 缺少名称。");
-                if (era.Order <= previous)
-                    throw new InvalidDataException($"时代 {era.ID} 的 Order={era.Order} 必须为不重复的正整数。");
+                if (string.IsNullOrWhiteSpace(era.DisplayName)) errors.Add($"时代 {era.ID} 缺少名称。");
+                if (era.Order < 1 || era.Order == previous)
+                    errors.Add($"时代 {era.ID} 的 Order={era.Order} 必须为不重复的正整数。");
                 previous = era.Order;
             }
+            if (errors.Count > 0) throw new InvalidDataException(string.Join(Environment.NewLine, errors));
             Definitions = eras;
         }
 

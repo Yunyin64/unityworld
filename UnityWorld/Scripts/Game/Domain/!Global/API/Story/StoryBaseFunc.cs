@@ -46,7 +46,7 @@ namespace UnityWorld.Game.Domain
             string npcIdStr = ctx.GetValue("int", "");
             string cardDefineId = ctx.GetValue("CardDefineId", "");
             if (!int.TryParse(npcIdStr, out int npcIdVal)) return;
-            BehaviorCardMgr.Instance?.GiveCard(npcIdVal, cardDefineId);
+            if (BehaviorMgr.Instance?.GiveCard(npcIdVal, cardDefineId) == null) return;
             LogMgr.Instance.Dbg("[StoryBaseFunc] GiveBehaviorCard npc={0} card={1}", npcIdVal, cardDefineId);
         }
 

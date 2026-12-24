@@ -91,15 +91,15 @@ namespace UnityWorld.Game.Domain
         /// <summary>取得派生的独立占格索引，不允许通过索引修改装配。</summary>
         public Dictionary<int, List<BackpackCell>> GetBackpackPlacements() => NpcSystemBackpack.GetPlacements(BackpackData, CardData);
         /// <summary>显式选择主功法和布局等级，失败保留原配置。</summary>
-        public void SelectMainGongFa(int cardId, int level = 1) => NpcMgr.Instance.BackpackSystem.SelectMainGongFa(this, cardId, level);
+        public (bool Success, List<string> Issues) SelectMainGongFa(int cardId, int level = 1) => NpcMgr.Instance.BackpackSystem.SelectMainGongFa(this, cardId, level);
         /// <summary>使用公开 1 起始坐标摆卡，位置归装配数据。</summary>
-        public void PlaceBackpackCard(int cardId, int x, int y, BackpackRotation? rotation = null) =>
+        public (bool Success, List<string> Issues) PlaceBackpackCard(int cardId, int x, int y, BackpackRotation? rotation = null) =>
             NpcMgr.Instance.BackpackSystem.PlaceCard(this, cardId, new(x, y), rotation: rotation);
         /// <summary>专用几何回归入口，接受内部零起始坐标。</summary>
-        public void PlaceBackpackCardInternal(int cardId, int x, int y)
+        public (bool Success, List<string> Issues) PlaceBackpackCardInternal(int cardId, int x, int y)
         {
             var position = BackpackCoordinates.ToPosition(new(x, y));
-            PlaceBackpackCard(cardId, position.X, position.Y);
+            return PlaceBackpackCard(cardId, position.X, position.Y);
         }
         /// <summary>校验已完成的装配，包含装备自带招式和角色 SP。</summary>
         public (bool Success, List<string> Issues) ValidateBackpackLayout() =>
