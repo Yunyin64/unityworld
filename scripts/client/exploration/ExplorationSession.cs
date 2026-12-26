@@ -16,12 +16,14 @@ public sealed class ExplorationSession : IDisposable
     private readonly int _seed;
     private int _npcId;
     private Npc? player;
+    private Train? train;
     private bool _ownsWorld;
-    private long tutorialPracticeWeeks;
 
-    // 教程里的闭关只占用本局培养时间。移动仍按原世界日期推进，不能补跑闭关期间的世界周。
-    private WorldDate DisplayDate => tutorialPracticeWeeks == 0 ? WorldTime.CurrentDate :
-        new WorldDate(checked(WorldTime.CurrentDate.ElapsedWeeks + tutorialPracticeWeeks));
+    // 准备页和回放只向创建当前会话时绑定的培养实例提交。
+    internal Train? Training => train;
+
+    // 培养日期只属于开局时绑定的那一轮。普通地图与收徒观察仍读世界周历。
+    private WorldDate DisplayDate => train != null && train.NpcId == _npcId ? train.CurrentDate : WorldTime.CurrentDate;
 
     private ExplorationSession(int seed) => _seed = seed;
 
@@ -47,7 +49,11 @@ public sealed class ExplorationSession : IDisposable
             var plane = PlaneMgr.Instance.MainPlane;
             var actor = newGame ? plane.SpawnPlayer() : plane.Spawn(new BirthContext());
             session._npcId = actor.Id;
-            if (newGame) session.player = actor;
+            if (newGame)
+            {
+                session.player = actor;
+                session.train = TrainMgr.Instance.Create(actor, defineId: "opening");
+            }
             session.Snapshot = session.ReadSnapshot("");
             return session;
         }
@@ -61,7 +67,8 @@ public sealed class ExplorationSession : IDisposable
     // 重开时可能复用同一编号。只有本局创建、当前仍登记在所显示位置的本人可以打开窗口。
     internal Npc? CurrentPlayer()
     {
-        if (!_ownsWorld || player == null || !Snapshot.CanDrawActor || Snapshot.NpcId != _npcId) return null;
+        if (!_ownsWorld || player == null || train == null || !Snapshot.CanDrawActor || Snapshot.NpcId != _npcId ||
+            !ReferenceEquals(train, TrainMgr.Instance?.GetByNpcId(_npcId))) return null;
         var manager = NpcMgr.Instance;
         var actor = manager?.GetById(Snapshot.NpcId);
         if (actor == null || !ReferenceEquals(actor, player)) return null;
@@ -71,12 +78,31 @@ public sealed class ExplorationSession : IDisposable
             manager.BioSystem.GetData(actor.Id).IsAlive ? actor : null;
     }
 
-    /// <summary>收功后更新教程日期与当前快照。闭关内不触发世界移动、招募或日常练功。</summary>
+    /// <summary>收功已在后端记时。重放通知只刷新当前修士的快照。</summary>
     internal void PracticeSettled(PracticeResult result)
     {
-        if (player == null || player.Id != result.Stage.NpcId) return;
-        tutorialPracticeWeeks = checked(tutorialPracticeWeeks + result.DurationWeeks);
+        if (CurrentPlayer()?.Id != result.Stage.NpcId) return;
         Refresh($"闭关 {result.DurationWeeks} 周，功法进度 +{result.MethodGain}，修为 +{result.RealmGain}。");
+    }
+
+    /// <summary>仅提交本局本人看到的探索卡与日期。耗时与日常练功由培养玩法一次结算。</summary>
+    internal string Explore(ExplorationSnapshot expected, BehaviorCard card)
+    {
+        if (!ReferenceEquals(expected, Snapshot) || !expected.CommandsEnabled || train == null || CurrentPlayer() is not { } actor ||
+            !ReferenceEquals(BehaviorMgr.Instance.GetCard(actor.Id, card.Id), card))
+            return "当前修士或探索卡已变化，请重新选择。";
+        var (story, issue) = train.Explore(card.Id, expected.Date);
+        Refresh(story == null ? issue : $"探索经过 {DisplayDate.ElapsedWeeks - expected.Date.ElapsedWeeks} 周。");
+        return issue;
+    }
+
+    /// <summary>提交后端发布的原答复，刷新选项动作实际写入的人物状态。</summary>
+    internal (bool Accepted, Npc? Opponent, string Issue) Choose(StoryPrompt prompt, string optionId)
+    {
+        if (CurrentPlayer() is not { } actor) return (false, null, "当前修士已离开。");
+        var result = StoryMgr.Instance!.TryChooseOption(actor, prompt, optionId);
+        Refresh(result.Issue);
+        return result;
     }
 
     /// <summary>换代后刷新地图，或切到同一世界中已入门的弟子。刷新失败保留原观察对象。</summary>
@@ -110,6 +136,9 @@ public sealed class ExplorationSession : IDisposable
         ObjectDisposedException.ThrowIf(!_ownsWorld, this);
         // 结算后拒绝基于旧快照的命令，确保一次地图点击只处理一周。
         if (!ReferenceEquals(expected, Snapshot)) return Snapshot;
+        // 在启动行程前核对原培养实例，结束或换人后的旧指令不能推进大世界。
+        if (player != null && (CurrentPlayer() is not { } actor || StoryMgr.Instance!.GetPending(actor) != null))
+            return Refresh("角色或行程已经变化，请重新确认。");
         try
         {
             var mgr = NpcMgr.Instance;
@@ -124,7 +153,7 @@ public sealed class ExplorationSession : IDisposable
                 // 视野与候选各自来自核心。再次核对，以防角色属性、地图或占用状态在查看后发生变化。
                 if (action.State != "idle" || !expected.Candidates.Contains(target) ||
                     !mgr.PositionSystem.GetVisibleTiles(_npcId).Any(tile => tile.Id == target) ||
-                    !mgr.BehaviorSystem.TryStartMove(_npcId, target))
+                    (train == null && !mgr.BehaviorSystem.TryStartMove(_npcId, target)))
                     return Refresh("当前无法前往该地。");
             }
             else if (action.State != "move" || action.Target == null || !mgr.BioSystem.GetData(_npcId).IsAlive)
@@ -132,10 +161,10 @@ public sealed class ExplorationSession : IDisposable
                 return Refresh("当前没有可继续的行程。");
             }
 
-            // 一次调用处理整个世界；返回后才读取受控角色的终态。普通绘制和点击查看只消费 Snapshot。
-            var week = WorldMgr.AdvanceWeek();
-            var outcome = week.Npcs.FirstOrDefault(item => item.NpcId == _npcId);
-            GD.Print($"[Exploration] settled week={week.After.ElapsedWeeks} npc={_npcId} outcome={outcome?.Kind} tile={outcome?.After.CurrentTile} progress={outcome?.CompletedProgress}");
+            var outcome = player == null
+                ? WorldMgr.AdvanceWeek().Npcs.FirstOrDefault(item => item.NpcId == _npcId)
+                : train!.Move(expected.Date, destination);
+            GD.Print($"[Exploration] settled week={DisplayDate.ElapsedWeeks} npc={_npcId} outcome={outcome?.Kind} tile={outcome?.After.CurrentTile} progress={outcome?.CompletedProgress}");
             return Refresh(WeekMessage(outcome), outcome);
         }
         catch (Exception ex)
@@ -257,6 +286,7 @@ public sealed class ExplorationSession : IDisposable
         if (!_ownsWorld) return;
         _ownsWorld = false;
         player = null;
+        train = null;
         WorldMgr.End();
     }
 }

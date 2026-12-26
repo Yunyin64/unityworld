@@ -33,6 +33,23 @@
     "conflictTags": []
   },
   {
+    "ID": "OnManaGenerated",
+    "DisplayName": "成功生成灵元后",
+    "desc": "{Subject}成功生成灵元后",
+    "Explain": "一次生成至少有 1 枚落格才触发，按接收者分别派发。GeneratedCount 为本次实放数，GeneratedTotal 为本场累计数。补灵和抽灵不触发。",
+    "Tca": { "SourceCard": "Optional", "Weight": 0, "Score": 0, "Multiplier": 1 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["灵元", "生成"],
+    "conflictTags": []
+  },
+  {
     "ID": "OnManaCharged",
     "DisplayName": "灵元充入时",
     "desc": "每有一枚灵元充入{Subject}的卡牌后",

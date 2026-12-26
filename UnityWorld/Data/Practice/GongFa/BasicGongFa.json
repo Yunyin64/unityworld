@@ -1,5 +1,28 @@
 [
   {
+    "ID": "Wu_FanShouJue",
+    "DisplayName": "凡兽诀",
+    "Desc": "最低级的妖兽修炼的功法。气血+1。",
+    "ScanMode": "TopDown",
+    "BackpackWidth": 4,
+    "BackpackHeight": 4,
+    "PathType": "Wu",
+    "RealmLevel": 1,
+    "MaxPoint": 100,
+    "Completeness": 1,
+    "Tags": ["武修", "妖兽"],
+    "BackpackLevels": [
+      {
+        "Level": 1,
+        "Width": 4,
+        "Height": 4,
+        "MainCardCells": [{"X": 1, "Y": 1}],
+        "CellOverrides": [{"X": 1, "Y": 2, "IsEquipCell": true}]
+      }
+    ],
+    "Points": []
+  },
+  {
     "ID": "jin_fa",
     "DisplayName": "玄锐诀",
     "Desc": "每轮开始时，获得1层锐意。",

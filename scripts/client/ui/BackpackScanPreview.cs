@@ -14,7 +14,7 @@ internal sealed class BackpackScanPreview
     internal readonly BackpackCell? Center;
     private readonly IReadOnlyDictionary<BackpackCell, int> order;
     private readonly Dictionary<BackpackCell, (int Batch, int Step)> steps = new();
-    private readonly Dictionary<BackpackCell, string> activeEnds = new();
+    private readonly Dictionary<BackpackCell, string> contestEnds = new();
 
     internal BackpackScanPreview(NpcBackpackData layout, CultivationDefine main, int level)
     {
@@ -47,17 +47,20 @@ internal sealed class BackpackScanPreview
         return last;
     }
 
-    internal void AddActive(string name, IEnumerable<BackpackCell> cells)
+    // 草稿只读当前目录的关键词定义，不运行局内 Lua。
+    internal void AddCard(string name, IEnumerable<BackpackCell> cells, IEnumerable<string> keywords,
+        Func<string, KeywordDefine?> getKeyword)
     {
-        if (Last(cells) is { } last) activeEnds[last] = name;
+        if (keywords.Any(id => getKeyword(id)?.StartsContest == true) && Last(cells) is { } last)
+            contestEnds[last] = name;
     }
 
     internal string Describe(BackpackCell last)
     {
         var (batch, step) = steps[last];
-        var others = activeEnds.Where(p => p.Key != last && steps[p.Key].Batch == batch)
+        var others = contestEnds.Where(p => p.Key != last && steps[p.Key].Batch == batch)
             .OrderBy(p => order[p.Key]).Select(p => $"{p.Value}{BackpackCoordinates.ToPosition(p.Key)}");
-        var competition = activeEnds.ContainsKey(last) ? string.Join("、", others) : "";
+        var competition = contestEnds.ContainsKey(last) ? string.Join("、", others) : "";
         return $"末格 {BackpackCoordinates.ToPosition(last)} · 第 {batch + 1} 批第 {step + 1} 格" +
             (competition.Length == 0 ? "" : $"\n同批争用　{competition}");
     }

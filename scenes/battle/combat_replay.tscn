@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/battle_observer.tscn" id="arena"]
+[ext_resource type="Script" path="res://scripts/client/ui/CombatReplayView.cs" id="replay"]
+
+[node name="CombatReplay" instance=ExtResource("arena")]
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+script = ExtResource("replay")
+
+[node name="ReplayControls" type="HBoxContainer" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -166.0
+offset_top = 26.0
+offset_right = 166.0
+offset_bottom = 68.0
+grow_horizontal = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Pause" type="Button" parent="ReplayControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(100, 40)
+text = "暂停"
+
+[node name="Speed" type="Button" parent="ReplayControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(100, 40)
+text = "×1"
+
+[node name="Skip" type="Button" parent="ReplayControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(100, 40)
+text = "跳过"

@@ -7,63 +7,39 @@
     "DaoTitle": "",
     "NpcType": "Monster",
     "InitAge": 5,
-    "InitCultivationLevel": 0,
+    "InitRealmId": "",
     "InitialTraits": [],
     "InitStat": {
-      "QiXue": 6,
-      "TiPo": 6,
-      "QiGan": 6,
-      "LingJi": 6,
-      "ShenShi": 8,
-      "WuXing": 6,
-      "JiYuan": 6,
-      "MeiLi": 6
+      "QiXue": 4,
+      "TiPo": 5,
+      "QiGan": 2,
+      "LingJi": 4,
+      "ShenShi": 9,
+      "WuXing": 4,
+      "JiYuan": 4,
+      "MeiLi": 4,
+      "AffinityJin": 100,
+      "AffinityMu": 0,
+      "AffinityShui": 0,
+      "AffinityHuo": 0,
+      "AffinityTu": 0
     },
     "InitGongFa": [
-      {
-        "DefineId": "jin_fa",
-        "PlacementIndex": 1,
-        "CurrentPoint": 100
-      }
+      { "DefineId": "Wu_FanShouJue", "PlacementIndex": 1, "CurrentPoint": 0 }
     ],
-    "InitEquip": [],
-    "MainGongFaId": "jin_fa",
+    "InitEquip": [
+      { "CardID": "card_monster_lizhao", "EquipID": "monster_claw", "PlacementIndex": 2 }
+    ],
+    "MainGongFaId": "Wu_FanShouJue",
     "InitCardPlacements": [
-      {
-        "Key": "jin_fa",
-        "Value": {
-          "X": 3,
-          "Y": 3
-        }
-      },
-      {
-        "Key": "card_jin_slash",
-        "Value": {
-          "X": 1,
-          "Y": 1
-        }
-      },
-      {
-        "Key": "card_jin_slash",
-        "Value": {
-          "X": 1,
-          "Y": 2
-        }
-      },
-      {
-        "Key": "card_monster_langya",
-        "Value": {
-          "X": 4,
-          "Y": 1
-        }
-      },
-      {
-        "Key": "card_monster_shoupi",
-        "Value": {
-          "X": 4,
-          "Y": 2
-        }
-      }
+      { "Key": "Wu_FanShouJue", "Value": { "X": 2, "Y": 2 } },
+      { "Key": "card_monster_lizhao", "Value": { "X": 2, "Y": 3 } },
+      { "Key": "card_form_zhan", "ParentPlacementIndex": 2, "Value": { "X": 3, "Y": 3 } },
+      { "Key": "card_form_yao", "ParentPlacementIndex": 2, "Value": { "X": 3, "Y": 4 } },
+      { "Key": "card_monster_langya", "Value": { "X": 4, "Y": 3 } },
+      { "Key": "card_monster_shoupi", "Value": { "X": 1, "Y": 4 } },
+      { "Key": "card_monster_shouxue", "Value": { "X": 2, "Y": 4 } },
+      { "Key": "card_monster_meat", "Value": { "X": 4, "Y": 4 } }
     ]
   }
 ]

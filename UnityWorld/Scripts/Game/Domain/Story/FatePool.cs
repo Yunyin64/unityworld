@@ -4,7 +4,7 @@ namespace UnityWorld.Game.Domain
 {
     /// <summary>
     /// 天·宿命池：时间与事件 ID 的有序映射
-    /// 当 WorldTime 到达指定时间，检查 Conditions 后触发对应 StoryDefine
+    /// 当 WorldTime 到达指定时间，检查 CanTrigger 后触发对应 StoryDefine
     /// 宿命只有一次：无论是否满足条件，条目触发后均从池中移除
     /// </summary>
     public class FatePool
@@ -36,20 +36,12 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public void Tick(float currentTime)
         {
-            var toRemove = new List<float>();
-
-            foreach (var (time, storyIds) in _pool)
-            {
-                if (time > currentTime) break; // SortedDictionary 有序，可提前退出
-                foreach (var storyId in storyIds)
-                {
-                    OnTrigger?.Invoke(storyId, time);
-                }
-                toRemove.Add(time);
-            }
-
-            foreach (var time in toRemove)
-                _pool.Remove(time);
+            // 动作可能安排新的宿命，同一轮只触发检查开始时已经到期的条目。
+            var due = _pool.TakeWhile(pair => pair.Key <= currentTime).ToArray();
+            foreach (var (time, _) in due) _pool.Remove(time);
+            foreach (var (time, storyIds) in due)
+                foreach (var id in storyIds)
+                    OnTrigger?.Invoke(id, time);
         }
 
         /// <summary>当前池中条目总数</summary>

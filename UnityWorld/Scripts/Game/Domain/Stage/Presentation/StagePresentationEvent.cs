@@ -1,4 +1,6 @@
 #nullable enable
+using System.Text.Json.Serialization;
+
 namespace UnityWorld.Game.Domain;
 
 /// <summary>纯值表现事实；坐标均为核心零基坐标，所有集合在创建时复制。</summary>
@@ -21,7 +23,9 @@ public enum StagePresentationKind
     /// <summary>格上灵元或软尘被实际移除。</summary>
     ManaRemoved,
     /// <summary>场上卡被召回候补，卡牌快照保留离场前的占格。</summary>
-    CardRecalledFromBackpack
+    CardRecalledFromBackpack,
+    /// <summary>闭关中卡牌直接获得修炼点数。</summary>
+    CultivationGained
 }
 /// <summary>保存回放用的格坐标</summary>
 /// <param name="X">横向格坐标</param>
@@ -134,13 +138,15 @@ public sealed record CardAppliedPresentation(string Origin, bool IsPassive);
 /// <param name="CardAdded">入场覆盖灵元详情</param>
 /// <param name="Applied">卡牌生效详情</param>
 /// <param name="ManaRemoved">实际消散的格子和原元素。</param>
+/// <param name="CultivationGain">单次动作直接贡献的点数，未计入周倍率和收功上限。</param>
 public sealed record StagePresentationEvent(
     int Tick, long Sequence, bool IsInitialization, StagePresentationKind Kind, int NpcId,
     StagePresentationCard? Card, long? ActionId, long? ParentActionId, long? ContestId, long? EffectId,
     ManaAssignedPresentation? ManaAssigned = null, CardUsedPresentation? CardUsed = null,
     PendingPresentation? Pending = null, ContestPresentation? Contest = null, DamagePresentation? Damage = null,
     CardAddedPresentation? CardAdded = null, CardAppliedPresentation? Applied = null,
-    PresentationManaCell? ManaRemoved = null);
+    PresentationManaCell? ManaRemoved = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int CultivationGain = 0);
 
 /// <summary>延迟请求只携带值关联；不改原有伤害来源或玩法上下文。</summary>
 /// <param name="ActionId">延迟请求关联的动作编号</param>

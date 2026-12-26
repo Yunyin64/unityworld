@@ -1,95 +1,56 @@
 # 叙事系统 · 执行架构与行为卡
 
-> 当前故事执行走原子效果。复杂故事 Lua 仍为预留，非空脚本字段会告警并降级。下文 NPC 自动选事件为叙事设计，现行周主行为与它分别结算。 [故事效果规格](../../openspec/specs/story-effect/spec.md)
+关联阅读 [三池架构](叙事_三池架构.txt)、[Lua 执行层](../lua-runtime.md) 和 [故事选择规格](../../openspec/changes/add-exploration-story-options/specs/story-option-execution/spec.md)。
 
-NPC 每周最多处理一个主行为。空闲时可选移动、探索或工作。探索在当前格花一周，可从遭遇获得行为卡，使用该卡需另行发起。工作目前只记录完成。 [周行动说明](../npc-movement.md)
-### 双轨执行、BehaviorCard行为卡、事件传导链、NPC AI决策、文件结构
+## 六、先触发故事，再等待玩家选择
 
-→ 本文件为叙事系统的一部分。另见：
-→ 叙事/叙事_三池架构.txt（核心理念、弹窗事件驱动、天地人三池、StoryDefine、双向持有）
-
----
-
-## 六、双轨执行架构
-
-每个 StoryBaseDefine（Story 和 Option 均适用）的执行，支持两套轨道：
-
-```
-StoryEvent 触发
-      ↓
-  有 LuaScript？
-  ┌─────┴─────┐
-  有           无
-  ↓             ↓
- Lua轨         简单轨
- （预留，       （直接执行
-  当前降级       Conditions
-  走简单轨）     + Effects）
+```text
+直接触发或劫缘抽取 → Story.Conditions → 可选 CanTrigger
+    ↓ 条件通过，抽取只在符合条件的条目中按权重选一条
+提交本次行为 → Story.Actions → 可选 Apply
+    ├─ 隐形 → 结束
+    └─ 显示 → 逐项检查 Conditions 和可选 CanChoose → 保存本次待答 → story.show
+                                    ↓ 玩家点选
+核对本人、待答对象和展示过的选项 → 重判选项条件 → Option.Actions → 可选 Apply
 ```
 
-### 简单轨：StoryEffectFunc 原子效果注册表
+故事和选项共用一套执行顺序。条件逐个判断，遇到不满足的立即停止。动作按 JSON 数组顺序执行，随后调用同 ID Lua 的 Apply 补充复杂效果。选项按故事执行后的状态筛选。没有可用选项时报告具体故事和原因。条件改变时刷新同一次选择，重读不再触发故事。
 
-配置文件中 Effects 字段存储 `{FuncName, Args}` 列表，系统通过字符串查找注册表执行对应函数。
+按钮提交携带当前修士、后端发出的 StoryPrompt 和选项 ID。StoryMgr 在动作前摘下这条待答，双击、同步重入和上局按钮都不能再次提交。选项可以用 TriggerStory 触发下一条显示事件，前一条结束不会误删新事件。
 
-内置原子效果：
-- `GiveTrait` / `RemoveTrait`：给 NPC 添加/移除特质
-- `GiveBehaviorCard`：给 NPC 添加行为卡
-- `ModifyAura`：修改区域五行浓度
-- `ModifyStat`：修改 NPC 属性值
-- `TriggerStory`：链式触发另一个事件（事件可以嵌套触发事件）
-- `TriggerStoryByTag`：按 Tag 在全局池中匹配并触发事件
-- `AddToFatePool` / `AddToKarmaPool`：动态向池中写入新事件
-- `EmitEvent`：通过 EventMgr 广播系统事件
+### 首遇狼妖
 
-### 复杂轨：LuaScript（预留）
+使用 [opening 培养定义](../../Data/TrainDefines.json) 开局时，向修士的个人劫缘池加入 tutorial_wolf。故事与「迎战」写在同一份 [wolf.json](../../Data/Story/Tutorial/wolf.json) 里，两者都无需 Lua 文件。
 
-LuaScript 字段指向一个 Lua 脚本文件路径。Lua 脚本内部可以：
-- 实现任意复杂的条件逻辑
-- 调用所有 StoryEffectFunc 原子操作（Lua 可以调用简单轨）
-- 访问世界状态（五行/NPC/地块）
-- 实现多分支对话树
-
-当前版本 LuaScript 字段预留，运行时遇到非空值时打 Warning 并降级到简单轨。
-
----
-
-## 七、BehaviorCard·行为卡系统
-
-BehaviorCard 是"人·抉择池"的具体载体，也是叙事系统与玩法系统的桥接点。
-
-```
-BehaviorCardDefine（静态定义）
-    ├── Tags          ← 语义标签
-    ├── StoryIds      ← 直接指定：触发哪些 Story（确定性）
-    ├── StoryTags     ← 动态匹配：按 TagBag 在 StoryPool 中匹配（涌现性）
-    └── IsConsumable  ← 使用后是否消耗
-
-BehaviorCard（运行时实例）
-    ├── DefineId      ← 引用 BehaviorCardDefine
-    ├── OwnerId       ← 持有者 int
-    └── UsageCount    ← 使用次数记录
+```json
+[
+    {
+        "Type": "Story",
+        "ID": "tutorial_wolf",
+        "IsHide": false,
+        "Title": "遭遇狼妖",
+        "Text": "山路拐弯处，一头灰狼正伏在路中。它抬起头，獠牙间凝着一缕灵气。",
+        "OptionIds": ["tutorial_wolf_fight"]
+    },
+    {
+        "Type": "Option",
+        "ID": "tutorial_wolf_fight",
+        "Text": "迎战",
+        "Actions": [
+            { "Action": "RequestBattle", "OpponentDefineId": "monster_wolf_0" }
+        ]
+    }
+]
 ```
 
-### 双模式触发
+「迎战」由 RequestBattle 找到本次修士所在的培养轮次，将模板 ID 交给 Train.PrepareCombat。拿到真实对手时完成答复，紫府整备往返沿用该对手。只有准备页的「开战」才调用 Train.StartCombat，由 CombatMgr 计算并提交结果。探索卡在探索时已校验和计次，战斗无需持有该卡。战前准备明确拒绝且没有其他动作时，显示原因并保留本次答复。任意脚本异常向外传，不自动重试或回滚一串动作。
 
-```
-使用 BehaviorCard
-      ↓
-StoryIds 不为空？
-  ┌─────┴─────┐
-  是            否
-  ↓              ↓
-从列表随机选    用 StoryTags 做
-一个 StoryId    TagBag 匹配
-（确定性）       （涌现性）
-      ↓
-StoryMgr.TriggerStory(storyId, subject)
-```
+## 七、行为卡的使用时机
 
-**确定性**适合剧情关键节点（"使用这张卡，必然触发这个剧情"）。
-**涌现性**适合日常行为卡（"外出游历，根据当前世界状态遭遇不同的事情"）。
+- 培养时从人物格或地图使用已持有的基础探索卡。抽中才按 DurationWeeks 推进本人 4 周，逐周结算日常练功，实例 UsageCount 加一。新手事件按故事 ID 不放回。空池和暂时没有合格条目都不扣周。
+- 背包中装入「探索」后，它是横 3 格主动行为卡，消耗 3 枚任意灵元。牌面为「从候补中随机部署一张可放置的物品卡，随后召回自身。」先按当前 SP、空格和物品实例选牌，再随机合法落位。即使没有可部署物品也正常支付和召回。这里不抽故事、不记培养耗时或行为使用次数。
 
----
+大世界的 [周行动](../npc-movement.md) 仍在当前格花一周，按地形判定遭遇。秒制行为由 BehaviorMgr.UseCard 处理，OnStart 等时机可按 StoryId 或 StoryTags 触发。培养中的基础探索走 Train.Explore，按绑定的修士和本轮日期提交。
 
 ## 八、事件传导链·世界的涌现叙事
 
@@ -145,8 +106,8 @@ Scripts/Game/
 │   │   ├── OptionDefine.cs          ← 选项定义
 │   │   └── BehaviorCardDefine.cs      ← 行为卡定义
 │   └── Mgr/
-│       ├── StoryDefineMgr.cs        ← 加载+双向合并
-│       ├── OptionDefineMgr.cs       ← 加载
+│       ├── StoryDefineMgr.cs        ← 递归加载剧情，按 Type 分表
+│       ├── StoryDefineMgr.Options.cs ← 选项索引与双向合并
 │       └── BehaviorCardDataMgr.cs     ← 加载
 └── Domain/
     ├── Story/
@@ -155,12 +116,15 @@ Scripts/Game/
     │   ├── KarmaPool.cs             ← 地：劫缘池
     │   ├── KarmaEntry.cs            ← 劫缘条目
     │   ├── StoryContext.cs          ← 执行上下文
-    │   ├── StoryCondition.cs        ← 条件判断
-    │   ├── StoryEffectEntry.cs      ← 效果条目（FuncName+Args）
-    │   └── StoryEffectFunc.cs       ← 原子效果注册表
-    └── BehaviorCard/
+    │   ├── StoryCondition.cs        ← 劫缘条目的代码条件
+    │   ├── StoryApiCall.cs          ← JSON 调用的具名参数校验和执行
+    │   ├── StoryEffectEntry.cs      ← 单次遭遇的定义和可选脚本表
+    │   ├── StoryEffectFunc.cs       ← 先执行 JSON，再执行 Lua
+    │   ├── StoryPrompt.cs           ← 本次展示数据
+    │   └── StoryMgr.Options.cs      ← 触发和答复
+    └── Object/BehaviorCard/
         ├── BehaviorCard.cs            ← 运行时实例
-        └── BehaviorCardMgr.cs         ← 实例管理+UseCard
+        └── BehaviorCardMgr.cs         ← 实例管理
 ```
 
 ---

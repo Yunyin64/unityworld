@@ -3,7 +3,7 @@
     "ID": "opening_farm_son",
     "DisplayName": "首位修士",
     "NpcType": "Human",
-    "InitCultivationLevel": 1,
+    "InitRealmId": "ling_qi_refining",
     "InitialTraits": ["origin_farm_son", "diligent", "root_terrestrial"],
     "InitStat": {
       "JiYuan": 10,

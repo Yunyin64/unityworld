@@ -204,7 +204,7 @@ namespace UnityWorld.Game.Domain
         }
 
         // 可选脚本不存在时由调用方跳过。已提供的脚本有错时直接保留 Lua 的文件与行号。
-        internal LuaTable LoadScriptTable(string filePath) => (LuaTable)DoFileUtf8(filePath)[0];
+        internal LuaTable LoadScriptTable(string filePath) => (LuaTable)DoFileUtf8(filePath).Single();
 
         // ══════════════════════════════════════════════════════════
         //  UTF-8 脚本加载（替代 DoFile，避免 GBK 乱码）

@@ -56,10 +56,11 @@ public abstract class DomainMgrBase<T> : IDomainMgrBase where T:GameEntityBase
 {
     public Dictionary<int, T> _allEntities { get; set; } = new();
 
-    /// <summary>将实例接入管理器，具体管理器可同步登记关联数据。</summary>
-    public virtual void Add(int id,T obj)
+    /// <summary>接入实例并报告是否登记成功。具体管理器可在写入前拒绝不满足接入条件的实例。</summary>
+    public virtual bool Add(int id, T obj)
     {
-        _allEntities[id] = obj;
+        _allEntities.Add(id, obj);
+        return true;
     }
 
     // NPC 覆写注销清理，保证经基类引用删除也会解除世界位置与成员。

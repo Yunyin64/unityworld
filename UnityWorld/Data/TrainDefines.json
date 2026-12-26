@@ -1,0 +1,12 @@
+[
+    {
+        "ID": "default",
+        "DisplayName": "普通培养"
+    },
+    {
+        "ID": "opening",
+        "DisplayName": "开局培养",
+        "StartWeek": 0,
+        "OpeningStoryId": "tutorial_wolf"
+    }
+]

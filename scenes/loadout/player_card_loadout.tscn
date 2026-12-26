@@ -173,7 +173,7 @@ text = "未入境"
 layout_mode = 2
 unique_name_in_owner = true
 theme_type_variation = &"LoadoutBody"
-text = "总修为 — · 待接入"
+text = "总修为"
 
 [node name="CultivationBar" type="ProgressBar" parent="Window/Padding/Frame/Columns/Attributes"]
 unique_name_in_owner = true

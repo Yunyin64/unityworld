@@ -6,6 +6,8 @@ namespace UnityWorld.Game.Domain
     /// <summary>组织正式战斗，在完整结算后统一写回世界。</summary>
     public class CombatMgr : IGameplayMgrBase, ISoulBase
     {
+        private int maxTicks;
+
         /// <summary>按首位参战者编号索引的进行中战斗，退出后不再持有局内副本</summary>
         public Dictionary<int, CombatStage> combatScenes = new();
         /// <summary>战斗管理器名称</summary>
@@ -32,17 +34,18 @@ namespace UnityWorld.Game.Domain
              
         }
 
-        /// <summary>世界结束时释放仍登记的场景。</summary>
+        /// <summary>世界结束时释放仍登记的战斗场景。</summary>
         public void End()
         {
             foreach (var stage in combatScenes.Values.ToArray()) stage.Cleanup();
             combatScenes.Clear();
+            Instance = null;
         }
 
-        /// <summary>保留管理器初始化入口</summary>
+        /// <summary>正式战斗沿用当前世界的时长配置，独立试战仍由战例指定。</summary>
         public void Init()
         {
-             
+            maxTicks = checked((int)GlobalSettingMgr.Instance!.GetNumber("CombatMaxTicks"));
         }
 
         /// <summary>保留战斗管理日志入口</summary>
@@ -94,18 +97,28 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public CombatResult RunCombat(IEnumerable<(Npc npc, CombatTeam team)> teamA, IEnumerable<(Npc npc, CombatTeam team)> teamB)
         {
-            var participants = teamA.Concat(teamB).ToArray();
+            return ResolveCombat(teamA.Concat(teamB).ToArray(), null).Result;
+        }
+
+        // 有无回放都只运行、提交一次。开场和每个完整 Tick 的记录在副本清理之前取走。
+        internal (CombatResult? Result, string Issue) ResolveCombat(
+            IReadOnlyList<(Npc npc, CombatTeam team)> participants, Action<CombatStage>? captureFrame)
+        {
+            if (participants.Count > 0 && combatScenes.ContainsKey(participants[0].npc.Id))
+                return (null, "这场战斗正在进行。");
             var stage = new CombatStage();
-            if (!stage.Init(12345, participants, 2000).Success) return null;
+            var validation = stage.Init(Soul.Random(int.MaxValue), participants, maxTicks);
+            if (!validation.Success) return (null, string.Join("、", validation.Issues));
 
             // 保留进行中战斗的查询入口。成功、异常和回写失败都必须释放这次登记。
             int sceneId = participants[0].npc.Id;
             combatScenes.Add(sceneId, stage);
             try
             {
-                var result = stage.Run();
-                result.CommitToWorld(participants, stage.RandomIndex);
-                return result;
+                stage.RunToEnd(captureFrame == null ? null : () => captureFrame(stage));
+                var result = stage.GetResult();
+                string issue = result.CommitToWorld(participants, stage.RandomIndex);
+                return issue.Length == 0 ? (result, "") : (null, issue);
             }
             finally
             {

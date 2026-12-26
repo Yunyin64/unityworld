@@ -31,12 +31,12 @@ namespace UnityWorld.Game.Domain
         public GongFaSystemReward Rewards { get; } = new();
 
         /// <summary>登记功法并为其创建独立的奖励记录。</summary>
-        public override void Add(int id, GongFa method)
+        public override bool Add(int id, GongFa method)
         {
-            if (id != method.Id) throw new ArgumentException("功法登记 ID 与实例 ID 不一致。");
-            if (ReferenceEquals(GetById(id), method)) return;
+            if (id != method.Id) return false;
+            if (ReferenceEquals(GetById(id), method)) return true;
             Rewards.Register(id);
-            base.Add(id, method);
+            return base.Add(id, method);
         }
 
         /// <summary>注销功法时一并撤销待领奖励。</summary>

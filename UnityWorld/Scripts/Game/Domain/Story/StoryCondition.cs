@@ -5,8 +5,7 @@ using UnityWorld.Game.Data;
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
-    /// 故事条件：判断某个 Story 或 Option 是否可以触发/出现
-    /// 多个 Condition 之间为 AND 关系，全部满足才通过
+    /// 代码加入劫缘池时指定的额外筛选条件，独立于故事和选项自己的条件。
     /// </summary>
     public class StoryCondition
     {
@@ -64,7 +63,7 @@ namespace UnityWorld.Game.Domain
         private bool EvaluateNpcStat(StoryContext ctx)
         {
             if (ctx.Subject is not Npc npc) return false;
-            float statVal = npc.Stats.Get(FieldName);
+            float statVal = npc.GetStat(FieldName);
             if (!float.TryParse(Value, out float threshold)) return false;
             return CompareFloat(statVal, threshold);
         }
@@ -77,11 +76,9 @@ namespace UnityWorld.Game.Domain
             return false;
         }
 
-        /// <summary>角色特质判定占位，当前直接通过</summary>
+        /// <summary>按修士的实际特质判断池条目资格。</summary>
         private bool EvaluateNpcTrait(StoryContext ctx)
-        {
-            return true;
-        }
+            => ctx.Subject is Npc npc && npc.HasTrait(new TraitId(FieldName));
 
         /// <summary>地块五行条件占位，当前返回失败</summary>
         private bool EvaluateAuraElement(StoryContext ctx)

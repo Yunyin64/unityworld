@@ -19,6 +19,13 @@ public sealed record WorldDate
         ElapsedWeeks = elapsedWeeks;
     }
 
+    /// <summary>按行动耗时计算结束日期，不推进周历或通知世界。</summary>
+    internal WorldDate AfterWeeks(int weeks)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(weeks);
+        return new WorldDate(checked(ElapsedWeeks + weeks));
+    }
+
     // 先除后加，long 范围内的周数也能安全得到年份。
     public long Year => checked(StartYear + ElapsedWeeks / WeeksPerYear);
 

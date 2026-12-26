@@ -41,18 +41,20 @@
   {
     "ID": "card_monster_lizhao",
     "DisplayName": "利爪",
-    "Desc": "当拼点时，施加<出血>1",
+    "Desc": "激活期间，己方每轮开始时获得1层刺击强化，持续至本场战斗结束。",
     "Rarity": 0,
     "SizeShape": "1",
     "ManaCost": {
       "Jin": 1
     },
     "Tags": [
-      "怪物素材",
+      "武器",
+      "爪",
       "狼"
     ],
     "Keywords": [
-      "FaBao"
+      "FaBao",
+      "SubPassive"
     ]
   }
 ]

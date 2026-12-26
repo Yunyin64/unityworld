@@ -73,8 +73,8 @@ namespace UnityWorld.Game.Data
         /// <summary>初始年龄（单位：年）</summary>
         public float InitAge { get; set; } = 18f;
 
-        /// <summary>初始修为等级（0 = 凡人）</summary>
-        public int InitCultivationLevel { get; set; } = 0;
+        /// <summary>出生时所在的境界定义 ID。留空表示未入境，不随背包道途变化。</summary>
+        public string InitRealmId { get; set; } = "";
 
         /// <summary>
         /// NPC 出生时携带的初始 Trait 列表（对应 TraitDefine.Id）。

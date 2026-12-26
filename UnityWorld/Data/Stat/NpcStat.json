@@ -1,5 +1,17 @@
 [
   {
+    "ID": "GongFaDrawBase",
+    "DisplayName": "功法基础候选数",
+    "Type": "Npc",
+    "BaseType": "Primary",
+    "DefaultValue": 3,
+    "MinValue": 0,
+    "MaxValue": 9999,
+    "DisplayFormat": "Integer",
+    "Category": "修炼",
+    "Description": "功法抽选节点首次解锁时，基础候选数加上悟性加值，再从匹配的卡牌中抽取。"
+  },
+  {
     "ID": "ManaDrawCost",
     "DisplayName": "灵元抽取数",
     "Type": "Npc",

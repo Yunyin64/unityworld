@@ -252,8 +252,7 @@ public partial class PlayerCardLoadout : Control
             DetailTips.UpdatePinnedCard(this, TipKey(card.Id),
                 Describe(!card.BoardPosition.HasValue && card.ShelfPosition.HasValue
                     ? card with { Rotation = card.ShelfRotation } : card),
-                PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id),
-                card.IsGongFa ? RewardMethod(card.Id) : null, OpenRewardNode);
+                rewardMethod: card.IsGongFa ? RewardMethod(card.Id) : null, onRewardNode: OpenRewardNode);
         }
 
         var abstractCards = cards.Where(card => !card.IsPhysical && !card.IsEquipmentForm).ToArray();
@@ -328,8 +327,7 @@ public partial class PlayerCardLoadout : Control
         if (actor == null) return;
         if (pin)
             DetailTips.PinCard(this, TipKey(card.Id), Describe(card),
-                PracticeAction(card), actor.PracticeData.NowGongFaCardIds.Contains(card.Id),
-                card.IsGongFa ? RewardMethod(card.Id) : null, OpenRewardNode);
+                rewardMethod: card.IsGongFa ? RewardMethod(card.Id) : null, onRewardNode: OpenRewardNode);
         else DetailTips.ShowCard(source, TipKey(card.Id), Describe(card));
     }
 
@@ -343,61 +341,101 @@ public partial class PlayerCardLoadout : Control
         return GongFaMgr.Instance?.GetById(gongFaId);
     }
 
-    private void OpenRewardNode(int gongFaId, int nodeIndex)
+    private void OpenRewardNode(int gongFaId, int[] entries)
     {
-        if (rewardPicker.Visible) return;
-        var rewards = RewardMethod(gongFaId)?.GetRewards();
-        if (rewards == null || rewards.GetSelected(nodeIndex) != null) return;
-        var candidates = rewards.GetCandidates(nodeIndex);
-        if (candidates.Count == 1) ClaimRewardCard(gongFaId, nodeIndex, candidates[0]);
-        else if (candidates.Count == 2)
+        if (rewardPicker.Visible || actor == null || RewardMethod(gongFaId) is not { } method ||
+            method.GetRewards() is not { } rewards) return;
+
+        var points = CultivationDefineMgr.Instance.Get(method.DefineId).Points;
+        var received = new List<int>();
+        int? choice = null;
+        string? issue = null;
+        // 只合并这次点击。各项独立入账，遇到失败保留已领结果，下次只补剩余项。
+        foreach (int index in entries.Where(rewards.IsPending))
         {
-            try { rewardPicker.OpenChoices(gongFaId, nodeIndex, candidates, art); }
+            var point = points[index];
+            if (point.Type == CultivationPointType.CardDraw)
+            {
+                choice ??= index;
+                continue;
+            }
+
+            try
+            {
+                bool granted = point.Type == CultivationPointType.Modifier
+                    ? method.TryClaimModifier(actor, index)
+                    : method.TryClaimReward(actor, index, point.RefId);
+                if (granted) received.Add(index);
+                else issue = $"未能领取{PlayerLoadoutAttributes.RewardName(point)}。";
+            }
+            catch (InvalidOperationException error) { issue = error.Message; }
+        }
+
+        if (received.Count > 0) ShowReceivedRewards(method, received);
+        if (issue != null) notice.Text = issue;
+        if (choice is int node)
+        {
+            try { rewardPicker.OpenChoices(gongFaId, node, rewards.GetCandidates(node), art); }
             catch (InvalidOperationException error) { notice.Text = error.Message; }
         }
     }
 
     private void ClaimRewardCard(int gongFaId, int nodeIndex, string cardId)
     {
-        var origin = GetLocalMousePosition();
-        var method = RewardMethod(gongFaId);
-        string? errorMessage = null;
         try
         {
-            if (method != null && actor != null && method.TryClaimReward(actor, nodeIndex, cardId))
+            if (actor != null && RewardMethod(gongFaId) is { } method &&
+                method.TryClaimReward(actor, nodeIndex, cardId))
             {
-                // 先把已到账的卡补进当前草稿，保留尚未保存的功法和落点。
-                SyncWorldLoadout();
-                Refresh();
-                var granted = method.GetRewards()?.GetGrantedCardId(nodeIndex);
-                bool revealed = granted is int id && RevealRewardSpell(id);
-                if (rewardPicker.Visible) rewardPicker.ConfirmChoice(cardId);
-                var reward = granted is int key ? FindCard(key) : null;
-                var title = reward?.Name ?? CardDefineMgr.Instance?.Get(cardId)?.DisplayName ?? cardId;
-                if (claimEffect == null)
-                {
-                    claimEffect = GD.Load<PackedScene>("res://scenes/loadout/reward_claim_effect.tscn").Instantiate<RewardClaimEffect>();
-                    AddChild(claimEffect);
-                }
-                claimEffect.Play(origin, () =>
-                {
-                    // RevealCard 延迟滚动，飞行期间按当前容器变换读取卡格。
-                    var area = libraryScroll.GetGlobalRect();
-                    var target = area.GetCenter();
-                    if (revealed && reward?.ShelfPosition is { } cell && LibraryFilters[libraryTabs.CurrentTab] == PlayerLoadoutCategory.Spell)
-                    {
-                        var point = library.GetGlobalTransform() * library.GetCellCenter(cell);
-                        if (area.HasPoint(point)) target = point;
-                    }
-                    return GetGlobalTransform().AffineInverse() * target;
-                }, title);
+                ShowReceivedRewards(method, [nodeIndex]);
+                rewardPicker.ConfirmChoice(cardId);
                 return;
             }
         }
-        catch (InvalidOperationException error) { errorMessage = error.Message; }
+        catch (InvalidOperationException error) { notice.Text = error.Message; }
         rewardPicker.Dismiss();
         Refresh();
-        if (errorMessage != null) notice.Text = errorMessage;
+    }
+
+    private void ShowReceivedRewards(GongFa method, IReadOnlyList<int> entries)
+    {
+        // 持卡增量补进原草稿，不重新载入已保存的摆位。多张一起到账时只定位一次。
+        var origin = GetLocalMousePosition();
+        SyncWorldLoadout();
+        Refresh();
+        var points = CultivationDefineMgr.Instance.Get(method.DefineId).Points;
+        var rewards = method.GetRewards()!;
+        var titles = new List<string>();
+        PlayerLoadoutCardView? revealed = null;
+        foreach (int index in entries)
+        {
+            if (rewards.GetGrantedCardId(index) is int id && FindCard(id) is { } card)
+            {
+                titles.Add(card.Name);
+                if (revealed == null && RevealRewardSpell(id)) revealed = card;
+            }
+            else titles.Add(PlayerLoadoutAttributes.RewardName(points[index], rewards.GetSelected(index)));
+        }
+
+        string title = string.Join("、", titles);
+        notice.Text = $"已领取{title}";
+        if (revealed == null) return;
+        if (claimEffect == null)
+        {
+            claimEffect = GD.Load<PackedScene>("res://scenes/loadout/reward_claim_effect.tscn").Instantiate<RewardClaimEffect>();
+            AddChild(claimEffect);
+        }
+        claimEffect.Play(origin, () =>
+        {
+            var area = libraryScroll.GetGlobalRect();
+            var target = area.GetCenter();
+            if (revealed.ShelfPosition is { } cell && LibraryFilters[libraryTabs.CurrentTab] == PlayerLoadoutCategory.Spell)
+            {
+                var point = library.GetGlobalTransform() * library.GetCellCenter(cell);
+                if (area.HasPoint(point)) target = point;
+            }
+            return GetGlobalTransform().AffineInverse() * target;
+        }, title);
     }
 
     // 详情中提前领过，或放弃摆位后重装时，只定位这一册已发的 0 点法术。
@@ -416,19 +454,6 @@ public partial class PlayerCardLoadout : Control
         libraryTabs.CurrentTab = Array.IndexOf(LibraryFilters, PlayerLoadoutCategory.Spell);
         library.RevealCard(id);
         return true;
-    }
-
-    private Action? PracticeAction(PlayerLoadoutCardView card)
-    {
-        if (!card.IsGongFa) return null;
-        return () =>
-        {
-            if (actor == null) return;
-            bool selected = actor.PracticeData.NowGongFaCardIds.Contains(card.Id);
-            if (!actor.TrySetPracticeGongFa(selected ? null : card.Id))
-                notice.Text = "这本功法已不在持有列表中。";
-            Refresh();
-        };
     }
 
     internal string TipKey(int cardId) => $"{actor?.Id}/{cardId}";

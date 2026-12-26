@@ -146,6 +146,12 @@ public static class WorldCalendarTests
             _ = calendar.CurrentDate.SolarTerm;
         }
         Check(calendar.ElapsedWeeks == 1, "只读批次不会自行推进周数");
+        int observed = 0;
+        calendar.WeekAdvanced += _ => observed++;
+        var tutorial = calendar.CurrentDate.AfterWeeks(24).AfterWeeks(24);
+        Check(tutorial.WeekOfYear == 50 && tutorial.AfterWeeks(1).Year == WorldDate.StartYear + 1 &&
+            calendar.ElapsedWeeks == 1 && observed == 0, "教程跨除夕、新年沿用周历格式，不触发大世界周事件");
+        Reject<ArgumentOutOfRangeException>(() => tutorial.AfterWeeks(-1), "行动耗时不允许为负数");
         Reject<ArgumentOutOfRangeException>(() => new WorldCalendar(-1), "负数初始周数");
 
         var maximum = new WorldCalendar(long.MaxValue);
@@ -154,6 +160,7 @@ public static class WorldCalendarTests
         maximum.WeekAdvanced += _ => notifications++;
         maximum.SolarTermChanged += _ => notifications++;
         Reject<OverflowException>(() => maximum.AdvanceWeek(), "最大周数继续推进");
+        Reject<OverflowException>(() => maxDate.AfterWeeks(24), "教程日期超出范围时不能提交");
         Check(ReferenceEquals(maxDate, maximum.CurrentDate) && notifications == 0, "溢出不部分提交，不发成功通知");
     }
 

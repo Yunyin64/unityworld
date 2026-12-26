@@ -28,6 +28,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>执行委托字典：funcName → 执行函数</summary>
         private readonly Dictionary<string, Action<ContextBase>> _handlers = new();
 
+        // JSON 按类别绑定世界接口，Lua 条件也只能访问其中的查询。
+        internal readonly Dictionary<(APIType Kind, string Name), API> WorldApis = [];
+
         /// <summary>角色和卡牌的选目标入口</summary>
         private APIDomainFunc Funcs = new APIDomainFunc();
 
@@ -117,6 +120,15 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public void Execute(string funcName, ContextBase ctx)
         {
+            if (ctx is StoryContext story)
+            {
+                var api = story.IsCondition ? WorldApis[(APIType.Condition, funcName)] : _apis[funcName];
+                story.BeginApi(api.Method.GetCustomAttribute<APIFuncAttribute>());
+                _handlers[api.FuncName](story);
+                story.EndApi();
+                return;
+            }
+
             if (!_handlers.TryGetValue(funcName, out var handler))
             {
                 LogMgr.Instance.Warn("[APIMgr] Execute: 未注册的 Handler '{0}'，已跳过", funcName);
@@ -183,6 +195,8 @@ namespace UnityWorld.Game.Domain
                     {
                         api.Method = method; 
                         _apis[api.FuncName] = api;
+                        if (attr.Scope is Scope.Npc or Scope.Global)
+                            WorldApis[(attr.ApiType, api.FuncName)] = api;
                     }
 
                     count++;
@@ -247,6 +261,7 @@ namespace UnityWorld.Game.Domain
         public void End()
         {
             _apis.Clear();
+            WorldApis.Clear();
             _handlers.Clear();
             Instance = null;
         }

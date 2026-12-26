@@ -107,8 +107,8 @@ public partial class TemplateBackpackView : Control
                 {
                     scan = new BackpackScanPreview(_layout, main, 1);
                     foreach (var entry in draft.Entries.Where(e => e.Position.HasValue))
-                        if (_cards[entry.CardDefineId] is { } card && card.Keywords.Contains("Active"))
-                            scan.AddActive(TemplateCardTile.NameOf(card), EntryCells(entry));
+                        if (_cards[entry.CardDefineId] is { } card)
+                            scan.AddCard(TemplateCardTile.NameOf(card), EntryCells(entry), card.Keywords, catalog.GetKeyword);
                 }
             }
             catch (Exception exception) { _layout = null; _layoutError = exception.Message; }

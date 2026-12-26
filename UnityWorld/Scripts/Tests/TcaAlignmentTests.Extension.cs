@@ -240,6 +240,25 @@ public static partial class TcaAlignmentTests
             owner.RemoveStageCard(artifact);
             owner.DealFieldChange();
             Check(deactivated.Count == 2 && deactivated[^1].SourceCard == artifact, "激活中的法宝实际离场触发失活");
+
+            var generated = Track("OnManaGenerated");
+            var draws = Track("OnManaDraw");
+            using var generate = lua.GetFunction("GenerateMana");
+            using var gain = lua.GetFunction("GainCultivation");
+            enemy.Backpack.RemoveMana(int.MaxValue, null, scene.Soul);
+            foreach (var cell in enemy.Backpack.EmptyCells().Skip(2))
+                enemy.Backpack.PlaceMana(cell, ElementType.Jin);
+            long before = enemy.GeneratedManaCount;
+            scene.EnablePresentationRecording(true);
+            generate.Call(allyCtx, "Target", "Tu", 5);
+            generate.Call(allyCtx, "Target", "Tu", 1);
+            gain.Call(allyCtx, "Self", 3);
+            Check(generated.Count == 1 && generated[0].Caster == enemy && generated[0].SourceCard == observer &&
+                generated[0].GetValue("GeneratedCount", 0) == 2 && generated[0].GetValue("GeneratedTotal", 0L) == before + 2 &&
+                draws.Count == 0, "定向生成只为接收者派发一批实际落格数，记录生成卡，不混入抽灵或失败尝试");
+            Check(owner.DirectPracticePoints == 0 && enemy.DirectPracticePoints == 0 &&
+                scene.ReadPresentationEvents().All(e => e.Kind != StagePresentationKind.CultivationGained),
+                "普通战斗中生成仍有效，获得修为不计分也不播放飘字");
         }
         finally
         {

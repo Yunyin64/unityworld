@@ -4,10 +4,10 @@
     "DisplayName": "利爪",
     "Tags": ["爪", "武器", "怪物"],
     "Size": 1,
-    "AttackBase": 2,
-    "DefendBase": 2,
-    "SpeedBase": 3,
+    "AttackBase": 3,
+    "DefendBase": 1,
+    "SpeedBase": 1,
     "AmountBase": 1,
-    "FormListBase": ["card_form_strike"]
+    "FormListBase": ["card_form_zhan", "card_form_yao"]
   }
 ]

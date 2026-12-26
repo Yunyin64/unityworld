@@ -152,7 +152,7 @@ public partial class TemplateEditorView
     {
         var dialog=new AcceptDialog{Title="扩展字段与支持状态",OkButtonText="关闭"};
         TemplateDialogLayout.AddScrollableText(dialog,
-            $"初始年龄：{target.NpcFields.InitAge}（当前出生流程尚未消费）\n初始境界：{target.NpcFields.InitCultivationLevel}（尚未接通）\n特质：{string.Join("、",target.NpcFields.InitialTraits)}（尚未生效）\n"+
+            $"初始年龄：{target.NpcFields.InitAge}（当前出生流程尚未消费）\n初始境界：{(string.IsNullOrEmpty(target.NpcFields.InitRealmId) ? "未入境" : target.NpcFields.InitRealmId)}\n特质：{string.Join("、",target.NpcFields.InitialTraits)}（尚未生效）\n"+
             "五行亲和由 Soul 生成；道途尚未由模板主功法回写。\n这些已有字段会保留在草稿和导出中。\n\n额外属性：\n"+
             string.Join("\n",target.NpcFields.InitStat.Where(p=>!new[]{"QiXue","TiPo","QiGan","LingJi","ShenShi","WuXing","JiYuan","MeiLi"}.Contains(p.Key)).Select(p=>p.Key+" = "+p.Value)));
         dialog.Confirmed+=()=>dialog.QueueFree();AddChild(dialog);TemplateDialogLayout.Show(dialog,new(650,360));

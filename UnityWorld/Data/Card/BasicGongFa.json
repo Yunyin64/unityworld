@@ -1,5 +1,15 @@
 [
   {
+    "ID": "Wu_FanShouJue",
+    "DisplayName": "凡兽诀",
+    "Desc": "最低级的妖兽修炼的功法。气血+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["GongFa", "Passive"],
+    "ManaCost": {},
+    "Tags": ["武修", "妖兽"]
+  },
+  {
     "ID": "Ling_ShaRui",
     "DisplayName": "煞锐诀",
     "Desc": "每轮开始时，对方获得1层出血。",

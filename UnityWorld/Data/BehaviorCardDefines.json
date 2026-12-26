@@ -13,7 +13,8 @@
     "DisplayName": "探索",
     "Explain": "外出寻访机缘",
     "BehaviorId": "Explore",
-    "IsBasicAction": true
+    "IsBasicAction": true,
+    "DurationWeeks": 4
   },
   {
     "ID": "Behavior_heal",

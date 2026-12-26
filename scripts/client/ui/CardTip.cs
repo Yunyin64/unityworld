@@ -257,14 +257,18 @@ internal sealed record CardTipData(string Title, string Description, Texture2D? 
         }
 
         string reward = "";
-        if (method != null && points is int current && current < method.MaxPoint)
+        if (method != null && method.Points.Length > 0)
         {
-            var next = method.Points.Where(node => node.Threshold > current).MinBy(node => node.Threshold);
-            if (next != null) reward = $"下一节点　{next.Threshold} · {rewardName(next)}";
+            var milestones = method.Points.GroupBy(node => node.Threshold).OrderBy(group => group.Key);
+            if (points is int current)
+            {
+                var next = milestones.FirstOrDefault(group => group.Key > current);
+                if (next != null) reward = $"下一节点　{next.Key} · {string.Join("、", next.Select(rewardName))}";
+            }
+            else
+                reward = string.Join("\n", milestones.Select(group =>
+                    $"{group.Key} · {string.Join("、", group.Select(rewardName))}"));
         }
-        else if (method != null && points == null && method.Points.Length > 0)
-            reward = string.Join("\n", method.Points.OrderBy(node => node.Threshold)
-                .Select(node => $"{node.Threshold} · {rewardName(node)}"));
         return new CardTipData(ObserverArtCatalog.CardName(card.DisplayName, card.ID), card.Desc, art)
         {
             Keywords = card.Keywords, Shape = shape, Mana = card.ManaCost.ToArray(),

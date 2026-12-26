@@ -3,51 +3,33 @@ using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain
 {
-    /// <summary>
-    /// 故事效果原子函数注册表（简单轨）
-    /// 静态类，维护 funcName → Action 的映射表
-    /// 配置文件中 Effects 字段存 {funcName, args}，运行时通过此类查找并执行
-    /// </summary>
-    public static class StoryEffectFunc
+    /// <summary>故事和选项都先执行定义中的调用，再执行同 ID Lua 的补充逻辑。</summary>
+    internal static class StoryEffectFunc
     {
-        // ── 注册表 ─────────────────────────────────────────────
-        /// <summary>按忽略大小写的名称登记效果</summary>
-        private static readonly Dictionary<string, Action<StoryContext, List<string>>> _registry = new(StringComparer.OrdinalIgnoreCase);
-
-       
-        // ── 公共 API ──────────────────────────────────────────
-
-        /// <summary>注册一个原子效果函数</summary>
-        public static void Register(string funcName, Action<StoryContext, List<string>> action)
+        internal static void Validate(StoryBaseDefine define)
         {
-            _registry[funcName] = action;
+            foreach (var check in define.Conditions) check.Bind(APIType.Condition);
+            foreach (var action in define.Actions) action.Bind(APIType.Action);
+
+            using var script = new StoryEffectEntry(define);
         }
 
-        /// <summary>
-        /// 执行一个效果条目
-        /// 函数名不存在时打 Warning 并跳过，不抛出异常
-        /// </summary>
-        public static void Execute(StoryEffectEntry entry, StoryContext ctx)
+        internal static bool CanRun(this StoryEffectEntry script, StoryContext context)
         {
-            if (_registry.TryGetValue(entry.FuncName, out var action))
+            var query = context.ForCondition();
+            foreach (var check in script.Define.Conditions)
             {
-                // 效果执行中断时不能继续发放后续奖励。
-                action(ctx, entry.Args);
+                check.Execute(query);
+                if (!(bool)query.GetObject("Result")) return false;
             }
-            else
-            {
-                LogMgr.Instance.Warn("[StoryEffectFunc] 未知函数名 '{0}'，已跳过", entry.FuncName);
-            }
+
+            return script.Condition == null || (bool)LuaRuntime.Call(script.Condition, script.Table, query).Single();
         }
 
-        /// <summary>执行多个效果条目</summary>
-        public static void ExecuteAll(IEnumerable<StoryEffectEntry> entries, StoryContext ctx)
+        internal static void Apply(this StoryEffectEntry script, StoryContext context)
         {
-            foreach (var entry in entries)
-                Execute(entry, ctx);
+            foreach (var action in script.Define.Actions) action.Execute(context);
+            if (script.Action != null) LuaRuntime.Call(script.Action, script.Table, context);
         }
-
-        // ── 内置原子函数实现 ──────────────────────────────────
-
     }
 }

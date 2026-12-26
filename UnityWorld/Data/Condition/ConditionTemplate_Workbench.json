@@ -1,5 +1,14 @@
 [
   {
+    "ID": "cond_is_main_card",
+    "Tca": { "APIType": "Condition", "Weight": 0 },
+    "DisplayName": "本卡是主功法",
+    "Desc": "若本卡是主功法",
+    "Explain": "检查响应事件的卡牌实例是否处于主功法位，同名副本不算。",
+    "ParamDefs": [],
+    "LuaTemplate": "self.m_Self:IsMainCard()"
+  },
+  {
     "ID": "cond_backpack_mana_at_least",
     "Tca": { "APIType": "Condition", "Weight": 3, "Multiplier": 0.75 },
     "DisplayName": "背包灵元数量",

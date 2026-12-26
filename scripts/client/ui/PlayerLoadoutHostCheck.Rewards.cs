@@ -29,7 +29,7 @@ internal static partial class PlayerLoadoutHostCheck
             WorldMgr.Start();
             var birth = NpcDefineMgr.ToBirthContext(new NpcDefine
             {
-                ID = "reward-picker-player",
+                ID = "reward-picker-player", InitRealmId = "ling_qi_refining",
                 InitStat = new() { ["ShenShi"] = 20, ["QiXue"] = 10, ["TiPo"] = 10 },
                 InitGongFa = [new() { DefineId = PickerMethod, CurrentPoint = 0 }]
             });
@@ -47,7 +47,7 @@ internal static partial class PlayerLoadoutHostCheck
             await Frames(tree, 3);
 
             var picker = overlay.GetNode<CultivationRewardPicker>("%RewardPicker");
-            var choices = picker.GetNode<HBoxContainer>("%Choices").GetChildren().OfType<CardTip>().ToArray();
+            CardTip[] choices = [];
             var library = overlay.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
             var save = overlay.GetNode<Button>("%SaveButton");
             var close = overlay.GetNode<Button>("%CloseButton");
@@ -73,10 +73,11 @@ internal static partial class PlayerLoadoutHostCheck
             Vector2 NodeAt(float ratio) => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * ratio, 6);
             async Task OpenNode(float ratio)
             {
-                await HoverUntil(tree, () => NodeAt(ratio), () => marks.TooltipText.Contains("二选一"));
+                await HoverUntil(tree, () => NodeAt(ratio), () => marks.TooltipText.Contains("2 选 1"));
                 Click(tree.Root, NodeAt(ratio));
                 await Frames(tree, 3);
-                Check(picker.Visible, $"点击 {ratio:P0} 的抽卡节点会打开模态浮层。");
+                choices = picker.GetNode<HBoxContainer>("%Choices").GetChildren().OfType<CardTip>().ToArray();
+                Check(picker.Visible && choices.Length == 2, $"点击 {ratio:P0} 的小池节点会打开两张候选。");
             }
 
             string[] Titles() => choices.Select(card => card.GetNode<Label>("%Title").Text).ToArray();
@@ -106,11 +107,10 @@ internal static partial class PlayerLoadoutHostCheck
             Check(!picker.Visible && overlay.IsVisibleInTree() && !save.Disabled &&
                 actor.GetBackpackCardPosition(oldCard.Id) == null, "暗处点击未穿透到保存按钮。");
             await OpenNode(.25f);
-            var practice = tree.Root.GetNode<DetailTips>("ClientDetailTips").GetChildren().OfType<CardTip>()
-                .Single(panel => panel.IsVisibleInTree()).GetNode<CheckButton>("%Practice");
-            int? practicing = actor.GetNowGongFaData()?.Id;
-            Click(tree.Root, practice.GetGlobalTransformWithCanvas() * (practice.Size / 2));
-            Check(!picker.Visible && actor.GetNowGongFaData()?.Id == practicing, "暗处点击未穿透到固定详情。");
+            int? practicing = actor.GetMainGongFa()?.Id;
+            Click(tree.Root, NodeAt(.25f));
+            Check(!picker.Visible && actor.GetMainGongFa()?.Id == practicing && book.GetRewards()!.IsPending(0),
+                "暗处点击未穿透到固定详情的领奖节点。");
             await OpenNode(.25f);
             var shelfPosition = overlay.FindCard(book.Id)!.ShelfPosition!.Value;
             var dragStart = library.GetGlobalTransformWithCanvas() * library.GetCellCenter(shelfPosition);
@@ -172,6 +172,8 @@ internal static partial class PlayerLoadoutHostCheck
                 "功法被移除后，点击过期的卡面不能发卡。");
             GD.Print("CULTIVATION_REWARD_PICKER_OK left=once right=once cancel=esc,backdrop draft=save,discard stale=rejected");
             await CheckMixedRewardWeek(overlay, actor);
+            await CheckGroupedRewards(overlay, actor);
+            await CheckVariableChoices(overlay, actor);
         }
         finally
         {
@@ -195,8 +197,7 @@ internal static partial class PlayerLoadoutHostCheck
         var manager = NpcMgr.Instance;
         CultivationMgr.Instance.AddCultivation(actor, PickerWeekMethod, 45);
         var book = actor.GetAllSlots().Single(item => item.DefineId == PickerWeekMethod);
-        actor.SelectMainGongFa(book.Id);
-        Check(actor.TrySetPracticeGongFa(book.Id), "选中用于真实过周的功法。");
+        Check(actor.SelectMainGongFa(book.Id).Success, "保存用于真实过周的主功法。");
         overlay.Open(actor);
         var marks = overlay.GetNode<CultivationRewardMilestones>("%Milestones");
         var picker = overlay.GetNode<CultivationRewardPicker>("%RewardPicker");
@@ -206,7 +207,7 @@ internal static partial class PlayerLoadoutHostCheck
         var plane = PlaneMgr.Instance.MainPlane;
         Check(manager.PositionSystem.TryPlace(actor.Id, plane.Id.Value, plane.Tiles.Keys.First(plane.CanWalk)),
             "将玩家放进真实世界周。");
-        actor.Stats.SetBase("WuXing", 40);
+        actor.Stats.SetBase("WuXing", 10 + 35 * 36 / 2); // 加值 +35，一周跨过两档奖励。
         int held = actor.GetAllCards().Count;
         int realm = actor.PracticeData.RealmProgress;
         Check(book.CurrentPoint == 45 && !book.GetRewards()!.Nodes.Any() && !marks.IsProcessing(),
@@ -228,8 +229,8 @@ internal static partial class PlayerLoadoutHostCheck
             await tree.ToSignal(tree.CreateTimer(.90), SceneTreeTimer.SignalName.Timeout);
             await Capture(tree, "reward-week-02-pulse.png");
         }
-        await HoverUntil(tree, () => NodeAt(.80f), () => marks.TooltipText == "80 点 · 抽取卡牌（二选一）");
-        Check(marks.TooltipText == "80 点 · 抽取卡牌（二选一）", "80 点节点悬停显示双选奖励。");
+        await HoverUntil(tree, () => NodeAt(.80f), () => marks.TooltipText == "80 点 · 抽取卡牌（2 选 1）");
+        Check(marks.TooltipText == "80 点 · 抽取卡牌（2 选 1）", "80 点节点悬停显示双选奖励。");
         Click(tree.Root, NodeAt(.80f));
         await Frames(tree, 3);
         Check(picker.Visible && actor.GetAllCards().Count == held, "打开 80 点候选后持卡仍未增加。");
@@ -261,6 +262,84 @@ internal static partial class PlayerLoadoutHostCheck
         GD.Print("CULTIVATION_REWARD_MIXED_WEEK_OK points=45->85 realm=+40 order=80,50 reward_cards=0,1,2");
     }
 
+    private static async Task CheckGroupedRewards(PlayerCardLoadout overlay, Npc actor)
+    {
+        var tree = overlay.GetTree();
+        var method = CultivationDefineMgr.Instance.Get("Ling_WuXinLunZhuan");
+        CultivationMgr.Instance.AddCultivation(actor, method.ID, method.Points[2].Threshold);
+        var book = actor.GetAllSlots().Single(item => item.DefineId == method.ID);
+        actor.SelectMainGongFa(book.Id);
+        // 模拟同阈值的第一项已经发放且该法术已离手，只补领另一项。
+        Check(book.TryClaimReward(actor, 2, method.Points[2].RefId), "独立领取第一张固定卡");
+        int? prior = book.GetRewards()!.GetGrantedCardId(2);
+        actor.RemoveCard(actor.GetAllCards().Single(card => card.Id == prior));
+        overlay.Open(actor);
+        await Frames(tree, 3);
+        var marks = overlay.GetNode<CultivationRewardMilestones>("%Milestones");
+        Vector2 At(int i) => marks.GetGlobalTransformWithCanvas() *
+            new Vector2(marks.Size.X * method.Points[i].Threshold / method.MaxPoint, 6);
+        int held = actor.GetAllCards().Count;
+        await HoverUntil(tree, () => At(2), () => marks.TooltipText.Contains("灵盾术"));
+        Check(marks.TooltipText.Contains("已领取") && marks.TooltipText.Contains("待领取"), "部分已领仍有同一入口");
+        Click(tree.Root, At(2));
+        Click(tree.Root, At(2));
+        var after = book.GetRewards()!;
+        Check(after.GetGrantedCardId(2) == prior && !actor.GetAllCards().Any(card => card.Id == prior) &&
+            after.GetGrantedCardId(3) is int id && overlay.FindCard(id)?.ShelfPosition != null &&
+            actor.GetAllCards().Count == held + 1, "只补入缺少的灵盾术并定位到真实卡牌");
+        int draw = actor.GetBaseManaDraw();
+        await HoverUntil(tree, () => At(1), () => marks.TooltipText.Contains("灵元抽取数 +1"));
+        Check(marks.TooltipText.Contains("待领取"), "属性节点按配置生成名称和增量");
+        Check(PlayerLoadoutAttributes.RewardName(new CultivationPointDefine
+        {
+            Type = CultivationPointType.Modifier,
+            StatModifiers = [new() { StatId = "QiXue", Value = 2 },
+                new() { StatId = "TiPo", Type = UnityWorld.Core.ModifierType.Percent, Value = .1f }]
+        }) == "气血 +2，体魄 +10%", "同一节点按配置顺序列出多项属性和百分比");
+        Click(tree.Root, At(1));
+        Click(tree.Root, At(1));
+        Check(book.GetRewards()!.GetSelected(1) == $"gongfa:{book.Id}:1" && actor.GetBaseManaDraw() > draw &&
+            actor.GetAllCards().Count == held + 1, "属性节点不创建卡牌");
+    }
+
+    private static async Task CheckVariableChoices(PlayerCardLoadout overlay, Npc actor)
+    {
+        var tree = overlay.GetTree();
+        var picker = overlay.GetNode<CultivationRewardPicker>("%RewardPicker");
+        var marks = overlay.GetNode<CultivationRewardMilestones>("%Milestones");
+        actor.Stats.SetBase("GongFaDrawBase", 3);
+        foreach (var (insight, count) in new[] { (7, 1), (10, 3), (13, 5), (7, 1) })
+        {
+            actor.Stats.SetBase("WuXing", insight);
+            CultivationMgr.Instance.AddCultivation(actor, "test_reward_many", 50);
+            var book = actor.GetAllSlots().Last();
+            Check(actor.SelectMainGongFa(book.Id).Success, "切到本次抽选夹具");
+            overlay.Open(actor);
+            await Frames(tree, 3);
+            var offer = book.GetRewards()!.GetCandidates(0);
+            int held = actor.GetAllCards().Count;
+            Vector2 Center() => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .5f, 6);
+            Click(tree.Root, Center());
+            await Frames(tree, 3);
+            Check(picker.Visible && offer.Count == count && actor.GetAllCards().Count == held &&
+                book.GetRewards()!.IsPending(0), $"打开 {count} 选一，单候选也不提前发卡");
+            picker.Dismiss();
+            actor.Stats.SetBase("WuXing", 16);
+            Click(tree.Root, Center());
+            await Frames(tree, 3);
+            var cards = picker.GetNode<HBoxContainer>("%Choices").GetChildren().OfType<CardTip>().ToArray();
+            Check(cards.Length == count && cards.Select(card => card.GetNode<Label>("%Title").Text)
+                .SequenceEqual(offer.Select(id => CardDefineMgr.Instance.Get(id).DisplayName)), "关闭后按原候选及顺序重开");
+            var scroll = picker.GetNode<ScrollContainer>("%ChoiceScroll");
+            scroll.ScrollHorizontal = (int)scroll.GetHScrollBar().MaxValue;
+            await Frames(tree, 2);
+            Click(tree.Root, cards[^1].GetGlobalRect().GetCenter());
+            Check(book.GetRewards()!.GetSelected(0) == offer[^1] && actor.GetAllCards().Count == held + 1,
+                $"选中 {count} 个选项的末张只增加一张卡");
+            await tree.ToSignal(tree.CreateTimer(.26), SceneTreeTimer.SignalName.Timeout);
+        }
+    }
+
     private static void WritePickerFixture(string root)
     {
         string data = Path.Combine(root, "Data");
@@ -276,6 +355,12 @@ internal static partial class PlayerLoadoutHostCheck
               {"ID":"test_client_reward_picker","DisplayName":"试炼功法","SizeShape":"1","Keywords":["GongFa","Passive"]},
               {"ID":"test_client_reward_week","DisplayName":"周修试炼","SizeShape":"1","Keywords":["GongFa","Passive"]},
               {"ID":"test_client_reward_old_card","DisplayName":"旧牌","SizeShape":"1","Keywords":["FaShu","Passive"]},
+              {"ID":"test_reward_many","DisplayName":"悟性选牌","SizeShape":"1","Keywords":["GongFa","Passive"]},
+              {"ID":"test_choice_0","DisplayName":"试金诀","SizeShape":"1","Keywords":["FaShu","Passive"],"Tags":["多张候选验收"]},
+              {"ID":"test_choice_1","DisplayName":"试木诀","SizeShape":"1","Keywords":["FaShu","Passive"],"Tags":["多张候选验收"]},
+              {"ID":"test_choice_2","DisplayName":"试水诀","SizeShape":"1","Keywords":["FaShu","Passive"],"Tags":["多张候选验收"]},
+              {"ID":"test_choice_3","DisplayName":"试火诀","SizeShape":"1","Keywords":["FaShu","Passive"],"Tags":["多张候选验收"]},
+              {"ID":"test_choice_4","DisplayName":"试土诀","SizeShape":"1","Keywords":["FaShu","Passive"],"Tags":["多张候选验收"]},
               {"ID":"test_client_reward_a","DisplayName":"流金诀","Desc":"凝聚金灵，击破护盾。","SizeShape":"1","ManaCost":{"Jin":1},"Keywords":["FaShu","Passive"],"Tags":["客户端选牌验收"]},
               {"ID":"test_client_reward_b","DisplayName":"生木诀","Desc":"引木灵绕身，护持经脉。","SizeShape":"3","ManaCost":{"Mu":2},"Keywords":["FaShu","Passive"],"Tags":["客户端选牌验收"]}
             ]
@@ -288,6 +373,8 @@ internal static partial class PlayerLoadoutHostCheck
                 {"Threshold":50,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]},
                 {"Threshold":75,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]}
               ]},
+              {"ID":"test_reward_many","DisplayName":"悟性选牌","PathType":"Ling","RealmLevel":1,
+               "ScanMode":"TopDown","MaxPoint":100,"Points":[{"Threshold":50,"Type":"CardDraw","RequiredTags":["多张候选验收"]}]},
               {"ID":"test_client_reward_week","DisplayName":"周修试炼","PathType":"Ling","RealmLevel":1,
                "ScanMode":"TopDown","BackpackWidth":5,"BackpackHeight":5,"MaxPoint":100,"Points":[
                 {"Threshold":50,"Type":"Card","RefId":"card_jin_needle"},

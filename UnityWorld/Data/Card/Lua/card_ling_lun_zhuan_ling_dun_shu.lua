@@ -2,7 +2,7 @@
 local card = setmetatable({}, { __index = CardBase })
 
 function card:Apply(ctx)
-    GainShield(ctx, "Self", 6)
+    GainShield(ctx, "Self", 3)
 end
 
 return card

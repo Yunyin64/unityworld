@@ -14,17 +14,17 @@ ModifyAura = function(ctx, PlaneId, Element, Delta)
 end
 
 --- 链式触发Story
---- @param ctx APIContext
+--- @param ctx StoryContext
 --- @param StoryId string
---- @param SubjectId string
+--- @param SubjectId string (optional)
 TriggerStory = function(ctx, StoryId, SubjectId)
     ctx:Set("StoryId", StoryId)
-    ctx:Set("SubjectId", SubjectId)
+    if SubjectId ~= nil then ctx:Set("SubjectId", SubjectId) end
     API:Execute("TriggerStory", ctx)
 end
 
 --- 按Tag匹配触发Story
---- @param ctx APIContext
+--- @param ctx StoryContext
 --- @param Tags string
 TriggerStoryByTag = function(ctx, Tags)
     ctx:Set("Tags", Tags)

@@ -14,6 +14,63 @@ internal static partial class CultivationRewardTests
         return owner.GetAllSlots().Last();
     }
 
+    private static void ModifierClaims(CultivationDefine method)
+    {
+        var saved = method.Points;
+        var owner = NewPlayer();
+        var other = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "auto-reward-holder" });
+        var point = new CultivationPointDefine
+        {
+            Threshold = 25,
+            Type = CultivationPointType.Modifier,
+            StatModifiers = [new() { StatId = "ManaDrawCost", Value = 1 }, new() { StatId = "QiXue", Value = 2 }]
+        };
+        try
+        {
+            method.Points = [point, new() { Threshold = 30, RefId = "missing_after_modifier" }];
+            int initial = owner.GetBaseManaDraw();
+            int health = owner.GetQiXue();
+            var book = Learn(owner, method.ID, 25);
+            var locked = Learn(owner, method.ID, 0);
+            var snapshot = book.GetRewards()!.Clone();
+            snapshot.Modifiers[0][0].Value = 100;
+            snapshot.Modifiers.Clear();
+            int held = owner.GetAllCards().Count;
+            Check(book.GetRewards()!.IsPending(0) && !locked.TryClaimModifier(owner, 0) &&
+                !book.TryClaimReward(owner, 0, "card_jin_slash") && !book.TryClaimModifier(other, 0) &&
+                owner.GetBaseManaDraw() == initial && owner.GetQiXue() == health, "属性待领，副本、错册、错类型与错持有人不影响原记录");
+            point.StatModifiers[1].StatId = "missing_stat";
+            Check(!book.TryClaimModifier(owner, 0) && book.GetRewards()!.IsPending(0) &&
+                owner.GetBaseManaDraw() == initial, "后项无效时前项也不发放，整组保留待领");
+            point.StatModifiers[1].StatId = "QiXue";
+            point.StatModifiers[1].Value = 3;
+            Check(!book.TryClaimModifier(owner, 0) && book.GetRewards()!.IsPending(0), "解锁后不能换成另一组属性领取");
+            point.StatModifiers[1].Value = 2;
+            Check(book.TryClaimModifier(owner, 0) && !book.TryClaimModifier(owner, 0) &&
+                owner.GetBaseManaDraw() == initial + 1 && owner.GetQiXue() == health + 2 &&
+                owner.GetAllCards().Count == held && book.GetRewards()!.GetSelected(0) == $"gongfa:{book.Id}:0" &&
+                book.GetRewards()!.GetGrantedCardId(0) == null, "领取一次写入整组属性，共用本册节点来源");
+            owner.RemoveCard(owner.GetAllCards().Single(c => c.Id == book.Id));
+            Check(owner.GetBaseManaDraw() == initial + 1 && owner.GetQiXue() == health + 2 &&
+                !book.TryClaimModifier(owner, 0), "失去功法保留已学属性");
+
+            int previous = other.GetBaseManaDraw();
+            int previousHealth = other.GetQiXue();
+            int count = other.GetAllCards().Count;
+            bool failed = false;
+            try { Learn(other, method.ID, 30); }
+            catch (InvalidOperationException e) when (e.Message.Contains("missing_after_modifier")) { failed = true; }
+            Check(failed && other.GetBaseManaDraw() == previous && other.GetQiXue() == previousHealth && other.GetAllCards().Count == count &&
+                other.GetAllSlots().Count == 0, "授法途中发卡失败，撤回这一册的属性和卡牌");
+        }
+        finally
+        {
+            method.Points = saved;
+            NpcMgr.Instance.Remove(owner.Id);
+            NpcMgr.Instance.Remove(other.Id);
+        }
+    }
+
     private static void InstanceClaims(CultivationDefine method, string dataDir)
     {
         var owner = NewPlayer();
@@ -24,6 +81,9 @@ internal static partial class CultivationRewardTests
         string[] offered = first.GetRewards()!.GetCandidates(1).ToArray();
         var snapshot = first.GetRewards()!;
         var clone = snapshot.Clone();
+        owner.Stats.SetBase("WuXing", 7);
+        Check(offered.Length == 3 && Learn(owner, method.ID, 50).GetRewards()!.GetCandidates(1).Count == 1 &&
+            first.GetRewards()!.GetCandidates(1).SequenceEqual(offered), "悟性只影响此后解锁的节点");
         snapshot.Candidates[1][0] = "modified-copy";
         clone.Selected[1] = "modified-clone";
         Check(first.GetRewards()!.GetCandidates(1).SequenceEqual(offered) &&
@@ -86,7 +146,7 @@ internal static partial class CultivationRewardTests
             var owner = NewPlayer();
             Check(Learn(owner, method.ID, 0).GetRewards()!.Nodes.Count() == 1, "初始零点也结算零阈值");
             var book = Learn(owner, method.ID, 45);
-            Check(owner.TrySetPracticeGongFa(book.Id), "按实例开始修炼");
+            Check(owner.SelectMainGongFa(book.Id).Success, "正式装备目标功法实例");
             int before = owner.GetAllCards().Count;
             Check(CultivationMgr.Instance.AddProgress(owner, 40) == 40 && book.CurrentPoint == 85,
                 "缺少待领卡定义时，玩家仍能修到 85 点");
@@ -107,7 +167,7 @@ internal static partial class CultivationRewardTests
             var generated = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "cultivation-test-generated" },
                 NpcAssemblySource.Generated);
             var generatedBook = Learn(generated, method.ID, 45);
-            Check(generated.TrySetPracticeGongFa(generatedBook.Id), "自动 NPC 开始修炼");
+            Check(generated.SelectMainGongFa(generatedBook.Id).Success, "自动 NPC 装上主功法");
             int generatedBefore = generated.GetAllCards().Count;
             failed = false;
             try { CultivationMgr.Instance.AddProgress(generated, 40); }
@@ -132,7 +192,7 @@ internal static partial class CultivationRewardTests
                 completedBatch.GetCandidates(2).SequenceEqual(failedBatch.GetCandidates(2)) &&
                 completedBatch.GetSelected(4) == delayedOffer[0], "自动 NPC 继续完成剩余节点，前两张没有重复发放");
             Check(book.TryClaimReward(owner, 2, offer[0]) && book.GetRewards()!.GetSelected(5) == null &&
-                book.GetRewards()!.GetCandidates(6).Count == 2 &&
+                book.GetRewards()!.GetCandidates(6).Count == 3 &&
                 CultivationMgr.Instance.AddProgress(owner, 0) == 0 && owner.GetAllCards().Count == before + 2,
                 "同阈值互相独立，加零不再结算");
             Check(Learn(owner, method.ID).CurrentPoint == method.MaxPoint &&

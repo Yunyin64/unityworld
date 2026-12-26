@@ -242,6 +242,9 @@ internal static class TemplateCardStore
                     var previous = originalPoints[i];
                     if (used.Contains(i) || previous.Type != point.Type || previous.Threshold != point.Threshold || previous.RefId != point.RefId)
                         continue;
+                    // 同一阈值的属性节点都没有 RefId，须按整组属性匹配原文。
+                    if (point.Type == CultivationPointType.Modifier && !previous.StatModifiers.SequenceEqual(point.StatModifiers))
+                        continue;
                     index = i;
                     break;
                 }

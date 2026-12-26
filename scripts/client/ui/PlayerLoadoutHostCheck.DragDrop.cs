@@ -68,7 +68,8 @@ internal static partial class PlayerLoadoutHostCheck
         await Drag(tree, Position(bag, sword.ShelfPosition), Position(board, outside));
         SaveLoadout(overlay);
         Check(actor.GetFieldSize() == 2, "保存后，应只有金法和木法上场。");
-        Check(actor.GetNowGongFaData()?.Id == gold.Id, "保存首本主功法后自动选为当前修炼功法。");
+        Check(actor.GetMainGongFa()?.Id == gold.Id && actor.GetNowGongFaData() == null,
+            "保存后练已装的主功法，不写独立选择记录。");
         await CheckPracticeSelection(overlay, actor, gold, wood);
         var swordTip = new BackpackPosition(5, 3);
         var verticalTip = new BackpackPosition(6, 3);
@@ -137,7 +138,7 @@ internal static partial class PlayerLoadoutHostCheck
         SaveLoadout(overlay);
         Check(actor.GetStageCardSnapshot().MainGongFaCardId == gold.Id &&
             actor.GetBackpackCardPosition(sword.Id) == new BackpackPosition(1, 1), "换主保存失败时改变了实际出战配置。");
-        Check(actor.GetNowGongFaData() == null, "普通保存、获得新书与失败的换主保存都保留停练状态。");
+        Check(actor.GetMainGongFa()?.Id == gold.Id, "换书草稿或保存失败不改变已保存的练功目标。");
         await Drag(tree, Position(library, gold.ShelfPosition), Position(board, ReadView(overlay).Dantian));
         SaveLoadout(overlay);
         actor.RemoveCard(incompatible);
@@ -344,7 +345,7 @@ internal static partial class PlayerLoadoutHostCheck
                 ["ShenShi"] = 10, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10
             }
         }, NpcAssemblySource.Player);
-        manager.Add(actor.Id, actor);
+        Check(manager.Add(actor.Id, actor), "卡牌拖放用角色未成功登记。");
         PlayerCardLoadout? overlay = null;
         try
         {
@@ -615,7 +616,7 @@ internal static partial class PlayerLoadoutHostCheck
         {
             WorldMgr.Start();
             var actor = NpcMgr.Instance.Assemble(exported);
-            NpcMgr.Instance.Add(actor.Id, actor);
+            Check(NpcMgr.Instance.Add(actor.Id, actor), "模板回读用角色未成功登记。");
             var instances = actor.GetAllCards().Where(card => card.DefineId == cardId).ToArray();
             Check(actor.GetBackpackPlacements()[instances[0].Id].SequenceEqual([new(0, 0), new(0, 1)]) &&
                 actor.GetBackpackPlacements()[instances[1].Id].SequenceEqual([new(3, 0), new(4, 0)]),

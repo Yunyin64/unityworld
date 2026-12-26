@@ -67,3 +67,22 @@ AddToKarmaPool = function(ctx, SubjectId, StoryId, Weight)
     API:Execute("AddToKarmaPool", ctx)
 end
 
+--- 请求进入战前准备
+--- @param ctx StoryContext
+--- @param OpponentDefineId string
+--- @return boolean
+RequestBattle = function(ctx, OpponentDefineId)
+    ctx:Set("OpponentDefineId", OpponentDefineId)
+    API:Execute("RequestBattle", ctx)
+    return ctx:GetObject("Result")
+end
+
+--- 增加主功法进度
+--- @param ctx StoryContext
+--- @param Amount number
+--- @return number
+AddGongFaProgress = function(ctx, Amount)
+    ctx:Set("Amount", tonumber(Amount))
+    API:Execute("AddGongFaProgress", ctx)
+    return ctx:GetObject("Result")
+end

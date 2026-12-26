@@ -78,8 +78,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>充能增加正常速度折算的进度，不应用速度倍率或消耗持续时间。</summary>
         public void Charge(double baselineTicks)
         {
-            if (!double.IsFinite(baselineTicks)) throw new ArgumentOutOfRangeException(nameof(baselineTicks));
-            if (baselineTicks > 0) { scanProgress += (decimal)baselineTicks; Owner?.Scene?.MarkPresentationEffect(); }
+            decimal progress = (decimal)baselineTicks;
+            if (progress > 0) { scanProgress += progress; Owner?.Scene?.MarkPresentationEffect(); }
         }
 
         /// <summary>真实 Tick 开始时调用一次；随后新加的速度效果从下个自然 Tick 生效。</summary>
@@ -94,8 +94,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>消费一批进度，保留充能和自然推进的所有余量。</summary>
         public bool TryTakeRow(int ticksPerRow = 10)
         {
-            if (ticksPerRow < 1) throw new ArgumentOutOfRangeException(nameof(ticksPerRow));
-            if (scanProgress < ticksPerRow) return false;
+            if (ticksPerRow < 1 || scanProgress < ticksPerRow) return false;
             scanProgress -= ticksPerRow;
             return true;
         }
@@ -103,7 +102,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>单步推进并尝试消费一批。实际场景独立推进时钟，再逐批消费。</summary>
         public bool AdvanceTick(int ticksPerRow = 10)
         {
-            if (ticksPerRow < 1) throw new ArgumentOutOfRangeException(nameof(ticksPerRow));
+            if (ticksPerRow < 1) return false;
             AdvanceNaturalTick();
             return TryTakeRow(ticksPerRow);
         }
@@ -113,7 +112,8 @@ namespace UnityWorld.Game.Domain
         {
             if (!Owner.IsActive) return;
             var field = Owner.GetField();
-            bool activationUsed = false;
+            // 每名角色每批只能发动一张拼点牌，其他牌各自在末格判断。
+            bool contestUsed = false;
             var batch = ScanBatches[BatchIndex];
             // 每批只记一次，即使没有卡牌发动也能核对跳圈与同 Tick 连扫。
             string position = batch.Mode switch
@@ -133,7 +133,7 @@ namespace UnityWorld.Game.Domain
                     AssignManaAt(cell, field);
                 }
                 if (CardAt(cell) is not int id || !IsCardCompleteAt(id, cell)) continue;
-                field.Single(c => c.Id == id).ResolveScanEnd(ref activationUsed);
+                field.Single(c => c.Id == id).ResolveScanEnd(ref contestUsed);
             }
         }
 

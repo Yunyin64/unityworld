@@ -8,6 +8,10 @@
     "StringValue": "opening_farm_son"
   },
   {
+    "Key": "CombatMaxTicks",
+    "Value": 2000
+  },
+  {
     "Key": "InitialTraitCounts",
     "ListValue": [{"Category": "personality", "Count": 1}]
   },

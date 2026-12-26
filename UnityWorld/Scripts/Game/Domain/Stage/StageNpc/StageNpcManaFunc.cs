@@ -49,8 +49,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>本场实际生成并成功落格的灵元总数。抽灵、移动和支付不改变该累计值。</summary>
         public long GeneratedManaCount { get; private set; }
 
-        /// <summary>直接生成灵元，None 按自身亲和逐枚取色。返回实际落格数，不消耗 MP 或触发抽灵。</summary>
-        public int GenerateMana(ElementType element, int amount)
+        /// <summary>直接生成灵元，None 按自身亲和逐枚取色。按接收者派发一次成功生成事件，返回实际落格数。</summary>
+        public int GenerateMana(ElementType element, int amount, StageCard? sourceCard = null)
         {
             if (!IsActive || Scene == null || amount <= 0 || (!element.IsBasic && !element.Equals(ElementType.None)))
                 return 0;
@@ -61,6 +61,14 @@ namespace UnityWorld.Game.Domain
             if (actual > 0) actual = PlaceManaInEmptyCells(empty, actual, element, placements);
             GeneratedManaCount += actual;
             Log($"生成灵元 请求={amount} 实际={actual} 格={string.Join(",", placements)}");
+            if (actual > 0)
+            {
+                // 主语是实际收到灵元的修士。累计数也随事件留存，同一发动链内等量的两批生成仍能分别响应。
+                var generated = new APIContext { Caster = this, SourceCard = sourceCard, Scene = Scene };
+                generated.Set("GeneratedCount", actual);
+                generated.Set("GeneratedTotal", GeneratedManaCount);
+                Scene.TriggerEvent("OnManaGenerated", generated);
+            }
             return actual;
         }
 

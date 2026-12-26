@@ -80,6 +80,18 @@ internal static partial class CultivationRewardTests
             Reject("空交集");
 
             method.Points[1].RequiredTags = ["验收金", "验收攻击"];
+            var fixedPoint = second.Points[0];
+            second.Points[0] = new() { Threshold = 25, Type = CultivationPointType.Modifier };
+            SaveMethods();
+            Reject("StatModifiers");
+            second.Points[0].StatModifiers = [new() { StatId = "QiXue", Value = 2 }, new() { StatId = "missing_stat", Value = 1 }];
+            SaveMethods();
+            Reject("missing_stat");
+            second.Points[0].StatModifiers = [new() { StatId = "QiXue", Value = 2 }];
+            second.Points[0].RefId = "unexpected_reference";
+            SaveMethods();
+            Reject("unexpected_reference");
+            second.Points[0] = fixedPoint;
             second.Points[1].RequiredTags = ["验收唯一"];
             SaveMethods();
             // 仅改一张卡的 JSON，同一个节点在下次加载时应随之更新。
@@ -100,8 +112,14 @@ internal static partial class CultivationRewardTests
                 loaded.Points[1].RequiredTags.SequenceEqual(["验收金", "验收攻击"]), "反序列化抽取节点");
             Check(loaded.Points[1].MatchingCardIds.SequenceEqual(["test_draw_a", "test_draw_b", "test_draw_c"]) &&
                 other.Points[1].MatchingCardIds.SequenceEqual(["test_draw_a"]), "全量卡定义按各节点标签匹配");
-            var cycle = CultivationDefineMgr.Instance.GetAll().First(d => d.DisplayName == "五行轮转功");
-            Check(cycle.Points.All(p => p.Type == CultivationPointType.Card),
+            var cycle = CultivationDefineMgr.Instance.Get("Ling_WuXinLunZhuan");
+            Check(cycle.Points.Select(p => p.Type).SequenceEqual([CultivationPointType.Card, CultivationPointType.Modifier,
+                CultivationPointType.Card, CultivationPointType.Card, CultivationPointType.CardDraw]) &&
+                cycle.Points[2].Threshold == cycle.Points[3].Threshold, "轮转功属性、同点攻防和抽选并存");
+            Check(string.IsNullOrEmpty(cycle.Points[1].RefId) &&
+                cycle.Points[1].StatModifiers is [{ StatId: "ManaDrawCost", Type: UnityWorld.Core.ModifierType.Flat, Value: 1 }],
+                "轮转功直接配置每轮基础抽灵加一");
+            Check(CultivationDefineMgr.Instance.Get("jin_fa").Points.All(p => p.Type == CultivationPointType.Card),
                 "全固定功法正常加载");
             Console.WriteLine("CULTIVATION_REWARD_CONFIG_OK");
             string picked = BirthMatrix();
@@ -110,6 +128,7 @@ internal static partial class CultivationRewardTests
             Check(BirthMatrix() == picked, "同种子重放 NPC 所选卡序列");
             loaded = CultivationDefineMgr.Instance.Get(method.ID);
             Sampling(loaded);
+            ModifierClaims(loaded);
             InstanceClaims(loaded, data);
             ProgressAndRetry(loaded, data);
             var plane = PlaneMgr.Instance.MainPlane;

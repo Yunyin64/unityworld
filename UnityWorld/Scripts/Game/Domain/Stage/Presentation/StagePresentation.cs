@@ -105,19 +105,21 @@ public abstract partial class Stage
         PresentationOrigin? origin = null, ManaAssignedPresentation? mana = null, CardUsedPresentation? used = null,
         PendingPresentation? pending = null, ContestPresentation? contest = null, DamagePresentation? damage = null,
         CardAddedPresentation? added = null, CardAppliedPresentation? applied = null, PresentationManaCell? removed = null,
-        StagePresentationCard? cardSnapshot = null)
+        StagePresentationCard? cardSnapshot = null, int cultivationGain = 0)
     {
         if (!PresentationRecordingEnabled) return;
         origin ??= CapturePresentationOrigin();
         presentationEvents.Add(new StagePresentationEvent(CurrentTick, ++presentationSequence, CurrentTick == 0,
             kind, npc.Id, cardSnapshot ?? (card == null ? null : PresentationCard(card)), origin?.ActionId, origin?.ParentActionId,
-            origin?.ContestId, origin?.EffectId, mana, used, pending, contest, damage, added, applied, removed));
+            origin?.ContestId, origin?.EffectId, mana, used, pending, contest, damage, added, applied, removed, cultivationGain));
     }
 
-    /// <summary>只在真实动作提交后标记；空 Hook、条件读取和零变化不会产生名称提示。</summary>
-    internal void MarkPresentationEffect()
+    /// <summary>动作实际提交后标记生效，返回当前执行效果的卡。被动响应时它可能与事件来源卡不同。</summary>
+    internal StageCard? MarkPresentationEffect()
     {
-        if (PresentationRecordingEnabled && presentationScopes.TryPeek(out var scope)) scope.Committed = true;
+        if (!PresentationRecordingEnabled || !presentationScopes.TryPeek(out var scope)) return null;
+        scope.Committed = true;
+        return scope.Card;
     }
 
     /// <summary>开启卡牌效果的回放作用域，合并同一卡的嵌套调用</summary>

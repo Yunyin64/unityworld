@@ -226,8 +226,15 @@ public sealed class BattlePresentationPlayer
         var before = DisplaySnapshot;
         var previous = _latest;
         _latest = frame.Snapshot;
-        if (frame.IsInitialization) InitializeFootwork(frame.Snapshot);
-        if (frame.IsInitialization || !AnimationsEnabled)
+        // 开场盘面直接就位。若入场牌效已经给了修炼点，只播这部分飘字，不重演摆牌或补灵。
+        StagePresentationEvent[]? openingGains = null;
+        if (frame.IsInitialization)
+        {
+            InitializeFootwork(frame.Snapshot);
+            before = previous = DisplaySnapshot = _latest;
+            openingGains = frame.Events.Where(e => e.CultivationGain > 0).ToArray();
+        }
+        if (!AnimationsEnabled || openingGains is { Length: 0 })
         {
             if (!frame.IsInitialization) SettleFootwork(frame);
             DisplaySnapshot = _latest;
@@ -244,7 +251,7 @@ public sealed class BattlePresentationPlayer
         var mainPlayerId = frame.Snapshot.MainPlayerId ??
             frame.Snapshot.Participants.FirstOrDefault(n => n.Team == "TeamA")?.Id ?? frame.Snapshot.Participants.FirstOrDefault()?.Id;
         var lastExchange = _timeline.LastOrDefault(c => c.Exchange != null && !c.Completed);
-        foreach (var fact in PlaybackOrder(frame, previous))
+        foreach (var fact in openingGains ?? PlaybackOrder(frame, previous))
         {
             double start = Math.Max(_elapsed, WaitKeys(fact).Select(k => _ready.GetValueOrDefault(k)).DefaultIfEmpty(0).Max());
             bool isExchange = IsExchange(fact);
@@ -483,6 +490,7 @@ public sealed class BattlePresentationPlayer
         StagePresentationKind.CardAddedToBackpack => .40,
         StagePresentationKind.CardRecalledFromBackpack => .25,
         StagePresentationKind.CardApplied => .70,
+        StagePresentationKind.CultivationGained => .90,
         StagePresentationKind.DamageResolved when IsDirectStrike(fact) => fact.Damage switch
         {
             { HpDamage: 0 } => 1.36,

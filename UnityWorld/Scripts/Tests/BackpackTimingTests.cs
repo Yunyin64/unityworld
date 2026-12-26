@@ -49,6 +49,7 @@ namespace UnityWorld.Tests
             LastCellAndMovement();
             IndependentBatches();
             ExactClock();
+            StageSequence();
             DustRevisit();
             MultipleRows();
             EffectBoundary();
@@ -347,6 +348,41 @@ namespace UnityWorld.Tests
                 Check(pack.TryTakeRow() && pack.ScanProgress == 4 && !pack.TryTakeRow(), "各倍率充能十进度均一行并保留4/10");
                 Check(pack.HasteTicks == ((mode & 1) != 0 ? 12 : 0) && pack.SlowTicks == ((mode & 2) != 0 ? 17 : 0), "充能不扣真实时间");
             }
+        }
+
+        private static void StageSequence()
+        {
+            var source = NewNpc();
+            var stage = new PracticeStage();
+            Check(!stage.Init(6002, source, 0).Success && stage.GetParticipants().Count == 0,
+                "非正时长不能建立局内副本");
+            foreach (int interval in new[] { 0, -1 })
+            {
+                var invalid = new PracticeStage { TicksPerRow = interval };
+                Check(!invalid.Init(6002, source, 2).Success && invalid.GetParticipants().Count == 0,
+                    "非正扫描间隔不能进入逐批消费循环");
+            }
+            Check(stage.Init(6002, source, 2).Success, "时长修正后可重新初始化");
+            var actor = stage.GetParticipants()[source.Id];
+            Check(!stage.Init(6003, source, 3).Success && ReferenceEquals(actor, stage.GetParticipants()[source.Id]),
+                "重复初始化不能替换已建副本");
+            int starts = 0;
+            var listener = new DelegateEventListener((_, _, _) => starts++);
+            EventMgr.Instance.RegisterEvent("stage-sequence", "OnRoundStart", ScopeKey.Global, listener);
+            try
+            {
+                stage.PreStart();
+                stage.Start();
+                stage.Tick();
+                Check(!actor.Backpack.AdvanceTick(0) && !actor.Backpack.TryTakeRow(-1) && actor.Backpack.ScanProgress == 1,
+                    "无效单步间隔不推进时钟或增加扫描进度");
+                stage.RunToEnd();
+            }
+            finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, listener); }
+            stage.Tick();
+            Check(stage.CurrentTick == 2 && stage.IsFinished && starts == 1 &&
+                actor.Backpack.ScanProgress == 2 && stage.GetSettlements().Count == 1,
+                "手动推进后继续运行不重开首轮，结束后不再计时");
         }
 
         private static void MultipleRows()

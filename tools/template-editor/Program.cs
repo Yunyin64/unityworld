@@ -594,7 +594,10 @@ void VerifyShapes()
     File.WriteAllText(foreignCultivations, """
         [{
           "ID":"existing-gongfa","ScanMode":"LeftToRight","PathType":"Ling","MaxPoint":100,
-          "Points":[{"Threshold":20,"Type":"Modifier","RefId":"mod-example","ModRewardNote":"keep"}],
+          "Points":[
+            {"Threshold":20,"Type":"Modifier","StatModifiers":[{"StatId":"TiPo","Type":"Flat","Value":1}]},
+            {"Threshold":20,"Type":"Modifier","StatModifiers":[{"StatId":"QiXue","Type":"Flat","Value":2}],"ModRewardNote":"keep"}
+          ],
           "BackpackLevels":[
             {"Level":1,"Width":6,"Height":4,"MainCardCells":[{"X":4,"Y":1}],
              "CellOverrides":[{"X":5,"Y":3,"IsEquipCell":true}],"ModLevelNote":"keep"},
@@ -612,7 +615,7 @@ void VerifyShapes()
     editedCultivation.BackpackWidth = 7;
     editedCultivation.BackpackHeight = 4;
     var reward = new CultivationPointDefine { Threshold = 101, Type = CultivationPointType.Card, RefId = "shape-one" };
-    editedCultivation.Points = [.. editedCultivation.Points, reward];
+    editedCultivation.Points = [editedCultivation.Points[1], reward];
     MustFail(() => TemplateCardStore.Save(beforeEdit, editedCard, beforeCard, editedCultivation, beforeCultivation),
         "新增卡牌奖励不可超过修炼上限");
     reward.Threshold = 30;
@@ -641,7 +644,8 @@ void VerifyShapes()
     var editedLayout = editedGongFa.GetBackpackDefinition(1);
     Check(afterEdit.GetSource("Practice/GongFa", beforeCard.ID)?.File == "Data/Practice/GongFa/ForeignGongFa.json" &&
         afterEdit.GetCard(beforeCard.ID)?.DisplayName == editedCard.DisplayName &&
-        editedGongFa.Points is [{ Type: CultivationPointType.Modifier }, { Threshold: 30, RefId: "shape-one" }],
+        editedGongFa.Points is [{ Type: CultivationPointType.Modifier, StatModifiers: [{ StatId: "QiXue", Value: 2 }] },
+            { Threshold: 30, RefId: "shape-one" }],
         "功法按原文件更新，卡表迁移和修炼节点一起生效");
     using (var raw = JsonDocument.Parse(File.ReadAllText(foreignCultivations)))
         Check(editedLayout.Width == 7 && editedLayout.MainCardCells.Single() == new BackpackCell(4, 1) &&

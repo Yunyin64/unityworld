@@ -32,13 +32,13 @@ public partial class ObserverPresentationLayer : Control
     public void Submit(IReadOnlyList<PresentationCue> cues)
     {
         _cues = cues;
+        AssignTextLanes(cues);
         if (practicePack != null)
         {
             SubmitPack(practicePack, cues, null, false);
             QueueRedraw();
             return;
         }
-        AssignTextLanes(cues);
         for (int i = 0; i < _layout!.Packs.Length; i++)
             SubmitPack(_layout.Packs[i], cues, _layout.Pending.Card(i), true);
         QueueRedraw();
@@ -62,6 +62,8 @@ public partial class ObserverPresentationLayer : Control
         {
             foreach (var cue in _cues)
                 if (cue.Event.ManaAssigned != null) DrawMana(cue, 1f);
+            foreach (var cue in _cues)
+                if (cue.Event.CultivationGain > 0) DrawCultivationGain(practicePack, cue);
             return;
         }
         if (_layout == null) return;
@@ -124,6 +126,22 @@ public partial class ObserverPresentationLayer : Control
         if (texture != null) DrawTextureRect(texture, new Rect2(at - Vector2.One * size / 2, Vector2.One * size), false, new Color(Colors.White, opacity));
         else DrawCircle(at, size / 3, new Color(color, opacity));
         if (p > 0.8f) DrawArc(end, 12 + (p - 0.8f) * 70, 0, Mathf.Tau, 24, new Color(color, (1 - p) * 4 * opacity), 2);
+    }
+
+    private void DrawCultivationGain(ObserverBackpackView pack, PresentationCue cue)
+    {
+        var fact = cue.Event;
+        if (pack.NpcId != fact.NpcId || fact.Card is not { Cells.Count: > 0 } card) return;
+
+        // 取发动时的占格。卡牌随后滑动、被召回，飘字仍从原位升起。
+        var at = From(pack, ObserverCardSurface.Anchor(pack.Grid, card.Cells));
+        float p = cue.Progress;
+        int lane = _textLanes[(cue.Generation, fact.Sequence)];
+        float size = Mathf.Clamp(pack.Grid.Width * .32f, 21, 28);
+        float pop = p < .20f ? MathF.Sin(p / .20f * MathF.PI) : 0;
+        at.Y -= size * (.35f + 1.4f * p + 1.5f * lane);
+        FloatingText($"修为+{fact.CultivationGain}", at, Mathf.RoundToInt(size * (1 + .16f * pop)),
+            UiPalette.Get("text.gold"), Fade(p), 5);
     }
 
     private void DrawAddedCard(PresentationCue cue, float opacity)
@@ -232,13 +250,15 @@ public partial class ObserverPresentationLayer : Control
         DrawString(font, pos, text, HorizontalAlignment.Left, -1, size, new Color(color, alpha));
     }
 
-    /// <summary>同人物提示同时播放，存活期间固定槽位，不因旧提示淡出而跳动。</summary>
+    /// <summary>战斗按人物、修炼按卡牌错开同时出现的文字。存活期间固定槽位，避免旧提示淡出时跳动。</summary>
     private void AssignTextLanes(IReadOnlyList<PresentationCue> cues)
     {
-        var text = cues.Where(c => c.Event.Applied != null || c.Event.Damage != null).ToArray();
+        var text = cues.Where(c => practicePack != null ? c.Event.CultivationGain > 0
+            : c.Event.Applied != null || c.Event.Damage != null).ToArray();
         var alive = text.Select(c => (c.Generation, c.Event.Sequence)).ToHashSet();
         foreach (var key in _textLanes.Keys.Where(k => !alive.Contains(k)).ToArray()) _textLanes.Remove(key);
-        foreach (var group in text.GroupBy(c => (Npc: c.Event.Damage?.TargetNpcId ?? c.Event.NpcId, Damage: c.Event.Damage != null)))
+        foreach (var group in text.GroupBy(c => (Npc: c.Event.Damage?.TargetNpcId ?? c.Event.NpcId,
+            Damage: c.Event.Damage != null, Card: practicePack == null ? null : c.Event.Card?.Id)))
         {
             var used = group.Where(c => _textLanes.ContainsKey((c.Generation, c.Event.Sequence)))
                 .Select(c => _textLanes[(c.Generation, c.Event.Sequence)]).ToHashSet();

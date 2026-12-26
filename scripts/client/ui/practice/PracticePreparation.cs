@@ -6,7 +6,7 @@ using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI.Practice;
 
-/// <summary>修炼准备与运转共用一块盘面。宿主负责持有当前修士和释放本次副本。</summary>
+/// <summary>修炼准备与回放共用一块盘面。开始后只显示本次记录和已经提交的收功结果。</summary>
 public partial class PracticePreparation : Control
 {
     private readonly ObserverArtCatalog art = new();
@@ -38,8 +38,7 @@ public partial class PracticePreparation : Control
     /// <summary>请求关闭准备页，返回进入前的视角。</summary>
     public event Action? BackRequested;
 
-    /// <summary>只在后端完成正式结算后通知探索页更新教程日期。</summary>
-    public event Action<PracticeResult>? Settled;
+    internal bool HasStarted => playback != null || finished;
 
     /// <summary>连接本页的按钮与只读盘面。</summary>
     public override void _Ready()
@@ -107,15 +106,15 @@ public partial class PracticePreparation : Control
         var book = cards.MainGongFaCardId is int id ? GongFaMgr.Instance.GetById(id) : null;
         var method = book == null ? null : CultivationDefineMgr.Instance.Get(book.DefineId);
         GetNode<Label>("%ActorName").Text = actor.GetName();
-        GetNode<Label>("%Realm").Text = PlayerLoadoutAttributes.RealmName(actor, layout.Path);
+        GetNode<Label>("%Realm").Text = PlayerLoadoutAttributes.RealmName(actor);
         GetNode<Label>("%Duration").Text = $"{durationWeeks} 周";
         methodName = method?.DisplayName ?? "未装配主功法";
         GetNode<Label>("%Method").Text = methodName;
         GetNode<Label>("%Scan").Text = method == null ? "—" : BackpackScanPreview.ModeName(method.ScanMode);
         GetNode<Label>("%MethodProgress").Text = method == null ? "—" : $"{book!.CurrentPoint} / {method.MaxPoint}";
         var effect = GetNode<Label>("%PracticeEffect");
-        effect.Visible = !string.IsNullOrWhiteSpace(method?.PracticeDescription);
-        effect.Text = $"修炼效果　{method?.PracticeDescription}";
+        effect.Text = book == null ? "" : CardDefineMgr.Instance.Get(book.DefineId).Desc;
+        effect.Visible = !string.IsNullOrWhiteSpace(effect.Text);
         var progress = GetNode<ProgressBar>("%ProgressBar");
         progress.MaxValue = Math.Max(1, method?.MaxPoint ?? 1);
         progress.Value = book?.CurrentPoint ?? 0;
@@ -134,11 +133,11 @@ public partial class PracticePreparation : Control
         message.Text = message.TooltipText = text;
     }
 
-    /// <summary>开始时移走准备界面，只移动原背包，首次扫描在过场结束后发生。</summary>
-    internal void Begin(PracticeStage stage, Texture2D? portrait)
+    /// <summary>接收完整的闭关记录。背包移动到位后从开场帧开始播放。</summary>
+    internal void Begin(PracticePlayback recording, Texture2D? portrait)
     {
-        if (playback != null) return;
-        playback = new PracticePlayback(stage);
+        if (HasStarted) return;
+        playback = recording;
         stats.GetNode<TextureRect>("Portrait").Texture = portrait;
         start.Disabled = prepare.Disabled = GetNode<Button>("%BackButton").Disabled = true;
         GetViewport().GuiReleaseFocus();
@@ -200,10 +199,11 @@ public partial class PracticePreparation : Control
         Present();
     }
 
-    /// <summary>过场、真实运转和收功互斥。暂停不积累待推进时间，播放结束后不再推进。</summary>
+    /// <summary>过场、回放和收功展示互斥。暂停时不积累播放时间。</summary>
     public override void _Process(double delta)
     {
-        if (playback == null || finished) return;
+        var run = playback;
+        if (run == null || finished) return;
         try
         {
             if (travel < 1)
@@ -211,44 +211,41 @@ public partial class PracticePreparation : Control
                 EnterStage(delta);
                 return;
             }
-            if (playback.Advance(delta)) Present();
-            if (!playback.Complete) return;
-            var result = CultivationMgr.Instance.SettlePractice(playback.Stage);
-            Finish($"{methodName}　收功 · {result.DurationWeeks} 周",
-                $"功法进度 +{result.MethodGain}　　 修为 +{result.RealmGain}　　 新增伤势 {result.Stage.GainedWounds.Count}");
-            Settled?.Invoke(result);
+            if (run.Advance(delta)) Present();
+            if (run.Complete) Finish(run.Replay);
         }
         catch (Exception error)
         {
             GD.PushError(error.ToString());
-            if (!finished) Finish("修炼中断", error.Message);
+            ShowInterruptedResult(run.Replay);
         }
     }
 
     private void TogglePause()
     {
-        if (playback == null || finished || playback.Skipping) return;
+        if (playback == null || finished) return;
         playback.TogglePause();
         Present();
     }
 
     private void Skip()
     {
-        if (playback == null || finished || playback.Skipping) return;
-        controls.Hide();
+        if (playback == null || finished) return;
         playback.Skip();
-        Present();
+        try { Present(); }
+        finally { Finish(playback.Replay); }
     }
 
     private void Present()
     {
         if (playback == null || finished) return;
-        var stage = playback.Stage;
+        var frame = playback.Current;
+        var snapshot = playback.Snapshot;
         var npc = playback.Display;
-        bool playing = !playback.Paused && !playback.Skipping && !stage.IsFinished;
+        bool playing = !playback.Paused && !snapshot.IsFinished;
         arena.PresentationFrozen = !playing;
-        grid.Submit(npc, stage.TicksPerRow, playing, playback.Latest.Backpack, stage.Soul.Guid,
-            stage.CurrentTick, playing ? playback.Speed : 0);
+        grid.Submit(npc, snapshot.TicksPerBatch, playing, snapshot.Participants[0].Backpack, snapshot.CombatSeed,
+            snapshot.Tick, playing ? playback.Speed : 0);
         effects.Submit(playback.Cues);
         stats.GetNode<Label>("Name").Text = npc.Name;
         stats.GetNode<Label>("Hp/Value").Text = Amount(npc.Hp, npc.HpMax);
@@ -257,22 +254,40 @@ public partial class PracticePreparation : Control
         stats.GetNode<Label>("Shield/Value").Text = npc.Shield.ToString();
         pause.Text = playback.Paused ? "继续" : "暂停";
         speed.Text = $"×{playback.Speed:g}";
-        runTitle.Text = $"{methodName}　闭关 {stage.CompletedWeeks} / {stage.DurationWeeks} 周";
-        report.Text = playback.Skipping ? "正在收功…" : $"基础修炼 +{stage.BasePoints}　　 背包运转 +{stage.OperationPoints}";
+        runTitle.Text = $"{methodName}　闭关 {frame.CompletedWeeks} / {playback.Replay.Result.DurationWeeks} 周";
+        report.Text = $"基础修炼 +{frame.BasePoints}　　 背包运转 +{frame.OperationPoints}";
     }
 
     private static string Amount(int current, int? limit) => limit.HasValue ? $"{current}/{limit.Value}" : current.ToString();
 
-    private void Finish(string title, string detail)
+    internal void ShowInterruptedResult(PracticeReplay replay)
     {
+        if (finished) return;
+        columns.Hide();
+        shade.Hide();
+        meditation.Hide();
+        Finish(replay, "回放中断，已收功");
+    }
+
+    private void Finish(PracticeReplay replay, string status = "收功")
+    {
+        var result = replay.Result;
+        string bookLimit = result.MethodGain < result.BasePoints + result.OperationPoints ? "（功法已满）" : "";
+        string realmLimit = result.RealmGain < result.MethodGain
+            ? replay.HasRealm ? "（修为已满）" : "（未入境）"
+            : "";
         finished = true;
         SetProcess(false);
+        // 收功页保留盘面末帧和结果文字，释放整段回放。
+        playback = null;
         arena.PresentationFrozen = true;
         controls.Hide();
         stageHud.Show();
         stageHud.Modulate = Colors.White;
-        runTitle.Text = title;
-        report.Text = report.TooltipText = detail;
+        runTitle.Text = $"{methodName}　{status} · {result.DurationWeeks} 周";
+        report.Text = report.TooltipText =
+            $"基础练功 +{result.BasePoints}　背包运转 +{result.OperationPoints}\n" +
+            $"功法进度 +{result.MethodGain}{bookLimit}　修为 +{result.RealmGain}{realmLimit}　新增伤势 {result.Stage.GainedWounds.Count}";
         leave.Show();
         leave.GrabFocus();
     }

@@ -51,7 +51,9 @@ public partial class TestHome : Control
             GetNode<Control>("%LeaveLoadoutSession").Hide();
             GetNode<Button>("%CardLoadout").GrabFocus();
         };
-        if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-hex-backpack"))
+        if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-tutorial-combat"))
+            _ = PlayerLoadoutHostCheck.CheckTutorialCombat(this);
+        else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-hex-backpack"))
             _ = PlayerLoadoutHostCheck.CheckHexBackpack(this);
         else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-player-loadout-host"))
             _ = PlayerLoadoutHostCheck.Run(this);
@@ -124,7 +126,7 @@ public partial class TestHome : Control
         var birth = NpcDefineMgr.ToBirthContext(template);
         birth.AssemblySource = NpcAssemblySource.Player;
         // 测试角色从空丹田开始。按真实获得流程附加已配置的演示卡。
-        birth.Set("InitCultivationLevel", 1);
+        birth.Set("InitRealmId", "ling_qi_refining");
         birth.Set("InitialCardIds", new[] { "card_jin_slash", "card_jin_heavy_slash", "card_monster_langya" });
         birth.Set("InitGongFa", new List<InitGongFaEntry>
         {

@@ -10,18 +10,18 @@ namespace UnityWorld.Game.Domain
         internal long? PresentationContestId { get; set; }
 
         /// <summary>处理卡牌扫描末格，尝试发动或通知未能发动</summary>
-        internal void ResolveScanEnd(ref bool activationUsed)
+        internal void ResolveScanEnd(ref bool contestUsed)
         {
             // 充能可以在同一 Tick 扫多批。上次已结算的卡按实际蓄灵进入下一次扫描。
             ReLoad();
             var wasFrozen = IsFrozen;
-            if (!wasFrozen && !activationUsed && CanUseAtScanEnd())
+            if (!wasFrozen && !(StartsContest && contestUsed) && CanUseAtScanEnd())
             {
-                CommitScanUse(ref activationUsed);
+                CommitScanUse(ref contestUsed);
                 return;
             }
 
-            // 本批额度已用、缺灵或冻结也算一次真实末格。主词先处理失败，再解冻。
+            // 拼点机会已用、缺灵或冻结也算一次真实末格。主词先处理失败，再解冻。
             CallMainKeyword("OnScanEnd", CreateCtx(), false);
             if (wasFrozen) ConsumeFreezeAtScanEnd();
         }
@@ -33,15 +33,15 @@ namespace UnityWorld.Game.Domain
             return CallMainKeyword("CanCommitScan", CreateCtx()) is true;
         }
 
-        /// <summary>占用本批发动名额，支付灵元并提交用卡</summary>
-        private void CommitScanUse(ref bool activationUsed)
+        /// <summary>支付灵元并提交用卡，只有拼点牌占用本批拼点机会。</summary>
+        private void CommitScanUse(ref bool contestUsed)
         {
             Scene.ThrowIfEventAborted();
             var paidMana = AssignedElements.ToArray();
             var resourcesBefore = Scene.PresentationRecordingEnabled
                 ? Stage.PresentationCopy(paidMana.Select(e => e.ToString())) : null;
-            // 先提交公共资源和次数。主词在表现记录和玩法事件之前提交自己的阶段及额度。
-            activationUsed = true;
+            // 资格通过后、回调前占用机会。后续非拼点牌发动时不能清掉已占用的机会。
+            if (StartsContest) contestUsed = true;
             ClearAssignedMana();
             UseCount++;
             var parentOrigin = Scene.CapturePresentationOrigin();

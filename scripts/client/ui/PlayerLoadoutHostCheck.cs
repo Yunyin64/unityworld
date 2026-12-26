@@ -116,7 +116,25 @@ internal static partial class PlayerLoadoutHostCheck
         Click(game.Root, eventPosition);
         await Frames(game, 1);
         Check(pressed == 0, "配装打开时点击穿透到宿主。");
-        await CheckCultivationWeek(overlay, actor);
+        // 过周用独立修士，不让前面装备和伤势场景的最终配装决定能否过线。
+        var birth = NpcDefineMgr.ToBirthContext(new NpcDefine
+        {
+            ID = "test_week_main", InitRealmId = "ling_qi_refining",
+            InitGongFa = [new() { DefineId = "jin_fa", CurrentPoint = 45 }]
+        });
+        birth.AssemblySource = NpcAssemblySource.Player;
+        var student = NpcMgr.Instance.Birth(birth);
+        try
+        {
+            Check(student.SelectMainGongFa(student.GetAllSlots().Single().Id).Success, "装上 45 点金法");
+            overlay.Open(student);
+            await CheckCultivationWeek(overlay, student);
+        }
+        finally
+        {
+            overlay.Open(actor);
+            NpcMgr.Instance.Remove(student.Id);
+        }
         await CheckPinnedRewardNodes(overlay, actor);
         overlay.Close();
         await Frames(game, 2);
@@ -126,7 +144,7 @@ internal static partial class PlayerLoadoutHostCheck
         Check(ReferenceEquals(NpcMgr.Instance.GetById(actor.Id), actor), "共享宿主丢失当前角色。");
 
         var second = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
-        NpcMgr.Instance.Add(second.Id, second);
+        Check(NpcMgr.Instance.Add(second.Id, second), "第二名角色未成功登记。");
         var other = scene.Instantiate<PlayerCardLoadout>();
         other.Closed += other.QueueFree;
         host.AddChild(other);

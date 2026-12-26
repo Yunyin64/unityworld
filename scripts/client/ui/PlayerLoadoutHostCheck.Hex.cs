@@ -36,7 +36,7 @@ internal static partial class PlayerLoadoutHostCheck
                     InitStat = new() { ["QiXue"] = 10, ["TiPo"] = 10, ["QiGan"] = 10, ["LingJi"] = 10,
                         ["ShenShi"] = 16, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10 }
                 }, NpcAssemblySource.Player);
-                NpcMgr.Instance.Add(actor.Id, actor);
+                Check(NpcMgr.Instance.Add(actor.Id, actor), "六边形背包用角色未成功登记。");
                 foreach (string id in new[] { "Ling_ZeYuan", "Ling_GuiYuan", "Ling_YuQi" })
                     CultivationMgr.Instance.AddCultivation(actor, id, 16);
                 actor.GainCard("card_jin_heavy_slash");
@@ -87,7 +87,7 @@ internal static partial class PlayerLoadoutHostCheck
         var draft = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "hex_path_player");
         draft.NpcFields.InitStat["ShenShi"] = 16;
         var actor = NpcMgr.Instance.AssembleGenerated(draft.NpcFields, NpcAssemblySource.Player);
-        NpcMgr.Instance.Add(actor.Id, actor);
+        Check(NpcMgr.Instance.Add(actor.Id, actor), "道途切换用角色未成功登记。");
         CultivationMgr.Instance.AddCultivation(actor, "hex_check_Wu", 0);
         CultivationMgr.Instance.AddCultivation(actor, "hex_check_Hun", 0);
         actor.GainEquip("card_fabao_jian", "long_sword");
@@ -273,6 +273,12 @@ internal static partial class PlayerLoadoutHostCheck
         Check(mode.Contains("从功法格扩圈") && mode.Contains("从上到下") &&
             subTip.GetNode<Label>("%Cultivation").Text.Contains("16/150") && subTip.GetNode<Label>("%Reward").Text.Contains("30") &&
             subTip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center"), "副功法详情区分出战扫法、圆心及修行节点");
+        var wheel = CultivationDefineMgr.Instance.Get("Ling_WuXinLunZhuan");
+        var wheelCard = CardDefineMgr.Instance.Get(wheel.ID);
+        var wheelTip = CardTipData.Definition(wheelCard, null, null, wheelCard.GetShape(), wheel,
+            PlayerLoadoutAttributes.RewardName, points: wheel.Points[1].Threshold);
+        Check(wheelTip.Reward.Contains("灵气射击") && wheelTip.Reward.Contains("灵盾术") && !wheelTip.Reward.Contains('\n'),
+            "功法详情的下一进度位置同时说明攻防两份奖励");
         await Capture(tree, "hex-tips.png");
         DetailTips.ClearPinnedCards(overlay);
         overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 0;
@@ -323,19 +329,24 @@ internal static partial class PlayerLoadoutHostCheck
         var action = BehaviorMgr.Instance.GetCards(actor.Id).First(card => card.DefineId == "Behavior_practice");
         var page = GD.Load<PackedScene>("res://scenes/practice/practice_preparation.tscn").Instantiate<PracticePreparation>();
         home.AddChild(page);
-        PracticeStage? stage = null;
-        int settlements = 0;
+        var definition = BehaviorCardDataMgr.Instance.Get(action.DefineId);
+        var book = actor.GetMainGongFa()!;
+        int points = book.CurrentPoint, realm = actor.PracticeData.RealmProgress, usage = action.UsageCount;
+        var date = WorldTime.CurrentDate;
+        PracticePlayback? playback = null;
         try
         {
             page.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            page.Open(actor, BehaviorCardDataMgr.Instance.Get(action.DefineId).DurationWeeks);
+            page.Open(actor, definition.DurationWeeks);
+            var effect = page.GetNode<Label>("%PracticeEffect");
+            Check(effect.Visible && effect.Text == CardDefineMgr.Instance.Get(book.DefineId).Desc,
+                "修炼准备页展示主功法卡面上的完整效果说明");
             page.StartRequested += () =>
             {
-                var prepared = CultivationMgr.Instance.PreparePractice(actor, action.Id);
-                stage = prepared.Stage ?? throw new InvalidOperationException(prepared.Issue);
-                page.Begin(stage, null);
+                var (replay, issue) = PracticeReplay.Run(actor, action.Id);
+                playback = new PracticePlayback(replay ?? throw new InvalidOperationException(issue));
+                page.Begin(playback, null);
             };
-            page.Settled += _ => settlements++;
             await Frames(tree, 3);
             var board = page.GetNode<BackpackView>("%Board");
             var arena = page.GetNode<ObserverArena>("%Arena");
@@ -343,33 +354,51 @@ internal static partial class PlayerLoadoutHostCheck
             var before = board.GetGlobalRect().GetCenter();
             Check(!arena.Visible && !start.Disabled, "正式配装可开始，准备时未显示战斗舞台");
             Click(tree.Root, start.GetGlobalTransformWithCanvas() * (start.Size / 2));
-            var run = stage ?? throw new InvalidOperationException("点击开始没有创建闭关副本");
+            var run = playback ?? throw new InvalidOperationException("点击开始没有取得完整闭关回放");
+            var result = run.Replay.Result;
+            var last = run.Replay.Frames[^1];
+            bool SettledOnce() => action.UsageCount == usage + 1 && book.CurrentPoint == points + result.MethodGain &&
+                actor.PracticeData.RealmProgress == realm + result.RealmGain && WorldTime.CurrentDate == date;
+            Check(SettledOnce() && run.Replay.Frames.Count == definition.RunTicks + 1 &&
+                run.Snapshot.Tick == 0 && run.Current.CompletedWeeks == 0 && run.Current.BasePoints == 0 &&
+                run.Current.OperationPoints == 0 && last.Presentation.Snapshot.IsFinished &&
+                last.CompletedWeeks == result.DurationWeeks && last.BasePoints == result.BasePoints &&
+                last.OperationPoints == result.OperationPoints, "进入舞台前已结算，回放仍停在开场且末帧收益完整");
             var timeout = Godot.Time.GetTicksMsec() + 5000;
-            while (run.CurrentTick == 0 && Godot.Time.GetTicksMsec() < timeout)
+            while (run.Snapshot.Tick == 0 && Godot.Time.GetTicksMsec() < timeout)
             {
                 Check(board.IsVisibleInTree(), "背包在过场中消失");
                 await Frames(tree, 1);
             }
             var at = board.GetGlobalRect().GetCenter();
             var target = page.GetNode<Control>("%StageSlot").GetGlobalRect().GetCenter();
-            Check(run.CurrentTick > 0 && ReferenceEquals(page.GetNode<ObserverBackpackView>("%Grid").Board, board) &&
+            Check(run.Snapshot.Tick > 0 && ReferenceEquals(page.GetNode<ObserverBackpackView>("%Grid").Board, board) &&
                 arena.IsVisibleInTree() && !start.IsVisibleInTree() && page.GetNode<Control>("%Seated").IsVisibleInTree() &&
-                at.IsEqualApprox(target) && at.X > before.X && at.Y < before.Y, "同一块背包移到舞台中上方后启动");
+                at.IsEqualApprox(target) && at.X > before.X && at.Y < before.Y, "同一块背包移到舞台中上方后开始回放");
             Press(page.GetNode<Button>("%Pause"));
-            int heldTick = run.CurrentTick;
+            int heldTick = run.Snapshot.Tick;
+            double speed = run.Speed;
+            Press(page.GetNode<Button>("%Speed"));
             await tree.ToSignal(tree.CreateTimer(.25), SceneTreeTimer.SignalName.Timeout);
-            Check(run.CurrentTick == heldTick, "暂停期间仍推进了闭关");
+            Check(run.Paused && run.Speed != speed && run.Snapshot.Tick == heldTick && SettledOnce(),
+                "暂停中换速不推进画面，不改已提交的闭关结果");
             await Capture(tree, "practice-stage.png");
             Press(page.GetNode<Button>("%Skip"));
-            timeout = Godot.Time.GetTicksMsec() + 5000;
-            while (settlements == 0 && Godot.Time.GetTicksMsec() < timeout) await Frames(tree, 1);
-            Check(settlements == 1 && run.IsFinished && run.CurrentTick == run.MaxTicks &&
-                page.GetNode<Button>("%Leave").IsVisibleInTree(), "从暂停跳过仍跑完原局并收功一次");
+            Check(run.Complete && run.Snapshot.Tick == definition.RunTicks && ReferenceEquals(run.Current, last) &&
+                page.GetNode<Button>("%Leave").IsVisibleInTree() && SettledOnce(),
+                "暂停后跳过当场显示原记录的末帧和收功结果，不补跑或重复提交");
+
+            // 同一份记录从头播到尾，不重开闭关，也不依赖场景中仍有一个 Stage。
+            var normal = new PracticePlayback(run.Replay);
+            normal.Start();
+            for (int i = 0; i < definition.RunTicks + 100 && !normal.Complete; i++)
+                normal.Advance(1 / BattleObserverSession.TicksPerSecond);
+            Check(normal.Complete && ReferenceEquals(normal.Current, last) && SettledOnce(),
+                "完整回放和直接跳过到达同一末帧，使用次数、功法和境界均未重复写回");
         }
         finally
         {
             page.SetProcess(false);
-            stage?.Cleanup();
             page.QueueFree();
             await Frames(tree, 1);
         }

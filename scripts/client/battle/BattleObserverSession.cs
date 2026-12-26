@@ -17,8 +17,6 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     private readonly BattleSnapshotProjector _projector = new();
     private BattleRecordCollector? _collector;
     private readonly bool _observePresentation;
-    private long _lastPresentationSequence;
-    private int presentationTraceOffset;
     private readonly bool _observeEvents;
     private CombatStage? _scene;
     private bool _initialized;
@@ -174,18 +172,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
     public BattleSnapshot CaptureSnapshot()
     {
         if (_scene == null || _disposed) return CurrentSnapshot;
-        var combatants = _scene.GetCombatants();
-        var player = combatants[mainPlayerId];
-        var target = player.IsActive ? player.GetTarget() : null;
-        int? targetId = target is { IsActive: true } && combatants.ContainsKey(target.Id) ? target.Id : null;
-        return new(_scene.CurrentTick, WorldTime.CurrentTick, TicksPerBatch: _scene.TicksPerRow, _scene.IsFinished,
-            Array.AsReadOnly(combatants.Values.OrderBy(n => n.Id).Select(_projector.CopyNpc).ToArray()), _result, Diagnostic)
-        {
-            MainPlayerId = mainPlayerId,
-            CurrentTargetId = targetId,
-            CombatSeed = Case.CombatSeed,
-            ParticipantOrder = participantOrder
-        };
+        return _projector.CopyCombat(_scene, mainPlayerId, participantOrder, _result, Diagnostic);
     }
 
     /// <summary>Copy current state and the complete original trace for a canonical per-Tick comparison.</summary>
@@ -194,17 +181,7 @@ public sealed class BattleObserverSession : IBattleObserverState, IDisposable
 
     private void PublishFrame()
     {
-        var events = _scene!.DrainPresentationEvents();
-        var trace = _scene.TraceLog;
-        var strikePoints = BattleStrikePoints.Capture(CurrentSnapshot, events, trace.Skip(presentationTraceOffset));
-        presentationTraceOffset = trace.Count;
-        var first = events.Count == 0 ? _lastPresentationSequence : events[0].Sequence;
-        if (events.Count != 0) _lastPresentationSequence = events[^1].Sequence;
-        var batch = new BattlePresentationFrame(BattlePresentationFrame.CurrentSchemaVersion, SessionId,
-            CurrentSnapshot.Tick, CurrentSnapshot.Tick == 0, CurrentSnapshot, events, first, _lastPresentationSequence)
-        {
-            StrikePoints = strikePoints
-        };
+        var batch = _projector.TakeCombatFrame(_scene!, CurrentSnapshot, SessionId);
         CurrentPresentationFrame = batch;
         if (PresentationCommitted != null)
             foreach (Action<BattlePresentationFrame> sink in PresentationCommitted.GetInvocationList())

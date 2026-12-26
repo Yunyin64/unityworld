@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 
@@ -28,18 +29,28 @@ public partial class DetailTips
     internal static string TraitStatName(string key) => key switch
     {
         "HpMax" => "生命上限", "MpMax" => "灵力上限", "HpZeroRecoverRate" => "濒危回复",
-        _ => StatDefineMgr.Instance.Get(key)?.DisplayName ?? key
+        _ => StatDefineMgr.Instance?.Get(key)?.DisplayName ?? key
     };
 
-    // 角色面板和浮层共用相同单位，回复比例的固定修正按百分点显示。
-    internal static string TraitAmount(TraitModifierData mod)
+    internal static string TraitAmount(TraitModifierData mod) => StatAmount(mod.StatId,
+        string.Equals(mod.Type, "percent", StringComparison.OrdinalIgnoreCase) ? ModifierType.Percent : ModifierType.Flat,
+        mod.Value);
+
+    // 特质和功法共用属性名称和单位。回复比例的固定增减按百分点显示。
+    internal static string StatAmount(string statId, ModifierType type, float value, string? displayName = null)
     {
-        string name = TraitStatName(mod.StatId);
-        bool percent = string.Equals(mod.Type, "percent", StringComparison.OrdinalIgnoreCase);
-        bool ratio = mod.StatId == "HpZeroRecoverRate";
-        float amount = percent || ratio ? mod.Value * 100 : mod.Value;
-        string unit = percent ? "%" : ratio ? " 个百分点" : "";
-        return $"{name} {amount:+0.##;-0.##;0}{unit}";
+        string name = displayName ?? TraitStatName(statId);
+        bool ratio = statId == "HpZeroRecoverRate";
+        string target = ratio ? $"{value * 100:0.##}%" : $"{value:0.##}";
+        return type switch
+        {
+            ModifierType.Percent => $"{name} {value * 100:+0.##;-0.##;0}%",
+            ModifierType.Override => $"{name} 设为 {target}",
+            ModifierType.ClampMin => $"{name} 最低 {target}",
+            ModifierType.ClampMax => $"{name} 最高 {target}",
+            _ when ratio => $"{name} {value * 100:+0.##;-0.##;0} 个百分点",
+            _ => $"{name} {value:+0.##;-0.##;0}"
+        };
     }
 
     private static InfoTipData TraitInfo(TraitDefine trait, bool fromEra)

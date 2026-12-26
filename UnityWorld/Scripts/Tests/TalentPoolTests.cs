@@ -401,28 +401,32 @@ namespace UnityWorld.Tests
             var manager = NpcMgr.Instance;
             DomainMgrBase<Npc> registry = manager;
             var template = new NpcDefine { ID = "talent-registration", InitialTraits = [unique.ID] };
+            var invalidBirth = new BirthContext { AssemblySource = NpcAssemblySource.Template };
+            Check(manager.Birth(invalidBirth) == null && invalidBirth.MainNpc == null &&
+                manager.AssembleGenerated(template, NpcAssemblySource.Template) == null,
+                "模板不能从出生或随机装配入口绕过正式装配");
             var first = manager.AssembleGenerated(template);
             var second = manager.AssembleGenerated(template);
             Check(manager.TraitSystem.CountHeld(unique.ID) == 0, "临时角色占用天道库存");
-            manager.Add(first.Id, first);
-            registry.Add(first.Id, first);
-            Reject(() => registry.Add(second.Id, second), "临时装配绕过唯一名额");
+            Check(!manager.Add(first.Id, second) && manager.Count == 0, "实例编号与登记编号不符仍可接入");
+            Check(manager.Add(first.Id, first) && registry.Add(first.Id, first), "同一角色应可重复确认登记");
+            Check(!registry.Add(second.Id, second), "临时装配绕过唯一名额");
             Check(manager.GetById(first.Id) == first && manager.GetById(second.Id) == null &&
                 manager.TraitSystem.CountHeld(unique.ID) == 1, "重复登记或接入失败后库存不符");
             manager.Remove(first.Id);
-            Reject(() => manager.Add(first.Id, first), "已注销的角色可重新入世");
-            registry.Add(second.Id, second);
+            Check(!manager.Add(first.Id, first), "已注销的角色可重新入世");
+            Check(registry.Add(second.Id, second), "释放份额后临时装配无法重新登记");
             Check(manager.TraitSystem.CountHeld(unique.ID) == 1, "释放份额后重试登记失败");
             manager.Remove(second.Id);
 
             var incomplete = manager.AssembleGenerated(template);
             manager.BioSystem.Unregister(incomplete.Id);
-            Reject(() => manager.Add(incomplete.Id, incomplete), "缺少生理数据仍可登记");
+            Check(!manager.Add(incomplete.Id, incomplete), "缺少生理数据仍可登记");
             manager.Remove(incomplete.Id);
             var shell = new Npc(manager.Soul.NewId());
-            Reject(() => registry.Add(shell.Id, shell), "未装配的角色仍可登记");
+            Check(!registry.Add(shell.Id, shell), "未装配的角色仍可登记");
             manager.BioSystem.OnEntityBorn(new BirthContext { MainNpc = shell });
-            Reject(() => registry.Add(shell.Id, shell), "缺少特质表仍可登记");
+            Check(!registry.Add(shell.Id, shell), "缺少特质表仍可登记");
             manager.Remove(shell.Id);
             Check(manager.Count == 0 && manager.TraitSystem.CountHeld(unique.ID) == 0, "入世校验残留角色或库存");
         }

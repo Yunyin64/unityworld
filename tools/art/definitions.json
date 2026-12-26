@@ -577,8 +577,7 @@
         "area": "战外人物修正",
         "use": "核对人物修正的实际影响。若向玩家单独展示，须能辨认来源和作用。",
         "names": {
-            "npc_mod_example": "示例NPC修正",
-            "npc_mod_lun_zhuan_mana_draw": "每轮基础抽灵 +1"
+            "npc_mod_example": "示例NPC修正"
         }
     },
     "tileModifier": {

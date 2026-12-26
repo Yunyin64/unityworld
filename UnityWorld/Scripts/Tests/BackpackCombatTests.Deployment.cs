@@ -2,12 +2,107 @@ using UnityWorld.Core;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.Domain.Combat;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Tests
 {
     /// <summary>验证部署落位、主动召回和召回后的再次部署。</summary>
     public static partial class BackpackCombatTests
     {
+        private static void ExplorationActions()
+        {
+            // 第一排为主功法、横三格探索、空格。第二排的空格为 0、1、3。
+            // 横二格物品只有一个落点，单格物品有四个，两张牌仍各占一次抽选机会。
+            var seen = new HashSet<int>();
+            for (int seed = 1; seed <= 12; seed++) Run("choice", seed);
+            Check(seen.SetEquals([1, 2]), "不同种子能抽到两种占格的物品");
+            foreach (var mode in new[] { "empty", "spell", "sp", "space" }) Run(mode, 41);
+
+            void Run(string mode, int seed)
+            {
+                var npc = Npc(5, 2);
+                var action = Place(npc, "Behavior_explore", 1, 0);
+                var behavior = action.GetBehaviorCard()!;
+                Place(npc, "bp_focus", mode == "space" ? 1 : 2, 1);
+                Place(npc, "bp_focus", mode == "space" ? 3 : 4, 1);
+                if (mode == "sp") npc.Stats.AddModifier("SpMax", StatModifier.Override(6, "explore-sp"));
+                void Reserve(Card card) => Check(npc.AssignToReserve(card.Id).Success, $"候补装配 {card.DefineId}");
+                if (mode != "empty") Reserve(npc.GainCard("bp_focus"));
+                if (mode is "choice" or "space") Reserve(npc.GainCard("card_item_jian_nang"));
+                if (mode is "choice" or "sp") Reserve(npc.GainCard("card_item_shou_bao_hu_lu"));
+                if (mode == "choice")
+                {
+                    var tooWide = npc.GainCard("card_item_chang_ming_deng");
+                    tooWide.BaseData.Shape = [new(0, 0), new(1, 0), new(2, 0)];
+                    Reserve(tooWide);
+                }
+
+                Check(NpcMgr.Instance.Add(npc.Id, npc), "临时构筑入世后才能参与培养");
+                var date = new WorldDate(6);
+                var train = TrainMgr.Instance.Create(npc, date, "opening");
+                var scene = new CombatStage();
+                try
+                {
+                    var init = scene.Init(seed, [(npc, CombatTeam.TeamA), (Npc(), CombatTeam.TeamB)], 200);
+                    Check(init.Success, string.Join("、", init.Issues));
+                    scene.PreStart();
+                    scene.Start();
+                    scene.EnablePresentationRecording(true);
+                    var owner = scene.GetCombatants()[npc.Id];
+                    var source = Card(scene, npc, action);
+                    Check(source.GetSize() == 3 && source.GetKeywords().Contains("Active") &&
+                        source.GetKeywords().Contains("Behavior") && source.GetManaCost().Count == 1 &&
+                        source.GetManaCost()[ElementType.None] == 3, "正式探索为三格、三任意主动行为");
+                    var items = owner.GetReserve().Where(item => item.GetKeywords().Contains("Item")).OrderBy(item => item.Id).ToArray();
+                    IReadOnlyList<BackpackPosition> Positions(StageCard item) =>
+                        owner.Backpack.FindPlacementAnchors(item.BaseData.Shape, StageCardSlideType.Random, []);
+                    StageCard expected = null;
+                    BackpackPosition? landing = null;
+                    if (mode == "choice")
+                    {
+                        var valid = items.Where(item => Positions(item).Count > 0).ToArray();
+                        Check(items.Length == 3 && valid.Length == 2 && valid.Select(item => Positions(item).Count).Order().SequenceEqual([1, 4]),
+                            "只保留两张能放下的物品，不按空格数加权");
+                        var random = new SoulData(seed);
+                        expected = valid[random.Random(0, 2)];
+                        var positions = Positions(expected);
+                        landing = positions[positions.Count == 1 ? 0 : random.Random(0, positions.Count)];
+                        seen.Add(expected.GetSize());
+                    }
+                    if (mode == "sp") Check(owner.GetSp() == owner.GetSpMax() && Positions(items.Single()).Count > 0,
+                        "有空格但必须先释放探索的 SP");
+                    if (mode == "space") Check(Positions(items.Single()).Count == 0 && owner.CanDeploy(items.Single()),
+                        "SP 足够但必须先腾出探索的连续格");
+
+                    bool used = false;
+                    Check(source.TryChargeMana(ElementType.Jin) && source.TryChargeMana(ElementType.Mu) &&
+                        source.TryChargeMana(ElementType.Shui), "三种不同灵元可支付探索");
+                    source.ResolveScanEnd(ref used);
+                    var paid = scene.ReadPresentationEvents().Single(fact =>
+                        fact.Kind == StagePresentationKind.CardUsed && fact.Card?.Id == source.Id);
+                    Check(used && paid.CardUsed.Before.Count == 3 && paid.CardUsed.After.Count == 0 &&
+                        source.LitCount == 0 && source.UseCount == 1 && source.ApplyCount == 1 &&
+                        owner.GetReserve().Contains(source) && owner.Backpack.GetCardPosition(source.Id) == null,
+                        mode + " 正常占用发动机会并支付，部署落空也召回自身");
+                    var deployed = owner.GetField().Where(card => items.Contains(card)).ToArray();
+                    Check(expected == null ? deployed.Length == 0 : deployed.SequenceEqual([expected]) &&
+                        owner.Backpack.GetCardPosition(expected.Id) == landing, "先按实例抽一张，再从该牌的合法落点中抽取");
+                    Check(owner.GetReserve().Count(card => card.DefineId == "bp_focus") == (mode == "empty" ? 0 : 1),
+                        "候补非物品始终不参与部署");
+                    if (mode is "space" or "sp") Check(Positions(items.Single()).Count > 0 && owner.CanDeploy(items.Single()),
+                        "召回后本可部署，但本次不会再补一次部署");
+                    Check(behavior.UsageCount == 0 && train.CurrentDate == date && StoryMgr.Instance.KarmaCount(npc.Id) == 1 &&
+                        StoryMgr.Instance.GetPending(npc) == null, "局内动作不改变行为计次、培养日期或个人劫缘池");
+                }
+                finally
+                {
+                    scene.Cleanup();
+                    TrainMgr.Instance.Finish(train.Id);
+                    NpcMgr.Instance.Remove(npc.Id);
+                }
+            }
+        }
+
         private static void DeploymentLanding()
         {
             var npc = Npc(8, 3);

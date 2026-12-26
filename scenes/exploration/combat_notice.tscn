@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/exploration/CombatNotice.cs" id="view"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/caption.tres" id="ink"]
+
+[node name="CombatNotice" type="PanelContainer"]
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("ink")
+script = ExtResource("view")
+
+[node name="Text" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Story" type="Label" parent="Text"]
+layout_mode = 2
+theme_type_variation = &"InverseReading"
+horizontal_alignment = 1
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="Wounds" type="HFlowContainer" parent="Text"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/h_separation = 10
+mouse_filter = 2

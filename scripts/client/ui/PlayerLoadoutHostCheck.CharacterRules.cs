@@ -17,7 +17,7 @@ internal static partial class PlayerLoadoutHostCheck
     {
         var tree = overlay.GetTree();
         var actor = NpcMgr.Instance.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
-        NpcMgr.Instance.Add(actor.Id, actor);
+        Check(NpcMgr.Instance.Add(actor.Id, actor), "卡牌详情用角色未成功登记。");
         int mainId = actor.GetStageCardSnapshot().MainGongFaCardId!.Value;
         CultivationMgr.Instance.AddCultivation(actor, "wu_stone_body", 180);
         overlay.Open(actor);
@@ -57,9 +57,9 @@ internal static partial class PlayerLoadoutHostCheck
         var practice = tip.GetNode<CheckButton>("%Practice");
         var description = tip.GetNode<Label>("%Description");
         var effect = tip.GetNode<Control>("%EffectPanel");
-        Check(practice.Visible && effect.GetIndex() < practice.GetIndex() && description.Visible &&
+        Check(!practice.Visible && effect.Visible && description.Visible &&
             description.Text == CardDefineMgr.Instance.Get(method.DefineId).Desc,
-            "效果区应原样显示功法文案，修炼操作位于下方。");
+            "效果区原样显示功法文案，详情不提供独立选书按钮。");
         var equipment = Tip(sword.Name).GetNode<Label>("%Equipment").Text;
         Check(equipment.Contains("攻击") && equipment.Contains("防御") && equipment.Contains("速度") &&
             equipment.Contains("装备中") == sword.IsEquipped, "法宝属性或装备状态错误。");
@@ -76,12 +76,11 @@ internal static partial class PlayerLoadoutHostCheck
             second.GetNode<Label>("%Cultivation").Text.Contains("180/180　已修满") &&
             !second.GetNode<Label>("%Reward").Visible, "同名功法须各自显示进度，修满时收起下一节点。");
         var secondPractice = second.GetNode<CheckButton>("%Practice");
-        Click(tree.Root, secondPractice.GetGlobalTransformWithCanvas() * (secondPractice.Size / 2));
-        Check(secondPractice.ButtonPressed && !practice.ButtonPressed && actor.GetNowGongFaData()?.Id == finished.Id,
-            "固定详情的修炼开关未写入所选的同名功法实例。");
+        Check(!secondPractice.Visible && !practice.Visible && actor.GetMainGongFa()?.Id == mainId,
+            "打开同名功法详情不切换正式主功法。");
         DetailTips.ClearPinnedCards(overlay);
         Check(!layer.GetChildren().OfType<CardTip>().Any(panel => panel.IsVisibleInTree()), "关闭后出现残留详情。");
-        GD.Print("CARD_TIP_LOADOUT_OK stone=100/180 reward=金甲 dantian=(3,3) equipment=(4,1) practice=input");
+        GD.Print("CARD_TIP_LOADOUT_OK stone=100/180 reward=金甲 dantian=(3,3) equipment=(4,1) practice=main");
     }
 
     // 验证配装与角色属性、修炼、伤口及战斗快照的联动。
@@ -96,10 +95,14 @@ internal static partial class PlayerLoadoutHostCheck
         Check(overlay.GetNode<Label>("%Realm").Text == "练气期" && overlay.GetNode<Label>("%Path").Text == "灵" &&
             overlay.GetNode<Label>("%Hp").Text == actor.GetHpMax().ToString(),
             "境界、道途或生命上限未按角色状态显示。");
-        Check(!total.Visible && method.Text.Contains("40 / 100"),
-            "总修为缺失态或功法进度错误。");
-        stats.ShowCharacter(actor, layout, 64, 100);
-        Check(total.Text.Contains("64 / 100") && method.Text.Contains("40 / 100"), "总修为覆盖了主功法修行点。");
+        int original = actor.PracticeData.RealmProgress;
+        int limit = actor.PracticeData.CurrentRealm!.ProgressRequired;
+        Check(total.Visible && total.Text.Contains($"{original} / {limit}") && method.Text.Contains("40 / 100"),
+            "总修为按修士境界显示，功法单独显示。");
+        actor.PracticeData.RealmProgress = 64;
+        stats.ShowCharacter(actor, layout);
+        Check(total.Text.Contains($"64 / {limit}") && method.Text.Contains("40 / 100"), "总修为覆盖了主功法修行点。");
+        actor.PracticeData.RealmProgress = original;
         stats.ShowCharacter(actor, layout);
         await Frames(tree, 1);
         await HoverUntil(tree, () => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * .5f, 5),
@@ -160,18 +163,17 @@ internal static partial class PlayerLoadoutHostCheck
             .GetNode<CheckButton>("%Practice");
         var goldPractice = Practice(gold.Name);
         var woodPractice = Practice(wood.Name);
-        Check(goldPractice.Visible && goldPractice.ButtonPressed && woodPractice.Visible && !woodPractice.ButtonPressed,
-            "两个固定详情显示各自的修炼状态。");
-        Click(tree.Root, woodPractice.GetGlobalTransformWithCanvas() * (woodPractice.Size / 2));
-        Check(actor.GetNowGongFaData()?.Id == wood.Id && woodPractice.ButtonPressed && !goldPractice.ButtonPressed &&
-            actor.GetStageCardSnapshot().MainGongFaCardId == gold.Id, "点木法同步取消金法，出战主功法保持金法。");
-        Click(tree.Root, woodPractice.GetGlobalTransformWithCanvas() * (woodPractice.Size / 2));
-        Check(actor.GetNowGongFaData() == null && !woodPractice.ButtonPressed, "再次点击已勾选的功法后停练。");
+        Check(!goldPractice.Visible && !woodPractice.Visible && actor.GetMainGongFa()?.Id == gold.Id,
+            "查看其他书的详情不切换修炼目标。");
+        Check(actor.TrySetPracticeGongFa(wood.Id) && actor.GetNowGongFaData()?.Id == wood.Id &&
+            actor.GetMainGongFa()?.Id == gold.Id, "保留独立记录接口，当前练功不受影响。");
+        Check(actor.TrySetPracticeGongFa(null) && actor.GetMainGongFa()?.Id == gold.Id,
+            "清空独立记录不会让已装备的主功法停练。");
         DetailTips.ClearPinnedCards(overlay);
         await Frames(tree, 1);
         overlay.ShowDetails(library, gold, true);
         await Frames(tree, 3);
-        Check(!Practice(gold.Name).ButtonPressed, "重开功法详情仍处于停练状态。");
+        Check(!Practice(gold.Name).Visible && actor.GetMainGongFa()?.Id == gold.Id, "重开详情仍以正式配装为准。");
         DetailTips.ClearPinnedCards(overlay);
         await Frames(tree, 1);
     }
@@ -411,7 +413,7 @@ internal static partial class PlayerLoadoutHostCheck
         var beforeBooks = actor.GetAllSlots().Select(book => book.Id).ToHashSet();
         try
         {
-            // 两个奖励共享阈值，点击位置仍须对应各自的原序号。
+            // 两个条目共享一个命中区，分别记录实际发放的卡实例。
             int threshold = definition.MaxPoint / 2;
             definition.Points =
             [
@@ -442,23 +444,21 @@ internal static partial class PlayerLoadoutHostCheck
                 new Vector2(marks.Size.X * threshold / definition.MaxPoint, y);
             Check(first.GetNode<CultivationRewardMilestones>("%RewardMilestones").IsProcessing() &&
                 marks.IsProcessing(), "同名功法分别明灭显示自己的待领节点。");
-            await HoverUntil(tree, () => At(53), () => marks.TooltipText.Contains("金针"));
-            Check(marks.TooltipText == $"{threshold} 点 · 金针", $"同阈值第二节点悬停错误：{marks.TooltipText}。");
-            int count = actor.GetAllCards().Count;
-            Click(tree.Root, At(53));
-            Check(books[1].GetRewards()!.GetSelected(1) == "card_jin_needle" &&
-                books[1].GetRewards()!.GetSelected(0) == null && marks.IsProcessing() &&
-                actor.GetAllCards().Count == count + 1, "点下排节点只领取第二册的第二份奖励。");
             string slashName = CardDefineMgr.Instance.Get("card_jin_slash").DisplayName;
-            await HoverUntil(tree, () => At(6), () => marks.TooltipText.Contains(slashName));
-            Check(marks.TooltipText == $"{threshold} 点 · {slashName}", "同阈值第一节点仍可悬停。");
+            await HoverUntil(tree, () => At(6), () => marks.TooltipText.Contains("金针"));
+            Check(marks.TooltipText.Contains(slashName) && marks.TooltipText.Contains("金针") &&
+                marks.TooltipText.Contains("待领取"), "同一位置列出两份待领内容。");
+            int count = actor.GetAllCards().Count;
+            Click(tree.Root, At(6));
             Click(tree.Root, At(6));
             var firstRewards = books[0].GetRewards()!;
-            Check(books[1].GetRewards()!.GetSelected(0) == "card_jin_slash" && !marks.IsProcessing() &&
-                firstRewards.Nodes.All(index => firstRewards.GetSelected(index) == null) &&
+            var secondRewards = books[1].GetRewards()!;
+            Check(secondRewards.GetSelected(0) == "card_jin_slash" && secondRewards.GetSelected(1) == "card_jin_needle" &&
+                secondRewards.GetGrantedCardId(0) != secondRewards.GetGrantedCardId(1) && !marks.IsProcessing() &&
+                firstRewards.Nodes.All(firstRewards.IsPending) &&
                 actor.GetAllCards().Count == count + 2 && ReadView(overlay).MainCardId == main &&
-                actor.GetNowGongFaData()?.Id == practicing, "领取只改第二册节点与持卡，修炼及出战选择保持原样。");
-            GD.Print("PLAYER_LOADOUT_PINNED_REWARD_NODES_OK same_threshold=two_hit_targets same_name=independent");
+                actor.GetNowGongFaData()?.Id == practicing, "合领仅授第二册的两张卡，重复点击不补发。");
+            GD.Print("PLAYER_LOADOUT_PINNED_REWARD_NODES_OK same_threshold=one_hit_target same_name=independent");
         }
         finally
         {
@@ -479,8 +479,7 @@ internal static partial class PlayerLoadoutHostCheck
         var panel = tree.Root.GetNode<DetailTips>("ClientDetailTips").GetChildren().OfType<Control>()
             .Single(control => control.IsVisibleInTree());
         var practice = panel.GetNode<CheckButton>("%Practice");
-        Click(tree.Root, practice.GetGlobalTransformWithCanvas() * (practice.Size / 2));
-        Check(actor.GetNowGongFaData()?.Id == gold.Id, "从固定详情选中金法后开始准备过周。");
+        Check(!practice.Visible && actor.GetMainGongFa()?.Id == gold.Id, "工作周读取已装备的金法。");
 
         var manager = NpcMgr.Instance;
         var plane = PlaneMgr.Instance.MainPlane;
@@ -491,7 +490,7 @@ internal static partial class PlayerLoadoutHostCheck
         int needles = actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle");
         Check(manager.BehaviorSystem.TryStartWork(actor.Id) &&
             WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == actor.Id).Kind == "worked", "通过世界入口结算工作周。");
-        Check(actor.GetNowGongFaData()?.CurrentPoint == 50 && actor.PracticeData.RealmProgress == before + 10 &&
+        Check(actor.GetMainGongFa()?.CurrentPoint == 50 && actor.PracticeData.RealmProgress == before + 5 &&
             actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle") == needles &&
             panel.GetNode<Label>("%Cultivation").Text.Contains("50/100"),
             "世界周刷新已固定的功法进度，金针仍在节点待领。");
@@ -509,11 +508,11 @@ internal static partial class PlayerLoadoutHostCheck
         Click(tree.Root, NeedleNode());
         Check(actor.GetAllCards().Count(card => card.DefineId == "card_jin_needle") == needles + 1 &&
             marks.TooltipText == "50 点 · 金针 · 已领取", "重复点击 50 点节点仍只有一张新金针。");
-        Click(tree.Root, practice.GetGlobalTransformWithCanvas() * (practice.Size / 2));
-        Check(!practice.ButtonPressed && actor.GetNowGongFaData() == null && manager.BehaviorSystem.TryStartWork(actor.Id) &&
+        actor.RemoveCard(actor.GetAllCards().Single(card => card.Id == gold.Id));
+        Check(actor.GetMainGongFa() == null && manager.BehaviorSystem.TryStartWork(actor.Id) &&
             WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == actor.Id).Kind == "worked" &&
-            actor.PracticeData.RealmProgress == before + 10, "停练后下一周修为不变。");
-        GD.Print("PLAYER_LOADOUT_CULTIVATION_WEEK_OK node=50 stopped=true");
+            actor.PracticeData.RealmProgress == before + 5, "空丹田时下一周修为不变。");
+        GD.Print("PLAYER_LOADOUT_CULTIVATION_WEEK_OK node=50 empty=true");
         DetailTips.ClearPinnedCards(overlay);
     }
 }

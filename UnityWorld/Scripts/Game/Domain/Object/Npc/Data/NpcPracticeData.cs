@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityWorld.Core;
+using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain
 {
@@ -7,10 +8,17 @@ namespace UnityWorld.Game.Domain
     public class NpcPracticeData : IDomainDataBase
     {
 
-        /// <summary>当前境界等级</summary>
-        public int CurrentRealmLevel { get; set; } = 0;
+        /// <summary>修士当前所处的境界。只保存定义 ID，复制进度时一并保留。</summary>
+        public string CurrentRealmId { get; internal set; } = "";
 
-        /// <summary>当前修炼功法的卡实例 ID 列表。</summary>
+        /// <summary>名称与修为上限共用同一份境界定义，空丹田也可读取。</summary>
+        public RealmDefine? CurrentRealm => string.IsNullOrEmpty(CurrentRealmId)
+            ? null : RealmDefineMgr.Instance.Get(CurrentRealmId);
+
+        /// <summary>当前境界等级。未入境为零。</summary>
+        public int CurrentRealmLevel => CurrentRealm?.Level ?? 0;
+
+        /// <summary>单独选书的记录。当前日常和闭关只读取正式构筑的主功法。</summary>
         public List<int> NowGongFaCardIds { get; private set; } = [];
 
         /// <summary>境界进度值（用于突破判定）</summary>
@@ -21,7 +29,7 @@ namespace UnityWorld.Game.Domain
 
         // ── 便捷查询 ────────────────────────────────────────
 
-        /// <summary>获取当前修炼的 GongFa 实例</summary>
+        /// <summary>读取单独选择的功法，不代表当前正式主功法。</summary>
         public GongFa GetNowGongFa() => NowGongFaCardIds.Count == 0
             ? null : GongFaMgr.Instance?.GetById(NowGongFaCardIds[0]);
 
@@ -42,8 +50,8 @@ namespace UnityWorld.Game.Domain
         public void Log()
         {
             LogMgr.Instance.Dbg("┌── PracticeData · 修炼进度 ──────────────────────────");
-            LogMgr.Instance.Dbg("│  当前境界:      {0}    境界进度: {1}", CurrentRealmLevel, RealmProgress);
-            LogMgr.Instance.Dbg("│  当前修炼功法:  {0}", GetNowGongFa()?.ToString() ?? "无");
+            LogMgr.Instance.Dbg("│  当前境界:      {0}    境界进度: {1}/{2}", CurrentRealmId, RealmProgress, CurrentRealm?.ProgressRequired ?? 0);
+            LogMgr.Instance.Dbg("│  独立选书记录:  {0}", GetNowGongFa()?.ToString() ?? "无");
             LogMgr.Instance.Dbg("│  是否闭关:      {0}", IsInCultivation.ToString());
             LogMgr.Instance.Dbg("└───────────────────────────────────────────");
         }
@@ -51,7 +59,12 @@ namespace UnityWorld.Game.Domain
 
     public partial class Npc
     {
-        /// <summary>获取当前修炼的 GongFa 实例</summary>
+        /// <summary>读取已保存的主功法实例。空丹田时日常不练功，闭关仍可进入准备页。</summary>
+        public GongFa? GetMainGongFa() =>
+            NpcMgr.Instance.CardSystem.GetWorldData(this).MainGongFaCardId is int id
+                ? GongFaMgr.Instance.GetById(id) : null;
+
+        /// <summary>取得独立选书接口保存的记录。</summary>
         public GongFa GetNowGongFaData() => PracticeData.GetNowGongFa();
     }
 }

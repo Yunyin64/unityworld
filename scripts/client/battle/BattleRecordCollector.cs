@@ -17,7 +17,7 @@ internal sealed class BattleRecordCollector : IDisposable
     private static readonly string[] EventNames =
     {
         "OnUse", "OnApply", "OnStraight", "OnAttack", "OnDefend", "OnDamage", "OnHeal",
-        "OnBaseManaDraw", "OnManaDraw", "OnMPChanged", "OnPreContest", "OnContestOverflow",
+        "OnBaseManaDraw", "OnManaDraw", "OnManaGenerated", "OnMPChanged", "OnPreContest", "OnContestOverflow",
         "OnManaDustCreated", "OnManaDustCleared"
     };
     private static readonly IReadOnlyDictionary<string, string> EmptyFields =
@@ -59,7 +59,8 @@ internal sealed class BattleRecordCollector : IDisposable
                 fields["sourceName"] = ctx.SourceCard.DisplayName;
             }
             // Copy only payloads the core actually supplied. No formula, inferred damage, or guessed pairing.
-            foreach (var key in new[] { "Winner", "Loser", "IsDraw", "Overflow", "WinnerType", "LoserType", "WinnerCard", "LoserCard", "CellX", "CellY", "ChargedElement" })
+            foreach (var key in new[] { "Winner", "Loser", "IsDraw", "Overflow", "WinnerType", "LoserType", "WinnerCard", "LoserCard",
+                "CellX", "CellY", "ChargedElement", "GeneratedCount", "GeneratedTotal" })
             {
                 var value = ctx.GetObject(key);
                 var copied = value switch
@@ -69,6 +70,7 @@ internal sealed class BattleRecordCollector : IDisposable
                     Enum e => e.ToString(),
                     bool flag => flag ? "true" : "false",
                     int n => n.ToString(CultureInfo.InvariantCulture),
+                    long n => n.ToString(CultureInfo.InvariantCulture),
                     float n => n.ToString(CultureInfo.InvariantCulture),
                     double n => n.ToString(CultureInfo.InvariantCulture),
                     string s => s,

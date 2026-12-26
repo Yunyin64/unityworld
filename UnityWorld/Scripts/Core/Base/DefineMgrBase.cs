@@ -45,24 +45,32 @@ public abstract class DefineMgrBase<TDefine> : IDataMgrBase<TDefine> where TDefi
 
     // ── IDataMgrBase ─────────────────────────────────────────
 
-    public void Load() => LoadPath(_path);
+    public void Load() => Load(_path);
 
     /// <summary>从指定路径加载（支持 .json 文件或文件夹）</summary>
-    public void Load(string path) => LoadPath(path);
+    public virtual void Load(string path) => LoadPath<TDefine>(path, AddDefine);
 
     // ── 核心加载逻辑 ────────────────────────────────────────
 
-    private void LoadPath(string path)
+    /// <summary>混合定义可以按共同基类读入，登记时按类型分表，并取得来源路径。</summary>
+    protected void LoadPath<TEntry>(string path, Action<TEntry, string> register,
+        SearchOption search = SearchOption.TopDirectoryOnly) where TEntry : DefineBase
     {
         _dict.Clear();
 
         if (File.Exists(path))
         {
-            LoadSingleFile(path);
+            LoadSingleFile(path, register);
         }
         else if (Directory.Exists(path))
         {
-            LoadFolder(path);
+            var files = Directory.GetFiles(path, "*.json", search);
+            if (files.Length == 0)
+                LogMgr.Instance.Warn("[{0}] 警告：文件夹 {1} 下没有 JSON 文件", MgrName, path);
+            // 跨文件的反向关联依赖定义顺序。其他表仍按原有的顶层枚举顺序加载。
+            if (search == SearchOption.AllDirectories) Array.Sort(files, StringComparer.Ordinal);
+            foreach (var file in files)
+                LoadSingleFile(file, register);
         }
         else
         {
@@ -74,7 +82,7 @@ public abstract class DefineMgrBase<TDefine> : IDataMgrBase<TDefine> where TDefi
         LogMgr.Instance?.Dbg("[{0}] 加载完成：共 {1} 条定义", MgrName, _dict.Count);
     }
 
-    private void LoadSingleFile(string filePath)
+    private void LoadSingleFile<TEntry>(string filePath, Action<TEntry, string> register)
     {
         var text = File.ReadAllText(filePath);
         if (string.IsNullOrWhiteSpace(text))
@@ -85,14 +93,14 @@ public abstract class DefineMgrBase<TDefine> : IDataMgrBase<TDefine> where TDefi
 
         try
         {
-            var list = JsonSerializer.Deserialize<List<TDefine>>(text, _jsonOpts);
+            var list = JsonSerializer.Deserialize<List<TEntry>>(text, _jsonOpts);
             if (list == null && RejectInvalidDefinitions)
                 throw new InvalidOperationException("定义根节点必须是数组。");
             if (list == null || list.Count == 0) return;
 
             foreach (var define in list)
             {
-                AddDefine(define, Path.GetFileName(filePath));
+                register(define, filePath);
             }
         }
         catch (Exception ex)
@@ -100,21 +108,6 @@ public abstract class DefineMgrBase<TDefine> : IDataMgrBase<TDefine> where TDefi
             if (RejectInvalidDefinitions)
                 throw new InvalidOperationException($"[{MgrName}] {Path.GetFileName(filePath)}：{ex.Message}", ex);
             LogMgr.Instance.Err("[{0}] 加载失败：{1}\n{2}", MgrName, Path.GetFileName(filePath), ex.Message);
-        }
-    }
-
-    private void LoadFolder(string folderPath)
-    {
-        var jsonFiles = Directory.GetFiles(folderPath, "*.json", SearchOption.TopDirectoryOnly);
-        if (jsonFiles.Length == 0)
-        {
-            LogMgr.Instance.Warn("[{0}] 警告：文件夹 {1} 下没有 JSON 文件", MgrName, folderPath);
-            return;
-        }
-
-        foreach (var file in jsonFiles)
-        {
-            LoadSingleFile(file);
         }
     }
 

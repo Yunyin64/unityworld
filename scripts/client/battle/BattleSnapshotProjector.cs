@@ -16,9 +16,14 @@ internal sealed class BattleSnapshotProjector
 {
     private readonly Dictionary<int, (float? Hp, float? Mp, float? Sp, BattleActorLook? Appearance)> _initialReferences = new();
     private readonly Dictionary<int, BackpackSnapshot> layouts = new();
+    private int traceOffset;
+    private long lastSequence;
 
     public void CaptureInitial(Stage scene)
     {
+        traceOffset = 0;
+        lastSequence = 0;
+        _initialReferences.Clear();
         layouts.Clear();
         foreach (var npc in scene.GetParticipants().Values)
         {
@@ -26,6 +31,35 @@ internal sealed class BattleSnapshotProjector
             _initialReferences[npc.Id] = (Existing(cache, "HpMax"), Existing(cache, "MpMax"), Existing(cache, "SpMax"),
                 BattleActorLook.FromData(npc.Owner.AppearanceData));
         }
+    }
+
+    // 正式回放和观察器按同一规则锁定主视角、当时的目标和双方值副本。
+    internal BattleSnapshot CopyCombat(CombatStage stage, int playerId, IReadOnlyList<int>? order,
+        BattleResultSnapshot? result, string? diagnostic)
+    {
+        var combatants = stage.GetCombatants();
+        var player = combatants[playerId];
+        var target = player.IsActive ? player.GetTarget() : null;
+        return new(stage.CurrentTick, WorldTime.CurrentTick, stage.TicksPerRow, stage.IsFinished,
+            Array.AsReadOnly(combatants.Values.OrderBy(n => n.Id).Select(CopyNpc).ToArray()), result, diagnostic)
+        {
+            MainPlayerId = playerId,
+            CurrentTargetId = target is { IsActive: true } && combatants.ContainsKey(target.Id) ? target.Id : null,
+            CombatSeed = stage.Soul.Guid,
+            ParticipantOrder = order
+        };
+    }
+
+    internal BattlePresentationFrame TakeCombatFrame(CombatStage stage, BattleSnapshot snapshot, string sessionId)
+    {
+        var events = stage.DrainPresentationEvents();
+        var trace = stage.TraceLog;
+        var points = BattleStrikePoints.Capture(snapshot, events, trace.Skip(traceOffset));
+        traceOffset = trace.Count;
+        var first = events.Count == 0 ? lastSequence : events[0].Sequence;
+        if (events.Count != 0) lastSequence = events[^1].Sequence;
+        return new BattlePresentationFrame(BattlePresentationFrame.CurrentSchemaVersion, sessionId,
+            snapshot.Tick, snapshot.Tick == 0, snapshot, events, first, lastSequence) { StrikePoints = points };
     }
     // 布局整场不变。只复制一次纯值和只读集合，刷新时不再查询功法或重排格序。
     private static BackpackSnapshot CopyLayout(StageNpc npc)

@@ -2,20 +2,23 @@
   {
     "ID": "Ling_WuXinLunZhuan",
     "Explain": "开局暂定。按本体发动 4 次、万用转化发动 10 次且全部落格估算，首次闭关获得 240 点。400 点同时解锁灵气射击和灵盾术，两张均可领取。",
-    "PracticePointsPerGeneratedMana": 2,
-    "PracticeDescription": "闭关时，功法和法术每实际生成 1 枚灵元，获得 2 点运转收益，受修炼速度加成。自动补灵和额外抽灵不计入。",
     "ScanMode": "Outward",
     "BackpackWidth": 5,
     "BackpackHeight": 5,
     "DisplayName": "五行轮转功",
-    "Desc": "消耗 11 枚任意灵元，在空格中随机生成至多 5 枚五行灵元。",
     "pathType": "Ling",
     "realmLevel": 1,
     "maxPoint": 600,
     "completeness": 1.0,
     "points": [
       { "threshold": 0, "Type": "Card", "refId": "card_ling_lun_zhuan_wan_yong" },
-      { "threshold": 200, "Type": "Modifier", "refId": "npc_mod_lun_zhuan_mana_draw" },
+      {
+        "threshold": 200,
+        "Type": "Modifier",
+        "StatModifiers": [
+          { "StatId": "ManaDrawCost", "Type": "Flat", "Value": 1 }
+        ]
+      },
       { "threshold": 400, "Type": "Card", "refId": "card_ling_lun_zhuan_ling_qi_she_ji" },
       { "threshold": 400, "Type": "Card", "refId": "card_ling_lun_zhuan_ling_dun_shu" },
       { "threshold": 600, "Type": "CardDraw", "RequiredTags": ["五行转化"] }

@@ -60,6 +60,10 @@
     "DisplayName": "鹰眼"
   },
   {
+    "ID": "card_monster_shouxue",
+    "DisplayName": "兽血"
+  },
+  {
     "ID": "card_monster_meat",
     "DisplayName": "兽肉"
   }

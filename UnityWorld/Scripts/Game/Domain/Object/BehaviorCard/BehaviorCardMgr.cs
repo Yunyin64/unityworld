@@ -16,15 +16,10 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>按世界卡编号登记一次，禁止覆盖另一实例的使用记录。</summary>
-        public override void Add(int id, BehaviorCard behavior)
+        public override bool Add(int id, BehaviorCard behavior)
         {
-            if (id != behavior.Id) throw new ArgumentException("行为卡实例编号与所属卡牌不符。", nameof(id));
-            if (GetById(id) is { } existing)
-            {
-                if (ReferenceEquals(existing, behavior)) return;
-                throw new InvalidOperationException($"卡牌 {id} 已绑定行为 {existing.DefineId}。");
-            }
-            base.Add(id, behavior);
+            if (id != behavior.Id) return false;
+            return ReferenceEquals(GetById(id), behavior) || base.Add(id, behavior);
         }
 
         /// <summary>保留初始化入口。</summary>

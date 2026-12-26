@@ -63,6 +63,7 @@ namespace UnityWorld.Tests
             DustUnderCards();
             SlotsAndTimeline();
             DeploymentLanding();
+            ExplorationActions();
             RecallCards();
             RecallThenDeploy(canFit: true);
             RecallThenDeploy(canFit: false);

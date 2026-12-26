@@ -53,7 +53,7 @@ public sealed class WorldCalendar
         try
         {
             var before = CurrentDate;
-            var after = new WorldDate(checked(before.ElapsedWeeks + 1));
+            var after = before.AfterWeeks(1);
             var transition = new WorldCalendarTransition(before, after);
 
             // 本次两种通知使用同一份订阅快照，回调订阅变更从下一周开始生效。

@@ -1,37 +1,46 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using UnityWorld.Game.Domain;
 
 namespace UnityWorld.Game.Data
 {
-    /// <summary>
-    /// 故事基础定义：StoryDefine 和 OptionDefine 的公共基类
-    /// 包含 Tags、Conditions、Effects、LuaScript 等共享字段
-    /// </summary>
-    public class StoryBaseDefine : DefineBase
+    /// <summary>事件与选项的共享定义。固定条件和动作写在这里，同 ID Lua 可追加逻辑。</summary>
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "Type")]
+    [JsonDerivedType(typeof(StoryDefine), "Story")]
+    [JsonDerivedType(typeof(OptionDefine), "Option")]
+    public abstract class StoryBaseDefine : DefineBase, IJsonOnDeserialized
     {
+        // 由定义所在目录决定，即使选项被其他目录的故事引用，也只读取自己的脚本。
+        internal string ScriptPath { get; set; }
 
-        /// <summary>触发/出现条件列表（AND 逻辑，全部满足才通过）</summary>
-        [JsonPropertyName("conditions")]
-        public List<UnityWorld.Game.Domain.StoryCondition> Conditions { get; set; } = [];
+        /// <summary>事件正文或选项按钮文字。</summary>
+        public string Text { get; set; } = "";
 
-        /// <summary>触发后执行的效果列表（简单轨）</summary>
-        [JsonPropertyName("effects")]
-        public List<UnityWorld.Game.Domain.StoryEffectEntry> Effects { get; set; } = [];
+        /// <summary>按声明顺序全部通过后，才检查脚本条件。</summary>
+        public List<StoryApiCall> Conditions { get; set; } = [];
 
-        /// <summary>
-        /// 复杂轨 Lua 脚本路径（可为 null）
-        /// 当前版本预留，非空时打 Warning 并降级到简单轨
-        /// </summary>
-        [JsonPropertyName("luaScript")]
-        public string LuaScript { get; set; }
+        /// <summary>按声明顺序执行完毕后，再执行脚本的 Apply。</summary>
+        public List<StoryApiCall> Actions { get; set; } = [];
 
-        /// <summary>检查所有 Conditions 是否全部满足</summary>
-        public bool EvaluateConditions(UnityWorld.Game.Domain.StoryContext ctx)
+        // 收齐字段后再报告多余的配置，即使 ID 写在错误字段后面也能定位。
+        [JsonInclude, JsonExtensionData]
+        private Dictionary<string, JsonElement>? unknownFields { get; set; }
+
+        void IJsonOnDeserialized.OnDeserialized()
         {
-            foreach (var cond in Conditions)
-            {
-                if (!cond.Evaluate(ctx)) return false;
-            }
-            return true;
+            if (string.IsNullOrWhiteSpace(ID))
+                throw new JsonException("定义缺少 ID。");
+            if (ID.IndexOfAny(['/', '\\', ':']) >= 0)
+                throw new JsonException($"{ID} 必须是文件名，不能指定脚本路径。");
+            if (unknownFields is { Count: > 0 })
+                throw new JsonException($"{ID} 不能配置 {string.Join("、", unknownFields.Keys)}。");
+            if (this is StoryDefine { OptionIds: null } or OptionDefine { StoryIds: null })
+                throw new JsonException($"{ID} 的选项或故事关联必须是数组。");
+            if (this is StoryDefine { IsHide: true }) return;
+            if (this is StoryDefine story && string.IsNullOrWhiteSpace(story.Title))
+                throw new JsonException($"{ID} 缺少 Title。");
+            if (string.IsNullOrWhiteSpace(Text))
+                throw new JsonException($"{ID} 缺少 Text。");
         }
     }
 }

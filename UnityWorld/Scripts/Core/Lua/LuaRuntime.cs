@@ -62,7 +62,8 @@ namespace UnityWorld.Core
         public object[] ExecuteFile(string filePath)
         {
             EnsureAlive();
-            return Execute(File.ReadAllText(filePath, System.Text.Encoding.UTF8), filePath);
+            // Lua 用 @ 区分文件名与源码片段，长路径报错时才会保留末尾的文件名和行号。
+            return Execute(File.ReadAllText(filePath, System.Text.Encoding.UTF8), "@" + filePath);
         }
 
         /// <summary>执行代码并返回原始结果，异常交给调用方决定处理策略。</summary>

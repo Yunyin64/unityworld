@@ -34,14 +34,13 @@ namespace UnityWorld.Game.Domain
         protected (bool Success, List<string> Issues) InitializeStage(int guid, IReadOnlyList<Npc> participants,
             int maxTicks, string operation)
         {
-            AssertPhase(StagePhase.Idle, nameof(InitializeStage));
-            if (maxTicks < 1) throw new ArgumentOutOfRangeException(nameof(maxTicks));
-            if (TicksPerRow < 1) throw new ArgumentOutOfRangeException(nameof(TicksPerRow));
-
             var validation = ValidationMgr.Instance!.Validate(operation, () =>
             {
                 var issues = new List<string>();
                 var ids = new HashSet<int>();
+                if (phase != StagePhase.Idle) issues.Add("本场已初始化。");
+                if (maxTicks < 1) issues.Add("本场时长必须至少为 1 Tick。");
+                if (TicksPerRow < 1) issues.Add("每批扫描必须至少消耗 1 Tick 进度。");
                 if (participants.Count == 0) issues.Add("本场至少需要一名参与者。");
                 foreach (var npc in participants)
                 {
@@ -63,7 +62,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>初始化场上卡和候补脚本，再建立玩法所需的目标关系。</summary>
         public void PreStart()
         {
-            AssertPhase(StagePhase.Initialized, nameof(PreStart));
+            // 手动推进后可以接着连续运行。已装配的卡不能再挂一次监听。
+            if (phase != StagePhase.Initialized) return;
             foreach (var npc in OrderedParticipants) npc.PreStart();
             AssignTargets();
             phase = StagePhase.PreStarted;
@@ -72,7 +72,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>先启动所有角色，再通知初始卡入场，最后进入各自的第一轮。</summary>
         public void Start()
         {
-            AssertPhase(StagePhase.PreStarted, nameof(Start));
+            if (phase != StagePhase.PreStarted) return;
             foreach (var npc in OrderedParticipants) npc.Start();
             phase = StagePhase.Running;
             // 入场回调可能改变场上牌。先固定本次需要通知的初始阵容。
@@ -84,7 +84,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>推进一个自然 Tick。同刻到期的各背包先各扫一批，再处理额外充能。</summary>
         public void Tick()
         {
-            AssertPhase(StagePhase.Running, nameof(Tick));
+            if (!IsRunning) return;
             CurrentTick++;
             foreach (var npc in OrderedParticipants) npc.DestroyMarkedCards();
 
@@ -104,14 +104,20 @@ namespace UnityWorld.Game.Domain
             foreach (var npc in ActiveParticipants) npc.Refresh();
         }
 
-        /// <summary>从已初始化状态连续运转到结束。手动推进时由调用方负责 Cleanup。</summary>
-        public void RunToEnd()
+        /// <summary>连续运转到结束。需要回放时，在开场和每个完整 Tick 后取帧，包含清理前的末帧。</summary>
+        public void RunToEnd(Action? captureFrame = null)
         {
             try
             {
+                if (captureFrame != null) EnablePresentationRecording(true);
                 PreStart();
                 Start();
-                while (!IsFinished) Tick();
+                captureFrame?.Invoke();
+                while (IsRunning)
+                {
+                    Tick();
+                    captureFrame?.Invoke();
+                }
             }
             finally
             {
@@ -163,11 +169,5 @@ namespace UnityWorld.Game.Domain
         }
 
         internal void SetPhaseFinished() => phase = StagePhase.Finished;
-
-        private void AssertPhase(StagePhase expected, string methodName)
-        {
-            if (phase != expected)
-                throw new InvalidOperationException($"{GetType().Name}.{methodName} 需要阶段 [{expected}]，当前为 [{phase}]。");
-        }
     }
 }

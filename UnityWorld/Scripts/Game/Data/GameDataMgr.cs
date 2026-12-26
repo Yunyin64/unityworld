@@ -61,9 +61,9 @@ namespace UnityWorld.Game.Data
         _datamgrs.Add(new EventDefineMgr(Path.Combine(dataDir, "EventDefines.json")));
         _datamgrs.Add(new CultivationDefineMgr(Path.Combine(dataDir, "Practice","GongFa")));
         _datamgrs.Add(new RealmDefineMgr(Path.Combine(dataDir, "Practice", "RealmDefines.json")));
+        _datamgrs.Add(new TrainDefineMgr(Path.Combine(dataDir, "TrainDefines.json")));
         // ── 叙事系统 ──────────────────────────────────────────
-        //_datamgrs.Add(new OptionDefineMgr(Path.Combine(dataDir, "OptionDefines.json")));
-        //_datamgrs.Add(new StoryDefineMgr(Path.Combine(dataDir, "StoryDefines.json")));
+        _datamgrs.Add(new StoryDefineMgr(Path.Combine(dataDir, "Story")));
         _datamgrs.Add(new BehaviorCardDataMgr(Path.Combine(dataDir, "BehaviorCardDefines.json")));
         // ── NPC 修正 ──────────────────────────────────────────
         _datamgrs.Add(new NpcModifierDefineMgr(Path.Combine(dataDir,"Modifier", "NpcModifierDefines.json")));
@@ -100,8 +100,11 @@ namespace UnityWorld.Game.Data
             // 地形和行为卡均已加载，先校验本格遭遇引用，再把新数据交给世界。
             candidate.ExploreEncounters = ExploreEncounterData.Load(
                 Path.Combine(baseDir, "Data", "ExploreEncounters.json"), candidate.MapCatalog, BehaviorCardDataMgr.Instance);
-            // 卡与功法均已加载，按节点 Tag 计算可抽取的卡牌定义。
+            // 功法、卡牌、NPC 修正及目标属性均已加载，检查奖励引用并确定每个抽选池。
             CultivationDefineMgr.Instance.MatchCardRewards(CardDefineMgr.Instance.GetAll());
+            foreach (var npc in NpcDefineMgr.Instance.GetAll())
+                if (!string.IsNullOrEmpty(npc.InitRealmId) && !RealmDefineMgr.Instance.Contains(npc.InitRealmId))
+                    throw new InvalidDataException($"角色 {npc.ID} 的 InitRealmId「{npc.InitRealmId}」没有对应境界。");
             Instance = candidate;
             LogMgr.Instance.Dbg("[GameDataMgr] 所有数据加载完成");
         }

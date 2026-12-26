@@ -26,8 +26,8 @@ namespace UnityWorld.Game.Domain.Combat
         /// <summary>本场战斗内共行动的回合数</summary>
         public int TurnsActed { get; set; }
 
-        /// <summary>本场保留的新伤实例、定义和相对原主包的战末锚点。无占格时留空。</summary>
-        internal IReadOnlyList<StageWoundResult> GainedWounds { get; init; } = [];
+        /// <summary>本场新增的常驻伤势。卡号属于局内副本，回放与战后提示按定义读取。</summary>
+        public IReadOnlyList<StageWoundResult> GainedWounds { get; init; } = [];
 
         /// <summary>参战消耗卡的次数结算，含已离场卡。</summary>
         public IReadOnlyList<StageConsumptionResult> Consumption { get; init; } = Array.Empty<StageConsumptionResult>();
@@ -43,15 +43,16 @@ namespace UnityWorld.Game.Domain.Combat
         private bool committed;
 
         /// <summary>先核对所有参战者，再提交消耗次数和普通伤口。</summary>
-        internal void CommitToWorld(IReadOnlyList<(Npc npc, CombatTeam team)> participants, Func<int, int> randomIndex)
+        internal string CommitToWorld(IReadOnlyList<(Npc npc, CombatTeam team)> participants, Func<int, int> randomIndex)
         {
-            if (committed) return;
+            if (committed) return "";
             // 试战仍只返回结果，正式战斗和闭关共用消耗与伤口的提交顺序。
             var outcomes = Get<List<CombatantResult>>("Combatants")
                 .Select(result => (participants.Single(item => item.npc.Id == result.NpcId).npc,
                     result.Consumption, result.GainedWounds));
-            StageSettlement.CommitBackpacks(outcomes, randomIndex);
-            committed = true;
+            string issue = StageSettlement.CommitBackpacks(outcomes, randomIndex);
+            committed = issue.Length == 0;
+            return issue;
         }
         // ── 战斗场景结算 ────────────────────────────────────────
 

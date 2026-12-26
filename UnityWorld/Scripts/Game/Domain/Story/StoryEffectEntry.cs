@@ -1,20 +1,38 @@
-using System.Text.Json.Serialization;
-using UnityWorld.Core;
+using NLua;
+using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain
 {
-    /// <summary>
-    /// 故事效果条目：对应配置中 Effects 数组的单个条目
-    /// 包含要调用的原子函数名和参数列表
-    /// </summary>
-    public class StoryEffectEntry
+    /// <summary>本次遭遇使用的定义和可选脚本。已有脚本的状态不与其他遭遇共享。</summary>
+    internal sealed class StoryEffectEntry : IDisposable
     {
-        /// <summary>要调用的 StoryEffectFunc 注册表中的函数名</summary>
-        [JsonPropertyName("funcName")]
-        public string FuncName { get; set; } = "";
+        internal StoryBaseDefine Define { get; }
+        internal LuaTable? Table { get; }
 
-        /// <summary>传递给函数的参数列表（字符串形式，由各函数自行解析）</summary>
-        [JsonPropertyName("args")]
-        public List<string> Args { get; set; } = [];
+        internal LuaFunction? Condition { get; }
+        internal LuaFunction? Action { get; }
+
+        internal StoryEffectEntry(StoryBaseDefine define)
+        {
+            Define = define;
+            var filePath = define.ScriptPath;
+            bool needsAction = define is OptionDefine && define.Actions.Count == 0;
+            if (!needsAction && !File.Exists(filePath)) return;
+
+            Table = LuaMgr.Instance.LoadScriptTable(filePath);
+            string condition = define is StoryDefine ? "CanTrigger" : "CanChoose";
+            var hooks = Table.Keys.OfType<string>().Where(key => key == condition || key == "Apply")
+                .ToDictionary(key => key, key => (LuaFunction)Table[key]);
+            Condition = hooks.GetValueOrDefault(condition);
+            Action = needsAction ? hooks["Apply"] : hooks.GetValueOrDefault("Apply");
+        }
+
+        /// <summary>候选被淘汰、选项结束或离开世界时放开 Lua 引用。</summary>
+        public void Dispose()
+        {
+            Action?.Dispose();
+            Condition?.Dispose();
+            Table?.Dispose();
+        }
     }
 }

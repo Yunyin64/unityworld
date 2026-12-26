@@ -6,11 +6,15 @@ using UnityWorld.Game.Data;
 
 namespace Xianxia.Client.UI;
 
-/// <summary>覆盖背包与固定详情，呈现一次功法节点的两张候选。</summary>
+/// <summary>覆盖背包与固定详情，按节点解锁时的顺序展示所有候选。</summary>
 public partial class CultivationRewardPicker : CanvasLayer
 {
+    /// <summary>选牌沿用普通卡片详情的场景和美术资源。</summary>
+    [Export] public PackedScene ChoiceCard { get; set; } = null!;
     private Control modal = null!;
-    private CardTip[] cards = [];
+    private ScrollContainer scroll = null!;
+    private HBoxContainer choices = null!;
+    private readonly List<CardTip> cards = [];
     private StyleBox normal = null!;
     private StyleBox highlighted = null!;
     private Control? previousFocus;
@@ -33,12 +37,31 @@ public partial class CultivationRewardPicker : CanvasLayer
         {
             if (ClickReleased(backdrop, input)) Dismiss();
         };
-        cards = GetNode<HBoxContainer>("%Choices").GetChildren().OfType<CardTip>().ToArray();
-        normal = cards[0].GetThemeStylebox("panel");
-        // 选牌与普通详情使用同一套资源，内容尺寸不随悬停变化。
-        highlighted = cards[0].GetThemeStylebox("panel", "CardDetails");
-        foreach (var card in cards)
+        scroll = GetNode<ScrollContainer>("%ChoiceScroll");
+        choices = GetNode<HBoxContainer>("%Choices");
+        modal.Resized += FitCards;
+    }
+
+    private void SetCardCount(int count)
+    {
+        while (cards.Count > count)
         {
+            var last = cards[^1];
+            cards.RemoveAt(cards.Count - 1);
+            choices.RemoveChild(last);
+            last.QueueFree();
+        }
+        while (cards.Count < count)
+        {
+            int index = cards.Count;
+            var card = ChoiceCard.Instantiate<CardTip>();
+            cards.Add(card);
+            choices.AddChild(card);
+            if (index == 0)
+            {
+                normal = card.GetThemeStylebox("panel");
+                highlighted = card.GetThemeStylebox("panel", "CardDetails");
+            }
             card.MouseFilter = Control.MouseFilterEnum.Stop;
             card.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
             card.GetNode<Control>("%ImageSlot").CustomMinimumSize = new Vector2(64, 64);
@@ -51,18 +74,17 @@ public partial class CultivationRewardPicker : CanvasLayer
             card.GuiInput += input =>
             {
                 if (!ClickReleased(card, input) || feedback != null || offer is not { } current) return;
-                CardChosen?.Invoke(current.GongFaId, current.NodeIndex, current.CardIds[Array.IndexOf(cards, card)]);
+                CardChosen?.Invoke(current.GongFaId, current.NodeIndex, current.CardIds[index]);
             };
         }
-        modal.Resized += FitCards;
-        FitCards();
     }
 
     /// <summary>使用领域层锁定的候选顺序打开浮层。</summary>
     internal void OpenChoices(int gongFaId, int nodeIndex, IReadOnlyList<string> ids, ObserverArtCatalog art)
     {
-        if (Visible) return;
-        for (int i = 0; i < cards.Length; i++)
+        if (Visible || ids.Count == 0) return;
+        SetCardCount(ids.Count);
+        for (int i = 0; i < cards.Count; i++)
         {
             string id = ids[i];
             var definition = CardDefineMgr.Instance?.Get(id) ?? throw new InvalidOperationException($"候选卡牌 {id} 已不可用。");
@@ -75,6 +97,8 @@ public partial class CultivationRewardPicker : CanvasLayer
         }
         offer = (gongFaId, nodeIndex, ids.ToArray());
         previousFocus = GetViewport().GuiGetFocusOwner();
+        FitCards();
+        scroll.ScrollHorizontal = 0;
         Show();
         modal.GrabFocus();
     }
@@ -97,20 +121,28 @@ public partial class CultivationRewardPicker : CanvasLayer
         if (offer is not { } current || feedback != null) return;
         int index = Array.IndexOf(current.CardIds, cardId);
         if (index < 0) return;
-        var selected = cards[index];
-        var other = cards[1 - index];
-        selected.AddThemeStyleboxOverride("panel", highlighted);
-        other.AddThemeStyleboxOverride("panel", normal);
+        cards[index].AddThemeStyleboxOverride("panel", highlighted);
         feedback = CreateTween();
-        feedback.TweenProperty(other, "modulate:a", 0.12f, 0.20);
+        feedback.TweenInterval(0.20);
+        for (int i = 0; i < cards.Count; i++)
+        {
+            if (i == index) continue;
+            cards[i].AddThemeStyleboxOverride("panel", normal);
+            feedback.Parallel().TweenProperty(cards[i], "modulate:a", 0.12f, 0.20);
+        }
         feedback.TweenCallback(Callable.From(Dismiss));
     }
 
     private void FitCards()
     {
-        var size = new Vector2(Mathf.Clamp((modal.Size.X - 64) / 2, 220, 334),
-            Mathf.Clamp(modal.Size.Y - 64, 220, 340));
+        if (cards.Count == 0) return;
+        float available = Math.Max(1, modal.Size.X - 48);
+        float gaps = (cards.Count - 1) * choices.GetThemeConstant("separation");
+        var size = new Vector2(Mathf.Clamp((available - gaps) / cards.Count, 240, 334),
+            Mathf.Clamp(modal.Size.Y - 80, 220, 340));
         foreach (var card in cards) card.CustomMinimumSize = size;
+        // 屏幕放不下时保留卡面可读宽度，允许横向滚动到末张。
+        scroll.CustomMinimumSize = new Vector2(Math.Min(available, size.X * cards.Count + gaps), size.Y + 20);
     }
 
     private void Highlight(CardTip card, bool hovered)

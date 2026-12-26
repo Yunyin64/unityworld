@@ -124,8 +124,8 @@ internal sealed record PlayerLoadoutView(
                 if (!card.IsField || !card.BoardPosition.HasValue) continue;
                 var cells = layout.PlacedCards.First(entry => entry.CardId == card.Id).OccupiedCells;
                 cards[i] = card with { LastCell = scan.Last(cells) };
-                if ((card.Card?.GetKeywords() ?? card.Preview!.Definition.Keywords).Contains("Active"))
-                    scan.AddActive(card.Name, cells);
+                scan.AddCard(card.Name, cells, card.Card?.GetKeywords() ?? card.Preview!.Definition.Keywords,
+                    GameDataMgr.Instance.Keywords.Get);
             }
 
         return new PlayerLoadoutView(held.MainGongFaCardId, radius.X * 2 + 1, radius.Y * 2 + 1,

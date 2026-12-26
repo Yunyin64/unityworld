@@ -41,7 +41,7 @@ public partial class CharacterInfo : Control
         GetNode<TextureRect>("%Portrait").Texture = art.Portrait;
         var name = GetNode<Label>("%ActorName");
         name.Text = name.TooltipText = actor.GetName();
-        GetNode<Label>("%Realm").Text = PlayerLoadoutAttributes.RealmName(actor, actor.GetPath());
+        GetNode<Label>("%Realm").Text = PlayerLoadoutAttributes.RealmName(actor);
         GetNode<Label>("%Origin").Text = Describe("origin");
         GetNode<Label>("%Personality").Text = Describe("personality");
         GetNode<Label>("%SpiritRoot").Text = Describe("spirit_root");

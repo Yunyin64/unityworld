@@ -28,12 +28,15 @@ namespace UnityWorld.Game.World
 
             // 周初确定参与者。结算中出生的角色和新获得的限时特质从下一周开始计算。
             var planeMgr = PlaneMgr.Instance;
+            var trains = TrainMgr.Instance;
             var planes = planeMgr.GetAll().OrderBy(plane => plane.Id.Value)
-                .Select(plane => (Plane: plane, Npcs: planeMgr.NpcSystem.GetWeeklyNpcIds(plane.Id))).ToArray();
+                .Select(plane => (Plane: plane, Npcs: planeMgr.NpcSystem.GetWeeklyNpcIds(plane.Id)
+                    .Where(id => trains.GetByNpcId(id) == null).ToArray())).ToArray();
             var npcs = NpcMgr.Instance;
             var traits = TraitMgr.Instance!;
             var tickingTraits = traits.TimedTraits().Where(trait => trait.OwnerType != nameof(Npc) ||
-                npcs.GetById(trait.OwnerId) != null && npcs.BioSystem.GetData(trait.OwnerId).IsAlive).ToArray();
+                trains.GetByNpcId(trait.OwnerId) == null && npcs.GetById(trait.OwnerId) != null &&
+                npcs.BioSystem.GetData(trait.OwnerId).IsAlive).ToArray();
 
             WorldWeekResult result = null;
             WorldTime.Calendar.AdvanceWeek(transition =>
@@ -115,6 +118,7 @@ namespace UnityWorld.Game.World
                 _gameplays.Add(AuraDaoMgr);
                 _gameplays.Add(new CombatMgr(seed));
                 _gameplays.Add(new CultivationMgr(seed));
+            _gameplays.Add(new TrainMgr(seed));
                 // 行为卡经由此工厂创建按秒运行的实例，与世界周行为共享类型。
                 _gameplays.Add(new BehaviorMgr());
                 _gameplays.Add(new FateMgr());

@@ -152,21 +152,21 @@
   {
     "ID": "card_ling_lun_zhuan_ling_qi_she_ji",
     "DisplayName": "灵气射击",
-    "Desc": "支付 1 枚火灵元，发起 5 点火系射击。",
+    "Desc": "支付 1 枚任意灵元，发起 5 点火系射击。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
-    "ManaCost": { "Huo": 1 },
+    "ManaCost": { "None": 1 },
     "Tags": ["灵修", "火", "轮转", "攻击", "射击"]
   },
   {
     "ID": "card_ling_lun_zhuan_ling_dun_shu",
     "DisplayName": "灵盾术",
-    "Desc": "支付 1 枚水灵元，自身获得 6 点灵盾。",
+    "Desc": "支付 1 枚任意灵元，自身获得 3 点灵盾。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": ["Active", "FaShu"],
-    "ManaCost": { "Shui": 1 },
+    "ManaCost": { "None": 1 },
     "Tags": ["灵修", "水", "轮转", "防御", "灵盾"]
   },
   {

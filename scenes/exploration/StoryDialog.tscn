@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/exploration/StoryDialog.cs" id="Story"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
+
+[node name="StoryDialog" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+theme = ExtResource("Theme")
+script = ExtResource("Story")
+
+[node name="Shade" type="Panel" parent="."]
+theme_type_variation = &"FillLayerShade"
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Paper" type="PanelContainer" parent="Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(696, 448)
+layout_mode = 2
+theme_type_variation = &"EditorPaper"
+mouse_force_pass_scroll_events = false
+
+[node name="Insets" type="MarginContainer" parent="Center/Paper"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Center/Paper/Insets"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="StoryDate" type="Label" parent="Center/Paper/Insets/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryReading"
+horizontal_alignment = 1
+
+[node name="StoryTitle" type="Label" parent="Center/Paper/Insets/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DisplayTextTitle"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Rule" type="HSeparator" parent="Center/Paper/Insets/Content"]
+layout_mode = 2
+
+[node name="Reading" type="ScrollContainer" parent="Center/Paper/Insets/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+mouse_force_pass_scroll_events = false
+
+[node name="StoryText" type="Label" parent="Center/Paper/Insets/Content/Reading"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"TextReading"
+theme_override_font_sizes/font_size = 22
+theme_override_constants/line_spacing = 9
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="Rejection" type="HBoxContainer" parent="Center/Paper/Insets/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Reason" type="Label" parent="Center/Paper/Insets/Content/Rejection"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ErrorReading"
+autowrap_mode = 3
+
+[node name="Prepare" type="Button" parent="Center/Paper/Insets/Content/Rejection"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "紫府整备"
+
+[node name="ChoiceScroll" type="ScrollContainer" parent="Center/Paper/Insets/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+follow_focus = true
+mouse_force_pass_scroll_events = false
+
+[node name="Choices" type="VBoxContainer" parent="Center/Paper/Insets/Content/ChoiceScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8

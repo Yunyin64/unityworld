@@ -214,19 +214,30 @@ public static class CombatManaRuleTests
             NpcId = other.Id, Team = CombatTeam.TeamB,
             Consumption = [new StageConsumptionResult(-1, 1, 0, 0)]
         });
-        var commit = typeof(CombatResult).GetMethod("CommitToWorld",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        object[] arguments = [participants, (Func<int, int>)scene.RandomIndex];
+        int before = CardMgr.Instance.Count;
+        string issue = result.CommitToWorld(participants, scene.RandomIndex);
+        Check(issue.Contains("-1") && CardMgr.Instance.Count == before && npc.GetAllCards().All(card => !card.IsWound),
+            "后一个参战者持卡已变化，指出冲突卡且不为前一个参战者创建伤口");
+        outcomes.RemoveAll(outcome => outcome.NpcId == other.Id);
+
+        // 前两张伤口已创建，第三张在随机补位时中断，三张都必须撤销。
+        outcomes.Add(new CombatantResult
+        {
+            NpcId = other.Id, Team = CombatTeam.TeamB,
+            GainedWounds = [new StageWoundResult(1, "bp_wound_small", null)]
+        });
+        var interrupted = new InvalidOperationException("补位中断");
         try
         {
-            commit.Invoke(result, arguments);
-            throw new InvalidOperationException("错误的消耗账目应拒绝结算");
+            result.CommitToWorld(participants, _ => throw interrupted);
+            throw new InvalidOperationException("补位异常应原样传出");
         }
-        catch (System.Reflection.TargetInvocationException error) when (error.InnerException is InvalidOperationException) { }
-        Check(npc.GetAllCards().All(card => !card.IsWound), "后一个参战者校验失败时前一个仍未得伤");
+        catch (InvalidOperationException error) when (ReferenceEquals(error, interrupted)) { }
+        Check(CardMgr.Instance.Count == before && npc.GetAllCards().Concat(other.GetAllCards()).All(card => !card.IsWound),
+            "补位中断不提交任何背包，并注销所有新伤口");
         outcomes.RemoveAll(outcome => outcome.NpcId == other.Id);
-        commit.Invoke(result, arguments);
-        commit.Invoke(result, arguments);
+        Check(result.CommitToWorld(participants, scene.RandomIndex) == "" &&
+            result.CommitToWorld(participants, scene.RandomIndex) == "", "修复输入后可重试，重复提交不会失败");
         var settled = npc.GetAllCards().Where(card => card.DefineId == "bp_wound_small").ToArray();
         Check(settled.Length == 2 && settled.Select(card => npc.GetBackpackCardPosition(card.Id)).ToHashSet()
             .SetEquals([firstPosition, secondPosition]), "重试一次结算两张同名新伤，并保存不同的战末坐标");
@@ -690,11 +701,9 @@ public static class CombatManaRuleTests
             foreach (int id in new[] { earlyId, stayedId })
                 Check(!a.GetAllCardIds().Contains(id) && a.GetBackpackCardPosition(id) == null
                     && CardMgr.Instance.GetById(id) == null, "临时卡未带回世界");
-            var commit = typeof(CombatResult).GetMethod("CommitToWorld",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             Func<int, int> unexpectedRandom = _ => throw new InvalidOperationException("重复结算不应重新抽取位置");
-            commit!.Invoke(result, [new[] { (a, CombatTeam.TeamA), (b, CombatTeam.TeamB) }, unexpectedRandom]);
-            Check(a.GetAllCards().Count(c => c.IsWound) == 2, "重复提交伤口不翻倍");
+            Check(result.CommitToWorld([(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], unexpectedRandom) == "" &&
+                a.GetAllCards().Count(c => c.IsWound) == 2, "重复提交伤口不翻倍");
         }
         finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, opening); }
     }

@@ -20,6 +20,40 @@ public static partial class PresentationPlayerChecks
         checks.Same(next, player.DisplaySnapshot, "empty Tick commits all ordinary state");
     }
 
+    // 生成灵元的是法术，响应事件并执行获得修为的是主功法。两张卡共用发动编号。
+    private static void CultivationFollowsGrantingCard(CheckContext checks)
+    {
+        var player = new BattlePresentationPlayer();
+        var method = Card(101);
+        var spell = Card(102);
+        BattleSnapshot Board(int tick) => Change(Snapshot(tick), 10, n => n with
+        {
+            Cards = [BattlePresentationState.Copy(method, 101), BattlePresentationState.Copy(spell, 101)]
+        });
+        var gain = Fact(StagePresentationKind.CultivationGained, 1, 10, method) with { CultivationGain = 2 };
+        var initial = gain with { Tick = 0, IsInitialization = true };
+        player.Submit(Frame(Board(0), 0, [initial], initialization: true));
+        checks.Check(player.ActiveCues.Single().Event == initial, "开场获得修为也显示在执行卡上");
+        checks.Drain(player);
+
+        var use = Fact(StagePresentationKind.CardUsed, 2, 10, spell) with
+            { CardUsed = new(["Shui"], []), ActionId = 46 };
+        var earned = gain with { Sequence = 3, ActionId = 46, EffectId = 47, CultivationGain = 6 };
+        var frame = Frame(Board(1), 1, [use, earned]);
+        player.Submit(frame);
+        checks.Check(player.ActiveCues.Single().Event == use, "先播放生成灵元的卡发动");
+        player.Update(.15);
+        var text = player.ActiveCues.Single();
+        checks.Check(text.Event.Card?.Id == method.Id && text.Event.CultivationGain == 6 && text.Progress is > 0 and < 1,
+            "生成三枚后在主功法上只播放一次修为加六");
+        float held = text.Progress;
+        player.Submit(frame);
+        player.Update(0);
+        checks.Check(player.ActiveCues.Single().Progress == held, "重复提交与暂停不重播飘字");
+        player.Cancel();
+        checks.Check(player.IsIdle && player.ActiveCues.Count == 0, "跳过回放立即清空飘字");
+    }
+
     // 同卡灵元逐个到达，全部到达后才播放使用动画。
     private static void SameCardAbsorptionPrecedesUse(CheckContext checks)
     {

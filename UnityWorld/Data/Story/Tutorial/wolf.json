@@ -1,0 +1,18 @@
+[
+    {
+        "Type": "Story",
+        "ID": "tutorial_wolf",
+        "IsHide": false,
+        "Title": "遭遇狼妖",
+        "Text": "山路拐弯处，一头灰狼正伏在路中。它抬起头，獠牙间凝着一缕灵气。",
+        "OptionIds": ["tutorial_wolf_fight"]
+    },
+    {
+        "Type": "Option",
+        "ID": "tutorial_wolf_fight",
+        "Text": "迎战",
+        "Actions": [
+            { "Action": "RequestBattle", "OpponentDefineId": "monster_wolf_0" }
+        ]
+    }
+]

@@ -5,15 +5,17 @@ namespace UnityWorld.Game.Domain
 {
     public partial class StageNpc
     {
-        /// <summary>卡牌在本场闭关中直接贡献的点数。生成灵元由主功法另外计分。</summary>
+        /// <summary>本场闭关所有卡牌通过「获得修为」动作累计的点数，尚未应用每周倍率。</summary>
         public long DirectPracticePoints { get; private set; }
 
         /// <summary>只改闭关副本。战斗中同一张卡仍照常发动、支付灵元。</summary>
-        internal void GainCultivation(int amount)
+        internal void GainCultivation(int amount, StageCard? sourceCard = null)
         {
             if (Scene is not PracticeStage || !IsActive || amount <= 0) return;
             DirectPracticePoints = checked(DirectPracticePoints + amount);
-            Scene.MarkPresentationEffect();
+            var card = Scene.MarkPresentationEffect() ?? sourceCard;
+            if (card != null)
+                Scene.RecordPresentation(StagePresentationKind.CultivationGained, card.Owner, card, cultivationGain: amount);
         }
 
         // 收尾后只采集一次。消耗卡可能已离场，监听者仍按来源卡实例确定是否应从世界移除。

@@ -195,7 +195,7 @@ namespace UnityWorld.Game.Domain
             if (ctx.Caster?.Scene is not PracticeStage stage) return ctx;
             int amount = ctx.GetValue("Amount", 0);
             foreach (var npc in APIMgr.Instance.GetTargetNpc(ctx.GetStringValue("Domain"), ctx).DistinctBy(npc => npc.Id))
-                if (ReferenceEquals(npc.Scene, stage)) npc.GainCultivation(amount);
+                if (ReferenceEquals(npc.Scene, stage)) npc.GainCultivation(amount, ctx.SourceCard);
             return ctx;
         }
 
@@ -216,7 +216,7 @@ namespace UnityWorld.Game.Domain
                 .Where(npc => npc != null && npc.IsActive && ReferenceEquals(npc.Scene, ctx.Caster.Scene))
                 .DistinctBy(npc => npc.Id).ToList();
             foreach (var npc in ctx.NpcTargets)
-                npc.GenerateMana(kind, amount);
+                npc.GenerateMana(kind, amount, ctx.SourceCard);
             return ctx;
         }
 

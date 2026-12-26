@@ -1,3 +1,5 @@
+using UnityWorld.Game.World;
+
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
@@ -8,11 +10,13 @@ namespace UnityWorld.Game.Domain
     {
         private long accountedPoints;
         private int weeklyPoints;
-        private int pointsPerMana;
         private decimal speed;
 
         // 直接 Init 的独立场景只产出运转事实。由修炼行为发起时，才绑定这一次的计分条件。
         internal BehaviorCard? ActionCard { get; private set; }
+        // 绑定发起时的轮次和日期，不能把上一轮的结算交给同一修士的新培养。
+        internal Train? Training { get; private set; }
+        internal WorldDate? StartDate { get; private set; }
         internal int InitialUsage { get; private set; }
         internal PracticeResult? Settlement { get; set; }
 
@@ -28,13 +32,14 @@ namespace UnityWorld.Game.Domain
         /// <summary>已完成各周的背包运转收益，暂未写入世界功法。</summary>
         public long OperationPoints { get; private set; }
 
-        internal void BindAction(BehaviorCard card, int weeks, int basePerWeek, int generationPoints, decimal speedMultiplier)
+        internal void BindAction(BehaviorCard card, Train? train, int weeks, int basePerWeek, decimal speedMultiplier)
         {
             ActionCard = card;
+            Training = train;
+            StartDate = train?.CurrentDate;
             InitialUsage = card.UsageCount;
             DurationWeeks = weeks;
             weeklyPoints = basePerWeek;
-            pointsPerMana = generationPoints;
             speed = speedMultiplier;
         }
 
@@ -55,7 +60,8 @@ namespace UnityWorld.Game.Domain
             if (weeks == CompletedWeeks) return;
 
             var actor = GetParticipants()[ActionCard.OwnerId];
-            long total = checked(actor.GeneratedManaCount * pointsPerMana + actor.DirectPracticePoints);
+            // 功法和其他卡都通过 GainCultivation 计分。对整周的动作合计乘一次倍率再取整。
+            long total = actor.DirectPracticePoints;
             OperationPoints = checked(OperationPoints + (long)((total - accountedPoints) * speed));
             accountedPoints = total;
             CompletedWeeks = weeks;

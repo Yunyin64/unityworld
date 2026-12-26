@@ -1,0 +1,102 @@
+using Godot;
+using System;
+using UnityWorld.Game.Domain;
+using Xianxia.Client.Battle;
+
+namespace Xianxia.Client.UI.Exploration;
+
+public partial class ExplorationView
+{
+    private CombatPreparation? combatPage;
+    private Npc? combatOpponent;
+    private BattleOutcome? combatOutcome;
+
+    private void OpenCombat(CombatPreparation page, Npc actor, Npc opponent)
+    {
+        combatPage = page;
+        combatOpponent = opponent;
+        page.PrepareRequested += OpenPreparationLoadout;
+        page.StartRequested += StartCombat;
+        page.InvalidLoadoutClosed += CloseCharacterWindow;
+        page.Open(actor, opponent);
+    }
+
+    private void ReleaseCombatPreparation(CombatPreparation page)
+    {
+        page.PrepareRequested -= OpenPreparationLoadout;
+        page.StartRequested -= StartCombat;
+        page.InvalidLoadoutClosed -= CloseCharacterWindow;
+        if (combatOpponent != null) _session?.Training?.CloseCombat(combatOpponent);
+        combatPage = null;
+        combatOpponent = null;
+    }
+
+    private void StartCombat()
+    {
+        if (_submitting || combatPage == null || combatPage != characterWindow || combatOpponent == null) return;
+        if (_session?.CurrentPlayer() is not { } actor || _session.Training is not { } train)
+        {
+            CloseCharacterWindow();
+            ShowCombatIssue("本轮培养已结束。");
+            return;
+        }
+
+        _submitting = true;
+        try
+        {
+            var (recording, issue) = BattleReplay.Run(train, combatOpponent);
+            if (recording == null)
+            {
+                if (ReferenceEquals(train.Opponent, combatOpponent))
+                {
+                    combatPage.RefreshPlayer(actor);
+                    combatPage.ShowMessage(issue);
+                }
+                else
+                {
+                    CloseCharacterWindow();
+                    ShowCombatIssue(issue);
+                }
+                return;
+            }
+
+            // 返回的记录不持有敌人。关掉准备层后直接把同一个窗口交给舞台。
+            combatOpponent = null;
+            combatOutcome = recording.Outcome;
+            ReleaseCharacterWindow();
+            MountWindow("res://scenes/battle/combat_replay.tscn");
+            var view = (CombatReplayView)characterWindow!;
+            view.Finished += FinishCombat;
+            view.Begin(recording);
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            if (combatOutcome != null) FinishCombat();
+            else
+            {
+                CloseCharacterWindow();
+                ShowCombatIssue(error.Message);
+            }
+        }
+        finally { _submitting = false; }
+    }
+
+    private void FinishCombat()
+    {
+        if (combatOutcome is not { } outcome) return;
+        combatOutcome = null;
+        CloseCharacterWindow();
+        if (_session == null || characterCell == null) return;
+        var notice = GD.Load<PackedScene>("res://scenes/exploration/combat_notice.tscn").Instantiate<CombatNotice>();
+        GetNode<Control>("Hud").AddChild(notice);
+        notice.Open(outcome, _map, characterCell);
+    }
+
+    private void ShowCombatIssue(string issue)
+    {
+        var label = GetNode<Label>("%Diagnostic");
+        label.Text = issue;
+        label.Show();
+    }
+}

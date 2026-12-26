@@ -51,7 +51,7 @@ namespace UnityWorld.Game.Domain
             data.PracticeData.NowGongFaCardIds.Add(gongFa.Id);
         }
 
-        /// <summary>按角色持有的功法卡实例选择修炼目标，null 表示停练。</summary>
+        /// <summary>单独记录选中的功法实例。传入 null 清空记录，不影响当前主功法。</summary>
         public bool TrySetPracticeGongFa(Npc npc, int? cardId)
         {
             var held = NpcMgr.Instance.CardSystem.GetWorldData(npc);
@@ -81,12 +81,6 @@ namespace UnityWorld.Game.Domain
             return true;
         }
 
-        /// <summary>主功法成功设置后，补齐空着的修炼选择。</summary>
-        internal void SelectMainForPracticeIfEmpty(Npc npc, int cardId)
-        {
-            if (npc.PracticeData.NowGongFaCardIds.Count == 0)
-                TrySetPracticeGongFa(npc, cardId);
-        }
         /// <summary>
         /// NPC 诞生时：创建修行数据，应用预置属性和功法，从 Soul 计算五行亲和
         /// </summary>
@@ -96,7 +90,7 @@ namespace UnityWorld.Game.Domain
             // 创建并注册修行数据
             // 初始功法也会立即解锁节点，先确定本角色今后如何领奖。
             var data = new NpcCultivationData { ChoosesCultivationRewards = context.AssemblySource == NpcAssemblySource.Player };
-            data.PracticeData.CurrentRealmLevel = context.GetValue("InitCultivationLevel", 0);
+            data.PracticeData.CurrentRealmId = context.Get("InitRealmId", "");
             Register(npc, data);
 
             // 模板只覆盖明确填写的五行。闭关保留这份先天值，战斗修正只作用于属性系统。
@@ -130,7 +124,7 @@ namespace UnityWorld.Game.Domain
             {
                 foreach (var entry in initGongFa)
                 {
-                    CultivationMgr.Instance.AddCultivation(npc, entry.DefineId, entry.CurrentPoint, duringBirth: true);
+                    CultivationMgr.Instance.AddCultivation(npc, entry.DefineId, entry.CurrentPoint);
                 }
             }
 
@@ -155,7 +149,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>设置当前修炼功法（接收 GongFa 实例）</summary>
         public void SetNowGongFa(GongFa gongFa) => NpcMgr.Instance.CultivationSystem.SetNowGongFa(CultivationData, gongFa);
 
-        /// <summary>选择自己持有的功法卡实例，传入 null 停练。</summary>
+        /// <summary>保留单独选书能力，传入 null 清空选择。</summary>
         public bool TrySetPracticeGongFa(int? cardId) => NpcMgr.Instance.CultivationSystem.TrySetPracticeGongFa(this, cardId);
     }
 }

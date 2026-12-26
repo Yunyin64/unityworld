@@ -20,6 +20,8 @@ public partial class CultivationRewardMilestones : Control
     private readonly List<(int Index, Vector2 Center)> marks = new();
     private readonly HashSet<int> pending = new();
     private CultivationPointDefine[] points = [];
+    // 进度条和固定详情都按阈值排布，组内保留原始序号供逐项领取。
+    private IGrouping<int, int>[] groups = [];
     private GongFaRewardData? rewards;
     private int? gongFaId;
     private int currentPoint, maxPoint;
@@ -27,8 +29,8 @@ public partial class CultivationRewardMilestones : Control
     internal bool HasPending => canClaim && pending.Count > 0;
     private float pulse;
 
-    /// <summary>待领节点的功法实例 ID 和定义内原序号。</summary>
-    internal event Action<int, int>? RewardNodePressed;
+    /// <summary>本册实例 ID 与同一进度位置的全部奖励序号。</summary>
+    internal event Action<int, int[]>? RewardNodePressed;
 
     public override void _Ready()
     {
@@ -46,11 +48,12 @@ public partial class CultivationRewardMilestones : Control
         currentPoint = method?.CurrentPoint ?? 0;
         maxPoint = Math.Max(1, definition?.MaxPoint ?? 1);
         points = definition?.Points ?? [];
+        groups = Enumerable.Range(0, points.Length).GroupBy(i => points[i].Threshold).OrderBy(g => g.Key).ToArray();
         rewards = method?.GetRewards();
         pending.Clear();
         if (rewards != null)
-            foreach (int index in rewards.Nodes)
-                if (rewards.GetSelected(index) == null && rewards.GetCandidates(index).Count > 0)
+            for (int index = 0; index < groups.Length; index++)
+                if (groups[index].Any(rewards.IsPending))
                     pending.Add(index);
         canClaim = allowClaim;
         Visible = points.Length > 0;
@@ -66,10 +69,10 @@ public partial class CultivationRewardMilestones : Control
         var rowEnds = new List<float>();
         // 首尾节点也要完整容纳数字，点击数字和菱形命中同一个节点。
         float inset = Math.Min(MarkWidth / 2, Size.X / 2);
-        foreach (int index in Enumerable.Range(0, points.Length).OrderBy(i => points[i].Threshold))
+        for (int index = 0; index < groups.Length; index++)
         {
-            float x = Mathf.Clamp(points[index].Threshold / (float)maxPoint * Size.X, inset, Size.X - inset);
-            // 阈值相同或相邻时向下错开，让每个节点都有独立的命中区。
+            float x = Mathf.Clamp(groups[index].Key / (float)maxPoint * Size.X, inset, Size.X - inset);
+            // 相邻阈值距离太近时才错行，保证点击区域不重叠。
             int row = rowEnds.FindIndex(end => x - end >= MarkWidth);
             if (row == -1)
             {
@@ -96,16 +99,16 @@ public partial class CultivationRewardMilestones : Control
         float glow = (1 + Mathf.Sin(pulse)) / 2;
         foreach (var (index, center) in marks)
         {
-            var node = points[index];
+            int threshold = groups[index].Key;
             if (canClaim && pending.Contains(index))
                 DrawGem(center, glow, hovered == index);
             else
             {
-                string key = node.Threshold <= currentPoint ? "reward.reached" : "reward.pending";
+                string key = threshold <= currentPoint ? "reward.reached" : "reward.pending";
                 DrawTextureRect(GameBootstrap.Assets.UiImage(key), new Rect2(center - Vector2.One * 6, Vector2.One * 12), false);
             }
             DrawString(font, new Vector2(center.X - MarkWidth / 2, center.Y + 23),
-                node.Threshold.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center, MarkWidth, 12, Ink);
+                threshold.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center, MarkWidth, 12, Ink);
         }
     }
 
@@ -141,6 +144,13 @@ public partial class CultivationRewardMilestones : Control
             return;
         }
 
+        var group = groups[index];
+        bool multiple = group.Count() > 1;
+        TooltipText = $"{group.Key} 点 · " + string.Join("\n", group.Select(i => Describe(i, multiple)));
+    }
+
+    private string Describe(int index, bool multiple)
+    {
         var node = points[index];
         var candidates = rewards?.GetCandidates(index);
         string? selected = rewards?.GetSelected(index);
@@ -148,11 +158,13 @@ public partial class CultivationRewardMilestones : Control
         if (selected != null) name = PlayerLoadoutAttributes.RewardName(node, selected);
         else if (node.Type == CultivationPointType.CardDraw && candidates?.Count == 1)
             name = PlayerLoadoutAttributes.RewardName(node, candidates[0]);
-        else if (node.Type == CultivationPointType.CardDraw && candidates?.Count == 2)
-            name = "抽取卡牌（二选一）";
+        else if (node.Type == CultivationPointType.CardDraw && candidates?.Count > 1)
+            name = $"抽取卡牌（{candidates.Count} 选 1）";
+        if (rewards?.IsPending(index) == true)
+            return multiple || node.Type == CultivationPointType.Modifier ? $"{name} · 待领取" : name;
         string state = selected != null ? "已领取"
             : node.Threshold <= currentPoint ? "已解锁" : "待解锁";
-        TooltipText = pending.Contains(index) ? $"{node.Threshold} 点 · {name}" : $"{node.Threshold} 点 · {name} · {state}";
+        return $"{name} · {state}";
     }
 
     public override void _GuiInput(InputEvent input)
@@ -164,7 +176,7 @@ public partial class CultivationRewardMilestones : Control
             int index = HitMark(button.Position);
             if (!pending.Contains(index)) return;
             AcceptEvent();
-            RewardNodePressed?.Invoke(id, index);
+            RewardNodePressed?.Invoke(id, groups[index].ToArray());
         }
     }
 }

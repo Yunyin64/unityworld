@@ -36,7 +36,7 @@ namespace UnityWorld.Game.Data
             ctx.Set("GivenName", define.GivenName);
             ctx.Set("DaoTitle", define.DaoTitle);
             ctx.Set("InitAge", define.InitAge);
-            ctx.Set("InitCultivationLevel", define.InitCultivationLevel);
+            ctx.Set("InitRealmId", define.InitRealmId);
             ctx.Set("InitStat", define.InitStat);
             ctx.Set("InitTraits", define.InitialTraits);
             ctx.Set("InitGongFa", define.InitGongFa);

@@ -38,6 +38,11 @@ public static partial class TcaAlignmentTests
         draft.Effects[0].Slots[0] = Material(APIType.Trigger, "OnContestOverflow");
         draft.Effects[0].Slots[2] = Material(APIType.Action, "action_gain_shield", ("Domain", "Self"), ("Amount", 2));
         Check(manager.Evaluate(draft).Complete, "条件由 APIType 进入条件槽，按素材的触发名单完成拼装");
+        var practice = new TcaTemplate { Effects = [Chain(TcaMode.TriggerConditionAction,
+            Material(APIType.Trigger, "OnManaGenerated", ("Subject", "Self")),
+            Material(APIType.Condition, "cond_is_main_card"),
+            Material(APIType.Action, "action_gain_cultivation", ("Amount", 2)))] };
+        Check(manager.Evaluate(practice).Complete, "可手工组合成功生成灵元、本卡为主功法和获得修为");
         var scaledBurn = new TcaTemplate { Effects = [Chain(TcaMode.ScaleAction,
             Material(APIType.Scale, "cond_count_directional_cards", ("Direction", "Right"), ("Keyword", "Any")),
             Material(APIType.Action, "action_burn_scaled", ("Domain", "Target"), ("Count", 1)))] };

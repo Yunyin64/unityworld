@@ -133,8 +133,15 @@ public partial class NpcSystemBehavior
         return (action, target);
     }
 
-    /// <summary>结算角色本周的行动，空闲时选择新行动</summary>
-    internal NpcWeekResult OnWeek(Plane plane, int id, long week)
+    /// <summary>结算本角色的世界周，空闲时可以选择新行动。</summary>
+    internal NpcWeekResult OnWeek(Plane plane, int id, long week) =>
+        AdvanceAction(plane, id, week, confirmedMoveOnly: false);
+
+    // 只走已确认的行程，既不调度其他角色，也不会在到达后替玩家选择下一件事。
+    internal NpcWeekResult AdvanceConfirmedMove(Plane plane, int id) =>
+        AdvanceAction(plane, id, 0, confirmedMoveOnly: true);
+
+    private NpcWeekResult AdvanceAction(Plane plane, int id, long week, bool confirmedMoveOnly)
     {
         var mgr = NpcMgr.Instance;
         var before = GetAction(id);
@@ -165,9 +172,10 @@ public partial class NpcSystemBehavior
         }
         if (plane.State != PlaneTypes.PlaneState.Active) return Result("skipped", "位面未激活。");
         bool canWalk = plane.CanWalk(position.TileId);
-        // 修炼和行动各结算一次，秒制主行为仍由原时钟推进。
-        if (canWalk)
-            CultivationMgr.Instance.SettleWeek(npc, plane, position.TileId, primary is PracticeBehavior);
+        // 世界周只记日常基础。秒制行为不提供闭关收益，运转点仅来自单人舞台。
+        if (confirmedMoveOnly && weekly is not MoveBehavior)
+            return Result("skipped", "当前没有已确认的行程。");
+        if (!confirmedMoveOnly && canWalk) CultivationMgr.Instance.SettleWeek(npc);
         if (primary != null && weekly == null) return Result("busy", "已有秒制主行为。");
         if (!canWalk
             || weekly != null && (weekly.PlaneId != position.PlaneId || weekly.FromTile != position.TileId)

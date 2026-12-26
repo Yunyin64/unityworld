@@ -40,8 +40,8 @@ internal static partial class CultivationRewardTests
 
     private static NpcDefine At(int progress, string methodId = WeekMethod) => new()
     {
-        ID = "reward-assembly", MainGongFaId = methodId,
-        InitStat = new() { ["ShenShi"] = 12, ["QiXue"] = 10, ["QiGan"] = 20, ["TiPo"] = 10 },
+        ID = "reward-assembly", MainGongFaId = methodId, InitRealmId = "ling_qi_refining",
+        InitStat = new() { ["ShenShi"] = 12, ["QiXue"] = 10, ["QiGan"] = 20, ["TiPo"] = 10, ["WuXing"] = 10 },
         InitGongFa = [new() { DefineId = methodId, CurrentPoint = progress, PlacementIndex = 1 }],
         InitCardPlacements = [new() { Key = methodId, Value = new(3, 3) }]
     };
@@ -71,15 +71,16 @@ internal static partial class CultivationRewardTests
                 Check(start == initialCount + 1 && granted == 0 && pending == 0 && owner.GetBackpackCardPosition(book.Id) == new BackpackPosition(3, 3),
                     "模板只摆放显式实例，除出生持卡外不自动补发节点卡");
             else
-                Check(data.GetCandidates(0).SequenceEqual(["card_jin_slash"]) && data.GetCandidates(1).Count == 2 &&
+                Check(data.GetCandidates(0).SequenceEqual(["card_jin_slash"]) && data.GetCandidates(1).Count == 3 &&
                     (source == NpcAssemblySource.Player ? (pending == 2 && granted == 0) :
                     (pending == 0 && granted == 2 && data.GetSelected(0) == "card_jin_slash" &&
                         data.GetCandidates(1).Contains(data.GetSelected(1)))),
                     "正式出生按角色来源处理节点");
-            Check(owner.TrySetPracticeGongFa(book.Id) && CultivationMgr.Instance.AddProgress(owner, 25) == 25, "60 到 85 点");
+            Check((owner.GetMainGongFa() == book || owner.SelectMainGongFa(book.Id).Success) &&
+                CultivationMgr.Instance.AddProgress(owner, 25) == 25, "装上正式主功法，60 到 85 点");
             var after = book.GetRewards()!;
             int pendingAfter = after.Nodes.Count(i => after.GetSelected(i) == null);
-            Check(after.GetCandidates(2).Count == 2 && owner.GetAllCards().Count - start == (source == NpcAssemblySource.Player ? 0 : 1) &&
+            Check(after.GetCandidates(2).Count == 3 && owner.GetAllCards().Count - start == (source == NpcAssemblySource.Player ? 0 : 1) &&
                 pendingAfter == (source == NpcAssemblySource.Player ? 3 : 0), "三类角色只处理新跨过的 80 点节点");
             if (source != NpcAssemblySource.Player)
                 choices.Add(string.Join(",", after.Nodes.OrderBy(i => i).Select(i => after.GetSelected(i))));
@@ -95,7 +96,7 @@ internal static partial class CultivationRewardTests
         var player = manager.Birth(playerBirth);
         var birthBook = player.GetAllSlots().Single(s => s.DefineId == WeekMethod);
         var birthRewards = birthBook.GetRewards()!;
-        Check(birthRewards.GetCandidates(0).SequenceEqual(["card_jin_slash"]) && birthRewards.GetCandidates(1).Count == 2 &&
+        Check(birthRewards.GetCandidates(0).SequenceEqual(["card_jin_slash"]) && birthRewards.GetCandidates(1).Count == 3 &&
             birthRewards.Nodes.All(i => birthRewards.GetSelected(i) == null) &&
             player.GetAllCards().Count == initialCount + 1, "Birth 初始玩家 60 点留有固定和抽取候选，初始持卡之外只增加功法");
         manager.Remove(player.Id);
@@ -114,7 +115,7 @@ internal static partial class CultivationRewardTests
             !secondSingleton.TryClaimReward(player, 1, "test_draw_a") &&
             player.GetAllCards().Count(c => c.DefineId == "test_draw_a") == 2, "两册各领一次才有两张同名奖励");
 
-        var spin = CultivationDefineMgr.Instance.GetAll().First(d => d.DisplayName == "五行轮转功");
+        var spin = CultivationDefineMgr.Instance.Get("jin_fa");
         int beforeCycle = player.GetAllCards().Count;
         var cycle = Learn(player, spin.ID);
         var cycleRewards = cycle.GetRewards()!;
@@ -124,6 +125,24 @@ internal static partial class CultivationRewardTests
         foreach (int node in cycleRewards.Nodes)
             Check(cycle.TryClaimReward(player, node, spin.Points[node].RefId), "逐个领取全固定功法节点");
         Check(player.GetAllCards().Count == beforeCycle + 1 + spin.Points.Length, "全固定功法每次领取才增加持卡");
+        var wheel = CultivationDefineMgr.Instance.Get("Ling_WuXinLunZhuan");
+        var threshold = wheel.Points[1].Threshold;
+        foreach (var source in new[] { NpcAssemblySource.Generated, NpcAssemblySource.Player, NpcAssemblySource.Template })
+        {
+            var start = At(threshold, wheel.ID);
+            var actor = source == NpcAssemblySource.Template ? manager.Assemble(start) : manager.AssembleGenerated(start, source);
+            var wheelBook = actor.GetAllSlots().Single();
+            var rewards = wheelBook.GetRewards()!;
+            if (source == NpcAssemblySource.Template)
+                Check(!rewards.Nodes.Any(), "试战模板不补领属性");
+            else if (source == NpcAssemblySource.Player)
+                Check(rewards.IsPending(1) && rewards.GetCandidates(1).Count == 0, "玩家属性节点只登记待领");
+            else
+                Check(rewards.GetSelected(1) == $"gongfa:{wheelBook.Id}:1" && rewards.GetGrantedCardId(1) == null &&
+                    actor.GetBaseManaDraw() == StatDefineMgr.Instance.Get("ManaDrawCost").DefaultValue + 1,
+                    "自动 NPC 出生领取永久修正，不生成虚拟卡牌");
+            manager.Remove(actor.Id);
+        }
         var trait = TraitDefineMgr.Instance.Get("brave");
         var originalCards = trait.Cards;
         try
@@ -173,13 +192,14 @@ internal static partial class CultivationRewardTests
             var owner = NpcMgr.Instance.Birth(ctx);
             var book = owner.GetAllSlots().Single(s => s.DefineId == MixedWeekMethod);
             var manager = NpcMgr.Instance;
-            Check(owner.TrySetPracticeGongFa(book.Id) && manager.PositionSystem.TryPlace(owner.Id, plane.Id.Value, tile),
+            Check(owner.SelectMainGongFa(book.Id).Success && manager.PositionSystem.TryPlace(owner.Id, plane.Id.Value, tile),
                 "实际出生的角色可以进入世界周");
-            int gain = 85 - book.CurrentPoint;
+            const int gain = 40;
             int before = owner.GetAllCards().Count;
             int realm = owner.PracticeData.RealmProgress;
             Check(!book.GetRewards()!.Nodes.Contains(1), "45 点尚未解锁 50 点节点");
-            owner.Stats.SetBase("WuXing", gain);
+            // 夹具保留一周跨两档的意图。加值 +35 恰在距 10 的第 35 个三角数。
+            owner.Stats.SetBase("WuXing", 10 + 35 * 36 / 2);
             Check(manager.BehaviorSystem.TryStartWork(owner.Id) &&
                 WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == owner.Id).Kind == "worked" &&
                 book.CurrentPoint == 85 && owner.PracticeData.RealmProgress == realm + gain, "实际工作周结算修为及功法进度");
@@ -188,10 +208,10 @@ internal static partial class CultivationRewardTests
             {
                 string[] first = rewards.GetCandidates(1).ToArray();
                 string[] last = rewards.GetCandidates(2).ToArray();
-                Check(first.SequenceEqual(["card_jin_needle"]) && last.Length == 2 && rewards.Nodes.Count() == 3 &&
+                Check(first.SequenceEqual(["card_jin_needle"]) && last.Length == 3 && rewards.Nodes.Count() == 3 &&
                     rewards.Nodes.All(i => rewards.GetSelected(i) == null) && owner.GetAllCards().Count == before,
                     "一周跨 50 点固定与 80 点抽取节点只新增两份待领");
-                owner.Stats.SetBase("WuXing", 5);
+                owner.Stats.SetBase("WuXing", 10);
                 Check(manager.BehaviorSystem.TryStartWork(owner.Id) &&
                     WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == owner.Id).Kind == "worked" &&
                     book.CurrentPoint == 90 && owner.PracticeData.RealmProgress == realm + gain + 5 &&
@@ -201,7 +221,7 @@ internal static partial class CultivationRewardTests
                     owner.GetAllCards().Count == before + 1 && book.GetRewards()!.GetSelected(1) == null &&
                     book.GetRewards()!.GetSelected(2) == last[1], "先领 80 点，只有选中的候选入包");
                 var alternate = Learn(owner, MixedWeekMethod, 0);
-                Check(owner.TrySetPracticeGongFa(alternate.Id) && owner.TrySetPracticeGongFa(book.Id) &&
+                Check(owner.SelectMainGongFa(alternate.Id).Success && owner.SelectMainGongFa(book.Id).Success &&
                     book.GetRewards()!.GetCandidates(1).SequenceEqual(first) && book.TryClaimReward(owner, 1, first[0]) &&
                     !book.TryClaimReward(owner, 1, first[0]) && book.GetRewards()!.GetSelected(1) == first[0] &&
                     book.GetRewards()!.GetSelected(0) == null && owner.GetAllCards().Count == before + 3,
@@ -235,8 +255,8 @@ internal static partial class CultivationRewardTests
         WorldMgr.WeekCompleted += CountWeek;
         try
         {
-            owner.Stats.SetBase("WuXing", 5);
-            Check(owner.TrySetPracticeGongFa(book.Id) && manager.PositionSystem.TryPlace(owner.Id, plane.Id.Value, tile)
+            owner.Stats.SetBase("WuXing", 10);
+            Check(owner.SelectMainGongFa(book.Id).Success && manager.PositionSystem.TryPlace(owner.Id, plane.Id.Value, tile)
                 && manager.BehaviorSystem.TryStartWork(owner.Id), "自动修炼角色已准备跨过 50 点节点");
             point.RefId = missing;
             bool reported = false;

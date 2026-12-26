@@ -1566,7 +1566,6 @@
     },
     "omitted": {
         "npcModifier.npc_mod_example": "战外人物修正通过数值结算体现，未进入战斗状态栏。",
-        "npcModifier.npc_mod_lun_zhuan_mana_draw": "战外人物修正通过数值结算体现，未进入战斗状态栏。",
         "tileModifier.aura_ancient_forest": "地块修正参与灵气结算，当前未单独向玩家展示。",
         "tileModifier.aura_leyline_spring": "地块修正参与灵气结算，当前未单独向玩家展示。",
         "tileModifier.aura_volcanic_heat": "地块修正参与灵气结算，当前未单独向玩家展示。"

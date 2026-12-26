@@ -280,9 +280,6 @@ namespace UnityWorld.Game.Domain
                 if (!committed)
                     foreach (int id in created) CardMgr.Instance.UnregisterCard(id);
             }
-            var cultivation = NpcMgr.Instance.CultivationSystem;
-            if (cards.MainGongFaCardId is int mainId && currentCards.MainGongFaCardId != mainId)
-                cultivation.SelectMainForPracticeIfEmpty(npc, mainId);
             return (true, []);
         }
 
@@ -503,10 +500,7 @@ namespace UnityWorld.Game.Domain
             SetPosition(layout, mainCard, anchor, BackpackRotation.None);
             if (oldPath != PracticePath.None && layout.Path == PracticePath.None)
                 cards.EquippedFaBao.Clear();
-            var result = ApplyPlacement(npc, cards, layout, beforeCommit);
-            if (!result.Success) return result;
-            NpcMgr.Instance.CultivationSystem.SelectMainForPracticeIfEmpty(npc, cardId);
-            return result;
+            return ApplyPlacement(npc, cards, layout, beforeCommit);
         }
 
         /// <summary>显式摆放持有卡，更新 Field/Reserve 标记；失败不提交任何候选数据。</summary>

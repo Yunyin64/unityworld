@@ -3,12 +3,26 @@ using UnityWorld.Core;
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
-    /// 大世界（Story）域的 API 函数实现集合。
-    /// 从 StoryEffectFunc 迁移而来，每个方法以 [APIFunc] 标记，
-    /// 由 APIMgr 反射扫描自动注册。
+    /// 世界条件与动作，由 APIMgr 扫描并导出 Lua 包装。
     /// </summary>
     public static class StoryBaseFunc
     {
+        /// <summary>判断本次修士的实际属性值是否严格大于阈值。</summary>
+        [APIFunc("NpcStatAbove", APIType.Condition, "修士属性高于指定值", Scope.Npc, "StatId:String", "Threshold:Float", "Result:Bool")]
+        public static void NpcStatAbove(StoryContext ctx)
+        {
+            var npc = (Npc)ctx.Subject;
+            ctx.Set("Result", npc.GetStat(ctx.GetValue("StatId")) > ctx.GetValue<float>("Threshold"));
+        }
+
+        /// <summary>判断本次修士是否持有指定特质。</summary>
+        [APIFunc("NpcHasTrait", APIType.Condition, "修士拥有指定特质", Scope.Npc, "TraitId:String", "Result:Bool")]
+        public static void NpcHasTrait(StoryContext ctx)
+        {
+            var npc = (Npc)ctx.Subject;
+            ctx.Set("Result", npc.HasTrait(new TraitId(ctx.GetValue("TraitId"))));
+        }
+
         // ── Trait 操作 ────────────────────────────────────────
 
         /// <summary>给NPC添加特质。参数：int(String), TraitId(String)</summary>
@@ -83,26 +97,20 @@ namespace UnityWorld.Game.Domain
 
         // ── Story 触发 ───────────────────────────────────────
 
-        /// <summary>链式触发Story。参数：StoryId(String), SubjectId(String)</summary>
-        [APIFunc("TriggerStory", APIType.Action, "链式触发Story", Scope.Global, "StoryId:String", "SubjectId:String")]
-        public static void TriggerStory(ContextBase ctx)
+        /// <summary>链式触发故事，省略主体时沿用原修士，使用同一随机序列。</summary>
+        [APIFunc("TriggerStory", APIType.Action, "链式触发Story", Scope.Global, "StoryId:String", "?SubjectId:String")]
+        public static void TriggerStory(StoryContext ctx)
         {
-            string storyId = ctx.GetValue("StoryId", "");
-            string subjectIdStr = ctx.GetValue("SubjectId", "");
-
-            object subject = ctx.Get<object>("Subject");
-            if (!string.IsNullOrEmpty(subjectIdStr) && int.TryParse(subjectIdStr, out int npcIdVal))
-            {
-                subject = NpcMgr.Instance?.GetById(npcIdVal);
-            }
-
-            var sourcePool = ctx.GetValue<StoryPoolSource>("SourcePool");
-            StoryMgr.Instance?.TriggerStory(storyId, subject, sourcePool);
+            var subjectId = ctx.GetValue("SubjectId");
+            var subject = string.IsNullOrEmpty(subjectId)
+                ? ctx.Subject
+                : NpcMgr.Instance.GetById(int.Parse(subjectId));
+            StoryMgr.Instance.TriggerStory(ctx.GetValue("StoryId"), subject, ctx.SourcePool, ctx.Rng);
         }
 
         /// <summary>按Tag匹配触发Story。参数：Tags(String)（逗号分隔）</summary>
         [APIFunc("TriggerStoryByTag", APIType.Action, "按Tag匹配触发Story", Scope.Global, "Tags:String")]
-        public static void TriggerStoryByTag(ContextBase ctx)
+        public static void TriggerStoryByTag(StoryContext ctx)
         {
             string tagsStr = ctx.GetValue("Tags", "");
             var tags = tagsStr.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
@@ -112,9 +120,7 @@ namespace UnityWorld.Game.Domain
                 return;
             }
 
-            var subject = ctx.Get<object>("Subject");
-            var sourcePool = ctx.GetValue<StoryPoolSource>("SourcePool");
-            StoryMgr.Instance?.TriggerStoryByTags(tags, subject, sourcePool);
+            StoryMgr.Instance.TriggerStoryByTags(tags, ctx.Subject, ctx.SourcePool, ctx.Rng);
         }
 
         // ── 池操作 ───────────────────────────────────────────
@@ -135,12 +141,29 @@ namespace UnityWorld.Game.Domain
         [APIFunc("AddToKarmaPool", APIType.Action, "向劫缘池写入条目", Scope.Npc, "SubjectId:String", "StoryId:String", "Weight:Float")]
         public static void AddToKarmaPool(ContextBase ctx)
         {
-            string subjectIdStr = ctx.GetValue("SubjectId", "");
-            string storyId = ctx.GetValue("StoryId", "");
-            float weight = ctx.GetValue("Weight", 0f);
-            if (!int.TryParse(subjectIdStr, out int npcIdVal)) return;
-            StoryMgr.Instance?.AddToKarmaPool(npcIdVal, storyId, weight);
-            LogMgr.Instance.Dbg("[StoryBaseFunc] AddToKarmaPool npc={0} story={1} weight={2}", npcIdVal, storyId, weight);
+            int npcId = int.Parse(ctx.GetValue("SubjectId"));
+            StoryMgr.Instance.AddToKarmaPool(npcId, ctx.GetValue("StoryId"), ctx.GetValue<float>("Weight"));
+        }
+
+        /// <summary>把当前选项交给战前准备。只有接收方给出真实对手才算成功。</summary>
+        [APIFunc("RequestBattle", APIType.Action, "请求进入战前准备", Scope.Npc, "OpponentDefineId:String", "Result:Bool")]
+        public static void RequestBattle(StoryContext ctx)
+        {
+            // 同一选项的 JSON 和 Lua 共用一次交接，后续调用只读取首次结果。
+            ctx.Battle ??= ctx.OptionId == null || ctx.CardId == null ||
+                TrainMgr.Instance.GetByNpcId(((Npc)ctx.Subject).Id) is not { } train
+                ? (null, "只能从本次探索选项进入战前准备。")
+                : StoryMgr.Instance.BattleReceiver?.Invoke(train, ctx.GetValue("OpponentDefineId"))
+                    ?? (null, "战前准备尚未就绪。");
+            ctx.Set("Result", ctx.Battle.Value.Opponent != null);
+        }
+
+        /// <summary>按现有成长规则增加本次修士的主功法进度，返回封顶后的实增点数。</summary>
+        [APIFunc("AddGongFaProgress", APIType.Action, "增加主功法进度", Scope.Npc, "Amount:Int", "Result:Int")]
+        public static void AddGongFaProgress(StoryContext ctx)
+        {
+            int gained = CultivationMgr.Instance.AddProgress((Npc)ctx.Subject, ctx.GetValue<int>("Amount"));
+            ctx.Set("Result", gained);
         }
 
         // ── 事件广播 ─────────────────────────────────────────

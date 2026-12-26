@@ -1,56 +1,32 @@
-using UnityWorld.Core;
-
 namespace UnityWorld.Game.Data
 {
-    /// <summary>
-    /// 故事定义数据管理器
-    /// </summary>
-    public class StoryDefineMgr : DefineMgrBase<StoryDefine>
+    /// <summary>统一加载剧情目录，故事和选项各按自己的 ID 查询。</summary>
+    public sealed partial class StoryDefineMgr : DefineMgrBase<StoryDefine>
     {
+        /// <summary>当前数据集的故事和选项。</summary>
         public static StoryDefineMgr Instance { get; private set; }
 
+        protected override bool RejectInvalidDefinitions => true;
+
+        /// <summary>以指定的文件或剧情目录为加载入口。</summary>
         public StoryDefineMgr(string path) : base(path)
         {
             Instance = this;
         }
 
-        /// <summary>
-        /// 构建双向 Option 合并表。
-        /// 需要在 OptionDefineMgr.Load() 之后调用。
-        /// 将所有 OptionDefine.StoryIds 的反向注入合并到对应 StoryDefine.MergedOptionIds 中。
-        /// </summary>
-        public void BuildMergedOptions()
+        /// <summary>逐条按 Type 分表，所有文件读完后再解析跨文件引用。</summary>
+        public override void Load(string path)
         {
-            // 先用正向 OptionIds 初始化
-            foreach (var story in GetAll())
-            {
-                story.MergedOptionIds = new List<string>(story.OptionIds);
-                foreach (var optId in story.OptionIds)
-                {
-                    if (OptionDefineMgr.Instance?.Contains(optId) == false)
-                        LogMgr.Instance.Warn("[StoryDefineMgr] Story '{0}' 引用了不存在的 OptionId '{1}'，已跳过", story.ID, optId);
-                }
-            }
+            options.Clear();
+            LoadPath<StoryBaseDefine>(path, Register, SearchOption.AllDirectories);
+            BuildMergedOptions();
+        }
 
-            // 再合并反向注入
-            if (OptionDefineMgr.Instance == null) return;
-            foreach (var option in OptionDefineMgr.Instance.GetAll())
-            {
-                foreach (var storyId in option.StoryIds)
-                {
-                    var story = Get(storyId);
-                    if (story != null)
-                    {
-                        if (!story.MergedOptionIds.Contains(option.ID))
-                            story.MergedOptionIds.Add(option.ID);
-                    }
-                    else
-                    {
-                        LogMgr.Instance.Warn("[StoryDefineMgr] OptionDefine '{0}' 反向引用了不存在的 StoryId '{1}'，已跳过", option.ID, storyId);
-                    }
-                }
-            }
-            LogMgr.Instance.Dbg("[StoryDefineMgr] 双向 Option 合并完成");
+        private void Register(StoryBaseDefine define, string file)
+        {
+            define.ScriptPath = Path.Combine(Path.GetDirectoryName(file)!, "Lua", define.ID + ".lua");
+            if (define is StoryDefine story) AddDefine(story, file);
+            else options.Add(define.ID, (OptionDefine)define);
         }
     }
 }

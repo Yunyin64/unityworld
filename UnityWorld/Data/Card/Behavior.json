@@ -10,9 +10,10 @@
   {
     "ID": "Behavior_explore",
     "DisplayName": "探索",
-    "Desc": "外出寻访机缘。",
-    "SizeShape": "1",
-    "Keywords": ["Passive", "Behavior"]
+    "Desc": "从候补中随机部署一张可放置的物品卡，随后召回自身。",
+    "SizeShape": "3",
+    "Keywords": ["Active", "Behavior"],
+    "ManaCost": { "None": 3 }
   },
   {
     "ID": "Behavior_heal",

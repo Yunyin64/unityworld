@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Globalization;
+using System.Linq;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 
@@ -24,18 +25,11 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         spMeter.Resized += spMeter.QueueRedraw;
     }
 
-    // 信息窗和紫府共用同一读法。空丹田时只借唯一初始功法的道途查名称，不写入配装。
-    internal static string RealmName(Npc actor, PracticePath path)
-    {
-        int level = actor.PracticeData.CurrentRealmLevel;
-        if (path == PracticePath.None && actor.GetAllSlots() is [var initial])
-            path = CultivationDefineMgr.Instance?.Get(initial.DefineId)?.PathType ?? PracticePath.None;
-        return RealmDefineMgr.Instance?.GetByPathAndLevel(path, level)?.DisplayName
-            ?? (level > 0 ? $"境界 {level}" : "未入境");
-    }
+    // 装配可以预览不同道途，境界始终属于修士。
+    internal static string RealmName(Npc actor) => actor.PracticeData.CurrentRealm?.DisplayName ?? "未入境";
 
-    /// <summary>接收可用的角色总修为读数，缺值时保留占位。</summary>
-    internal void ShowCharacter(Npc actor, PlayerLoadoutView layout, int? totalCultivation = null, int? target = null)
+    /// <summary>总修为读正式角色，功法进度读当前预览的那一册。</summary>
+    internal void ShowCharacter(Npc actor, PlayerLoadoutView layout)
     {
         var gongfa = layout.MainCardId is int id ? GongFaMgr.Instance?.GetById(id) : null;
         var method = gongfa == null ? null : CultivationDefineMgr.Instance?.Get(gongfa.DefineId);
@@ -48,15 +42,16 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
             PracticePath.Hun => "魂",
             _ => "—"
         };
-        GetNode<Label>("%Realm").Text = RealmName(actor, layout.Path);
+        GetNode<Label>("%Realm").Text = RealmName(actor);
         var total = GetNode<ProgressBar>("%CultivationBar");
-        bool known = totalCultivation is >= 0 && target is > 0;
-        total.MaxValue = known ? target!.Value : 1;
-        total.Value = known ? totalCultivation!.Value : 0;
-        total.Visible = known;
+        int target = actor.PracticeData.CurrentRealm?.ProgressRequired ?? 0;
+        int totalCultivation = actor.PracticeData.RealmProgress;
+        total.MaxValue = Math.Max(1, target);
+        total.Value = totalCultivation;
+        total.Visible = target > 0;
         var totalLabel = GetNode<Label>("%CultivationValue");
-        totalLabel.Visible = known;
-        totalLabel.Text = known ? $"总修为 {totalCultivation} / {target}" : "";
+        totalLabel.Visible = total.Visible;
+        totalLabel.Text = total.Visible ? $"总修为 {totalCultivation} / {target}" : "";
         GetNode<Label>("%MethodLabel").Text = method?.DisplayName ?? "未置入功法";
         GetNode<Label>("%MethodValue").Text = method == null ? "" : $"{points} / {method.MaxPoint}";
         progress.MaxValue = Math.Max(1, method?.MaxPoint ?? 1);
@@ -106,10 +101,12 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         }
         if (node.Type == CultivationPointType.CardDraw)
             return cardId == null ? "抽取卡牌" : $"抽取卡牌（{CardDefineMgr.Instance?.Get(cardId)?.DisplayName ?? cardId}）";
+        if (node.Type == CultivationPointType.Modifier)
+            return string.Join("，", node.StatModifiers.Select(item =>
+                DetailTips.StatAmount(item.StatId, item.Type, item.Value)));
 
         string type = node.Type switch
         {
-            CultivationPointType.Modifier => "属性",
             CultivationPointType.BehaviorCard => "行动",
             CultivationPointType.Story => "事件",
             _ => ""

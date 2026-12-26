@@ -190,9 +190,15 @@ internal static class CultivationAuthoringFields
                 row.AddChild(threshold);
                 threshold.ValueChanged += value => { point.Threshold = (int)value; changed(); };
 
-                string reward = cardReward && !string.IsNullOrEmpty(point.RefId) && catalog.GetCard(point.RefId) is { } definition
-                    ? DefinitionName(definition) : "缺失 · " + point.RefId;
-                var choose = FlowButton(row, cardReward ? reward : $"{point.Type} · {point.RefId}", () =>
+                string reward = point.Type switch
+                {
+                    CultivationPointType.Card => !string.IsNullOrEmpty(point.RefId) && catalog.GetCard(point.RefId) is { } definition
+                        ? DefinitionName(definition) : "缺失 · " + point.RefId,
+                    CultivationPointType.Modifier => string.Join("，", point.StatModifiers.Select(item =>
+                        DetailTips.StatAmount(item.StatId, item.Type, item.Value, catalog.GetStat(item.StatId)?.DisplayName ?? item.StatId))),
+                    _ => $"{point.Type} · {point.RefId}"
+                };
+                var choose = FlowButton(row, reward, () =>
                     ShowCultivationRewardPicker(mount, catalog, point.RefId, id =>
                     {
                         point.RefId = id;
@@ -200,7 +206,7 @@ internal static class CultivationAuthoringFields
                         RefreshRewards();
                     }), height: 32);
                 choose.Name = "RewardCard";
-                choose.TooltipText = cardReward ? $"更换奖励卡牌 [{point.RefId}]" : point.RefId;
+                choose.TooltipText = cardReward ? $"更换奖励卡牌 [{point.RefId}]" : reward;
                 choose.Disabled = !cardReward;
                 var remove = new Button { Text = "×", TooltipText = "移除节点", CustomMinimumSize = new Vector2(32, 32) };
                 row.AddChild(remove);

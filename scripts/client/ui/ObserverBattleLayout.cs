@@ -41,6 +41,19 @@ internal sealed class ObserverBattleLayout
     private string? appearanceRoot;
 
     public ObserverBattleLayout(Control host, Action play, Action pause, Action step, Action restart, Action<int> changePlaybackSpeed)
+        : this(host)
+    {
+        Play.Pressed += play;
+        Pause.Pressed += pause;
+        Step.Pressed += step;
+        Restart.Pressed += restart;
+        Restart.TooltipText = "保留当前案例完整输入，重启观察器游戏窗口。";
+        Slower.Pressed += () => changePlaybackSpeed(SetPlaybackSpeed(PlaybackSpeedIndex - 1));
+        Faster.Pressed += () => changePlaybackSpeed(SetPlaybackSpeed(PlaybackSpeedIndex + 1));
+    }
+
+    // 正式回放复用舞台和面板，不绑定测试宿主的单步、重开和窗口控制。
+    internal ObserverBattleLayout(Control host)
     {
         Canvas = host.GetNode<Control>("%Canvas");
         FieldScroll = Canvas.GetNode<ScrollContainer>("FieldScroll");
@@ -68,13 +81,6 @@ internal sealed class ObserverBattleLayout
         speedLabel.MouseFilter = Control.MouseFilterEnum.Pass;
         Return = Canvas.GetNode<Button>("Return");
         Return.Visible = false;
-        Play.Pressed += play;
-        Pause.Pressed += pause;
-        Step.Pressed += step;
-        Restart.Pressed += restart;
-        Restart.TooltipText = "保留当前案例完整输入，重启观察器游戏窗口。";
-        Slower.Pressed += () => changePlaybackSpeed(SetPlaybackSpeed(PlaybackSpeedIndex - 1));
-        Faster.Pressed += () => changePlaybackSpeed(SetPlaybackSpeed(PlaybackSpeedIndex + 1));
         SetPlaybackSpeed(PlaybackSpeedIndex);
         Status = Canvas.GetNode<Label>("Status");
         Status.Text = "正在初始化";
@@ -172,6 +178,23 @@ internal sealed class ObserverBattleLayout
         _info.TooltipText = session.Case.ToJson();
         caseName.Text = string.IsNullOrWhiteSpace(session.Case.Name) ? session.Case.Id : session.Case.Name;
         caseName.TooltipText = session.Case.Id;
+        SubmitStage(latest, player, session.IsPlaying, session.Case.CombatSeed, session.Records, dataRoot);
+        Status.Text = session.Diagnostic != null ? "观察停止：" + session.Diagnostic.Split('\n')[0]
+            : snapshot.Result is { } result ? $"战斗结束 · {result.WinnerTeam} · {result.Reason} · {result.TotalTicks} Tick  |  可查看战报或重开"
+            : latest.IsFinished && !player.IsIdle ? "终招结算中"
+            : session.WaitingForCloseUp ? (session.IsPlaying ? "交手特写 · 回场后继续扫描" : "已暂停 · 交手特写收尾中")
+            : $"{(session.IsPlaying ? "播放中" : "已暂停")} · 单步推进完整 Tick" + (!session.IsPlaying && !player.IsIdle ? " · 表现收尾中" : "");
+        if (!string.IsNullOrEmpty(player.Diagnostic)) Status.Text += " · " + player.Diagnostic.Split('\n')[0];
+        Status.TooltipText = session.Diagnostic ?? $"本会话日志：{directory}\n数据指纹：{session.DataFingerprint}\n{player.Diagnostic}";
+        Play.Disabled = !session.CanAdvance || session.IsPlaying;
+        Pause.Disabled = !session.CanAdvance || !session.IsPlaying;
+        Step.Disabled = !session.CanAdvance || session.IsPlaying || session.WaitingForCloseUp;
+    }
+
+    internal void SubmitStage(BattleSnapshot latest, BattlePresentationPlayer player, bool playing,
+        int seed, IReadOnlyList<BattleRecord> records, string dataRoot)
+    {
+        var snapshot = player.DisplaySnapshot;
         // 同名参战者在画面加序号，事件和战报仍保留真实姓名。
         var repeatedNames = snapshot.Participants.GroupBy(npc => (npc.Team, npc.Name))
             .Where(group => group.Count() > 1)
@@ -221,23 +244,13 @@ internal sealed class ObserverBattleLayout
             if (scan.StunTicks > 0) status += $"  眩晕 {scan.StunTicks}";
             _scanStates[i].Text = $"进度 {scan.ScanProgress:0.##}/{latest.TicksPerBatch} Tick" +
                 (status.Length == 0 ? "  常速" : status);
-            Packs[i].Submit(npc, latest.TicksPerBatch, session.IsPlaying, scan, session.Case.CombatSeed, latest.Tick, PlaybackSpeed);
+            Packs[i].Submit(npc, latest.TicksPerBatch, playing, scan, seed, latest.Tick, PlaybackSpeed);
         }
         Pending.Submit(panels, player.ActiveCues);
-        Stage.Submit(participants, playerNpc?.Id, targetNpc?.Id, player, session.IsPlaying);
+        Stage.Submit(participants, playerNpc?.Id, targetNpc?.Id, player, playing);
         foreach (var actor in Actors) actor.SetStageLabelOpacity(Stage.BackpackOpacity);
         Effects.Submit(player.ActiveCues);
-        Log.Submit(session.Records);
-        Status.Text = session.Diagnostic != null ? "观察停止：" + session.Diagnostic.Split('\n')[0]
-            : snapshot.Result is { } result ? $"战斗结束 · {result.WinnerTeam} · {result.Reason} · {result.TotalTicks} Tick  |  可查看战报或重开"
-            : latest.IsFinished && !player.IsIdle ? "终招结算中"
-            : session.WaitingForCloseUp ? (session.IsPlaying ? "交手特写 · 回场后继续扫描" : "已暂停 · 交手特写收尾中")
-            : $"{(session.IsPlaying ? "播放中" : "已暂停")} · 单步推进完整 Tick" + (!session.IsPlaying && !player.IsIdle ? " · 表现收尾中" : "");
-        if (!string.IsNullOrEmpty(player.Diagnostic)) Status.Text += " · " + player.Diagnostic.Split('\n')[0];
-        Status.TooltipText = session.Diagnostic ?? $"本会话日志：{directory}\n数据指纹：{session.DataFingerprint}\n{player.Diagnostic}";
-        Play.Disabled = !session.CanAdvance || session.IsPlaying;
-        Pause.Disabled = !session.CanAdvance || !session.IsPlaying;
-        Step.Disabled = !session.CanAdvance || session.IsPlaying || session.WaitingForCloseUp;
+        Log.Submit(records);
     }
 
 }

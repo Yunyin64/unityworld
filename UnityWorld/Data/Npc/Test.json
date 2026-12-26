@@ -28,7 +28,7 @@
     },
     "NpcType": "Human",
     "InitAge": 25,
-    "InitCultivationLevel": 2,
+    "InitRealmId": "wu_copper_skin",
     "InitialTraits": [],
     "InitStat": {
       "QiXue": 8,
@@ -159,7 +159,7 @@
     },
     "NpcType": "Human",
     "InitAge": 22,
-    "InitCultivationLevel": 2,
+    "InitRealmId": "ling_foundation",
     "InitialTraits": [],
     "InitStat": {
       "QiXue": 8,

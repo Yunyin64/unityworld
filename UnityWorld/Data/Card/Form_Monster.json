@@ -1,5 +1,15 @@
 [
   {
+    "ID": "card_form_yao",
+    "DisplayName": "咬",
+    "Desc": "造成<武器>点土属性刺伤，附带1层出血。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "ZhaoShi", "Ci"],
+    "ManaCost": {"None": 1},
+    "Tags": ["武器", "攻击", "刺", "爪", "出血"]
+  },
+  {
     "ID": "card_form_strike",
     "DisplayName": "抓击",
     "Desc": "基础爪招，造成<武器>点刺伤",
@@ -11,7 +21,7 @@
       "Ci"
     ],
     "ManaCost": {
-      "Jin": 1
+      "None": 1
     },
     "Tags": [
       "武器",

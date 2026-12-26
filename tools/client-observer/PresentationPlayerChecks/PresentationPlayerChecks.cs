@@ -9,6 +9,7 @@ public static partial class PresentationPlayerChecks
         // 统计只属于本次运行，避免重复运行或并行调用互相污染。
         var checks = new CheckContext();
         checks.Test(InitialAndEmptyFramesDisplayImmediately);
+        checks.Test(CultivationFollowsGrantingCard);
         checks.Test(SameCardAbsorptionPrecedesUse);
         checks.Test(UnrelatedCardsAnimateInParallel);
         checks.Test(HistoricalCollisionPreservesReplacement);

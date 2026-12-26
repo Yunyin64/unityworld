@@ -55,6 +55,7 @@ namespace UnityWorld.Game.Domain
         {
             foreach (var npc in _allEntities.Values)
             {
+                if (TrainMgr.Instance.GetByNpcId(npc.Id) != null) continue;
                 BioSystem.OnTick(npc, deltaTime);
                 PositionSystem.OnTick(npc, deltaTime);
                 TraitSystem.OnTick(npc, deltaTime);
@@ -141,7 +142,6 @@ namespace UnityWorld.Game.Domain
 
                 candidateCards.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, candidateCards);
                 BackpackSystem.Commit(npc, candidateCards, templateSpace);
-                CultivationSystem.SelectMainForPracticeIfEmpty(npc, candidateCards.MainGongFaCardId!.Value);
                 assembled = true;
                 return npc;
             }
@@ -151,23 +151,24 @@ namespace UnityWorld.Game.Domain
             }
         }
 
-        /// <summary>玩家/生成 NPC 及专用测试的显式非模板入口，保留旧自动发牌能力。</summary>
+        /// <summary>按玩家或生成来源装配临时角色。模板必须从 Assemble 入口装配。</summary>
         public Npc AssembleGenerated(NpcDefine define, NpcAssemblySource source = NpcAssemblySource.Generated)
         {
-            if (source == NpcAssemblySource.Template) throw new InvalidOperationException("模板必须通过 Assemble 装配。");
+            if (source == NpcAssemblySource.Template) return null;
             var ctx = NpcDefineMgr.ToBirthContext(define);
             ctx.AssemblySource = source;
             ctx.MainNpc = new Npc(Soul.NewId());
+            bool assembled = false;
             try
             {
                 InitializeSystems(ctx);
                 TraitSystem.OnEntityBorn(ctx);
+                assembled = true;
                 return ctx.MainNpc;
             }
-            catch
+            finally
             {
-                CleanupFailedAssembly(ctx.MainNpc);
-                throw;
+                if (!assembled) CleanupFailedAssembly(ctx.MainNpc);
             }
         }
 
@@ -272,23 +273,17 @@ namespace UnityWorld.Game.Domain
                 RemoveCore(npc.Id, npc);
         }
 
-        /// <summary>临时装配不占名额，角色实际登记时再次核对本世界仍可用的先天份额。</summary>
-        public override void Add(int id, Npc npc)
+        /// <summary>登记已装配的临时角色。编号、装配或先天份额不满足时返回 false，保留原角色供重试。</summary>
+        public override bool Add(int id, Npc npc)
         {
-            if (id != npc.Id) throw new ArgumentException("角色编号与实例不符。", nameof(id));
-            if (GetById(id) is { } registered)
-            {
-                if (ReferenceEquals(registered, npc)) return;
-                throw new InvalidOperationException($"角色编号 {id} 已由其他实例登记。");
-            }
+            if (id != npc.Id) return false;
+            if (GetById(id) is { } registered) return ReferenceEquals(registered, npc);
             // 已注销或尚未装配的角色缺少持有表，不能当作没有先天特质直接登记。
-            if (!BioSystem.Contains(id) || !TraitSystem.Contains(id))
-                throw new InvalidOperationException($"角色 {id} 缺少生理或特质数据，无法入世。");
+            if (!BioSystem.Contains(id) || !TraitSystem.Contains(id)) return false;
             var pool = TalentMgr.Instance;
             foreach (var trait in TraitSystem.ActiveDefinitions(id))
-                if (!pool.IsBonus(npc, trait) && !pool.CanGrant(trait))
-                    throw new InvalidOperationException($"无法接入角色，{trait.DisplayName} 的天道库存已用尽。");
-            base.Add(id, npc);
+                if (!pool.IsBonus(npc, trait) && !pool.CanGrant(trait)) return false;
+            return base.Add(id, npc);
         }
 
         /// <summary>注销角色并清理其持卡、位置和各系统数据。</summary>
@@ -298,7 +293,11 @@ namespace UnityWorld.Game.Domain
         private void RemoveCore(int id, Npc knownNpc = null)
         {
             // 正常注销和失败装配共用清理，不再只删除实体字典中的壳。
-            bool hadData = knownNpc != null || GetById(id) != null || BioSystem.Contains(id) || PositionSystem.Contains(id);
+            var removed = knownNpc ?? GetById(id);
+            bool hadData = removed != null || BioSystem.Contains(id) || PositionSystem.Contains(id);
+            if (TrainMgr.Instance?.GetByNpcId(id) is { } train)
+                TrainMgr.Instance.Finish(train.Id);
+            StoryMgr.Instance?.RemoveSubject(id, removed);
             if (CardSystem.Contains(id))
                 foreach (var card in CardSystem.GetData(id).AllCards)
                     CardMgr.Instance?.UnregisterCard(card.Id);
@@ -324,15 +323,13 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>
-        /// NPC 诞生：造壳 → GlyphMgr 铭刻 → 各系统 OnEntityBorn → 注册到 _allEntities
+        /// 玩家和生成角色出生后直接入世。模板只用于装配，不占用出生名额。
         /// </summary>
         public Npc Birth(BirthContext ctx)
         {
-            if (ctx.AssemblySource == NpcAssemblySource.Template)
-                throw new InvalidOperationException("模板通过 Assemble 进入，Birth 只处理玩家/生成来源。");
-            // 1. 造壳：分配唯一 ID，创建 Npc 实例
+            if (ctx.AssemblySource == NpcAssemblySource.Template) return null;
             ctx.MainNpc = new Npc(Soul.NewId());
-
+            bool registered = false;
             try
             {
                 GlyphMgr.Instance.GeneratorNpc(ctx);
@@ -340,14 +337,14 @@ namespace UnityWorld.Game.Domain
 
                 // 初始 Trait 可能发卡，等持卡、背包和修炼数据就绪后再授予。
                 TraitSystem.OnEntityBorn(ctx);
-                Add(ctx.MainNpc.Id, ctx.MainNpc);
+                // 出生授予已逐项核对天道库存，随即登记。只有临时装配隔时入世才需要再次核对。
+                registered = base.Add(ctx.MainNpc.Id, ctx.MainNpc);
                 return ctx.MainNpc;
             }
-            catch
+            finally
             {
                 // 直接出生也可能在发放初始持卡之后失败，须一并释放已创建的卡及绑定。
-                CleanupFailedWorldBirth(ctx.MainNpc);
-                throw;
+                if (!registered) CleanupFailedWorldBirth(ctx.MainNpc);
             }
         }
     }

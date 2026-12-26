@@ -38,6 +38,7 @@ namespace UnityWorld.Tests
             InstanceAndSnapshotIsolation();
             GeneratedAndPlayerCardSources();
             OpeningBehaviorCards();
+            TutorialCombat();
             GlobalInitialTraitCounts();
             PersonalityTraitsPreserveOriginalValues();
             TraitAppearanceUsesBaseLook();
@@ -80,7 +81,40 @@ namespace UnityWorld.Tests
                 Check(duplicate.Id != practice.Id && duplicate.DefineId == practice.DefineId
                     && actions.GetCards(player.Id).SequenceEqual(initial.Append(duplicate)), "再次获得修炼牌保留独立的第二个入口");
                 PracticePreparation(player, practice, duplicate, initial[1]);
+                PracticeGainEvents(player, practice);
+                // 两个计分段各得 1.5，分别取整为 1，三角档的基础点不乘修炼速度。
+                var rounding = new PracticeStage();
+                try
+                {
+                    Check(rounding.Init(726, player, 2).Success, "连续两段的独立闭关夹具");
+                    rounding.BindAction(practice, 2, 5, 1.5m);
+                    rounding.PreStart();
+                    rounding.Start();
+                    var actor = rounding.GetParticipants()[player.Id];
+                    actor.GainCultivation(1);
+                    rounding.Tick();
+                    actor.GainCultivation(1);
+                    rounding.Tick();
+                    Check(rounding.BasePoints == 10 && rounding.OperationPoints == 2 && actor.DirectPracticePoints == 2,
+                        "小数按周舍去，连续保留背包和同一角色的直接点数");
+                }
+                finally { rounding.Cleanup(); }
                 PracticeSettlement(player, duplicate, practice);
+                var book = player.GetAllSlots().Single();
+                int threshold = CultivationDefineMgr.Instance.Get(book.DefineId).Points[1].Threshold;
+                if (book.CurrentPoint < threshold)
+                    CultivationMgr.Instance.AddProgress(player, threshold - book.CurrentPoint);
+                int previousDraw = player.GetBaseManaDraw();
+                var beforeClaim = player.Stats.Snapshot();
+                Check(book.TryClaimModifier(player, 1) && player.GetBaseManaDraw() > previousDraw &&
+                    beforeClaim.GetReadOnly("ManaDrawCost") == previousDraw, "领取不反写旧场属性快照");
+                var next = CultivationMgr.Instance.PreparePractice(player, practice.Id).Stage!;
+                try
+                {
+                    Check(next.GetParticipants()[player.Id].GetBaseManaDraw() == player.GetBaseManaDraw(),
+                        "新场快照使用手领后的基础抽灵与道途修正");
+                }
+                finally { next.Cleanup(); }
                 Check(actions.RemoveCard(player.Id, extra.Id) && actions.GetCards(player.Id).SequenceEqual(initial)
                     && !player.GetAllCardIds().Contains(extra.Id) && bindings.GetById(extra.Id) == null
                     && CardMgr.Instance.GetById(extra.Id) == null, "按实例移除行动不影响同名卡");
@@ -135,13 +169,70 @@ namespace UnityWorld.Tests
             }
         }
 
-        // 同一份正式配装、同一个种子。记录演出和中途跳过都不该改变副本产出的事实。
+        // 只向闭关副本加卡，正式配装仍然只有开局主功法。
+        private static void PracticeGainEvents(Npc player, BehaviorCard practice)
+        {
+            var stage = new PracticeStage();
+            try
+            {
+                Check(stage.Init(727, player, 2).Success, "生成与修为动作使用独立闭关场景");
+                stage.BindAction(practice, 1, 5, 2m);
+                stage.EnablePresentationRecording(true);
+                stage.PreStart();
+                stage.Start();
+                var actor = stage.GetParticipants()[player.Id];
+                var main = actor.GetField().Single();
+                actor.DrawMana(1);
+                Check(actor.GeneratedManaCount == 0 && actor.DirectPracticePoints == 0,
+                    "开场补灵和额外抽灵都不触发修炼收益");
+                actor.Backpack.RemoveMana(int.MaxValue, null, stage.Soul);
+
+                StageCard Add(string id)
+                {
+                    var card = StageCard.CreateFromDefine(CardDefineMgr.Instance.Get(id));
+                    actor.AddStageCard(card);
+                    actor.DealFieldChange();
+                    return card;
+                }
+                var sub = Add(main.DefineId);
+                var conversion = Add("card_ling_lun_zhuan_wan_yong");
+                var action = Add(practice.DefineId);
+                stage.Tick();
+                Check(main.IsMainCard() && !sub.IsMainCard(), "同名功法只将丹田中的实例视为主功法");
+                using (stage.BeginActivation(conversion))
+                {
+                    conversion.CallLua("Apply");
+                    conversion.CallLua("Apply");
+                }
+                Check(actor.GeneratedManaCount == 2 && actor.DirectPracticePoints == 4,
+                    "同一发动链的两次万用转化分别触发一次主功法，同名副功法不计分");
+
+                foreach (var cell in actor.Backpack.EmptyCells().Skip(3))
+                    actor.Backpack.PlaceMana(cell, ElementType.Jin);
+                main.CallLua("Apply");
+                conversion.CallLua("Apply");
+                action.CallLua("Apply");
+                actor.GainCultivation(0, main);
+                var gains = stage.DrainPresentationEvents().Where(e => e.Kind == StagePresentationKind.CultivationGained).ToArray();
+                Check(gains.Select(e => (e.Card!.Id, e.CultivationGain)).SequenceEqual(
+                    [(main.Id, 2), (main.Id, 2), (main.Id, 6), (action.Id, 3)]) &&
+                    gains.All(e => e.Tick == 1 && e.NpcId == actor.Id && e.Card!.Cells.Count > 0),
+                    "飘字跟随发放修为的卡。请求五枚只落三枚给六点，空位不足和零点不飘字");
+                stage.Tick();
+                Check(actor.GeneratedManaCount == 5 && actor.DirectPracticePoints == 13 &&
+                    stage.OperationPoints == 26 && stage.BasePoints == 5,
+                    "主功法十点和修炼卡三点只在周末合计翻倍，生成数不再重复计分");
+            }
+            finally { stage.Cleanup(); }
+        }
+
+        // 同构筑、同种子，切换录制开关不能改变运转结果。玩家跳过回放由客户端用例覆盖。
         private static void PracticeSettlement(Npc player, BehaviorCard selected, BehaviorCard other)
         {
             var cultivation = CultivationMgr.Instance;
             var book = player.GetAllSlots().Single();
             var method = CultivationDefineMgr.Instance.Get(book.DefineId);
-            var realm = RealmDefineMgr.Instance.GetByPathAndLevel(method.PathType, player.PracticeData.CurrentRealmLevel);
+            var realm = player.PracticeData.CurrentRealm!;
             player.PracticeData.RealmProgress = realm.ProgressRequired;
             int before = book.CurrentPoint;
             var date = WorldTime.CurrentDate;
@@ -153,12 +244,16 @@ namespace UnityWorld.Tests
                 Check(watch.Init(stage.Soul.Guid, player, stage.MaxTicks).Success, "同种子闭关副本初始化");
                 watch.EnablePresentationRecording(true);
                 var expected = watch.Run().Single();
-                ExpectInvalid(() => cultivation.SettlePractice(watch), "独立副本不得提交世界结果");
+                var unbound = cultivation.SettlePractice(watch);
+                Check(unbound.Result == null && unbound.Issue.Contains("独立试运行") && watch.Settlement == null,
+                    "独立副本不得提交世界结果");
 
                 stage.EnablePresentationRecording(true);
                 stage.PreStart();
                 stage.Start();
-                ExpectInvalid(() => cultivation.SettlePractice(stage), "闭关未完成不能提前收功");
+                var early = cultivation.SettlePractice(stage);
+                Check(early.Result == null && early.Issue.Contains("尚未完成") && stage.Settlement == null,
+                    "闭关未完成不能提前收功");
                 stage.Tick();
                 stage.DrainPresentationEvents();
                 stage.EnablePresentationRecording(false);
@@ -170,18 +265,24 @@ namespace UnityWorld.Tests
                     expected.Consumption.SequenceEqual(actual.Consumption) &&
                     expected.GainedWounds.Select(w => (w.DefineId, w.RelativeAnchor))
                         .SequenceEqual(actual.GainedWounds.Select(w => (w.DefineId, w.RelativeAnchor))),
-                    "中途跳过保持完整 Tick、灵元、消耗与伤口");
+                    "中途关闭录制仍保留完整 Tick、灵元、消耗与伤口");
                 Check(book.CurrentPoint == before && selected.UsageCount == 0 && WorldTime.CurrentDate == date,
                     "副本完成尚未提交时不触碰世界");
 
-                var result = cultivation.SettlePractice(stage);
+                var (result, issue) = cultivation.SettlePractice(stage);
+                Check(result != null && issue.Length == 0, "完成闭关后可正常收功");
                 int after = book.CurrentPoint;
                 var rewards = book.GetRewards()!;
+                Check(result.BasePoints == CultivationMgr.PracticePerWeek(player.GetWuXing()) * stage.DurationWeeks &&
+                    actual.DirectPracticePoints == actual.GeneratedManaCount * 2 &&
+                    result.OperationPoints == actual.DirectPracticePoints * 2 &&
+                    result.MethodGain == Math.Min(method.MaxPoint - before, result.BasePoints + result.OperationPoints),
+                    "地灵根只翻倍实际运转，基础与运转只写入一次");
                 Check(after > before && after - before == result.MethodGain && after <= method.MaxPoint &&
                     player.PracticeData.RealmProgress == realm.ProgressRequired && result.RealmGain == 0 &&
                     rewards.Nodes.All(node => rewards.GetSelected(node) == null),
                     "境界已满仍然修炼主功法，节点留给玩家领取");
-                Check(ReferenceEquals(cultivation.SettlePractice(stage), result) && book.CurrentPoint == after &&
+                Check(ReferenceEquals(cultivation.SettlePractice(stage).Result, result) && book.CurrentPoint == after &&
                     selected.UsageCount == 1 && other.UsageCount == 0 && WorldTime.CurrentDate == date,
                     "重复收功只记录一次选中的行为，未触发世界过周");
             }
@@ -197,19 +298,19 @@ namespace UnityWorld.Tests
             var npc = manager.Assemble(template);
             try
             {
-                Check(npc.GetNowGongFaData()?.DefineId == "jin_fa" && npc.GetAllCards().Count ==
+                Check(npc.GetMainGongFa()?.DefineId == "jin_fa" && npc.GetAllCards().Count ==
                     template.InitCardPlacements.Count + GlobalSettingMgr.Instance!.GetList("InitialCardIds").GetArrayLength(),
-                    "模板按显式主功法补选，与功法列表顺序无关，初始卡不重复发放");
-                var gold = npc.GetNowGongFaData();
+                    "模板按显式主功法练功，与功法列表顺序无关，初始卡不重复发放");
+                var gold = npc.GetMainGongFa()!;
                 var wood = npc.GetAllSlots().Single(method => method.DefineId == "mu_fa");
                 Check(npc.TrySetPracticeGongFa(null), "清空修炼选择");
                 ExpectRejected(npc.SelectMainGongFa(int.MaxValue), "无效主功法无法设置");
                 Check(npc.GetNowGongFaData() == null, "正式换装失败保留空选择");
                 npc.SelectMainGongFa(gold.Id);
-                Check(npc.GetNowGongFaData() == gold, "正式设置主功法补选空列表");
-                Check(npc.TrySetPracticeGongFa(wood.Id), "改练副功法");
+                Check(npc.GetMainGongFa() == gold && npc.GetNowGongFaData() == null, "设置主功法不改独立选择");
+                Check(npc.TrySetPracticeGongFa(wood.Id), "单独记录另一册功法");
                 npc.SelectMainGongFa(gold.Id);
-                Check(npc.GetNowGongFaData() == wood, "正式设置主功法保留已有修炼选择");
+                Check(npc.GetNowGongFaData() == wood && npc.GetMainGongFa() == gold, "保留记录，修炼仍读已装主功法");
             }
             finally { manager.Remove(npc.Id); }
         }
@@ -526,8 +627,13 @@ namespace UnityWorld.Tests
         {
             var manager = NpcMgr.Instance;
             var warrior = manager.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
-            var spirit = manager.Assemble(Basic());
+            var spiritualTemplate = Basic();
+            spiritualTemplate.InitRealmId = "ling_qi_refining";
+            var spirit = manager.Assemble(spiritualTemplate);
+            spirit.PracticeData.RealmProgress = 600;
             var wolf = manager.Assemble(NpcDefineMgr.Instance.Get("monster_wolf_0"));
+            Check(wolf.PracticeData.CurrentRealm == null && warrior.PracticeData.CurrentRealmId == "wu_copper_skin",
+                "未入境模板不借主功法定境界，武修按模板出生");
             Check(warrior.GetPath() == PracticePath.Wu && spirit.GetPath() == PracticePath.Ling &&
                 wolf.GetPath() == PracticePath.None, "修炼侧读取背包道途，灰狼走公共规则");
             Check(warrior.HasTrait("PracticePath_Wu") && spirit.HasTrait("PracticePath_Ling") &&
@@ -565,6 +671,8 @@ namespace UnityWorld.Tests
             spirit.SelectMainGongFa(method.Id);
             Check(spirit.GetPath() == PracticePath.Wu && spirit.GetBackpackSnapshot().EquipmentCells.Any(),
                 "切换出战主功法更新同一份角色道途");
+            Check(spirit.PracticeData.CurrentRealmId == "ling_qi_refining" && spirit.PracticeData.RealmProgress == 600 &&
+                spirit.PracticeData.CurrentRealm!.ProgressRequired == 1000, "更换武修主功法保留练气期修为与上限");
             Check(spirit.HasTrait("PracticePath_Wu") && !spirit.HasTrait("PracticePath_Ling") &&
                 !spirit.HasTrait("PracticePath_Hun") && spirit.HasTrait("brave") && spirit.GetBaseManaDraw() == 3,
                 "切换武修后清除其他道途 Trait，保留普通 Trait");
@@ -575,7 +683,9 @@ namespace UnityWorld.Tests
             emptyDraft.Reserve.Clear();
             emptyDraft.EquippedFaBao.Clear();
             Check(manager.BackpackSystem.SaveDraft(spirit, emptyDraft, new NpcBackpackData(), []).Success &&
-                spirit.GetPath() == PracticePath.None && !spirit.HasTrait("PracticePath_Wu"), "清空主功法后撤销道途 Trait");
+                spirit.GetPath() == PracticePath.None && !spirit.HasTrait("PracticePath_Wu") &&
+                spirit.PracticeData.CurrentRealmId == "ling_qi_refining" && spirit.PracticeData.RealmProgress == 600,
+                "清空主功法撤销道途 Trait，保留修士境界和修为");
         }
 
         private static void ExpectRejected((bool Success, List<string> Issues) result, string detail, params string[] diagnostic)

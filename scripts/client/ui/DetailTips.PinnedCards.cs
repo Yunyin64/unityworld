@@ -20,7 +20,7 @@ public partial class DetailTips
 
     internal static void PinCard(Control owner, string key, CardTipData card,
         Action? togglePractice = null, bool practicing = false,
-        GongFa? rewardMethod = null, Action<int, int>? onRewardNode = null)
+        GongFa? rewardMethod = null, Action<int, int[]>? onRewardNode = null)
     {
         if (!owner.IsVisibleInTree() || owner.GetViewport().GuiIsDragging()) return;
         var layer = GetLayer(owner, true)!;
@@ -51,7 +51,7 @@ public partial class DetailTips
 
     internal static void UpdatePinnedCard(Control owner, string key, CardTipData card,
         Action? togglePractice = null, bool practicing = false,
-        GongFa? rewardMethod = null, Action<int, int>? onRewardNode = null)
+        GongFa? rewardMethod = null, Action<int, int[]>? onRewardNode = null)
     {
         var layer = GetLayer(owner);
         if (layer != null && layer.pinnedCards.TryGetValue((owner, key), out var pin))
@@ -226,7 +226,7 @@ public partial class DetailTips
         private readonly CheckButton practice;
         private readonly CultivationRewardMilestones rewardMilestones;
         private Action? togglePractice;
-        private Action<int, int>? rewardNodePressed;
+        private Action<int, int[]>? rewardNodePressed;
 
         public PinnedCard(CardTip panel, Vector2 openAt)
         {
@@ -243,7 +243,7 @@ public partial class DetailTips
             practice = panel.GetNode<CheckButton>("%Practice");
             practice.Pressed += () => togglePractice?.Invoke();
             rewardMilestones = panel.GetNode<CultivationRewardMilestones>("%RewardMilestones");
-            rewardMilestones.RewardNodePressed += (id, index) => rewardNodePressed?.Invoke(id, index);
+            rewardMilestones.RewardNodePressed += (id, entries) => rewardNodePressed?.Invoke(id, entries);
             Header = panel.GetNode<Control>("%Header");
             Header.MouseFilter = Control.MouseFilterEnum.Stop;
             Header.MouseDefaultCursorShape = Control.CursorShape.Move;
@@ -270,7 +270,7 @@ public partial class DetailTips
         }
 
         /// <summary>替换当前固定详情的功法奖励与点击回调。</summary>
-        public void UpdateRewards(GongFa? method, Action<int, int>? action)
+        public void UpdateRewards(GongFa? method, Action<int, int[]>? action)
         {
             rewardNodePressed = method == null ? null : action;
             rewardMilestones.Bind(method, method == null ? null : CultivationDefineMgr.Instance?.Get(method.DefineId),

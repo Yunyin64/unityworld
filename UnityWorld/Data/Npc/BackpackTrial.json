@@ -7,7 +7,7 @@
     "Gender": "Male",
     "NpcType": "Human",
     "InitAge": 18,
-    "InitCultivationLevel": 2,
+    "InitRealmId": "ling_foundation",
     "InitStat": {
       "QiXue": 15, "TiPo": 15, "QiGan": 30, "LingJi": 12,
       "ShenShi": 16, "WuXing": 10, "JiYuan": 10, "MeiLi": 10
@@ -36,7 +36,7 @@
     "Gender": "Male",
     "NpcType": "Human",
     "InitAge": 18,
-    "InitCultivationLevel": 2,
+    "InitRealmId": "ling_foundation",
     "InitStat": {
       "QiXue": 15, "TiPo": 15, "QiGan": 30, "LingJi": 12,
       "ShenShi": 16, "WuXing": 10, "JiYuan": 10, "MeiLi": 10
@@ -65,7 +65,7 @@
     "Gender": "Male",
     "NpcType": "Human",
     "InitAge": 18,
-    "InitCultivationLevel": 2,
+    "InitRealmId": "ling_foundation",
     "InitStat": {
       "QiXue": 15, "TiPo": 15, "QiGan": 30, "LingJi": 12,
       "ShenShi": 16, "WuXing": 10, "JiYuan": 10, "MeiLi": 10

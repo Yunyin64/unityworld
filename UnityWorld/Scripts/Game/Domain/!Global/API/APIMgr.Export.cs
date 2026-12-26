@@ -190,7 +190,9 @@ namespace UnityWorld.Game.Domain
                 string signature = string.IsNullOrEmpty(allParamNames) ? "ctx" : $"ctx, {allParamNames}";
 
                 sb.AppendLine($"--- {api.Desc}");
-                sb.AppendLine($"--- @param ctx APIContext");
+                string contextType = api.Method.GetParameters()[0].ParameterType == typeof(StoryContext)
+                    ? nameof(StoryContext) : nameof(APIContext);
+                sb.AppendLine($"--- @param ctx {contextType}");
                 foreach (var p in inputParams)
                 {
                     string luaType = GetLuaTypeAnnotation(p.Type);
