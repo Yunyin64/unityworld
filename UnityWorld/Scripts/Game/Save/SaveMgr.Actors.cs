@@ -26,26 +26,34 @@ public static partial class SaveMgr
         }
     }
 
-    internal static void ValidateBehavior(int id, NpcPositionData position, SaveModel.BehaviorRecord actions)
+    internal static void ValidateBehavior(int id, NpcPositionData position, NpcBehaviorData slots)
     {
-        if (actions.Secondary == null || actions.Secondary.Any(row => row == null || row.Weekly))
+        if (slots.SecondaryBehaviors == null || slots.SecondaryBehaviors.Any(action => action == null || action.IsWeeklyManaged))
             throw new InvalidDataException($"修士 {id} 的次要行为无效。");
-        foreach (var row in actions.Secondary.Prepend(actions.Primary).OfType<SaveModel.ActionRecord>())
+
+        var primary = slots.PrimaryBehavior;
+        foreach (var action in slots.SecondaryBehaviors.Prepend(primary).OfType<BehaviorData>())
         {
-            string path = $"NpcMgr.BehaviorSystem[{id}] {row.BehaviorId}";
-            if (string.IsNullOrWhiteSpace(row.BehaviorId) || row.Elapsed < 0 || row.Entries == null ||
-                row.Entries.Any(entry => entry == null || entry.Tags == null || !Enum.IsDefined(entry.Trigger)))
+            string path = $"NpcMgr.BehaviorSystem[{id}] {action.BehaviorId}";
+            if (string.IsNullOrWhiteSpace(action.BehaviorId) || action.ElapsedTime < 0 || action.Duration < 0 ||
+                action.StoryEntries == null || action.StoryEntries.Any(entry =>
+                    entry == null || entry.StoryTags == null || !Enum.IsDefined(entry.Trigger)))
                 throw new InvalidDataException($"{path} 的计时或故事触发记录无效。");
-            if (!row.Weekly) continue;
-            if (!position.IsPlaced || position.PlaneId != row.PlaneId || position.TileId != row.From ||
-                row.Duration.HasValue || row.BehaviorId is not (MoveBehavior.BehaviorIdConstant or
-                    ExploreBehavior.BehaviorIdConstant or WorkBehavior.BehaviorIdConstant))
+            if (!action.IsWeeklyManaged) continue;
+            if (!position.IsPlaced || action.PlaneId != position.PlaneId || action.FromTile != position.TileId ||
+                action.Duration.HasValue || action.BehaviorId is not (BehaviorMgr.MoveId or
+                    BehaviorMgr.ExploreId or BehaviorMgr.WorkId))
                 throw new InvalidDataException($"{path} 的周行动与落地记录不符。");
-            if (row.BehaviorId == MoveBehavior.BehaviorIdConstant &&
-                (row.Target is not TileId target || row.From.DistanceTo(target) != 1 ||
-                    row.Progress is < 0 or >= MoveBehavior.AdjacentDistance || row.ProcessedWeeks < 0))
-                throw new InvalidDataException($"{path} 行程目标或进度无效。");
         }
+
+        if (primary is { IsWeeklyManaged: true, BehaviorId: BehaviorMgr.MoveId })
+        {
+            if (position.TargetTile is not TileId target || position.TileId.DistanceTo(target) != 1 ||
+                position.Progress is < 0 or >= NpcSystemPosition.AdjacentDistance || position.ProcessedWeeks < 0)
+                throw new InvalidDataException($"NpcMgr.PositionSystem[{id}] 行程目标或进度无效。");
+        }
+        else if (position.TargetTile != null || position.Progress != 0 || position.ProcessedWeeks != 0)
+            throw new InvalidDataException($"NpcMgr.PositionSystem[{id}] 没有对应移动行为的行程。");
     }
 
     internal static Dictionary<int, Dictionary<string, StatBlock.SavedEntry>> ReadStats(string manager, IReadOnlySet<int> ids)

@@ -19,6 +19,7 @@ public partial class BehaviorCardGroup : Control
     private HBoxContainer row = null!;
     private ScrollContainer window = null!;
     private BehaviorCard? selection;
+    internal (int Light, int Severe) SelectedHealWeeks { get; private set; }
     private float blend;
     private Vector2 mapOrigin;
     private Vector2 cellOrigin;
@@ -67,6 +68,8 @@ public partial class BehaviorCardGroup : Control
     internal bool Select(BehaviorCard card)
     {
         if (!views.TryGetValue(card, out var view) || view.Disabled) return false;
+        // 选中后 HUD 会立刻刷新。保留玩家点击时看到的疗程，避免暗中换成另一档。
+        SelectedHealWeeks = view.HealWeeks;
         selection = card;
         return true;
     }

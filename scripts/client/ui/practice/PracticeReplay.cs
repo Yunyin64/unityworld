@@ -36,7 +36,7 @@ internal sealed record PracticeReplay(PracticeResult Result, bool HasRealm, IRea
             frames.Add(new(frame, stage.CompletedWeeks, stage.BasePoints, stage.OperationPoints, stage.StoppedBySp));
         }
 
-        var (result, issue) = CultivationMgr.Instance.RunPractice(actor, cardId, Capture);
+        var (result, issue) = BehaviorMgr.Instance.RunPractice(actor, cardId, Capture);
         if (result == null) return (null, issue);
         return (new PracticeReplay(result, actor.PracticeData.CurrentRealm != null, frames.AsReadOnly()), "");
     }

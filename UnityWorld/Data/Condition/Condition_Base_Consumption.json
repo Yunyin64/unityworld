@@ -1,0 +1,27 @@
+[
+  {
+    "ID": "cond_check_consume_count",
+    "Tca": { "APIType": "Condition", "Weight": 2, "Multiplier": 0.75 },
+    "DisplayName": "消耗次数条件",
+    "Desc": "若消耗{Comparison}{Amount}",
+    "Explain": "本卡剩余消耗次数满足{Comparison}{Amount}",
+    "Tags": [],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Comparison", "Type": "String", "Value": ["Equal", "AtLeast", "AtMost"], "Labels": ["为", "至少为", "至多为"], "Score": [0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [0, 1, 2, 3, 4, 5], "Score": [0, 0, 0, 0, 0, 0] }
+    ],
+    "LuaTemplate": "CheckConsumeCount(ctx, self.m_Self, \"{Comparison}\", {Amount})"
+  },
+  {
+    "ID": "cond_has_consume_stock",
+    "Tca": { "APIType": "Condition", "Weight": 1, "Multiplier": 0.75 },
+    "DisplayName": "还有消耗存量",
+    "Desc": "若消耗至少为1",
+    "Explain": "若本卡是消耗品且至少还能使用一次",
+    "Tags": ["消耗"],
+    "ConflictTags": [],
+    "ParamDefs": [],
+    "LuaTemplate": "CheckConsumeCount(ctx, self.m_Self, \"AtLeast\", 1)"
+  }
+]

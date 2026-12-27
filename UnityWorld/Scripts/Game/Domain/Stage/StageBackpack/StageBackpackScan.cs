@@ -133,7 +133,10 @@ namespace UnityWorld.Game.Domain
                     AssignManaAt(cell, field);
                 }
                 if (CardAt(cell) is not int id || !IsCardCompleteAt(id, cell)) continue;
-                field.Single(c => c.Id == id).ResolveScanEnd(ref contestUsed);
+                var card = field.Single(c => c.Id == id);
+                // 先让监听者为当前牌填充灵元。若期间召回或移动了它，按最新摆放判断末格。
+                Owner.Scene.TriggerEvent("OnCardScanned", new APIContext { Caster = Owner, SourceCard = card });
+                if (IsCardCompleteAt(id, cell)) card.ResolveScanEnd(ref contestUsed);
             }
         }
 

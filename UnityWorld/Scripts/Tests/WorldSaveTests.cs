@@ -26,6 +26,7 @@ public static partial class WorldSaveTests
             definitions.AddDefine(new CardDefine { ID = "sword", Keywords = ["Passive"] }, "存档检查");
             TableScope();
             DataRoundTrip(Path.Combine(fixture.FullName, "data"));
+            FieldChanges(Path.Combine(fixture.FullName, "changes"));
             InvalidRecords(Path.Combine(fixture.FullName, "invalid"));
             FileFailures(Path.Combine(fixture.FullName, "files"));
             WorldMgr.End();
@@ -125,7 +126,7 @@ public static partial class WorldSaveTests
             Reject<InvalidOperationException>(() => WorldTime.AdvanceWeek());
             Reject<InvalidOperationException>(() => WorldMgr.Save(directory, slot, 11, 22));
             Reject<InvalidOperationException>(() => WorldMgr.LoadRecords(directory, slot));
-            Check(!actions.AddPrimary(actor.Id, new WorkBehavior(1)) && actions.IsIdle(actor.Id),
+            Check(!actions.AddPrimary(actor.Id, new BehaviorData { BehaviorId = BehaviorMgr.WorkId, Duration = 1 }) && actions.IsIdle(actor.Id),
                 "不能在采集或恢复过程中启动行动");
         }
 
@@ -148,7 +149,7 @@ public static partial class WorldSaveTests
             "保存中断保留原错误");
         Check(Reject<InvalidOperationException>(() => WorldMgr.LoadRecords(directory, slot)).Message == "中断管理器迭代" &&
             !events.Any(e => e.EndsWith(".AfterLoad")), "读取中断不能进入关联恢复");
-        Check(!WorldMgr.IsSavingOrLoading && actions.AddPrimary(actor.Id, new WorkBehavior(1)),
+        Check(!WorldMgr.IsSavingOrLoading && actions.AddPrimary(actor.Id, new BehaviorData { BehaviorId = BehaviorMgr.WorkId, Duration = 1 }),
             "中断后释放操作，角色可以重新行动");
         Check(actions.InterruptPrimary(actor.Id), "恢复空闲状态");
         gameplay.During = null;
@@ -203,6 +204,26 @@ public static partial class WorldSaveTests
         var invalid = Reject<InvalidDataException>(() => WorldMgr.LoadRecords(directory, "截断"));
         Check(invalid.Message.Contains("截断") && !WorldMgr.IsSavingOrLoading, "截断文件指出档名并解除暂停");
         Check(WorldMgr.LoadRecords(directory, slot).TrainId == 44, "坏档不影响随后读取原档");
+
+        string oldPath = Path.Combine(directory, "旧档.save.json");
+        File.WriteAllText(oldPath, """{"Format":"UnityWorld.Save/1"}""");
+        File.SetLastWriteTimeUtc(oldPath, File.GetLastWriteTimeUtc(path).AddDays(1));
+        var listed = SaveMgr.ListSlotInfo(directory);
+        Check(listed.Length == 3 && listed[0].Name == "旧档" &&
+            listed.Single(item => item.Name == slot).ByteCount == original.Length,
+            "按最近保存时间排列，旧档和截断文件仍可选择，临时文件不出现");
+        var selected = listed[0];
+        Reject<ArgumentException>(() => SaveMgr.DeleteSlot(directory, selected with { Name = "../越界" }));
+        File.AppendAllText(oldPath, " ");
+        Reject<IOException>(() => SaveMgr.DeleteSlot(directory, selected));
+        Check(File.Exists(oldPath), "确认期间文件被更改时不删除");
+        SaveMgr.DeleteSlot(directory, SaveMgr.ListSlotInfo(directory).Single(item => item.Name == "旧档"));
+        SaveMgr.DeleteSlot(directory, listed.Single(item => item.Name == "截断"));
+        Check(SaveMgr.ListSlots(directory).SequenceEqual([slot]) && File.ReadAllBytes(path).SequenceEqual(original),
+            "清理旧档和坏档不影响相邻的有效档");
+        SaveMgr.DeleteSlot(directory, listed.Single(item => item.Name == slot));
+        Check(SaveMgr.ListSlotInfo(directory).Length == 0 && File.Exists(path + ".tmp") &&
+            File.Exists(Path.Combine(directory, "other.json")), "删完最后一份档案只留下无关文件");
     }
 
     // 分别放进两组清单，最后一次 MoveNext 才真正提交或取回记录。

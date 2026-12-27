@@ -7,6 +7,19 @@ namespace UnityWorld.Game.Domain
     /// <summary>统一处理行为卡的绑定、获取、查询和使用，以及实际行动的创建。</summary>
     public class BehaviorMgr : IGameplayMgrBase
     {
+        /// <summary>移动行为的配置标识。</summary>
+        public const string MoveId = "Move";
+        /// <summary>探索行为的配置标识。</summary>
+        public const string ExploreId = "Explore";
+        /// <summary>工作行为的配置标识。</summary>
+        public const string WorkId = "Work";
+        /// <summary>修炼行为的配置标识。</summary>
+        public const string PracticeId = "Practice";
+        /// <summary>社交行为的配置标识。</summary>
+        public const string SocialId = "Social";
+        /// <summary>闭关疗伤行为的配置标识。</summary>
+        public const string HealId = "Heal";
+
         /// <summary>当前行为管理器。</summary>
         public static BehaviorMgr Instance { get; private set; }
 
@@ -14,7 +27,7 @@ namespace UnityWorld.Game.Domain
         public string Name => "BehaviorMgr";
 
         /// <summary>行为管理器职责说明。</summary>
-        public string Desc => "管理持有卡的行为能力与行动创建";
+        public string Desc => "管理行为卡的使用和玩法交接";
 
         /// <summary>登记当前行为管理器实例。</summary>
         public BehaviorMgr()
@@ -76,9 +89,12 @@ namespace UnityWorld.Game.Domain
 
             var system = NpcMgr.Instance.BehaviorSystem;
             if (!system.Contains(npcId) || (define.BehaviorIsPrimary && !system.IsIdle(npcId))) return false;
-            var behaviorId = string.IsNullOrEmpty(define.BehaviorId) ? "None" : define.BehaviorId;
-            var behavior = Create(behaviorId, define.BehaviorDuration,
-                rng: rng ?? new Rng(WorldTime.FutureSeed(npcId + card.UsageCount)));
+            var behavior = new BehaviorData
+            {
+                BehaviorId = string.IsNullOrEmpty(define.BehaviorId) ? "None" : define.BehaviorId,
+                Duration = float.IsPositiveInfinity(define.BehaviorDuration) ? null : define.BehaviorDuration,
+                Random = rng ?? new Rng(WorldTime.FutureSeed(npcId + card.UsageCount))
+            };
             SetStoryEntries(behavior, define);
             if (define.BehaviorIsPrimary)
             {
@@ -93,35 +109,78 @@ namespace UnityWorld.Game.Domain
             return true;
         }
 
-        /// <summary>
-        /// 根据 BehaviorId 创建对应的 BehaviorBase 子类实例
-        /// </summary>
-        /// <param name="behaviorId">行为 ID</param>
-        /// <param name="duration">持续时间</param>
-        /// <param name="storyEntries">Story 触发规则列表</param>
-        /// <param name="rng">随机数生成器</param>
-        /// <returns>行为实例</returns>
-        public BehaviorBase Create(
-            string behaviorId,
-            float duration,
-            List<BehaviorStoryEntry>? storyEntries = null,
-            Rng? rng = null)
+        /// <summary>按实际持有的卡进入闭关玩法。准备和录制不提交，成功收功才消耗本次行为。</summary>
+        public (PracticeResult? Result, string Issue) RunPractice(Npc npc, int cardId,
+            Action<PracticeStage>? captureFrame = null)
         {
-            return behaviorId switch
+            var cultivation = CultivationMgr.Instance;
+            var (stage, issue) = cultivation.PreparePractice(npc, cardId);
+            if (stage == null) return (null, issue);
+            stage.RunToEnd(captureFrame == null ? null : () => captureFrame(stage));
+            return cultivation.SettlePractice(stage);
+        }
+
+        // 玩家指定的是某张卡，不能用同名卡或上一轮培养代替。检查通过也不占槽，玩法仍可拒绝。
+        internal (BehaviorCard? Card, BehaviorCardDefine? Definition, string Issue) PrepareTrainingCard(
+            Train train, int cardId, WorldDate expected, string behaviorId, string name)
+        {
+            if (WorldMgr.IsSavingOrLoading) return (null, null, WorldMgr.SaveBusyMessage);
+            var manager = NpcMgr.Instance;
+            int id = train.NpcId;
+            if (!train.IsActive || !train.Actor.IsAlive)
+                return (null, null, "当前修士不在培养中。");
+            if (train.CurrentDate != expected) return (null, null, "培养日期已改变，请重新选择。");
+            if (train.EncounterInProgress) return (null, null, "请先处理当前遭遇。");
+            if (!manager.BehaviorSystem.IsIdle(id)) return (null, null, $"当前修士正忙，暂时无法{name}。");
+
+            var card = GetCard(id, cardId);
+            if (card == null || BehaviorCardDataMgr.Instance.Get(card.DefineId) is not { IsBasicAction: true } define ||
+                define.BehaviorId != behaviorId) return (null, null, $"当前修士未持有这张{name}卡。");
+            return (card, define, "");
+        }
+
+        // 基础卡在玩法确认有效后一次提交。探索未命中、没有可治伤势、闭关未完成都不进入这里。
+        internal void CommitBasic(BehaviorCard card, Train? train, WorldDate? after, Action? settle = null)
+        {
+            int id = card.OwnerId;
+            var define = BehaviorCardDataMgr.Instance.Get(card.DefineId);
+            int weeks = train == null ? define.DurationWeeks : checked((int)(after!.ElapsedWeeks - train.CurrentDate.ElapsedWeeks));
+            var action = new BehaviorData
             {
-                MoveBehavior.BehaviorIdConstant => new MoveBehavior(duration, storyEntries, rng),
-                PracticeBehavior.BehaviorIdConstant => new PracticeBehavior(duration, storyEntries, rng),
-                ExploreBehavior.BehaviorIdConstant => new ExploreBehavior(duration, storyEntries, rng),
-                WorkBehavior.BehaviorIdConstant => new WorkBehavior(duration, storyEntries, rng),
-                SocialBehavior.BehaviorIdConstant => new SocialBehavior(duration, storyEntries, rng),
-                _ => new ExtraBehavior(behaviorId, duration, storyEntries, rng)
+                BehaviorId = define.BehaviorId, IsWeeklyManaged = true, Duration = weeks,
+                Random = new Rng(WorldTime.FutureSeed(id + card.UsageCount))
             };
+            SetStoryEntries(action, define);
+            var system = NpcMgr.Instance.BehaviorSystem;
+            // 脚本中断时也不能留下一个既不会随世界过周、又不能继续的培养行为。
+            using var release = new BasicSlot(system.GetData(id), action);
+            system.StartPrimary(id, action);
+            if (train != null)
+                train.AdvanceTo(after!, practiceSettled: define.BehaviorId == PracticeId, action: action);
+            else
+            {
+                // 独立闭关仍有完整的行动时序，不替角色推进大世界日期。
+                for (int week = 0; week < weeks; week++) NpcSystemBehavior.Advance(id, action, 1);
+            }
+
+            settle?.Invoke();
+            card.UsageCount++;
+            system.CompletePrimary(id, action);
+        }
+
+        private readonly struct BasicSlot(NpcBehaviorData slots, BehaviorData action) : IDisposable
+        {
+            /// <summary>只清理本次未完成的行为，保留完成故事新启动的主行为。</summary>
+            public void Dispose()
+            {
+                if (slots.PrimaryBehavior == action) slots.PrimaryBehavior = null;
+            }
         }
 
         /// <summary>
         /// 将 BehaviorCardDefine 的生命周期规则转换为 BehaviorStoryEntry
         /// </summary>
-        private static void SetStoryEntries(BehaviorBase behavior, BehaviorCardDefine define)
+        private static void SetStoryEntries(BehaviorData behavior, BehaviorCardDefine define)
         {
             // OnStart
             if (define.OnStart != null)
@@ -152,7 +211,7 @@ namespace UnityWorld.Game.Domain
                     Trigger = BehaviorStoryTrigger.OnTick,
                     Chance = define.OnTick.Chance,
                     StoryId = define.OnTick.Trigger.StoryIds?.Count > 0 ? define.OnTick.Trigger.StoryIds[0] : "",
-                    StoryTags = define.OnTick.Trigger.StoryTags ?? new List<string>(),
+                    StoryTags = [.. define.OnTick.Trigger.StoryTags ?? []],
                 };
                 behavior.StoryEntries.Add(entry);
             }
@@ -165,7 +224,7 @@ namespace UnityWorld.Game.Domain
                     Trigger = BehaviorStoryTrigger.OnTimer,
                     Delay = define.OnTimer.Delay,
                     StoryId = define.OnTimer.Trigger.StoryIds?.Count > 0 ? define.OnTimer.Trigger.StoryIds[0] : "",
-                    StoryTags = define.OnTimer.Trigger.StoryTags ?? new List<string>(),
+                    StoryTags = [.. define.OnTimer.Trigger.StoryTags ?? []],
                 };
                 behavior.StoryEntries.Add(entry);
             }

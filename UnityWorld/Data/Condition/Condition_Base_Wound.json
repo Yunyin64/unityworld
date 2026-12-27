@@ -1,0 +1,40 @@
+[
+  {
+    "ID": "cond_check_wound_event",
+    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "Any", "AllowedTriggers": ["OnWoundGained", "OnWoundHealed"], "Multiplier": 0.75 },
+    "DisplayName": "伤势筛选",
+    "Desc": "若伤势属于{Side}且至少占{AtLeastSize}格",
+    "Explain": "筛选伤势所属阵营与最小体量",
+    "Tags": [],
+    "ParamDefs": [
+      {
+        "Name": "Side",
+        "Type": "String",
+        "Value": [
+          "Ally",
+          "Enemy",
+          "Any"
+        ],
+        "Labels": ["己方", "敌方", "任意一方"],
+        "Score": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "Name": "AtLeastSize",
+        "Type": "Int",
+        "Value": [
+          1,
+          2
+        ],
+        "Score": [
+          0,
+          0
+        ]
+      }
+    ],
+    "LuaTemplate": "CheckWoundEvent(ctx, self.m_Owner, \"{Side}\", {AtLeastSize})"
+  }
+]

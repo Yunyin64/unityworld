@@ -9,6 +9,7 @@ namespace Xianxia.Client.UI.Exploration;
 public partial class BehaviorCardView : Button
 {
     internal BehaviorCard Card { get; private set; } = null!;
+    internal (int Light, int Severe) HealWeeks { get; private set; }
     internal event Action<BehaviorCardView>? Chosen;
 
     /// <summary>将按钮的点击转成一次选牌请求。</summary>
@@ -37,6 +38,17 @@ public partial class BehaviorCardView : Button
         };
         string title = definition?.DisplayName ?? card.DefineId;
         string details = definition?.Explain ?? (definition == null ? "" : string.Join(" · ", definition.Tags));
+        if (definition?.BehaviorId == BehaviorMgr.HealId && NpcMgr.Instance.GetById(card.OwnerId) is { } actor)
+        {
+            HealWeeks = HealthMgr.Instance.GetHealWeeks(actor);
+            (duration, details) = HealWeeks switch
+            {
+                (0, 0) => ("—", "暂无可治伤势"),
+                (var light, 0) => ($"{light} 周", "治疗一张一格伤"),
+                (0, var severe) => ($"{severe} 周", "治疗一张两格伤"),
+                var both => ($"{both.Light} / {both.Severe} 周", "选择一格或两格伤")
+            };
+        }
         string status = Disabled ? (busy ? "忙碌中" : "不可用") : selected ? "已选择" : "可选择";
         GetNode<Label>("%Title").Text = title;
         GetNode<Label>("%Details").Text = details;

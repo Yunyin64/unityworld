@@ -26,5 +26,17 @@
       { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Huo\", true, {Count})"
+  },
+  {
+    "ID": "action_burn_scaled",
+    "Tca": { "APIType": "Action", "Weight": 2, "ScaleParam": "Count" },
+    "DisplayName": "灼烧（可缩放）",
+    "Desc": "{Domain}获得{Count}层灼烧",
+    "Explain": "给{Domain}施加{Count}层灼烧",
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Target"], "Labels": ["对手"] },
+      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [2] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Huo\", true, {Count})"
   }
 ]

@@ -1,0 +1,35 @@
+[
+  {
+    "ID": "OnCardDisplaced",
+    "DisplayName": "卡牌被位移时",
+    "desc": "{Subject}卡牌位移后",
+    "Explain": "{Subject}的卡牌沿固定六向或显式上、下滑移成功后，每次滑移只触发一次",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 1 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["位移", "位置"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnDisplaceOtherCard",
+    "DisplayName": "移动他人卡牌时",
+    "desc": "{Subject}位移他人卡牌后",
+    "Tca": { "SourceCard": "Optional", "Weight": 1, "Score": 0, "Multiplier": 0.75 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["位移", "位置"],
+    "conflictTags": []
+  }
+]

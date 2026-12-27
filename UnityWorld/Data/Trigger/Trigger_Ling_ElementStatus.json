@@ -1,0 +1,19 @@
+[
+  {
+    "ID": "OnElementStackChanged",
+    "DisplayName": "五行状态层数变化时",
+    "desc": "{Subject}身上的五行增益或减益层数变化后",
+    "Explain": "{Subject}身上指定五行正负状态的层数发生实际变化后。进阶内容，有调整可能",
+    "Tca": { "Weight": 0, "Score": 0, "Multiplier": 2 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["进阶"],
+    "conflictTags": []
+  }
+]

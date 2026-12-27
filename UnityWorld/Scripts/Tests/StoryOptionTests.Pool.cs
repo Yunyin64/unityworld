@@ -189,6 +189,7 @@ public static partial class StoryOptionTests
         // 特意复用旧局编号。仅为这条无动作展示故事登记所需的角色数据。
         var sameId = new Npc(((Npc)old.Subject).Id);
         npcs.BioSystem.Register(sameId, new NpcBioData());
+        npcs.HealthSystem.Register(sameId, new NpcHealthData());
         npcs.TraitSystem.Register(sameId, new NpcTraitData());
         npcs.StorySystem.Register(sameId, new NpcStoryData());
         Check(npcs.Add(sameId.Id, sameId), "新世界接入同编号修士");

@@ -35,6 +35,7 @@ namespace UnityWorld.Game.Domain
             LogMgr.Instance.Dbg("│  DefineId: {0}", DefineId);
             BaseData.Log();
             KeywordData.Log();
+            WoundData?.Log();
             LogMgr.Instance.Dbg("└═══════════════════════════════════════════");
         }
 

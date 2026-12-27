@@ -1,0 +1,18 @@
+[
+  {
+    "ID": "OnMPChanged",
+    "DisplayName": "MP 变化后",
+    "desc": "{Subject}实际增加或减少 MP 后",
+    "Tca": { "Weight": 1, "Score": 0, "Multiplier": 2 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  }
+]

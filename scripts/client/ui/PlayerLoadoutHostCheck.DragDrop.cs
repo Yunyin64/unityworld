@@ -171,7 +171,11 @@ internal static partial class PlayerLoadoutHostCheck
             tabs.EnsureTabVisible(index);
             Click(tree.Root, tabs.GetGlobalTransformWithCanvas() * tabs.GetTabRect(index).GetCenter());
         }
-        Check(library.TabCount == 3 && library.GetTabTitle(library.CurrentTab) == "功法", "卡栏应默认展示功法页。");
+        Check(library.CurrentTab == 0 && Enumerable.Range(0, library.TabCount).Select(i => library.GetTabTitle(i))
+            .SequenceEqual(["功法", "法术", "行为", "伤势", "其他"]), "左侧五个页签按固定顺序显示，默认打开功法。");
+        Check(initial.Cards.Any(card => card.Category == PlayerLoadoutCategory.Behavior) &&
+            initial.Cards.Where(card => card.Card?.IsBehavior == true).All(card => card.Category == PlayerLoadoutCategory.Behavior),
+            "行为卡应归入行为页。");
         Select(library, 1);
         Select(bag, 3);
         await Frames(tree, 1);

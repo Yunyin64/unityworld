@@ -22,6 +22,9 @@ namespace UnityWorld.Game.Domain
         public CardSystemData DataSystem { get; } = new();
         /// <summary>卡牌关键词系统。</summary>
         public CardSystemKeyword KeywordSystem { get; } = new();
+        /// <summary>由正式卡的伤势关键词重建的附属数据。</summary>
+        [SaveTable(SaveTableMode.Derived)]
+        public CardSystemWound WoundSystem { get; } = new();
         /// <summary>功法卡附属数据系统</summary>
         public CardSystemGongFa GongFaSystem { get; } = new();
         /// <summary>装备卡附属数据系统</summary>
@@ -83,6 +86,7 @@ namespace UnityWorld.Game.Domain
             };
             DataSystem.Register(card, data);
             KeywordSystem.Register(card, keywordData);
+            WoundSystem.Sync(card);
             GongFaSystem.Register(card, new CardGongFaData { CardId = card.Id });
             EquipSystem.Register(card, new CardEquipData { CardId = card.Id });
             ItemSystem.Register(card, new CardItemData { CardId = card.Id });
@@ -125,6 +129,7 @@ namespace UnityWorld.Game.Domain
         public void UnregisterCard(int cardId)
         {
             TraitMgr.Instance!.Unregister(nameof(Card), cardId);
+            WoundSystem.Unregister(cardId);
             KeywordSystem.Unregister(cardId);
             DataSystem.Unregister(cardId); GongFaSystem.Unregister(cardId);
             EquipSystem.Unregister(cardId); ItemSystem.Unregister(cardId);
@@ -197,6 +202,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>释放当前卡牌管理器实例</summary>
         public override void End()
         {
+            WoundSystem.Clear();
             Instance = null;
         }
 
@@ -236,6 +242,7 @@ namespace UnityWorld.Game.Domain
                 card.Stats.RestoreEntries(stats[id]);
                 DataSystem.Register(card, DataSystem.PendingData[id]);
                 KeywordSystem.Register(card, KeywordSystem.PendingData[id]);
+                WoundSystem.Sync(card);
                 GongFaSystem.Register(card, GongFaSystem.PendingData[id]);
                 EquipSystem.Register(card, EquipSystem.PendingData[id]);
                 ItemSystem.Register(card, ItemSystem.PendingData[id]);

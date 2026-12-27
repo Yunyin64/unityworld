@@ -36,14 +36,16 @@ namespace UnityWorld.Game.Domain
         }
 
         // 只有修炼舞台已结算基础进度。行走、探索和闭关疗伤按实际耗周结算日常练功。
-        internal void AdvanceTo(WorldDate after, bool practiceSettled = false)
+        internal void AdvanceTo(WorldDate after, bool practiceSettled = false, BehaviorData? action = null)
         {
-            if (!practiceSettled)
+            // 培养可以一次提交多周。每周只推进本人，让定时故事看到实际到达的日期。
+            while (Data.CurrentWeek < after.ElapsedWeeks)
             {
-                for (long week = CurrentDate.ElapsedWeeks; week < after.ElapsedWeeks; week++)
-                    CultivationMgr.Instance.SettleWeek(Actor);
+                if (!practiceSettled) CultivationMgr.Instance.SettleWeek(Actor);
+                Data.CurrentWeek++;
+                HealthMgr.Instance.SettleWeek(Actor);
+                if (action != null) NpcSystemBehavior.Advance(NpcId, action, 1);
             }
-            Data.CurrentWeek = after.ElapsedWeeks;
         }
 
         /// <summary>返回本轮培养和修士的编号。</summary>

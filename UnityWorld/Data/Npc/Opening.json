@@ -1,6 +1,7 @@
 [
   {
     "ID": "opening_farm_son",
+    "InitAge": 16,
     "DisplayName": "首位修士",
     "NpcType": "Human",
     "InitRealmId": "ling_qi_refining",

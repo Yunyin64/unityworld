@@ -1,0 +1,12 @@
+[
+  {
+    "ID": "scope_select_npcs",
+    "Tca": { "APIType": "Scope", "ScopeDomain": "NpcDomain", "Weight": 1, "Multiplier": 1 },
+    "DisplayName": "选角色",
+    "Desc": "使{Domain}",
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] }
+    ],
+    "LuaTemplate": "SelectNpcs(ctx, \"{Domain}\")"
+  }
+]

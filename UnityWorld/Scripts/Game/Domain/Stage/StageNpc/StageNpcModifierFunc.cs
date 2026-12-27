@@ -187,6 +187,9 @@ namespace UnityWorld.Game.Domain
         {
             long after = committedAfter ?? ReadElementStacks(defineId);
             if (before == after) return;
+            // 角色先记下实际增量，场上卡再响应。消耗心火不回退累计值，候补期间也照常记录。
+            if (after > before && defineId == ElementType.BaseElementBuff[ElementType.Huo].Item1)
+                Flags.AddLong(TotalHuoGainedFlag, after - before);
             var ctx = new APIContext { Caster = this, Scene = Scene };
             ctx.Set("ChangedBuffId", defineId);
             ctx.Set("Before", before);
@@ -332,7 +335,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>汇总指定有效局内状态的层数</summary>
-        private long ReadModifierAmount(string id)
+        internal long ReadModifierAmount(string id)
             => GetAllModifiers().Where(modifier => modifier.DefineId == id).Sum(modifier => (long)modifier.CurrentStack);
 
         /// <summary>取出指定状态的累计层数并消费该状态</summary>

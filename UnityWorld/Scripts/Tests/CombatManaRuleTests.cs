@@ -26,10 +26,59 @@ public static class CombatManaRuleTests
         RandomDustRemoval();
         ArtifactPower();
         Settlement();
+        WoundSources();
         ResidentWoundPlacement();
         ResidentWoundFallback();
         WoundCoordinatesAndRetry();
         Console.WriteLine("COMBAT_MANA_RULES_OK");
+    }
+
+    private static void WoundSources()
+    {
+        var hit = new DamageInfo { Damage = 8, damageType = DamageType.Ci, ElementType = ElementType.Huo };
+        var choices = new HashSet<string>();
+        for (int index = 0; index < 2; index++)
+            choices.Add(HealthMgr.Instance.ResolveWoundCardId(hit, 8, count =>
+            {
+                Check(count == 2, "火枪的火和刺各有一个候选");
+                return index;
+            }));
+        Check(choices.SetEquals(["card_wound_huo", "card_wound_stab"]), "伤害等于体魄时火枪只会造成烧伤或流血");
+
+        static int NoRoll(int count) => throw new InvalidOperationException("伤势来源唯一时不应随机选伤");
+        Check(HealthMgr.Instance.ResolveWoundCardId(hit, 7, NoRoll) == "card_wound_severe", "伤害超过体魄时直接重伤");
+        foreach (var (type, element, id) in new[]
+        {
+            (DamageType.None, ElementType.Huo, "card_wound_huo"),
+            (DamageType.None, ElementType.Shui, "card_wound_shui"),
+            (DamageType.None, ElementType.Jin, "card_wound_jin"),
+            (DamageType.None, ElementType.Mu, "card_wound_mu"),
+            (DamageType.None, ElementType.Tu, "card_wound_tu"),
+            (DamageType.Zhan, ElementType.None, "card_wound_slash"),
+            (DamageType.Ci, ElementType.None, "card_wound_stab"),
+            (DamageType.Da, ElementType.None, "card_wound_crush"),
+            (DamageType.SheJi, ElementType.None, "card_wound_pierce")
+        })
+        {
+            hit.damageType = type;
+            hit.ElementType = element;
+            Check(HealthMgr.Instance.ResolveWoundCardId(hit, 8, NoRoll) == id, $"{type}/{element} 只生成 {id}");
+        }
+
+        var defender = Character();
+        defender.Stats.SetBase("TiPo", 7);
+        var scene = Start(defender, Character());
+        try
+        {
+            var owner = scene.GetCombatants()[defender.Id];
+            owner.ApplyDamage(new DamageInfo(owner, null, owner, owner.GetHp() - 2));
+            owner.ChangeShield(6);
+            owner.ApplyDamage(new DamageInfo(owner, null, owner, 8, DamageType.Ci, ElementType.Huo));
+            owner.DealFieldChange();
+            Check(owner.ShieldValue == 0 && owner.GetAllCards().Single(c => c.IsWound).DefineId == "card_wound_severe",
+                "灵盾吸收六点，打空两点体力仍按盾前八点超过体魄七生成重伤");
+        }
+        finally { scene.Cleanup(); }
     }
 
     private static void ResidentWoundPlacement()
@@ -656,7 +705,7 @@ public static class CombatManaRuleTests
     {
         var a = Character(4);
         var b = Character();
-        var oldWound = Fixture(a, "ordinary-wound", "1", new(), ["Passive", "Wound"], 1, 0);
+        var oldWound = Fixture(a, "ordinary-wound", "1", new(), ["Passive", "Wound", "Resident"], 1, 0);
         var oldWoundPosition = a.GetBackpackCardPosition(oldWound.Id);
         var tempSpell = new CardDefine
         {
@@ -730,7 +779,8 @@ public static class CombatManaRuleTests
                     "战末清除仍在场的临时实例、编号和占格");
             }
             finally { trial.Cleanup(); }
-            Check(held.SequenceEqual(a.GetAllCardIds()), "试战不改持有或备战");
+            Check(held.SequenceEqual(a.GetAllCardIds()) && a.GetWeeklyWoundLoss() == 1 &&
+                CardMgr.Instance.WoundSystem.GetData(survivingWound.Id) == null, "试战不改持有、备战或伤损");
             var result = CombatMgr.Instance.RunCombat(a, b);
             var retained = a.GetAllCards().Where(c => c.IsWound).ToArray();
             Check(retained.Length == 2 && retained.Contains(oldWound)
@@ -746,7 +796,8 @@ public static class CombatManaRuleTests
                     && CardMgr.Instance.GetById(id) == null, "临时卡未带回世界");
             Func<int, int> unexpectedRandom = _ => throw new InvalidOperationException("重复结算不应重新抽取位置");
             Check(result.CommitToWorld([(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], unexpectedRandom) == "" &&
-                a.GetAllCards().Count(c => c.IsWound) == 2, "重复提交伤口不翻倍");
+                a.GetAllCards().Count(c => c.IsWound) == 2 && a.GetWeeklyWoundLoss() == 2 &&
+                a.HealthData.WoundLossWeeks == 0, "重复提交伤口不翻倍，战斗本身不额外扣健康");
         }
         finally { EventMgr.Instance.RemoveEvent("OnRoundStart", ScopeKey.Global, opening); }
     }

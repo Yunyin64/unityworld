@@ -160,7 +160,7 @@ public partial class ExplorationWorld3D : Node3D
     {
         if (_session == null || _source?.Visible.Contains(id) != true) return;
         var state = _session.Snapshot;
-        if (!_sample && id == _selected && state.Action.State == "idle" && state.Candidates.Contains(id))
+        if (!_sample && id == _selected && state.IsIdle && state.Candidates.Contains(id))
         {
             Act();
             return;
@@ -200,12 +200,12 @@ public partial class ExplorationWorld3D : Node3D
         _place.Text = tile == null ? "未知地块" : tile.LandmarkName.Length > 0
             ? $"{tile.LandmarkName} · {tile.Name}" : tile.Name;
         bool moving = state.CanContinueJourney;
-        bool canDepart = state.CommandsEnabled && state.CanDrawActor && state.Action.State == "idle" &&
+        bool canDepart = state.CommandsEnabled && state.CanDrawActor && state.IsIdle &&
             state.Candidates.Contains(_selected);
         _move.Text = moving ? "继续一周" : "启程";
         _move.Disabled = !(canDepart || (moving && (!_automatic.ButtonPressed || _autoPaused)));
         _status.Text = moving
-            ? $"行程 {state.Action.Progress:0}/{state.Action.TotalDistance:0}  {state.Message}"
+            ? $"行程 {state.Progress:0}/{NpcSystemPosition.AdjacentDistance:0}  {state.Message}"
             : state.Message.Length > 0 ? state.Message : _selected == state.Position ? "当前位置"
             : canDepart ? "可前往 · 再点此格或选择启程" : tile?.CanWalk == true ? "请选择相邻地块" : "此地不可步行";
         if (tile?.RegionName.Length > 0) _place.Text += $"   ·   {tile.RegionName}";
@@ -215,7 +215,7 @@ public partial class ExplorationWorld3D : Node3D
     {
         if (_sample || _submitting || _session?.Snapshot is not { } state) return;
         if (state.CanContinueJourney && (!_automatic.ButtonPressed || _autoPaused)) Submit(state, null);
-        else if (state.CommandsEnabled && state.CanDrawActor && state.Action.State == "idle" && state.Candidates.Contains(_selected))
+        else if (state.CommandsEnabled && state.CanDrawActor && state.IsIdle && state.Candidates.Contains(_selected))
             Submit(state, _selected);
     }
 
@@ -252,7 +252,7 @@ public partial class ExplorationWorld3D : Node3D
         {
             var state = target is TileId id ? _session.StartMove(expected, id) : _session.ContinueMove(expected);
             _autoPaused = state.CanContinueJourney && (!state.MadeTravelProgress ||
-                state.Action.Target != (target ?? expected.Action.Target) || !(state.Speed > 0));
+                state.TargetTile != (target ?? expected.TargetTile) || !(state.Speed > 0));
             if (!state.Tiles.ContainsKey(_selected)) _selected = state.Position;
             var source = ExplorationTerrainSource.FromSnapshot(state);
             if (_source == null || !SameTerrain(_source, source)) BuildTerrain(source);
@@ -289,9 +289,9 @@ public partial class ExplorationWorld3D : Node3D
         _actor.Visible = !_sample && state.CanDrawActor;
         if (!_actor.Visible || _surface == null) return;
         var p = ExplorationTerrainSurface.Center(state.Position);
-        if (state.CanContinueJourney && state.Action.Target is TileId target && state.Action.TotalDistance > 0)
+        if (state.CanContinueJourney && state.TargetTile is TileId target)
         {
-            float fraction = Mathf.Clamp((float)(state.Action.Progress / state.Action.TotalDistance), 0f, 1f);
+            float fraction = Mathf.Clamp((float)(state.Progress / NpcSystemPosition.AdjacentDistance), 0f, 1f);
             p = p.Lerp(ExplorationTerrainSurface.Center(target), fraction);
         }
         _actorTarget = ExplorationTerrainSurface.At(p, _surface.Sample(p).Surface);

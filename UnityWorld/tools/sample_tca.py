@@ -142,7 +142,7 @@ def render_entry(entry, values, card_anchor=False):
     if card_anchor:
         description = description.replace("来源卡", "此卡")
     if card_anchor and label in {
-        "cond_select_directional_cards", "cond_count_directional_cards", "cond_has_directional_card",
+        "cond_select_directional_cards", "scale_count_directional_cards", "cond_has_directional_card",
     }:
         side = "四向" if values["Direction"] == "Neighbor" else "{Direction}侧"
         kind = "友方" if values["Keyword"] == "Any" else "{Keyword}"

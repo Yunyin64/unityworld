@@ -58,7 +58,8 @@ namespace UnityWorld.Game.Domain
         internal ILookup<APIType, Entry> Available { get; }
         internal IReadOnlyDictionary<string, string> UnavailableReasons { get; }
 
-        internal TcaSlotCatalog(string directory, IEnumerable<string> files)
+        internal TcaSlotCatalog(string directory, IEnumerable<string> files, JsonElement settings,
+            IEnumerable<(string ID, string DisplayName)> cards)
         {
             directory = Path.GetFullPath(directory);
             var entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
@@ -82,6 +83,8 @@ namespace UnityWorld.Game.Domain
                     entries.Add(entry.Id, entry);
                 }
             }
+            ConditionDefineMgr.BindParameterChoices(entries.Values.Select(entry => entry.Definition).OfType<ConditionDefine>(),
+                settings, cards);
             Entries = entries.AsReadOnly();
             var reasons = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var entry in entries.Values)

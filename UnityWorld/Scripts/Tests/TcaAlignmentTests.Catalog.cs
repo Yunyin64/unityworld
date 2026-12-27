@@ -61,7 +61,8 @@ public static partial class TcaAlignmentTests
         foreach (string id in new[] { "cond_self_has_keyword", "cond_source_has_keyword" })
             Check(conditions.Single(c => c.ID == id).ParamDefs.Single(p => p.Name == "Keyword").Value
                 .Any(v => v.GetString() == "Response"), id + " 提供响应主词");
-        Check(!triggerIds.Contains("OnScanEnd"), "真实末格不参与 TCA 触发抽取");
+        Check(triggerIds.Contains("OnCardScanned") && !triggerIds.Contains("OnScanEnd"),
+            "扫描到卡牌使用独立公开事件，主关键词内部的末格回调仍不参与 TCA 抽取");
         foreach (var word in conditions.Single(c => c.ID == "cond_self_has_keyword").ParamDefs
             .Single(p => p.Name == "Keyword").Value.Select(value => value.GetString()!))
         {

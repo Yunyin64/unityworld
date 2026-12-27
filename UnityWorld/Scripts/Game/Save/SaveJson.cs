@@ -1,5 +1,8 @@
+using System.Buffers;
 using System.Globalization;
+using System.Numerics;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -11,15 +14,21 @@ using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Save;
 
-// 只用于管理器提交的存档记录，不改变配置加载、日志和客户端使用的 JSON 规则。
+// 只用于存档，不改变配置加载、日志和客户端使用的 JSON 规则。
 internal static class SaveJson
 {
     internal static readonly JsonSerializerOptions Options = new()
     {
         IncludeFields = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { Configure } },
         Converters =
         {
+            new TextConverter(),
+            new NumberConverter<int>(),
+            new NumberConverter<long>(),
+            new NumberConverter<float>(),
+            new NumberConverter<double>(),
             new KeyConverter<TileId>(id => Pair(id.Q, id.R), text =>
             {
                 var (q, r) = ParsePair(text);
@@ -69,22 +78,15 @@ internal static class SaveJson
             }
             if (item.Set == null && property?.SetMethod != null)
                 item.Set = property.SetValue;
-            // 缺少字段和显式保存的 0、空列表有不同含义，不能用构造时的初始值补档。
-            if ((type.Type == typeof(SoulData) || type.Type.DeclaringType == typeof(SaveModel) ||
-                type.Type == typeof(Trait) || type.Type == typeof(StatBlock.SavedEntry) ||
-                type.Type == typeof(StatModifier) || type.Type == typeof(StatModifierEntry) ||
-                type.Type == typeof(KarmaEntry) || type.Type == typeof(StoryCondition) ||
-                type.Type == typeof(Tile) || type.Type == typeof(MapWater) || type.Type == typeof(MapEnvironment) ||
-                type.Type == typeof(TileAura) || type.Type == typeof(TileModifier) ||
-                typeof(IDomainDataBase).IsAssignableFrom(type.Type)) &&
-                item.AttributeProvider?.IsDefined(typeof(JsonIgnoreAttribute), false) != true)
+            // 普通新增字段保留构造时的初值。缺失持卡或摆位整表会把已有进度误读成空背包。
+            if ((type.Type == typeof(NpcCardData) && item.Name == nameof(NpcCardData.AllCardIds)) ||
+                (type.Type == typeof(NpcBackpackData) && item.Name == nameof(NpcBackpackData.PlacedCards)))
                 item.IsRequired = true;
         }
 
         if (type.Type == typeof(Trait))
         {
             var bonus = type.CreateJsonPropertyInfo(typeof(bool), nameof(Trait.IsEraBonus));
-            bonus.IsRequired = true;
             bonus.Get = owner => ((Trait)owner).IsEraBonus;
             bonus.Set = (owner, value) => ((Trait)owner).IsEraBonus = (bool)value!;
             type.Properties.Add(bonus);
@@ -92,7 +94,6 @@ internal static class SaveJson
         if (type.Type == typeof(NpcTraitData))
         {
             var grants = type.CreateJsonPropertyInfo(typeof(Dictionary<TraitId, List<int>>), nameof(NpcTraitData.GrantedCards));
-            grants.IsRequired = true;
             grants.Get = owner => ((NpcTraitData)owner).GrantedCards;
             grants.Set = (owner, value) => ((NpcTraitData)owner).GrantedCards =
                 (Dictionary<TraitId, List<int>>?)value ?? throw new JsonException("缺少特质附带卡关系。");
@@ -130,6 +131,67 @@ internal static class SaveJson
         (type.IsArray && IsRuntimeReference(type.GetElementType()!)) ||
         (type.IsGenericType && type.GetGenericArguments().Any(IsRuntimeReference));
 
+    // 保持原始数字文本，避免长编号先经 double 丢位数。数组和对象不能冒充一个标量。
+    private static string ScalarText(ref Utf8JsonReader reader) => reader.TokenType switch
+    {
+        JsonTokenType.String or JsonTokenType.PropertyName => reader.GetString()!,
+        JsonTokenType.Number => reader.HasValueSequence
+            ? Encoding.UTF8.GetString(reader.ValueSequence.ToArray())
+            : Encoding.UTF8.GetString(reader.ValueSpan),
+        JsonTokenType.True => "true",
+        JsonTokenType.False => "false",
+        _ => throw new JsonException($"不能把 {reader.TokenType} 转成文本。")
+    };
+
+    private sealed class TextConverter : JsonConverter<string>
+    {
+        /// <inheritdoc/>
+        public override string Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            ScalarText(ref reader);
+
+        /// <inheritdoc/>
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value);
+
+        /// <inheritdoc/>
+        public override string ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            reader.GetString()!;
+
+        /// <inheritdoc/>
+        public override void WriteAsPropertyName(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+            writer.WritePropertyName(value);
+    }
+
+    // 直接按目标类型解析。整数允许 12、"12"、12.0 和 1.2e1，不截断小数。浮点数不能溢出为无穷。
+    private sealed class NumberConverter<T> : JsonConverter<T> where T : struct, INumberBase<T>
+    {
+        private static readonly JsonConverter<T> standard = (JsonConverter<T>)JsonSerializerOptions.Default.GetConverter(typeof(T));
+
+        /// <inheritdoc/>
+        public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            // 世界地图里有大量普通数字，直接读 UTF-8，避免逐项分配字符串。
+            T value;
+            bool parsed = reader.TokenType == JsonTokenType.Number && !reader.HasValueSequence
+                ? T.TryParse(reader.ValueSpan, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+                : T.TryParse(ScalarText(ref reader), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+            if (parsed && T.IsFinite(value)) return value;
+            throw new JsonException($"「{ScalarText(ref reader)}」不能读取为 {typeof(T).Name}。");
+        }
+
+        /// <inheritdoc/>
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            standard.Write(writer, value, options);
+
+        /// <inheritdoc/>
+        public override T ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            standard.ReadAsPropertyName(ref reader, type, options);
+
+        /// <inheritdoc/>
+        public override void WriteAsPropertyName(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            standard.WriteAsPropertyName(writer, value, options);
+    }
+
     private static int ParseInt(string text) =>
         int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value)
             ? value : throw new JsonException($"无法读取整数「{text}」。");
@@ -156,7 +218,7 @@ internal static class SaveJson
     {
         /// <inheritdoc/>
         public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
-            => parse(reader.GetString()!);
+            => parse(ScalarText(ref reader));
         /// <inheritdoc/>
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
             => writer.WriteStringValue(format(value));

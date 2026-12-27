@@ -43,6 +43,7 @@ namespace UnityWorld.Game.Domain
         public override void LogAllInfo()
         {
             BioData.Log();
+            HealthData.Log();
             AppearanceData.Log();
             BehaviorData.Log();
             StoryData.Log();

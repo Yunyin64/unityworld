@@ -241,6 +241,34 @@ CheckWoundEvent = function(ctx, Reference, Side, AtLeastSize)
     return ctx:GetObject("Result")
 end
 
+--- 读取自身或敌方当前的五行状态层数
+--- @param ctx APIContext
+--- @param Reference StageNpc
+--- @param Domain NpcDomain
+--- @param StatusId string
+--- @return number
+CountElementStacks = function(ctx, Reference, Domain, StatusId)
+    ctx:Set("Reference", Reference)
+    ctx:Set("Domain", Domain)
+    ctx:Set("StatusId", StatusId)
+    API:Execute("CountElementStacks", ctx)
+    return ctx:GetObject("Result")
+end
+
+--- 读取自身或敌方本场的累计数
+--- @param ctx APIContext
+--- @param Reference StageNpc
+--- @param Domain NpcDomain
+--- @param FlagId string
+--- @return number
+ReadStageNpcFlag = function(ctx, Reference, Domain, FlagId)
+    ctx:Set("Reference", Reference)
+    ctx:Set("Domain", Domain)
+    ctx:Set("FlagId", FlagId)
+    API:Execute("ReadStageNpcFlag", ctx)
+    return ctx:GetObject("Result")
+end
+
 --- 筛选灵盾耗尽原因
 --- @param ctx APIContext
 --- @param Cause string

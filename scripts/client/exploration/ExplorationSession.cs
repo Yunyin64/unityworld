@@ -103,8 +103,22 @@ public sealed class ExplorationSession : IDisposable
     internal bool CanSave(ExplorationSnapshot expected) =>
         ReferenceEquals(expected, Snapshot) && expected.CommandsEnabled && !WorldMgr.IsSavingOrLoading &&
         train is { Opponent: null } && train.CurrentDate == expected.Date &&
-        CurrentPlayer() is { CurrentStory: null, PendingStories.Count: 0 } actor &&
-        NpcMgr.Instance.BehaviorSystem.GetAction(actor.Id) == expected.Action;
+        CurrentPlayer() is { CurrentStory: null, PendingStories.Count: 0 } && MatchesJourney(expected);
+
+    // 限时行为即使同名也没有周行程。画面只保留当时的值，提交时再与真实数据比较。
+    private static TileId? WeeklyOrigin(BehaviorData? primary) =>
+        primary is { IsWeeklyManaged: true, Duration: null } ? primary.FromTile : null;
+
+    private bool MatchesJourney(ExplorationSnapshot expected)
+    {
+        var mgr = NpcMgr.Instance;
+        if (expected.NpcId != _npcId || mgr.GetById(_npcId) is not { } npc) return false;
+        var position = mgr.PositionSystem.GetData(_npcId);
+        var primary = npc.GetPrimaryBehavior();
+        return position.IsPlaced && position.PlaneId == expected.PlaneId && position.TileId == expected.Position &&
+            position.TargetTile == expected.TargetTile && position.Progress == expected.Progress &&
+            primary?.BehaviorId == expected.PrimaryBehaviorId && WeeklyOrigin(primary) == expected.FromTile;
+    }
 
     internal void Save(ExplorationSnapshot expected, string slot, bool overwrite)
     {
@@ -124,7 +138,7 @@ public sealed class ExplorationSession : IDisposable
         var position = manager!.PositionSystem.GetPosition(actor.Id);
         return position != null && position.PlaneId == Snapshot.PlaneId && position.TileId == Snapshot.Position &&
             PlaneMgr.Instance?.GetPlaneById(position.PlaneId)?.ContainsNpc(actor.Id) == true &&
-            manager.BioSystem.GetData(actor.Id).IsAlive ? actor : null;
+            actor.IsAlive ? actor : null;
     }
 
     /// <summary>收功已在后端记时。重放通知只刷新当前修士的快照。</summary>
@@ -134,13 +148,13 @@ public sealed class ExplorationSession : IDisposable
         Refresh($"闭关 {result.DurationWeeks} 周，功法进度 +{result.MethodGain}，修为 +{result.RealmGain}。");
     }
 
-    internal (int? WoundId, string Issue) Heal(ExplorationSnapshot expected, BehaviorCard card)
+    internal (int? WoundId, string Issue) Heal(ExplorationSnapshot expected, BehaviorCard card, int size)
     {
         if (!ReferenceEquals(expected, Snapshot) || !expected.CommandsEnabled || train == null || CurrentPlayer() is not { } actor ||
             !ReferenceEquals(BehaviorMgr.Instance.GetCard(actor.Id, card.Id), card))
             return (null, "当前修士或闭关疗伤卡已变化，请重新选择。");
-        var result = train.Heal(card.Id, expected.Date);
-        if (result.WoundId.HasValue) Refresh($"闭关疗伤经过 {DisplayDate.ElapsedWeeks - expected.Date.ElapsedWeeks} 周。");
+        var result = train.Heal(card.Id, expected.Date, size);
+        Refresh(result.WoundId.HasValue ? $"闭关疗伤经过 {DisplayDate.ElapsedWeeks - expected.Date.ElapsedWeeks} 周。" : result.Issue);
         return result;
     }
 
@@ -201,30 +215,53 @@ public sealed class ExplorationSession : IDisposable
         try
         {
             var mgr = NpcMgr.Instance;
-            var action = mgr.BehaviorSystem.GetAction(_npcId);
-            if (!expected.CommandsEnabled || expected.Date != DisplayDate || action != expected.Action ||
-                !action.IsPlaced || action.PlaneId != expected.PlaneId || action.CurrentTile != expected.Position ||
-                mgr.GetById(_npcId) == null || PlaneMgr.Instance.GetPlaneById(expected.PlaneId)?.ContainsNpc(_npcId) != true)
+            if (!expected.CommandsEnabled || expected.Date != DisplayDate || !MatchesJourney(expected) ||
+                PlaneMgr.Instance.GetPlaneById(expected.PlaneId)?.ContainsNpc(_npcId) != true)
                 return Refresh("角色或行程已经变化，请重新确认。");
 
             if (destination is TileId target)
             {
                 // 视野与候选各自来自核心。再次核对，以防角色属性、地图或占用状态在查看后发生变化。
-                if (action.State != "idle" || !expected.Candidates.Contains(target) ||
+                if (!expected.IsIdle || !expected.Candidates.Contains(target) ||
                     !mgr.PositionSystem.GetVisibleTiles(_npcId).Any(tile => tile.Id == target) ||
                     (train == null && !mgr.BehaviorSystem.TryStartMove(_npcId, target)))
                     return Refresh("当前无法前往该地。");
             }
-            else if (action.State != "move" || action.Target == null || !mgr.BioSystem.GetData(_npcId).IsAlive)
+            else if (!expected.CanContinueJourney || !mgr.HealthSystem.GetData(_npcId).IsAlive)
             {
                 return Refresh("当前没有可继续的行程。");
             }
 
-            var outcome = player == null
-                ? WorldMgr.AdvanceWeek().Npcs.FirstOrDefault(item => item.NpcId == _npcId)
-                : train!.Move(expected.Date, destination);
-            GD.Print($"[Exploration] settled week={DisplayDate.ElapsedWeeks} npc={_npcId} outcome={outcome?.Kind} tile={outcome?.After.CurrentTile} progress={outcome?.CompletedProgress}");
-            return Refresh(WeekMessage(outcome), outcome);
+            // 只观察本次指令。世界周还会推进其他角色，不能让他们的移动触发本人的自动续行。
+            string message = "当前行程未能推进。";
+            double? distance = null;
+            void OnMove(int id, TileId goal, double progress, float speed)
+            {
+                if (id == _npcId && goal == (destination ?? expected.TargetTile)) distance = progress;
+            }
+            void OnBlocked(int id, string? behavior, string reason)
+            {
+                if (id == _npcId) message = reason;
+            }
+
+            var actions = mgr.BehaviorSystem;
+            actions.MoveProcessed += OnMove;
+            actions.ActionBlocked += OnBlocked;
+            try
+            {
+                if (player == null) WorldMgr.AdvanceWeek();
+                else train!.Move(expected.Date, destination);
+            }
+            finally
+            {
+                actions.MoveProcessed -= OnMove;
+                actions.ActionBlocked -= OnBlocked;
+            }
+            bool arrived = distance >= NpcSystemPosition.AdjacentDistance;
+            if (distance.HasValue) message = arrived ? "已抵达目的地。" : "";
+            var current = Refresh(message, !arrived && distance > expected.Progress);
+            GD.Print($"[Exploration] settled week={DisplayDate.ElapsedWeeks} npc={_npcId} tile={current.Position} progress={distance} {message}");
+            return current;
         }
         catch (Exception ex)
         {
@@ -234,19 +271,13 @@ public sealed class ExplorationSession : IDisposable
         }
     }
 
-    private static string WeekMessage(NpcWeekResult? outcome) => outcome?.Kind switch
-    {
-        "moving" => "",
-        "arrived" => "已抵达目的地。",
-        null => "未取得该角色的本周结果。",
-        _ => string.IsNullOrWhiteSpace(outcome.Reason) ? $"本周行动：{outcome.Kind}" : outcome.Reason
-    };
-
     private ExplorationSnapshot ReadSnapshot(string message)
     {
         var mgr = NpcMgr.Instance;
         var npc = mgr.GetById(_npcId) ?? throw new InvalidOperationException("角色已离开世界。");
-        var position = mgr.PositionSystem.GetPosition(_npcId) ?? throw new InvalidOperationException("角色尚未落地。");
+        var position = mgr.PositionSystem.GetData(_npcId);
+        if (!position.IsPlaced) throw new InvalidOperationException("角色尚未落地。");
+        var primary = npc.GetPrimaryBehavior();
         var plane = PlaneMgr.Instance.GetPlaneById(position.PlaneId) ?? throw new InvalidOperationException("角色所在位面已不存在。");
         var bio = mgr.BioSystem.GetData(_npcId);
         var catalog = GameDataMgr.Instance.MapCatalog;
@@ -260,9 +291,9 @@ public sealed class ExplorationSession : IDisposable
             NpcTypes.NpcType.Human => "人族", NpcTypes.NpcType.Monster => "妖族", NpcTypes.NpcType.Animal => "兽类", _ => ""
         };
         return new(_seed, _npcId, string.IsNullOrWhiteSpace(name) ? $"修士 #{_npcId}" : name, identity,
-            plane.Id.Value, position.TileId, DisplayDate, mgr.BehaviorSystem.GetAction(_npcId),
+            plane.Id.Value, position.TileId, DisplayDate, primary?.BehaviorId, WeeklyOrigin(primary), position.TargetTile, position.Progress,
             mgr.PositionSystem.GetActionSpeed(npc), mgr.PositionSystem.GetDisplayRadius(npc), tiles, candidates,
-            bio.IsAlive && plane.State == PlaneTypes.PlaneState.Active, true, message);
+            npc.IsAlive && plane.State == PlaneTypes.PlaneState.Active, true, message);
     }
 
     private static ExplorationTile DescribeTile(Plane plane, MapCatalog catalog, Tile tile)
@@ -303,36 +334,33 @@ public sealed class ExplorationSession : IDisposable
         };
     }
 
-    private ExplorationSnapshot Refresh(string message, NpcWeekResult? outcome = null)
+    private ExplorationSnapshot Refresh(string message, bool madeTravelProgress = false)
     {
         try
         {
-            // 自动续周只认本角色当周的真实移动结果，错误文案或预检失败都不能触发重试。
-            return Snapshot = ReadSnapshot(message) with
-            {
-                MadeTravelProgress = outcome is { Kind: "moving" } && outcome.After.Progress > outcome.Before.Progress
-            };
+            return Snapshot = ReadSnapshot(message) with { MadeTravelProgress = madeTravelProgress };
         }
         catch (Exception ex)
         {
             // 大图读取失败仍保留最后一份可用地图。位置和日期单独复核，避免把旧角色画在错误的位面／格子上。
             var mgr = NpcMgr.Instance;
-            NpcActionSnapshot? current = null;
-            try { current = mgr?.BehaviorSystem.GetAction(_npcId); }
-            catch (Exception stateError) { message = Join(message, stateError.Message); }
-            var tile = current?.CurrentTile;
-            bool located = current?.IsPlaced == true && current.PlaneId == Snapshot.PlaneId &&
-                tile.HasValue && Snapshot.Tiles.ContainsKey(tile.Value) && mgr?.GetById(_npcId) != null;
+            var position = mgr?.PositionSystem.GetPosition(_npcId);
+            var primary = mgr?.BehaviorSystem.GetPrimary(_npcId);
+            bool located = position != null && position.PlaneId == Snapshot.PlaneId &&
+                Snapshot.Tiles.ContainsKey(position.TileId) && mgr?.GetById(_npcId) != null;
             return Snapshot = Snapshot with
             {
                 CanDrawActor = located,
                 Date = DisplayDate,
-                Action = current ?? outcome?.After ?? Snapshot.Action,
-                Position = tile ?? Snapshot.Position,
+                Position = position?.TileId ?? Snapshot.Position,
+                PrimaryBehaviorId = primary?.BehaviorId,
+                FromTile = WeeklyOrigin(primary),
+                TargetTile = position?.TargetTile,
+                Progress = position?.Progress ?? 0,
                 Speed = float.NaN,
                 Candidates = FrozenSet<TileId>.Empty,
                 MadeTravelProgress = false,
-                CommandsEnabled = located && current?.State == "move",
+                CommandsEnabled = located && position?.TargetTile != null,
                 Message = Join(message, $"角色视野读取失败：{ex.Message}")
             };
         }

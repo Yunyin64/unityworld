@@ -1,0 +1,17 @@
+[
+  {
+    "ID": "action_add_artifact_power",
+    "Tca": { "APIType": "Action", "Weight": 2 },
+    "DisplayName": "法宝供能",
+    "Desc": "{Domain}获得{Amount}层{Element}",
+    "Explain": "供能持续至本场战斗结束。持有者每轮开始时，按层数为法宝补入对应元素的灵元。",
+    "Tags": [],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["法宝供能", "法宝供能-金", "法宝供能-木", "法宝供能-水", "法宝供能-火", "法宝供能-土"], "Score": [0, 0, 0, 0, 0, 0], "Multiplier": [4, 3, 3, 3, 3, 3] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Score": [1, 2, 3, 4] }
+    ],
+    "LuaTemplate": "AddNpcBuff(ctx, \"{Domain}\", \"ArtifactPower_{Element}\", {Amount}, -1, 0)"
+  }
+]

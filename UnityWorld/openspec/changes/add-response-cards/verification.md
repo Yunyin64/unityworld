@@ -55,7 +55,7 @@ godot --path . --resolution 1920x1080 -- --battle-observer "--observer-presentat
 | 局内卡 | `StageCard.cs`、`StageCardScan.cs`、`StageCardManaFunc.cs`、`StageCardData.cs`、`StageCardLuaFunc.cs` | 提交一次支付、使用和效果，区分实际末格和事件，解冻不补发 |
 | 事件与延迟结算 | `StageEvents.cs`、`APIContext.cs`、`DamageInfo.cs`、`StageNpcDamage.cs`、`StageNpcCardFunc.cs` | 保存原事件及发动路径，覆盖排队伤害和进出场，没有改动伤害公式 |
 | 抽取和回放 | `TcaEffectMgr.Draw.cs`、`TcaEffectMgr.Budget.cs`、`StagePresentation.cs` | 主词约束抽取，费用提示适用所有付费牌。实际用卡与被动效果分别记录 |
-| TCA 素材 | `ConditionTemplate_Consume.json`、`ConditionTemplate_TcaExtension.json`、`TriggerTemplate_Card.json` | 本卡与来源卡的主词查询、本卡充满条件、正常发动描述 |
+| TCA 素材 | `Condition_Base_Card.json`、`Condition_Ling_Mana.json`、`Trigger_Base_Card.json` | 本卡与来源卡的主词查询、本卡充满条件、正常发动描述 |
 | 工作台 | `TcaCardProperties.cs`、`TemplateEditorValidator.cs`、`TcaCardAutofill.cs`、`TcaCardAutofill.Reply.cs`、`TcaEffectText.cs`、`TcaEditorView.cs`、`TcaEditorView.Samples.cs` | 手工输入、抽取、辅助填表、预览和保存共用时机约束 |
 | 卡牌提示 | `CardTip.cs`、`ObserverBackpackView.cs`、`BackpackScanPreview.cs` | 显示主词、满灵待命、冻结和扫描位置 |
 | 夹具及断言 | `ActivationMigrationTests.cs`、`BackpackCombatTests.cs`、`EffectMigrationTests.cs`、`TcaAlignmentTests` 的 Budget、Catalog、Composition、Consumables、Extension、ItemConsumption 分文件，`TcaCardAutofillChecks.cs`、`ObserverDetailFixture.cs`、`ObserverPresentationFixture.cs` | 覆盖自定义主词、实付、错过事件、回环、制卡和展示 |

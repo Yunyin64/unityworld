@@ -4,6 +4,13 @@ namespace UnityWorld.Game.Domain
 {
     public partial class StageNpc
     {
+        // 对应 GlobalSetting.json 的 StageNpcFlags。按角色实际获得量累计，工作台用同一 ID 选取。
+        internal const string GeneratedManaCountFlag = "GeneratedManaCount";
+        internal const string TotalHuoGainedFlag = "TotalHuoGained";
+
+        /// <summary>本角色本场运转的动态变量，随局内副本创建，战斗与闭关各自独立。</summary>
+        public GlobalFlagBoard Flags { get; } = new();
+
         /// <summary>本场的灵盾值，与世界属性独立。</summary>
         public int ShieldValue { get; private set; }
         /// <summary>本场当前生命值</summary>

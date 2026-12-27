@@ -14,7 +14,8 @@ public partial class PlayerCardLoadout : Control
 {
     internal const int ShelfWidth = 4;
     private static readonly PlayerLoadoutCategory[] LibraryFilters =
-        [PlayerLoadoutCategory.Technique, PlayerLoadoutCategory.Spell, PlayerLoadoutCategory.Other];
+        [PlayerLoadoutCategory.Technique, PlayerLoadoutCategory.Spell, PlayerLoadoutCategory.Behavior,
+            PlayerLoadoutCategory.Wound, PlayerLoadoutCategory.Other];
     private static readonly PlayerLoadoutCategory[] BagFilters =
         [PlayerLoadoutCategory.All, PlayerLoadoutCategory.Material, PlayerLoadoutCategory.SpiritStone,
             PlayerLoadoutCategory.Artifact, PlayerLoadoutCategory.Item, PlayerLoadoutCategory.Pill, PlayerLoadoutCategory.Accessory];

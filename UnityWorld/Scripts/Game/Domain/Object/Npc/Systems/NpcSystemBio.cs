@@ -38,9 +38,6 @@ namespace UnityWorld.Game.Domain
             {
                 Gender = gender,
                 NpcType = npcType,
-                IsAlive = true,
-                AgeAccumulated = 0f,
-                BirthTick = 0,
                 BaseMoveSpeed = 3f,
                 NameData = new NpcNameData
                 {

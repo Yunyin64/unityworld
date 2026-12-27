@@ -105,6 +105,7 @@ public static partial class WorldSaveTests
         PrepareEraFixture(dataRoot);
         WorldMgr.Initialize(12345, directory);
         WorldMgr.Start();
+        HealthGameplayTests.CheckManager();
         Check(PlaneMgr.Instance.Count == 1 && PlaneMgr.Instance.MainPlane.Id.Value == 0,
             "失败后可以开新局，且只创建一个主大陆");
         Reject<InvalidOperationException>(() => WorldMgr.Load(directory, "缺表"));
@@ -161,7 +162,9 @@ public static partial class WorldSaveTests
         int[] history = Rng.IssuedIds();
         WorldMgr.Save(directory, "地图", actors.PlayerId, train.Id);
         WorldMgr.End();
+        Check(HealthMgr.Instance == null, "结束时清空健康玩法");
         var header = WorldMgr.Load(directory, "地图", directory);
+        HealthGameplayTests.CheckManager();
         var resumed = TrainMgr.Instance.GetById(header.TrainId);
         Check(resumed != train && resumed.Id == train.Id && resumed.DefineId == train.DefineId &&
             resumed == TrainMgr.Instance.GetByNpcId(header.PlayerId) && resumed.Actor == NpcMgr.Instance.GetById(header.PlayerId) &&
@@ -213,6 +216,7 @@ public static partial class WorldSaveTests
         _ = NpcMgr.Instance.Soul.NewId();
         WorldMgr.End();
         WorldMgr.Load(directory, "地图", directory);
+        HealthGameplayTests.CheckManager();
         actors.Verify();
         talents.Verify();
         Check(Rng.IssuedIds().SequenceEqual(history) && PlaneIdGenerator.LastIssued == removed.Value &&
@@ -223,5 +227,6 @@ public static partial class WorldSaveTests
         verifyPools();
         talents.AdvanceEra();
         WorldMgr.End();
+        HealthGameplayTests.RoundTrip(directory);
     }
 }

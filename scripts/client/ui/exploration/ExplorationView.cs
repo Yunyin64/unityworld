@@ -183,6 +183,7 @@ public partial class ExplorationView : Control
             "info" => "res://scenes/exploration/CharacterInfo.tscn",
             "zifu" => LoadoutPath,
             "practice" when action != null => "res://scenes/practice/practice_preparation.tscn",
+            "heal" when action != null => "res://scenes/exploration/StoryDialog.tscn",
             "story" when prompt != null => "res://scenes/exploration/StoryDialog.tscn",
             _ => ""
         };
@@ -224,6 +225,9 @@ public partial class ExplorationView : Control
                     page.StartRequested += StartPractice;
                     page.BackRequested += CloseCharacterWindow;
                     RefreshPractice();
+                    break;
+                case StoryDialog healing when key == "heal" && action != null:
+                    ShowHealingChoices(healing, action, _session.Snapshot);
                     break;
                 case StoryDialog dialog when prompt != null:
                     storyDialog = dialog;
@@ -391,7 +395,7 @@ public partial class ExplorationView : Control
             practiceCard = null;
         }
         if (characterWindow is CombatPreparation battle) ReleaseCombatPreparation(battle);
-        if (characterWindow is StoryDialog dialog) DetachStoryDialog(dialog);
+        if (characterWindow is StoryDialog dialog && dialog == storyDialog) DetachStoryDialog(dialog);
         if (characterWindow is CombatReplayView replay) replay.Finished -= FinishCombat;
         characterWindow.Hide();
         characterWindow.QueueFree();
@@ -488,7 +492,7 @@ public partial class ExplorationView : Control
 
         // 只有空闲时再点合法邻格才启程。途中可以自由查看地点，续周由当前模式决定。
         if (!state.CommandsEnabled || !state.CanDrawActor || _map.IsTravelAnimating) return;
-        if (state.Action.State == "idle" && state.Candidates.Contains(tile)) Submit(state, tile);
+        if (state.IsIdle && state.Candidates.Contains(tile)) Submit(state, tile);
     }
 
     private void Present(ExplorationSnapshot state)
@@ -516,9 +520,14 @@ public partial class ExplorationView : Control
         if (_hud.SelectCard(_session.Snapshot, cardId) is not { } selected) return;
         var definition = BehaviorCardDataMgr.Instance.Get(selected.DefineId);
         if (definition is not { IsBasicAction: true }) return;
-        if (definition.BehaviorId == PracticeBehavior.BehaviorIdConstant) OpenWindow("practice", selected);
-        else if (definition.BehaviorId == ExploreBehavior.BehaviorIdConstant) Explore(selected);
-        else if (definition.BehaviorId == Train.HealBehaviorId) Heal(selected);
+        if (definition.BehaviorId == BehaviorMgr.PracticeId) OpenWindow("practice", selected);
+        else if (definition.BehaviorId == BehaviorMgr.ExploreId) Explore(selected);
+        else if (definition.BehaviorId == BehaviorMgr.HealId)
+        {
+            var (light, severe) = _hud.Cards!.SelectedHealWeeks;
+            if (light > 0 && severe > 0) OpenWindow("heal", selected);
+            else Heal(selected, _session.Snapshot, light > 0 ? 1 : severe > 0 ? 2 : 0);
+        }
     }
 
     private void SetAutomatic(bool enabled)
@@ -568,10 +577,10 @@ public partial class ExplorationView : Control
             // 预检拒绝、行程被改或本周无进展时停在现场，避免自动把世界刷过多个空周。
             // 核心已抵达或已故障时 CanContinueJourney 为 false，自然结束计时。
             _autoPaused = state.CanContinueJourney &&
-                (!state.MadeTravelProgress || state.Action.Target != (destination ?? expected.Action.Target) || !(state.Speed > 0));
+                (!state.MadeTravelProgress || state.TargetTile != (destination ?? expected.TargetTile) || !(state.Speed > 0));
             ScheduleNextWeek(state);
             Present(state);
-            GD.Print($"[Exploration] week={state.Date.ElapsedWeeks} npc={state.NpcId} tile={state.Position} action={state.Action.State} progress={state.Action.Progress} {state.Message}");
+            GD.Print($"[Exploration] week={state.Date.ElapsedWeeks} npc={state.NpcId} tile={state.Position} action={state.PrimaryBehaviorId ?? "idle"} progress={state.Progress} {state.Message}");
         }
         finally { _submitting = false; }
     }

@@ -8,7 +8,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>本轮培养已接收的临时对手。整备往返沿用同一实例。</summary>
         public Npc? Opponent { get; private set; }
 
-        private bool CanFight => IsActive && NpcMgr.Instance.BioSystem.GetData(NpcId).IsAlive &&
+        private bool CanFight => IsActive && Actor.IsAlive &&
             NpcMgr.Instance.BehaviorSystem.IsIdle(NpcId);
 
         // 探索在抽中故事时已提交。迎战只装配对手，不把它放进世界，也不创建战斗副本。

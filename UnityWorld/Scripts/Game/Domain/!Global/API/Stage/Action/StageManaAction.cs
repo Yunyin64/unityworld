@@ -220,6 +220,22 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
+        /// <summary>按正常引灵规则将目标背包中的游离灵元立即填入卡牌。</summary>
+        [APIFunc("AssignMana", APIType.Action, "立即填充游离灵元，None 不限五行，99 表示所有", Scope.StageNpc,
+            "Domain:NpcDomain", "Element:String", "Amount:Int")]
+        public static APIContext AssignMana(APIContext ctx)
+        {
+            string element = ctx.GetStringValue("Element");
+            if (element is not ("None" or "Jin" or "Mu" or "Shui" or "Huo" or "Tu")) return ctx;
+
+            var kind = ElementType.GetElementType(element);
+            int amount = ctx.GetValue("Amount", 0);
+            ctx.NpcTargets = APIMgr.Instance.GetTargetNpc(ctx.GetStringValue("Domain"), ctx);
+            foreach (var npc in ctx.NpcTargets)
+                if (npc.IsActive) npc.Backpack.AssignMana(kind, amount);
+            return ctx;
+        }
+
         /// <summary>减少目标指定元素的灵元。参数：Domain(NpcDomain), Element(String), Amount(Int)</summary>
         [APIFunc("ReduceMana", APIType.Action, "移除格上指定元素灵元（不足部分成功，不触碰卡上点亮）", Scope.StageNpc, "Domain:NpcDomain", "Element:String", "Amount:Int")]
         public static APIContext ReduceMana( APIContext ctx)

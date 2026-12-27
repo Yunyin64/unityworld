@@ -96,6 +96,7 @@ public static partial class TcaAlignmentTests
                     sourceHeldDust = owner.Backpack.HasManaDust(watchedCell);
             });
             var payment = Track("OnManaUsed");
+            var scans = Track("OnCardScanned");
             var activated = Track("OnArtifactActivated");
             var renewed = Track("OnArtifactRenewed");
             var deactivated = Track("OnArtifactDeactivated");
@@ -131,6 +132,9 @@ public static partial class TcaAlignmentTests
             Check(activated.Count == 1 && renewed.Count == 0 && deactivated.Count == 0 && artifact.Phase == StageCardPhase.Active,
                 "法宝首次发动只产生激活");
             var firstUse = uses.Single(ctx => ctx.SourceCard == artifact);
+            var firstScan = scans.Single(ctx => ctx.SourceCard == artifact);
+            Check(firstScan.Caster == owner && firstScan.EventId < payment[0].EventId,
+                "多格法宝只在末格广播一次扫描，监听先于本卡支付");
             Check(payment[0].EventId < activated[0].EventId && activated[0].EventId < firstUse.EventId,
                 "首次发动按照实付、法宝激活、OnUse 的顺序广播");
             Check(!scene.PresentationRecordingEnabled && payment.Count == 1 &&
@@ -256,17 +260,19 @@ public static partial class TcaAlignmentTests
             enemy.Backpack.RemoveMana(int.MaxValue, null, scene.Soul);
             foreach (var cell in enemy.Backpack.EmptyCells().Skip(2))
                 enemy.Backpack.PlaceMana(cell, ElementType.Jin);
-            long before = enemy.GeneratedManaCount;
+            long before = enemy.Flags.GetLong(StageNpc.GeneratedManaCountFlag);
             scene.EnablePresentationRecording(true);
             generate.Call(allyCtx, "Target", "Tu", 5);
             generate.Call(allyCtx, "Target", "Tu", 1);
             gain.Call(allyCtx, "Self", 3);
             Check(generated.Count == 1 && generated[0].Caster == enemy && generated[0].SourceCard == observer &&
                 generated[0].GetValue("GeneratedCount", 0) == 2 && generated[0].GetValue("GeneratedTotal", 0L) == before + 2 &&
-                draws.Count == 0, "定向生成只为接收者派发一批实际落格数，记录生成卡，不混入抽灵或失败尝试");
+                enemy.Flags.GetLong(StageNpc.GeneratedManaCountFlag) == before + 2 && draws.Count == 0,
+                "定向生成只为接收者累计并派发一批实际落格数，记录生成卡，不混入抽灵或失败尝试");
             Check(owner.DirectPracticePoints == 0 && enemy.DirectPracticePoints == 0 &&
                 scene.ReadPresentationEvents().All(e => e.Kind != StagePresentationKind.CultivationGained),
                 "普通战斗中生成仍有效，获得修为不计分也不播放飘字");
+            VerifyStageCountTemplates(lua, owner, enemy, allyCtx);
         }
         finally
         {
@@ -274,6 +280,35 @@ public static partial class TcaAlignmentTests
                 EventMgr.Instance.RemoveEvent(name, ScopeKey.Global, listener);
             scene.Cleanup();
         }
+    }
+
+    private static void VerifyStageCountTemplates(Lua lua, StageNpc owner, StageNpc enemy, APIContext ctx)
+    {
+        LuaFunction Query(string id, string domain, string key, int step = 1, int limit = 99)
+        {
+            var expression = ConditionDefineMgr.Instance.Get(id).LuaTemplate
+                .Replace("{Domain}", domain).Replace("{StatusId}", key).Replace("{FlagId}", key)
+                .Replace("{Step}", step.ToString()).Replace("{Minimum}", "5").Replace("{Limit}", limit.ToString());
+            return (LuaFunction)lua.DoString("return function(owner,ctx) local self={m_Owner=owner} return " + expression + " end")[0];
+        }
+
+        const string heart = "Element_Buff_Huo";
+        using var current = Query("scale_element_stacks", "Self", heart);
+        using var currentCapped = Query("scale_element_stacks", "Self", heart, limit: 2);
+        using var perTwo = Query("scale_element_stacks", "Self", heart, step: 2);
+        using var threshold = Query("cond_stage_npc_flag_at_least", "Target", StageNpc.TotalHuoGainedFlag);
+        using var units = Query("scale_stage_npc_flag", "Self", StageNpc.TotalHuoGainedFlag, step: 2);
+        using var capped = Query("scale_stage_npc_flag", "Self", StageNpc.TotalHuoGainedFlag, limit: 2);
+        owner.AddModifier("ElementImmunity_" + heart, 1);
+        owner.AddModifier(heart, 1);
+        owner.AddModifier(heart, 3);
+        Check(threshold.Call(enemy, ctx) is [false] && Convert.ToInt64(currentCapped.Call(owner, ctx)[0]) == 2 &&
+            Convert.ToInt64(perTwo.Call(owner, ctx)[0]) == 1, "免疫不增加累计，三层心火每层计数上限2，每两层只计一次");
+        owner.RemoveModifier(heart);
+        owner.AddModifier(heart, 2);
+        Check(threshold.Call(enemy, ctx) is [true] && owner.Flags.GetLong(StageNpc.TotalHuoGainedFlag) == 5 &&
+            Convert.ToInt64(current.Call(owner, ctx)[0]) == 2 && Convert.ToInt64(units.Call(owner, ctx)[0]) == 2 &&
+            Convert.ToInt64(capped.Call(owner, ctx)[0]) == 2, "累计获得五层，当前两层，每满两层计一次，上限2不改累计值");
     }
 
     private static void VerifyElementTca(Lua lua, StageNpc owner, APIContext ctx, List<APIContext> changes)

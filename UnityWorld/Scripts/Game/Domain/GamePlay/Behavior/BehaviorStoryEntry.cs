@@ -4,9 +4,9 @@ namespace UnityWorld.Game.Domain
 {
     /// <summary>
     /// 行为 Story 触发规则运行时数据
-    /// 用于 BehaviorBase 内部，描述在行为生命周期的何时机触发哪个 Story
+    /// 每次行动独立持有的故事规则，记录已触发的计时器。
     /// </summary>
-    public class BehaviorStoryEntry:GameEntityBase
+    public sealed class BehaviorStoryEntry : IDomainDataBase
     {
         /// <summary>Story 定义 ID（直接指定模式）</summary>
         public string StoryId { get; set; } = "";
@@ -61,8 +61,16 @@ namespace UnityWorld.Game.Domain
             Delay = delay;
         }
 
+        /// <summary>复制触发规则、标签和本次行为的计时标记。</summary>
+        public BehaviorStoryEntry Clone() => new(StoryId, [.. StoryTags], Trigger, Chance, Delay)
+        {
+            HasTriggered = HasTriggered
+        };
+
+        IDomainDataBase IDomainDataBase.Clone() => Clone();
+
         /// <summary>输出剧情触发类别、配置和已触发状态</summary>
-        public override void LogAllInfo()
+        public void Log()
         {
                 LogMgr.Instance.Dbg("│  StoryEntry: Trigger={0}, StoryId='{1}', StoryTags={2}, Chance={3}, Delay={4}, HasTriggered={5}",
                     Trigger, StoryId, StoryTags.ToInfoString(), Chance, Delay, HasTriggered);

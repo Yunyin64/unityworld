@@ -1,0 +1,139 @@
+[
+  {
+    "ID": "cond_check_mana_charged",
+    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "Any", "AllowedTriggers": ["OnManaCharged"], "Multiplier": 0.75 },
+    "DisplayName": "灵元充入筛选",
+    "Desc": "若本次给{Keyword}充入{WantedElement}灵元{OnlyFull?}",
+    "Explain": "筛选充入五行、卡种及是否只在充满时匹配",
+    "Tags": [],
+    "ParamDefs": [
+      {
+        "Name": "WantedElement",
+        "Type": "String",
+        "Value": [
+          "Any",
+          "Jin",
+          "Mu",
+          "Shui",
+          "Huo",
+          "Tu"
+        ],
+        "Labels": ["任意", "金", "木", "水", "火", "土"],
+        "Score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "Name": "Keyword",
+        "Type": "String",
+        "Value": [
+          "Any",
+          "FaBao",
+          "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone",
+          "ZhaoShi",
+          "Passive", "Response"
+        ],
+        "Labels": ["卡牌", "法宝卡", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "招式卡", "被动卡", "响应卡"],
+        "Score": [
+          0, 0, 0, 0, 0, 0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "Name": "OnlyFull",
+        "Type": "Bool",
+        "Value": [
+          false,
+          true
+        ],
+        "Labels": ["", "且充满"],
+        "Score": [
+          0,
+          0
+        ]
+      }
+    ],
+    "LuaTemplate": "CheckManaCharged(ctx, \"{WantedElement}\", \"{Keyword}\", {OnlyFull})"
+  },
+  {
+    "ID": "cond_this_card_filled",
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "SourceCard", "AllowedTriggers": ["OnManaCharged"], "Multiplier": 0.75 },
+    "DisplayName": "本卡刚充满",
+    "Desc": "若本次充入使本卡蓄满",
+    "Explain": "只认本卡的最后一枚灵元。选择自己，其他同名卡充满或本卡解冻都不会触发。",
+    "Tags": ["灵元"],
+    "ParamDefs": [],
+    "LuaTemplate": "ctx.SourceCard == self.m_Self and CheckManaCharged(ctx, \"Any\", \"Any\", true)"
+  },
+  {
+    "ID": "cond_check_mana_used",
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnManaUsed"], "Multiplier": 0.75 },
+    "DisplayName": "实付灵元比较",
+    "Desc": "若本次支付的{Measure}至少为{AtLeast}",
+    "Explain": "实际使用的{Measure}至少为{AtLeast}。进阶内容，有调整可能",
+    "Tags": [
+      "进阶"
+    ],
+    "ParamDefs": [
+      {
+        "Name": "Measure",
+        "Type": "String",
+        "Value": [
+          "Total",
+          "Kinds",
+          "Jin",
+          "Mu",
+          "Shui",
+          "Huo",
+          "Tu"
+        ],
+        "Labels": ["灵元总数", "灵元种类数", "金灵元数量", "木灵元数量", "水灵元数量", "火灵元数量", "土灵元数量"],
+        "Score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "Name": "AtLeast",
+        "Type": "Int",
+        "Value": [
+          1,
+          2,
+          3
+        ],
+        "Score": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "LuaTemplate": "CheckManaUsed(ctx, \"{Measure}\", {AtLeast})"
+  },
+  {
+    "ID": "cond_backpack_mana_at_least",
+    "Tca": { "APIType": "Condition", "Weight": 3, "Multiplier": 0.75 },
+    "DisplayName": "背包灵元数量",
+    "Desc": "若至少有{Minimum}{ManaElement}灵元",
+    "Explain": "若背包格上至少有{Minimum}个{ManaElement}灵元",
+    "ParamDefs": [
+      { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"] },
+      { "Name": "Minimum", "Type": "Int", "Value": [1, 2, 3, 4] }
+    ],
+    "LuaTemplate": "CountBackpackMana(ctx, \"{ManaElement}\") >= {Minimum}"
+  }
+]

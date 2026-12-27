@@ -149,7 +149,7 @@ internal static partial class PlayerLoadoutHostCheck
         var sword = layout.Cards.Single(card => card.Id == swordId);
         var forms = layout.Cards.Where(card => card.IsEquipmentForm && card.ParentCardId == swordId).ToArray();
         var tabs = overlay.GetNode<TabBar>("%LibraryTabs");
-        Check(tabs.TabCount == 3 && forms.Length == 0,
+        Check(!Enumerable.Range(0, tabs.TabCount).Any(i => tabs.GetTabTitle(i) == "招式") && forms.Length == 0,
             "未装备长剑提前发放了招式。");
         var bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
         var position = sword.ShelfPosition ?? throw new InvalidOperationException("长剑未收回储物袋。");
@@ -405,6 +405,9 @@ internal static partial class PlayerLoadoutHostCheck
         var cell = BackpackCoordinates.ToCell(origin);
         liveLayout.PendingWounds.Add(pending.Id, new(cell.X - liveLayout.MainOrigin.X, cell.Y - liveLayout.MainOrigin.Y));
         overlay.Open(actor);
+        Check(new[] { fixedWound, light, sameName, pending }.All(wound =>
+            overlay.FindCard(wound.Id) is { Category: PlayerLoadoutCategory.Wound, ShelfPosition: not null }),
+            "已落位和待腾位的伤势都应显示在伤势页。");
         Check(overlay.GetNode<Label>("%Notice").Text.Contains("等待腾位"), "打开窗口时显示待装配重伤。");
         overlay.Place(pending.Id, Display(origin), "board");
         Check(actor.GetBackpackCardPosition(pending.Id) == null, "玩家不能自行摆放待装配重伤。");
@@ -483,6 +486,15 @@ internal static partial class PlayerLoadoutHostCheck
         }
     }
 
+    private static void WorkOneWeek(Npc actor)
+    {
+        var actions = NpcMgr.Instance.BehaviorSystem;
+        Check(actions.TryStartWork(actor.Id), "角色接取本周工作。");
+        var work = actions.GetPrimary(actor.Id);
+        WorldMgr.AdvanceWeek();
+        Check(work.ElapsedTime == 1 && actions.IsIdle(actor.Id), "通过世界入口结算一次工作并释放主行为槽。");
+    }
+
     private static async Task CheckCultivationWeek(PlayerCardLoadout overlay, Npc actor)
     {
         var tree = overlay.GetTree();
@@ -502,8 +514,7 @@ internal static partial class PlayerLoadoutHostCheck
         actor.Stats.SetBase("WuXing", 10);
         var before = actor.PracticeData.RealmProgress;
         int spells = actor.GetAllCards().Count(card => card.DefineId == "card_basic_buff_jin");
-        Check(manager.BehaviorSystem.TryStartWork(actor.Id) &&
-            WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == actor.Id).Kind == "worked", "通过世界入口结算工作周。");
+        WorkOneWeek(actor);
         Check(actor.GetMainGongFa()?.CurrentPoint == 100 && actor.PracticeData.RealmProgress == before + 5 &&
             actor.GetAllCards().Count(card => card.DefineId == "card_basic_buff_jin") == spells &&
             panel.GetNode<Label>("%Cultivation").Text.Contains("100/600"),
@@ -523,9 +534,9 @@ internal static partial class PlayerLoadoutHostCheck
         Check(actor.GetAllCards().Count(card => card.DefineId == "card_basic_buff_jin") == spells + 1 &&
             RewardTipText(marks) == EntryRewardTip("已领取"), "重复点击 100 点节点仍只有一张新锐意术。");
         actor.RemoveCard(actor.GetAllCards().Single(card => card.Id == gold.Id));
-        Check(actor.GetMainGongFa() == null && manager.BehaviorSystem.TryStartWork(actor.Id) &&
-            WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == actor.Id).Kind == "worked" &&
-            actor.PracticeData.RealmProgress == before + 5, "空丹田时下一周修为不变。");
+        Check(actor.GetMainGongFa() == null, "移除已装备的功法后丹田为空。");
+        WorkOneWeek(actor);
+        Check(actor.PracticeData.RealmProgress == before + 5, "空丹田时下一周修为不变。");
         GD.Print("PLAYER_LOADOUT_CULTIVATION_WEEK_OK node=100 empty=true");
         DetailTips.ClearPinnedCards(overlay);
     }

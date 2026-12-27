@@ -1,0 +1,22 @@
+[
+  {
+    "ID": "aura_owner_physique",
+    "Tca": { "APIType": "Aura", "Weight": 2, "Hook": "OnModifierStatTiPo" },
+    "DisplayName": "体魄光环",
+    "Desc": "自身体魄 +{Amount}",
+    "ParamDefs": [
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [2, 4] }
+    ],
+    "LuaTemplate": "(caller == self.m_Owner and {Amount} or 0)"
+  },
+  {
+    "ID": "aura_owner_physique_scaled",
+    "Tca": { "APIType": "Aura", "Weight": 2, "ScaleParam": "Amount", "Hook": "OnModifierStatTiPo" },
+    "DisplayName": "体魄光环（可缩放）",
+    "Desc": "自身体魄 +{Amount}",
+    "ParamDefs": [
+      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [2] }
+    ],
+    "LuaTemplate": "(caller == self.m_Owner and {Amount} or 0)"
+  }
+]

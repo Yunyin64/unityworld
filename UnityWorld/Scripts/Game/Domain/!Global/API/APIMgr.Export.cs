@@ -260,7 +260,7 @@ namespace UnityWorld.Game.Domain
             string lower = type.ToLowerInvariant();
             return lower switch
             {
-                "int" or "float" => "number",
+                "int" or "long" or "float" => "number",
                 "string" => "string",
                 "bool" => "boolean",
                 _ => type

@@ -16,6 +16,23 @@
     "BoolValue": false
   },
   {
+    "Key": "StageNpcFlags",
+    "ListValue": [
+      {
+        "ID": "GeneratedManaCount",
+        "DisplayName": "累计生成灵元",
+        "Type": "Long",
+        "Desc": "本场在该角色背包中直接生成并成功落格的灵元总数。补灵、抽取和填充不计入。"
+      },
+      {
+        "ID": "TotalHuoGained",
+        "DisplayName": "累计获得心火",
+        "Type": "Long",
+        "Desc": "本场该角色实际获得的心火层数。消耗或驱散不扣减累计值，被免疫和超过层数上限的部分不计入。"
+      }
+    ]
+  },
+  {
     "Key": "InitialTraitCounts",
     "ListValue": [{"Category": "personality", "Count": 1}]
   },

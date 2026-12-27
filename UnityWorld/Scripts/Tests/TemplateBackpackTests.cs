@@ -54,6 +54,7 @@ namespace UnityWorld.Tests
             PathModifiers();
             MartialPlacement();
             VitalItemLayouts();
+            HealthGameplayTests.Run();
             CultivationRewardTests.Run();
             Console.WriteLine($"TEMPLATE_BACKPACK_TESTS_OK assertions={_assertions}");
         }
@@ -222,7 +223,7 @@ namespace UnityWorld.Tests
                 var actor = stage.GetParticipants()[player.Id];
                 var main = actor.GetField().Single();
                 actor.DrawMana(1);
-                Check(actor.GeneratedManaCount == 0 && actor.DirectPracticePoints == 0,
+                Check(actor.Flags.GetLong(StageNpc.GeneratedManaCountFlag) == 0 && actor.DirectPracticePoints == 0,
                     "开场补灵和额外抽灵都不触发修炼收益");
                 actor.Backpack.RemoveMana(int.MaxValue, null, stage.Soul);
 
@@ -243,7 +244,7 @@ namespace UnityWorld.Tests
                     conversion.CallLua("Apply");
                     conversion.CallLua("Apply");
                 }
-                Check(actor.GeneratedManaCount == 2 && actor.DirectPracticePoints == 4,
+                Check(actor.Flags.GetLong(StageNpc.GeneratedManaCountFlag) == 2 && actor.DirectPracticePoints == 4,
                     "同一发动链的两次万用转化分别触发一次主功法，同名副功法不计分");
 
                 foreach (var cell in actor.Backpack.EmptyCells().Skip(3))
@@ -258,7 +259,7 @@ namespace UnityWorld.Tests
                     gains.All(e => e.Tick == 1 && e.NpcId == actor.Id && e.Card!.Cells.Count > 0),
                     "飘字跟随发放修为的卡。请求五枚只落三枚给六点，空位不足和零点不飘字");
                 stage.Tick();
-                Check(actor.GeneratedManaCount == 5 && actor.DirectPracticePoints == 13 &&
+                Check(actor.Flags.GetLong(StageNpc.GeneratedManaCountFlag) == 5 && actor.DirectPracticePoints == 13 &&
                     stage.OperationPoints == 26 && stage.BasePoints == 5,
                     "主功法十点和修炼卡三点只在周末合计翻倍，生成数不再重复计分");
             }
@@ -274,8 +275,11 @@ namespace UnityWorld.Tests
             try
             {
                 var action = BehaviorMgr.Instance.GetCards(player.Id).Single(c => c.DefineId == "Behavior_practice");
-                Check(player.SelectMainGongFa(player.GetAllSlots().Single().Id).Success &&
-                    stage.Init(729, player, 480).Success, "准备 24 周闭关，每 20 Tick 结算一周");
+                Check(player.SelectMainGongFa(player.GetAllSlots().Single().Id).Success, "装配闭关主功法");
+                var old = player.GainCard("card_wound_slash");
+                var cell = player.GetBackpackSnapshot().ValidCells.First(c => !c.IsMainCard);
+                Check(player.PlaceBackpackCardInternal(old.Id, cell.X, cell.Y).Success &&
+                    stage.Init(729, player, 480).Success, "带一格旧伤准备 24 周闭关，每 20 Tick 结算一周");
                 stage.BindAction(action, train, 24, 5, 1m);
                 var actor = stage.GetParticipants()[player.Id];
                 actor.Stats.AddModifier("SpMax", StatModifier.Override(10, "闭关上限"));
@@ -283,7 +287,8 @@ namespace UnityWorld.Tests
                 stage.PreStart();
                 stage.Start();
                 int free = 10 - actor.GetSp();
-                for (int i = 0; i < free; i++) actor.AddWound(StageNpc.ManaExhaustionWoundId);
+                actor.AddWound("card_wound_severe");
+                for (int i = 2; i < free; i++) actor.AddWound(StageNpc.ManaExhaustionWoundId);
                 actor.GainCultivation(2);
                 for (int i = 0; i < 200; i++) stage.Tick();
                 Check(!stage.IsFinished && actor.GetSp() == actor.GetSpMax() && stage.CompletedWeeks == 10,
@@ -300,16 +305,59 @@ namespace UnityWorld.Tests
                 Check(stage.IsFinished && stage.StoppedBySp && stage.CurrentTick == 201 &&
                     actor.GetSp() == 11 && actor.Backpack.Round == round + 1 && actor.Backpack.ScanProgress >= stage.TicksPerRow,
                     "SP 超限立即收功，不继续使用同一 Tick 的剩余充能");
-                var result = CultivationMgr.Instance.SettlePractice(stage).Result!;
+                var result = CheckPracticeWoundTiming(stage, train, player);
                 Check(stage.CompletedWeeks == 10 && result.BasePoints == 50 && result.OperationPoints == 2 &&
                     result.DurationWeeks == 24 && train.ElapsedWeeks == 24 && action.UsageCount == 1,
                     "第十一周中途超限仍耗时 24 周，未完成周的基础和额外收益均不计入");
+                train.AdvanceTo(train.CurrentDate.AfterWeeks(1));
+                Check(player.HealthData.WoundLossWeeks == 27, "收功后第一周，一格旧伤和两格新伤合计折寿三点");
             }
             finally
             {
                 stage.Cleanup();
                 TrainMgr.Instance.Finish(train.Id);
                 NpcMgr.Instance.Remove(player.Id);
+            }
+        }
+
+        private static PracticeResult CheckPracticeWoundTiming(PracticeStage stage, Train train, Npc player)
+        {
+            // 同一条隐藏故事分别在最后一周和收功时读取世界持卡，区分过周与发放伤势的顺序。
+            const string key = "test.practice.wounds";
+            var notice = new StoryApiCall();
+            notice.Fields["Action"] = JsonSerializer.SerializeToElement("TriggerEvent");
+            notice.Fields["EventName"] = JsonSerializer.SerializeToElement(key);
+            var story = new StoryDefine { ID = key, IsHide = true, Actions = [notice] };
+            StoryEffectFunc.Validate(story);
+            StoryDefineMgr.Instance.AddDefine(story, nameof(TemplateBackpackTests));
+            var definition = BehaviorCardDataMgr.Instance.Get(stage.ActionCard!.DefineId);
+            var original = (definition.OnTimer, definition.OnEnd);
+            var observations = new List<(long Week, int Wounds)>();
+            int receivedId = 0;
+            var observer = new DelegateEventListener((_, _, _) =>
+            {
+                observations.Add((train.ElapsedWeeks, player.GetAllCards().Count(card => card.IsWound)));
+                if (observations.Count == 1) receivedId = player.GainCard("card_huo_spear").Id;
+            });
+            var scope = new ScopeKey(Scope.Npc, player.Id.ToString());
+            EventMgr.Instance.RegisterEvent(key, key, scope, observer);
+            try
+            {
+                definition.OnEnd = new StoryTriggerRule { StoryIds = [key] };
+                definition.OnTimer = new StoryTimerRule { Delay = stage.DurationWeeks, Trigger = definition.OnEnd };
+                var result = CultivationMgr.Instance.SettlePractice(stage).Result!;
+                Check(observations.SequenceEqual([(24L, 1), (24L, 2)]) && player.GetAllCardIds().Contains(receivedId) &&
+                    player.GetAllCards().Count(card => card.DefineId == "card_wound_severe") == 1 &&
+                    player.HealthData.WoundLossWeeks == 24 && player.GetWeeklyWoundLoss() == 3,
+                    "闭关只结算一格旧伤，保留过周所得，收功仅新增重伤");
+                Check(ReferenceEquals(CultivationMgr.Instance.SettlePractice(stage).Result, result) &&
+                    observations.Count == 2 && player.HealthData.WoundLossWeeks == 24, "重读结果不重扣");
+                return result;
+            }
+            finally
+            {
+                EventMgr.Instance.RemoveEvent(key, scope, observer);
+                (definition.OnTimer, definition.OnEnd) = original;
             }
         }
 
@@ -683,11 +731,13 @@ namespace UnityWorld.Tests
             }
         }
 
-        private static int[] RegistrationCounts() => [NpcMgr.Instance.BioSystem.RegisteredCount, NpcMgr.Instance.CardSystem.RegisteredCount,
+        private static int[] RegistrationCounts() => [NpcMgr.Instance.BioSystem.RegisteredCount, NpcMgr.Instance.HealthSystem.RegisteredCount,
+            NpcMgr.Instance.CardSystem.RegisteredCount,
             NpcMgr.Instance.CultivationSystem.RegisteredCount, NpcMgr.Instance.PositionSystem.RegisteredCount,
             NpcMgr.Instance.TraitSystem.RegisteredCount, NpcMgr.Instance.PersonalitySystem.RegisteredCount,
             NpcMgr.Instance.BehaviorSystem.RegisteredCount, BehaviorCardMgr.Instance.Count, CardMgr.Instance.DataSystem.RegisteredCount,
-            CardMgr.Instance.GongFaSystem.RegisteredCount, CardMgr.Instance.EquipSystem.RegisteredCount, CardMgr.Instance.ItemSystem.RegisteredCount];
+            CardMgr.Instance.GongFaSystem.RegisteredCount, CardMgr.Instance.EquipSystem.RegisteredCount,
+            CardMgr.Instance.ItemSystem.RegisteredCount, CardMgr.Instance.WoundSystem.RegisteredCount];
 
         private static void FormalTemplates()
         {

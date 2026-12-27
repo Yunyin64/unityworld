@@ -93,8 +93,31 @@ public static partial class WorldSaveTests
         var npc = new Npc(file.World.PlayerId);
         var temporary = new Npc(18);
         source.BioSystem.Register(npc, new());
+        source.HealthSystem.Register(npc, new() { AgeWeeks = 800, BaseLifespanWeeks = 15000 });
+        source.HealthSystem.Register(temporary, new() { AgeWeeks = 250 });
         source.TraitSystem.Register(npc, new());
         source.StorySystem.Register(npc, new());
+        var action = new BehaviorData
+        {
+            BehaviorId = "custom_action", Duration = 12, Random = new UnityWorld.Core.Rng(15),
+            StoryEntries = [new BehaviorStoryEntry { Trigger = BehaviorStoryTrigger.OnTimer, StoryTags = ["试验"], Delay = 7 }]
+        };
+        source.BehaviorSystem.Register(npc, new NpcBehaviorData { PrimaryBehavior = action });
+        source.BehaviorSystem.Register(temporary, new NpcBehaviorData());
+        var clone = source.BehaviorSystem.GetData(npc.Id).Clone();
+        clone.PrimaryBehavior.StoryEntries[0].HasTriggered = true;
+        clone.PrimaryBehavior.StoryEntries[0].StoryTags.Clear();
+        Check(!action.StoryEntries[0].HasTriggered && action.StoryEntries[0].StoryTags.Single() == "试验",
+            "复制行为槽不会改写正式行为的计时和标签");
+        var position = new NpcPositionData { IsPlaced = true, TileId = TileId.Zero, TargetTile = TileId.Zero.Neighbor(0) };
+        Reject<InvalidDataException>(() => SaveMgr.ValidateBehavior(npc.Id, position, clone));
+        clone.PrimaryBehavior = new BehaviorData
+        {
+            BehaviorId = BehaviorMgr.MoveId, IsWeeklyManaged = true, FromTile = TileId.Zero
+        };
+        SaveMgr.ValidateBehavior(npc.Id, position, clone);
+        position.TargetTile = null;
+        Reject<InvalidDataException>(() => SaveMgr.ValidateBehavior(npc.Id, position, clone));
         Check(source.Add(npc.Id, npc), "登记未落地的正式角色");
         source.InventorySystem.Register(npc, new() { NpcId = npc.Id });
         source.CardSystem.Register(npc, new() { AllCardIds = [31] });
@@ -118,9 +141,8 @@ public static partial class WorldSaveTests
 
         SaveMgr.WithRecords(file, true, () =>
         {
-            // 自定义记录只验证分工，具体的故事、行为和特质还原由对应管理器负责。
-            SaveMgr.Write(owner, nameof(source.BehaviorSystem), new[] { 7, 2 });
-            SaveMgr.Write(owner, nameof(source.StorySystem), Array.Empty<int>());
+            // 故事和特质仍手动交表，行为已可直接随系统表存读。
+            SaveMgr.Write(owner, nameof(source.StorySystem), new[] { 7, 2 });
             SaveMgr.Write(owner, nameof(source.TraitSystem), Array.Empty<int>());
             SaveMgr.WriteAllTables(source);
             SaveMgr.Write(nameof(CardMgr), SaveMgr.CardRecords, SaveMgr.FormalCardIds(cards).ToDictionary(id => id,
@@ -136,13 +158,25 @@ public static partial class WorldSaveTests
         {
             SaveMgr.ReadAllTables(target);
             SaveMgr.ReadAllTables(savedCards);
+            Check(target.HealthSystem.PendingData.Count == 1 && target.HealthSystem.PendingData[npc.Id].GetHealth() == 14200,
+                "健康表只保存正式修士");
+            var missingHealth = Reject<InvalidDataException>(() => SaveMgr.ReadTable<NpcHealthData>(owner,
+                nameof(source.HealthSystem), new HashSet<int> { npc.Id, temporary.Id }));
+            Check(missingHealth.Message.Contains(nameof(source.HealthSystem)) && missingHealth.Message.Contains(temporary.Id.ToString()),
+                "缺行时指明健康表和缺少的编号");
             Check(target.CardSystem.PendingData.Count == 1 &&
                 target.CardSystem.PendingData[npc.Id].AllCardIds.SequenceEqual([31]), "只读取正式角色持卡");
             Check(savedCards.DataSystem.PendingData.Keys.ToHashSet().SetEquals([31, 42]) &&
                 savedCards.KeywordSystem.PendingData.Keys.ToHashSet().SetEquals([31, 42]) &&
                 !savedCards.ItemSystem.PendingData.ContainsKey(99), "保留独立卡，临时卡及附属记录不进入正式表");
             Check(target.CultivationSystem.PendingData[npc.Id].PracticeData.RealmProgress == 37, "境界进度随修行表读取");
-            Check(SaveMgr.Read<int[]>(owner, nameof(target.BehaviorSystem)).SequenceEqual([7, 2]),
+            var behaviors = target.BehaviorSystem.PendingData;
+            Check(behaviors.Count == 1 && behaviors[npc.Id].PrimaryBehavior is
+                { BehaviorId: "custom_action", Duration: 12, UsesRandom: true } restored &&
+                restored.StoryEntries.Single().StoryTags.Single() == "试验" &&
+                !records[nameof(source.BehaviorSystem)].GetRawText().Contains("\"Random\""),
+                "行为表自动读取自定义标识和嵌套规则，不保存临时人物与随机源对象");
+            Check(SaveMgr.Read<int[]>(owner, nameof(target.StorySystem)).SequenceEqual([7, 2]),
                 "显式提交的特殊表不被自动表覆盖");
         });
         savedCards.End();
@@ -258,8 +292,10 @@ public static partial class WorldSaveTests
                 WorldMgr.LoadRecords(directory, valid).PlayerId == 11, $"{name} 保留文件，随后仍可读取有效档");
         }
 
-        RejectFile("格式", new SaveModel { Format = "future", World = model.World, Managers = model.Managers },
-            "格式", "future");
+        SaveMgr.WriteFile(directory, "不同标记", new SaveModel { Format = "future", World = model.World, Managers = model.Managers });
+        File.WriteAllText(Path.Combine(directory, "无标记.save.json"), JsonSerializer.Serialize(new { model.World, model.Managers }));
+        Check(WorldMgr.LoadRecords(directory, "不同标记").PlayerId == 11 && WorldMgr.LoadRecords(directory, "无标记").PlayerId == 11,
+            "世界数据有效时不用对齐格式标记，也允许省略标记");
         var duplicate = SaveMgr.ReadFile(directory, valid);
         using var repeated = JsonDocument.Parse("""
             {"31":{"DefineId":"sword","ParentCardId":31},"31":{"DefineId":"sword","ParentCardId":31}}

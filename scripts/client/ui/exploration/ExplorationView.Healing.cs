@@ -3,12 +3,26 @@ using System;
 using System.Linq;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using Xianxia.Client.Exploration;
 
 namespace Xianxia.Client.UI.Exploration;
 
 public partial class ExplorationView
 {
-    private void Heal(BehaviorCard card)
+    private void ShowHealingChoices(StoryDialog dialog, BehaviorCard card, ExplorationSnapshot expected)
+    {
+        var (light, severe) = _hud.Cards!.SelectedHealWeeks;
+        dialog.Render(expected.Date, "闭关疗伤", "选择要治疗的伤势。同一格数中随机治好一张，疗伤期间仍按周折寿。",
+            [new("light", $"一格伤　{light} 周"), new("severe", $"两格重伤　{severe} 周"), new("cancel", "暂不疗伤")],
+            choice =>
+            {
+                CloseCharacterWindow(restoreStory: false);
+                if (choice == "cancel") return;
+                Heal(card, expected, choice == "light" ? 1 : 2);
+            });
+    }
+
+    private void Heal(BehaviorCard card, ExplorationSnapshot expected, int size)
     {
         if (_session?.CurrentPlayer() is not { } actor || characterCell == null) return;
         // 按治疗前的实例和盘面播放。治疗腾出的格子可能在同一次提交中被另一张伤势占用。
@@ -22,17 +36,19 @@ public partial class ExplorationView
         Action? finish = null;
         try
         {
-            var (id, issue) = _session.Heal(_session.Snapshot, card);
+            var (id, issue) = _session.Heal(expected, card, size);
             GetNode<Label>("%Diagnostic").Hide();
             if (id == null)
             {
                 _submitting = false;
+                Present(_session.Snapshot);
                 NewActorNotice().Open(issue, _map, characterCell);
                 ShowPendingStory();
                 return;
             }
 
             var wound = wounds[id.Value];
+            long weeks = _session.Snapshot.Date.ElapsedWeeks - expected.Date.ElapsedWeeks;
             Present(_session.Snapshot);
             var layer = new Control { Name = "Healing", MouseFilter = MouseFilterEnum.Stop, MouseForcePassScrollEvents = false,
                 Modulate = Colors.Transparent };
@@ -41,7 +57,7 @@ public partial class ExplorationView
                 layer.QueueFree();
                 _submitting = false;
                 characterCell.SetInteractive(_map.InCharacterCell);
-                NewActorNotice().Open($"{wound.DisplayName}已被治疗", _map, characterCell);
+                NewActorNotice().Open($"{wound.DisplayName}已被治疗，耗时 {weeks} 周", _map, characterCell);
                 Callable.From(ShowPendingStory).CallDeferred();
             };
             AddChild(layer);
@@ -90,16 +106,28 @@ public partial class ExplorationView
 
         // 待腾位伤势没有盘面坐标，单独画在盘边，空丹田时居中。
         var face = target?.Face ?? new BackpackFace(defineId, name, 0, []) { IsWound = true };
-        var box = target == null ? new Rect2(center + Vector2.Right * (cells.Length == 0 ? 0 : side * .64f)
-            - new Vector2(40, 46), new Vector2(80, 92)) : board.Grid.Box(target.Cells.Single());
-        if (target != null) box.Position += board.Position;
+        var shape = target?.Cells ?? CardDefineMgr.Instance.Get(defineId).GetShape();
+        var grid = board.Grid;
+        if (target == null)
+        {
+            var point = center + Vector2.Right * (cells.Length == 0 ? 0 : side * .64f);
+            point = point.Clamp(new Vector2(80, 50), Size - new Vector2(80, 86));
+            grid = BackpackHexGrid.FitCells(new Rect2(point - new Vector2(80, 46), new Vector2(160, 92)), shape, 80);
+        }
+        var boxes = shape.Select(cell =>
+        {
+            var rect = grid.Box(cell);
+            if (target != null) rect.Position += board.Position;
+            return rect;
+        }).ToArray();
+        var box = boxes.Aggregate((a, b) => a.Merge(b));
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/presentation/wound_dissolve.gdshader") };
         var mark = new Control { Material = material, MouseFilter = MouseFilterEnum.Ignore };
         layer.AddChild(mark);
         mark.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         mark.Draw += () =>
         {
-            ObserverCardPainter.Draw(mark, art, face, box, [box], saved.MainOrigin.Y, selected: true);
+            ObserverCardPainter.Draw(mark, art, face, box, boxes, grid.MainRow, selected: true);
             if (target == null)
                 mark.DrawString(mark.GetThemeDefaultFont(), box.GetCenter() + new Vector2(-60, 66),
                     "待腾位", HorizontalAlignment.Center, 120, 17, Colors.White);

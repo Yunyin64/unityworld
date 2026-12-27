@@ -36,6 +36,23 @@ namespace UnityWorld.Game.Domain
             return selected != null && TryAssign(source, selected) ? selected : null;
         }
 
+        /// <summary>额外填充不推进扫描。按可用源格等概率抽取，99 表示填充所有可用灵元。</summary>
+        internal void AssignMana(ElementType element, int amount)
+        {
+            var field = Owner.GetField();
+            int limit = amount == 99 ? manaByCell.Count : amount;
+            for (int i = 0; i < limit; i++)
+            {
+                // 一枚灵元可能填完最后一个通用缺口，下一次抽取前须重新判断各色的接收资格。
+                var sources = manaByCell
+                    .Where(p => p.Value.IsBasic && (element.Kind == BaseElementType.None || p.Value.Equals(element)))
+                    .Where(p => field.Any(card => card.CanAcceptMana(p.Value)))
+                    .Select(p => p.Key).OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ToList();
+                if (sources.Count == 0) break;
+                AssignManaAt(sources[Owner.Scene.Soul.Random(0, sources.Count)], field);
+            }
+        }
+
         /// <summary>生成/测试布置统一入口，不允许覆盖卡或已存在的灵元。</summary>
         public bool PlaceMana(BackpackCell cell, ElementType element)
         {

@@ -325,7 +325,7 @@ public partial class ExplorationMap : Control
             DrawRing(_hovered.Value, GridInk, UiPalette.Get("map.hover"), 2.2f, 1.35f);
         if (state.Tiles.ContainsKey(_selected))
             DrawRing(_selected, SelectionInk, SelectionGold, 4.2f, 2.5f);
-        if (state.Action.State == "move" && state.Action.Target is { } target && state.Tiles.ContainsKey(target))
+        if (state.IsMoving && state.TargetTile is { } target && state.Tiles.ContainsKey(target))
             DrawDestination(state.Position, target, edge);
         if (state.CanDrawActor) DrawActor(GetActorFootPoint(), edge, state.Name);
     }

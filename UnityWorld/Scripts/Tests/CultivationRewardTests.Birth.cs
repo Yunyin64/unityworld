@@ -200,9 +200,15 @@ internal static partial class CultivationRewardTests
             Check(!book.GetRewards()!.Nodes.Contains(1), "45 点尚未解锁 50 点节点");
             // 夹具保留一周跨两档的意图。加值 +35 恰在距 10 的第 35 个三角数。
             owner.Stats.SetBase("WuXing", 10 + 35 * 36 / 2);
-            Check(manager.BehaviorSystem.TryStartWork(owner.Id) &&
-                WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == owner.Id).Kind == "worked" &&
-                book.CurrentPoint == 85 && owner.PracticeData.RealmProgress == realm + gain, "实际工作周结算修为及功法进度");
+            void WorkOneWeek()
+            {
+                Check(manager.BehaviorSystem.TryStartWork(owner.Id), "角色接取本周工作");
+                var work = manager.BehaviorSystem.GetPrimary(owner.Id);
+                WorldMgr.AdvanceWeek();
+                Check(work.ElapsedTime == 1 && manager.BehaviorSystem.IsIdle(owner.Id), "世界周只结算一次工作并释放主行为槽");
+            }
+            WorkOneWeek();
+            Check(book.CurrentPoint == 85 && owner.PracticeData.RealmProgress == realm + gain, "实际工作周结算修为及功法进度");
             var rewards = book.GetRewards()!;
             if (source == NpcAssemblySource.Player)
             {
@@ -212,9 +218,8 @@ internal static partial class CultivationRewardTests
                     rewards.Nodes.All(i => rewards.GetSelected(i) == null) && owner.GetAllCards().Count == before,
                     "一周跨 50 点固定与 80 点抽取节点只新增两份待领");
                 owner.Stats.SetBase("WuXing", 10);
-                Check(manager.BehaviorSystem.TryStartWork(owner.Id) &&
-                    WorldMgr.AdvanceWeek().Npcs.Single(row => row.NpcId == owner.Id).Kind == "worked" &&
-                    book.CurrentPoint == 90 && owner.PracticeData.RealmProgress == realm + gain + 5 &&
+                WorkOneWeek();
+                Check(book.CurrentPoint == 90 && owner.PracticeData.RealmProgress == realm + gain + 5 &&
                     owner.GetAllCards().Count == before && book.GetRewards()!.GetCandidates(2).SequenceEqual(last),
                     "奖励积压时下一周继续增长进度和修为，持卡及候选保持原状");
                 Check(book.TryClaimReward(owner, 2, last[1]) && !book.TryClaimReward(owner, 2, last[0]) &&

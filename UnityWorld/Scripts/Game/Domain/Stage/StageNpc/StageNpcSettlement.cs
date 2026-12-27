@@ -19,7 +19,7 @@ namespace UnityWorld.Game.Domain
         }
 
         // 收尾后只采集一次。消耗卡可能已离场，监听者仍按来源卡实例确定是否应从世界移除。
-        internal StageSettlement CollectSettlement() => new(Id, Backpack.MainCardId, GeneratedManaCount,
+        internal StageSettlement CollectSettlement() => new(Id, Backpack.MainCardId, Flags.GetLong(GeneratedManaCountFlag),
             GetConsumptionResults(), GetGainedWounds()) { DirectPracticePoints = this.DirectPracticePoints };
 
         private IReadOnlyList<StageWoundResult> GetGainedWounds()

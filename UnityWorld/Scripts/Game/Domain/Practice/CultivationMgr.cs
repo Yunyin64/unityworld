@@ -33,17 +33,9 @@ namespace UnityWorld.Game.Domain
             Instance = this;
         }
 
-        /// <summary>点「开始」后连续算完并提交一次闭关。录制只在运转中取值，播放前已完成收功。</summary>
-        public (PracticeResult? Result, string Issue) RunPractice(Npc npc, int cardId,
-            Action<PracticeStage>? captureFrame = null)
-        {
-            var (stage, issue) = PreparePractice(npc, cardId);
-            if (stage == null) return (null, issue);
-
-            // 末帧仍是本场状态。所有记录取完后，再把进度、耗周和背包变化写回修士。
-            stage.RunToEnd(captureFrame == null ? null : () => captureFrame(stage));
-            return SettlePractice(stage);
-        }
+        // 秒制修炼和培养闭关共用同一条特质限制。
+        internal static bool CanStartPractice(int npcId) =>
+            !NpcMgr.Instance.TraitSystem.HasFlag(npcId, "no_seclusion");
 
         /// <summary>按本人持有的行为卡和最新正式配装创建闭关副本。仅准备不消耗行为或时间。</summary>
         public (PracticeStage? Stage, string Issue) PreparePractice(Npc npc, int cardId)
@@ -51,19 +43,19 @@ namespace UnityWorld.Game.Domain
             if (WorldMgr.IsSavingOrLoading) return (null, WorldMgr.SaveBusyMessage);
             var npcs = NpcMgr.Instance;
             if (npc == null || npcs == null || !ReferenceEquals(npcs.GetById(npc.Id), npc) ||
-                !npcs.BioSystem.GetData(npc.Id).IsAlive)
+                !npc.IsAlive)
                 return (null, "当前修士已离开。");
 
             var card = BehaviorMgr.Instance.GetCard(npc.Id, cardId);
             var definition = card == null ? null : BehaviorCardDataMgr.Instance.Get(card.DefineId);
-            if (definition is not { IsBasicAction: true, BehaviorId: PracticeBehavior.BehaviorIdConstant })
+            if (definition is not { IsBasicAction: true, BehaviorId: BehaviorMgr.PracticeId })
                 return (null, "当前修士未持有这张修炼卡。");
             if (definition.DurationWeeks <= 0 || definition.RunTicks <= 0)
                 return (null, "修炼卡缺少有效的闭关时长。");
             var train = TrainMgr.Instance.GetByNpcId(npc.Id);
             if (npc.CurrentStory != null || train?.Opponent != null)
                 return (null, "请先处理当前遭遇。");
-            if (!npcs.BehaviorSystem.IsIdle(npc.Id) || npcs.TraitSystem.HasFlag(npc.Id, "no_seclusion"))
+            if (!npcs.BehaviorSystem.IsIdle(npc.Id) || !CanStartPractice(npc.Id))
                 return (null, "当前修士暂时无法闭关。");
             if (npc.GetMainGongFa() == null)
                 return (null, "请先在整备中装上主功法并保存。");
@@ -102,24 +94,30 @@ namespace UnityWorld.Game.Domain
             if (!ReferenceEquals(train, stage.Training) || train?.CurrentDate != stage.StartDate)
                 return (null, "培养轮次或日期已变化，不能提交本次闭关。");
             if (!ReferenceEquals(NpcMgr.Instance.GetById(npc.Id), npc) ||
-                !NpcMgr.Instance.BioSystem.GetData(npc.Id).IsAlive ||
+                !npc.IsAlive ||
                 !ReferenceEquals(BehaviorMgr.Instance.GetCard(npc.Id, action.Id), action) ||
                 action.UsageCount != stage.InitialUsage ||
                 npc.GetMainGongFa() is not { } book || book.Id != outcome.MainGongFaCardId)
                 return (null, "修士、修炼卡或主功法已变化，不能提交本次闭关。");
 
-            // 先完成日期范围检查。背包写回失败时不能提前走时间，重读 Settlement 也不再计时。
+            if (!NpcMgr.Instance.BehaviorSystem.IsIdle(npc.Id) || npc.CurrentStory != null || train?.Opponent != null)
+                return (null, "当前修士正忙，不能提交本次闭关。");
+
+            // 先核对日期和消耗，失效的闭关不能扣周。新伤从收功起生效，不参与本次闭关的过周结算。
             var after = train?.CurrentDate.AfterWeeks(stage.DurationWeeks);
             long requested = checked(stage.BasePoints + stage.OperationPoints);
-            var issue = StageSettlement.CommitBackpacks([(npc, outcome.Consumption, outcome.GainedWounds)], stage.RandomIndex);
-            if (issue.Length != 0) return (null, issue);
+            var (commitBackpack, issue) = StageSettlement.PrepareBackpacks(
+                [(npc, outcome.Consumption, outcome.GainedWounds)], stage.RandomIndex);
+            if (commitBackpack == null) return (null, issue);
 
-            // 满修为不阻断功法进度。玩家节点此时只解锁，领取及生效仍走紫府。
-            var (gained, realmGain) = ApplyGrowth(npc, book, requested);
-            action.UsageCount++;
-            train?.AdvanceTo(after!, practiceSettled: true);
-            stage.Settlement = new PracticeResult(stage.DurationWeeks, stage.BasePoints,
-                stage.OperationPoints, gained, realmGain, outcome);
+            BehaviorMgr.Instance.CommitBasic(action, train, after, () =>
+            {
+                commitBackpack();
+                // 满修为不阻断功法进度。玩家节点此时只解锁，领取及生效仍走紫府。
+                var (gained, realmGain) = ApplyGrowth(npc, book, requested);
+                stage.Settlement = new PracticeResult(stage.DurationWeeks, stage.BasePoints,
+                    stage.OperationPoints, gained, realmGain, outcome);
+            });
             return (stage.Settlement, "");
         }
 

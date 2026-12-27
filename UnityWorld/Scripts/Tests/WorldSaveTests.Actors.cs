@@ -51,7 +51,11 @@ public static partial class WorldSaveTests
         TraitMgr.Instance.AdvanceWeek([timed]);
         int giftId = npcs.TraitSystem.GetGrantedCardIds(npc.Id, gift.ID).Single();
         var owned = npcs.CardSystem.GetData(npc.Id);
-        npcs.BioSystem.GetData(npc.Id).AgeAccumulated = 27.5f;
+        // 正式保存前会带着一张待腾位伤经过四个培养周。
+        npc.HealthData.AgeWeeks = 1371;
+        npc.HealthData.WoundLossWeeks = 6;
+        npc.HealthData.ExtensionWeeks = 75;
+        var initialHealth = npc.GetHealth();
         npcs.AppearanceSystem.GetData(npc.Id).Height = 172.25f;
         npcs.PersonalitySystem.GetData(npc.Id).Boldness = .625f;
         var cultivation = npcs.CultivationSystem.GetData(npc.Id);
@@ -107,11 +111,15 @@ public static partial class WorldSaveTests
         npc.Stats.AddModifier("ExploreActionSpeed", StatModifier.Override(50, "存档行程"));
         Check(npcs.PositionSystem.TryPlace(npc.Id, main.Id, from) && npcs.BehaviorSystem.TryStartMove(npc.Id, to),
             "准备相邻两格的行程");
-        npcs.BehaviorSystem.AdvanceConfirmedMove(main, npc.Id);
+        Check(npcs.BehaviorSystem.AdvanceAction(main, npc.Id, worldWeek: null), "保存前推进半程");
         long birthOrder = npcs.PositionSystem.GetPosition(npc.Id).BirthOrder;
-        var timer = new BehaviorStoryEntry { Trigger = BehaviorStoryTrigger.OnTimer, Delay = 1, HasTriggered = true };
-        Check(npcs.BehaviorSystem.AddSecondary(npc.Id, new WorkBehavior(8, [timer])), "准备秒制次要行为");
+        var timer = new BehaviorStoryEntry { Trigger = BehaviorStoryTrigger.OnTimer, Delay = 1 };
+        Check(npcs.BehaviorSystem.AddSecondary(npc.Id, new BehaviorData
+        {
+            BehaviorId = BehaviorMgr.WorkId, Duration = 8, StoryEntries = [timer]
+        }), "准备秒制次要行为");
         npcs.BehaviorSystem.OnTick(npc, 2.5f);
+        Check(timer.HasTriggered, "秒制计时器已触发，周行程不随秒推进");
 
         void Verify()
         {
@@ -120,21 +128,25 @@ public static partial class WorldSaveTests
             var plane = PlaneMgr.Instance.MainPlane;
             var position = manager.PositionSystem.GetPosition(npc.Id);
             Check(plane.ContainsNpc(npc.Id) && position.TileId == from && position.BirthOrder == birthOrder &&
-                manager.BehaviorSystem.GetPrimary(npc.Id) is MoveBehavior { Progress: 50, ProcessedWeeks: 1 } route &&
-                route.Ownerint == npc.Id && route.FromTile == from && route.TargetTile == to,
+                manager.BehaviorSystem.GetPrimary(npc.Id) is { BehaviorId: BehaviorMgr.MoveId, IsWeeklyManaged: true } route &&
+                route.FromTile == from && route.PlaneId == position.PlaneId && position.TargetTile == to &&
+                position is { Progress: 50, ProcessedWeeks: 1, MoveState: NpcTypes.MoveState.Walking },
                 "行程 50/100、出发格、目标与原入场序号保留");
             Check(manager.PositionSystem.GetPosition(extended.Id) == null &&
                 PlaneMgr.Instance.FindPlaneOfNpc(extended.Id) == null &&
-                manager.BehaviorSystem.GetSecondaries(npc.Id).Single() is WorkBehavior { ElapsedTime: 2.5f } work &&
+                manager.BehaviorSystem.GetSecondaries(npc.Id).Single() is { BehaviorId: BehaviorMgr.WorkId, ElapsedTime: 2.5f } work &&
                 work.StoryEntries.Single().HasTriggered, "未落地者不入位面，秒制计时和已经触发的标记保留");
             Check(actor != null && actor != npc && actor.Soul.NI == 87 &&
-                manager.BioSystem.GetData(npc.Id).AgeAccumulated == 27.5f &&
+                actor.AgeWeeks == 1375 && actor.HealthData.ExtensionWeeks == 75 &&
+                actor.HealthData.WoundLossWeeks == 10 && actor.GetHealth() == initialHealth - 8 &&
                 manager.AppearanceSystem.GetData(npc.Id).Height == 172.25f &&
                 manager.PersonalitySystem.GetData(npc.Id).Boldness == .625f &&
                 manager.CultivationSystem.GetData(npc.Id).Affinity.Huo == 32 &&
                 manager.CultivationSystem.GetData(npc.Id).PracticeData.RealmProgress == 37,
                 "按旧号恢复新修士，生理、外观、性格、先天亲和与进度不回到出生值");
             var cards = CardMgr.Instance;
+            Check(cards.GetById(wound.Id).WoundData.CardId == wound.Id && actor.GetWeeklyWoundLoss() == 1,
+                "读档从实际伤势卡重建附属数据，待腾位的伤只算一次");
             var a = cards.GetById(first.Id);
             var b = cards.GetById(second.Id);
             Check(actor.Stats == StatMgr.Instance.GetBlock(actor, actor.Id) &&
@@ -186,9 +198,16 @@ public static partial class WorldSaveTests
         {
             var manager = NpcMgr.Instance;
             var plane = PlaneMgr.Instance.MainPlane;
-            manager.BehaviorSystem.AdvanceConfirmedMove(plane, npc.Id);
-            Check(manager.PositionSystem.GetPosition(npc.Id).TileId == to &&
-                manager.BehaviorSystem.GetPrimary(npc.Id) == null && manager.PositionSystem.GetPosition(npc.Id).BirthOrder == birthOrder,
+            var steps = new List<(int Id, TileId Target, double Progress)>();
+            void OnMove(int id, TileId target, double progress, float speed) => steps.Add((id, target, progress));
+            manager.BehaviorSystem.MoveProcessed += OnMove;
+            try { Check(manager.BehaviorSystem.AdvanceAction(plane, npc.Id, worldWeek: null), "读档后继续原行程"); }
+            finally { manager.BehaviorSystem.MoveProcessed -= OnMove; }
+            var position = manager.PositionSystem.GetPosition(npc.Id);
+            Check(steps.Single() == (npc.Id, to, NpcSystemPosition.AdjacentDistance) &&
+                position.TileId == to && position.BirthOrder == birthOrder &&
+                manager.BehaviorSystem.GetPrimary(npc.Id) == null &&
+                position is { TargetTile: null, Progress: 0, ProcessedWeeks: 0 },
                 "读档后只再走 50 即可到达，位面内移动不重新分配序号");
             var sub = PlaneMgr.Instance.GetPlaneById(subId);
             sub.Unseal();

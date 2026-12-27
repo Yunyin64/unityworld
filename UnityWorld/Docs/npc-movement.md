@@ -2,15 +2,15 @@
 
 ## 职责与入口
 
-World 管理 Plane。Plane 持有自己的地块数据和系统，通过 PlaneMgr 持有的 PlaneSystemNpc 读取本位面的成员。NPC 实体由 NpcMgr 创建和销毁，NpcSystemPosition 负责放置并协调成员归属更新，NpcSystemBehavior 推进主行为，MoveBehavior 记录移动进度。
+World 管理 Plane。Plane 持有自己的地块数据和系统，通过 PlaneMgr 持有的 PlaneSystemNpc 读取本位面的成员。NpcMgr 创建和销毁 NPC。NpcSystemBehavior 管理主次行为槽，NpcSystemPosition 负责放置、位面成员关系和移动进度。
 
 | 内容 | 保存与执行位置 |
 | --- | --- |
 | 位面地块唯一集合 | Plane.TileData / Plane.TileSystem |
 | 位面 NPC 成员集合、下一个入位面序号 | PlaneMgr.NpcSystem 按 PlaneId 保存 PlaneNpcData |
 | 已落地、位面、格子、出生序号 | NpcPositionData / NpcSystemPosition |
-| 主行为与随机决策 | NpcSystemBehavior |
-| 目标和周移动进度 | MoveBehavior |
+| 主次行为及故事触发记录 | NpcBehaviorData 持有 BehaviorData，由 NpcSystemBehavior 推进 |
+| 目标、路程进度和已走周数 | NpcPositionData / NpcSystemPosition |
 | 全世界过一周 | WorldMgr.AdvanceWeek |
 
 数字例子：一个Plane有12人，另一个有8人，世界一次过周只加1周，各位面处理自己的成员。临时战斗NPC没有加入Plane，自然不在这20人里。
@@ -41,7 +41,7 @@ var position = NpcMgr.Instance.PositionSystem.GetPosition(npc.Id);
 
 调用方可以显式使用 `TryStartMove(id, target)`、`TryStartExplore(id)`、`TryStartWork(id)`。返回成功时主槽已占用，日期和坐标仍是启动前的值。随后调用一次世界过周，才结算这个动作。手动指定和自动选出的行为共用启动校验。
 
-规则：相邻距离统一100，不乘地形消耗。行为每周读取最终速度，推进自己的进度；到达由NpcSystemPosition写回目标格。未到达真实位置留在原格，状态move；到达后状态idle。零速度保留进度；高速只完成一格，多余距离不结转。
+相邻距离统一为 100，不乘地形消耗。每周读取最终速度，由 NpcSystemPosition 推进行程。未抵达时仍在原格，状态为 move。抵达后角色回到 idle，清空目标和进度，本周结果仍记录到达时的完整路程。零速度保留进度，高速只完成一格，多余距离不结转。
 
 数字例子：默认50，第一周50/100、第二周到达。速度50→25→0→25，进度50→75→75→100。速度150一周完成一格，多出的50不用。
 
@@ -67,7 +67,7 @@ var position = NpcMgr.Instance.PositionSystem.GetPosition(npc.Id);
 
 ## 时间与结果
 
-`WorldTime.AdvanceWeek()` 单独推进日期。`WorldMgr.Tick(dt)` 推进旧行为卡及次要行为的秒数。周主行为只在世界过周时处理，探索授卡在这一轮 NPC 结算中完成。
+`WorldTime.AdvanceWeek()` 单独推进日期。`WorldMgr.Tick(dt)` 推进秒制主次行为。世界周和培养都可以推进已确认的行程，培养中的修士只由本人的 `Train.Move` 提交。读档时从行为表取得原行动，从位置表取得目标和进度，核对通过后直接接回，不重复触发开始故事。
 
 `BehaviorSystem.GetAction(id)` 读取角色当前状态。`WorldWeekResult` 给出前后日期及每个 NPC 的本周结果。查看 `Kind` 可区分 `moving`、`arrived`、`explored`、`worked`、`busy`、`blocked`、`skipped` 和错误。事件与卡 ID 只在实际命中和发卡时有值。在 `WorldMgr.WeekCompleted` 中可以读取完整结果，原周历通知可能早于 NPC 结算。
 
@@ -97,7 +97,7 @@ dotnet run --no-build --project Console/UnityWorld.Console.csproj -- --world-cal
 - Plane.cs：唯一集合收进Data，操作委托所属System，保留原查询方法。
 - PlaneMgr.cs：兼容放置交给位置系统，销毁位面清理成员与落地。
 - NpcSystemPosition.cs / NpcPositionData.cs：统一实际位置、位面同步、出生序号、候选与显示查询，消费现有属性。
-- NpcSystemBehavior.cs / MoveBehavior.cs：原行为槽执行周移动，保留注释空方法，隔离秒Tick。
+- NpcSystemBehavior.cs 管理生命周期，NpcSystemBehavior.Weekly.cs 负责周决策和调度，NpcSystemPosition.cs 推进移动。
 - NpcMgr.cs：去掉World包装，保留统一创建失败和删除清理。
 - WorldMgr.cs 按位面同步过周并发送完成通知。天道只在 Initialize 创建，独立位面沿用现有实例。
 - Tile.cs：复用Tile提供独立观察副本，明确权限缺省与显式禁止的区别。

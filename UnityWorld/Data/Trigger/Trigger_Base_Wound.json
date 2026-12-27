@@ -1,0 +1,35 @@
+[
+  {
+    "ID": "OnWoundGained",
+    "DisplayName": "获得伤势时",
+    "desc": "{Subject}获得伤势后",
+    "Explain": "新伤势卡实际放入{Subject}的背包后",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 0.5 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["伤势"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnWoundHealed",
+    "DisplayName": "治愈伤势时",
+    "desc": "治疗效果实际移除{Subject}场上的伤势卡后",
+    "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 0.5 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["伤势"],
+    "conflictTags": []
+  }
+]

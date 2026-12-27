@@ -1,0 +1,76 @@
+[
+  {
+    "ID": "OnBattleStart",
+    "DisplayName": "战斗开始时",
+    "desc": "战斗开始时",
+    "Tca": { "Weight": 1, "Score": 0, "Multiplier": 0.5 },
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnRoundStart",
+    "DisplayName": "轮开始",
+    "desc": "{Subject}轮次开始时",
+    "Tca": { "Weight": 1, "Score": 0, "Multiplier": 1 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["回合"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnRoundEnd",
+    "DisplayName": "轮结束",
+    "desc": "{Subject}轮次结束时",
+    "Tca": { "Weight": 1, "Score": 0, "Multiplier": 1 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["回合"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnTick",
+    "DisplayName": "每0.1秒",
+    "desc": "每0.1秒",
+    "Explain": "角色局部更新后、伤害结算和背包扫描前触发。",
+    "Tca": { "Weight": 1, "Score": 0, "Multiplier": 50 },
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnDefeated",
+    "DisplayName": "角色败退时",
+    "desc": "{Subject}败退时",
+    "Explain": "{Subject}因场上体量超限而败退时",
+    "Tca": { "Weight": 1, "Score": 0, "Multiplier": 0.25 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自身", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": ["被动", "败退"],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnDeath",
+    "DisplayName": "死亡触发",
+    "desc": "敌人死亡时触发",
+    "Tca": { "Weight": 0, "Score": 0, "Multiplier": 0.25 },
+    "Tags": ["被动", "死亡", "黑暗"],
+    "conflictTags": []
+  }
+]

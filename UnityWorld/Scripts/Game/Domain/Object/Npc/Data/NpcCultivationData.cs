@@ -59,14 +59,6 @@ namespace UnityWorld.Game.Domain
     /// </summary>
     public class NpcCultivationData : IDomainDataBase
     {
-        // ── 道途与境界 ────────────────────────────────────
-
-        // ── 寿元 ────────────────────────────────────
-
-        /// <summary>寿元上限（修行延寿后的总值）</summary>
-        public float LifespanMax { get; set; } = 80f;
-
-
         // ── 五行亲和 ────────────────────────────────────
 
         /// <summary>五行亲和</summary>
@@ -92,11 +84,10 @@ namespace UnityWorld.Game.Domain
 
         // ── 日志 ────────────────────────────────────
 
-        /// <summary>记录修行道途、寿元和五行亲和等信息</summary>
+        /// <summary>记录修行道途和五行亲和等信息</summary>
         public void Log()
         {
             LogMgr.Instance.Dbg("┌── CultivationData · 修行数据 ──────────────────────────");
-            LogMgr.Instance.Dbg("│  寿元上限:      {0:F1} 年", LifespanMax);
             LogMgr.Instance.Dbg("│  五行亲和:      金={0} 木={1} 水={2} 火={3} 土={4}",
                 Affinity.Jin, Affinity.Mu, Affinity.Shui, Affinity.Huo, Affinity.Tu);
             LogMgr.Instance.Dbg("│  [=功法数据=]"); GongFaData.Log();

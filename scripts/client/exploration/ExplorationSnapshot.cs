@@ -24,10 +24,13 @@ public sealed record ExplorationTile(Tile Tile, string Name, string Symbol, stri
 
 /// <summary>一次读取的画面与命令依据。镜头和选中格由界面保存，可随时查看而不推进世界。</summary>
 public sealed record ExplorationSnapshot(int Seed, int NpcId, string Name, string Identity,
-    int PlaneId, TileId Position, WorldDate Date, NpcActionSnapshot Action, float Speed, double Radius,
+    int PlaneId, TileId Position, WorldDate Date, string? PrimaryBehaviorId, TileId? FromTile,
+    TileId? TargetTile, double Progress, float Speed, double Radius,
     IReadOnlyDictionary<TileId, ExplorationTile> Tiles, IReadOnlySet<TileId> Candidates,
     bool CommandsEnabled, bool CanDrawActor, string Message)
 {
-    public bool CanContinueJourney => CommandsEnabled && CanDrawActor && Action.State == "move" && Action.Target.HasValue;
+    public bool IsIdle => PrimaryBehaviorId == null;
+    public bool IsMoving => PrimaryBehaviorId == BehaviorMgr.MoveId && FromTile.HasValue && TargetTile.HasValue;
+    public bool CanContinueJourney => CommandsEnabled && CanDrawActor && IsMoving;
     public bool MadeTravelProgress { get; init; }
 }

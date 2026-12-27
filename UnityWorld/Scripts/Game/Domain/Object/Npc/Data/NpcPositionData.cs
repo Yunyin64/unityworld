@@ -17,8 +17,17 @@ namespace UnityWorld.Game.Domain
         /// <summary>所在地块坐标（Axial 六边形）</summary>
         public TileId TileId { get; set; }
 
-        /// <summary>当前运动状态</summary>
-        public NpcTypes.MoveState MoveState { get; set; } = NpcTypes.MoveState.Idle;
+        /// <summary>周行程的目标邻格。没有行程时为空，抵达前 TileId 仍在出发格。</summary>
+        public TileId? TargetTile { get; internal set; }
+
+        /// <summary>从出发格到目标格已经走过的路程。</summary>
+        public double Progress { get; internal set; }
+
+        /// <summary>当前行程已经处理的周数。</summary>
+        public long ProcessedWeeks { get; internal set; }
+
+        /// <summary>移动标记从行程派生，避免停止或读档时与目标不一致。</summary>
+        public NpcTypes.MoveState MoveState => TargetTile.HasValue ? NpcTypes.MoveState.Walking : NpcTypes.MoveState.Idle;
 
         /// <summary>浅复制角色当前位面和地块位置数据</summary>
         public NpcPositionData Clone()
@@ -32,10 +41,11 @@ namespace UnityWorld.Game.Domain
 
         // ── 日志 ────────────────────────────────────
 
-        /// <summary>保留角色位置日志入口</summary>
+        /// <summary>输出所在格和当前行程。</summary>
         public void Log()
         {
-            // TODO: 由 DomainData Log 技能补全
+            LogMgr.Instance.Dbg("位面 {0}，所在格 {1}，目标 {2}，进度 {3}，经过 {4} 周",
+                PlaneId, TileId, TargetTile, Progress, ProcessedWeeks);
         }
     }
 }

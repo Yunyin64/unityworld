@@ -29,7 +29,7 @@
 
 ## 4. TCA 制卡和校验
 
-- [x] 4.1 在 `Data/Condition/ConditionTemplate_TcaExtension.json` 和对应条件实现中提供「本卡本次充满」的明确选项，复用 `OnManaCharged` 与 `CheckManaCharged` 的事件字段，额外核对接收实例。更新本卡和来源卡的响应关键词候选。用 `TcaAlignmentTests.Extension.cs` 验证同主人的另一实例、未满充入和仅生成落格都不命中。
+- [x] 4.1 在 `Data/Condition/Condition_Ling_Mana.json` 和对应条件实现中提供「本卡本次充满」的明确选项，复用 `OnManaCharged` 与 `CheckManaCharged` 的事件字段，额外核对接收实例。更新本卡和来源卡的响应关键词候选。用 `TcaAlignmentTests.Extension.cs` 验证同主人的另一实例、未满充入和仅生成落格都不命中。
 - [x] 4.2 在 `TcaEffectMgr.Draw.cs` 的模式筛选及 `../scripts/client/templates/TcaCardProperties.cs` 的保存校验中统一响应主词规则。补 `TcaAlignmentTests.Composition.cs`、`TcaAlignmentTests.Budget.cs`，验证单段、双段、无 T、双 T、拼点、无相容素材及预算不足，原有主动默认值、抽取权重和评分方式不变。
 - [x] 4.3 在 `TcaEditorView.cs`、`TcaEditorView.Samples.cs` 与 `TcaEffectText.cs` 标明整卡时机和条件。核对 `TcaSampleStore.cs` 与辅助回填路径。验证主动和响应采用同样两段时能读出不同的支付规则，换槽、保存、回选和采用保持主词、主语、段序与参数，失败保留草稿。
 - [x] 4.4 在制卡资料补响应卡样本与单卡 Lua 的对应关系。确认手写脚本只有一个支付入口，动作沿用正常结算。待实现事件和动作仅保留设计说明，不调整正式卡池，不增加运行时可用性筛选。

@@ -7,7 +7,7 @@ namespace UnityWorld.Game.Domain
     /// NPC 修行数据系统：管理 NPC 的修行总数据（NpcCultivationData）
     /// 
     /// 职责：
-    ///   - 管理 NpcCultivationData 的注册/查询（道途、寿元、属性、五行、功法数据、修炼进度）
+    ///   - 管理 NpcCultivationData 的注册/查询（道途、属性、五行、功法数据、修炼进度）
     /// </summary>
     public class NpcSystemCultivation : NpcSystemBase<NpcCultivationData>
     {

@@ -164,6 +164,42 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
+        // 始终按本卡持有者确定自身和敌方。触发事件的施术者可能是另一方。
+        private static StageNpc? ConditionNpc(APIContext ctx)
+        {
+            var owner = ctx.Get<StageNpc>("Reference");
+            return ctx.GetStringValue("Domain") switch
+            {
+                "Self" => owner,
+                "Target" => owner.GetTarget(),
+                _ => null
+            };
+        }
+
+        /// <summary>读取当前有效的五行状态层数。</summary>
+        [APIFunc("CountElementStacks", APIType.Condition, "读取自身或敌方当前的五行状态层数", Scope.StageCard,
+            "Reference:StageNpc", "Domain:NpcDomain", "StatusId:String", "Result:Int")]
+        public static APIContext CountElementStacks(APIContext ctx)
+        {
+            var npc = ConditionNpc(ctx);
+            string id = ctx.GetStringValue("StatusId");
+            int count = npc != null && StageNpc.IsBaseElementStatus(id) ? (int)npc.ReadModifierAmount(id) : 0;
+            ctx.Set("Result", count);
+            ctx.Set("Ret", count > 0);
+            return ctx;
+        }
+
+        /// <summary>读取本场累计数。未发生的统计和没有对手时的敌方统计均为零。</summary>
+        [APIFunc("ReadStageNpcFlag", APIType.Condition, "读取自身或敌方本场的累计数", Scope.StageCard,
+            "Reference:StageNpc", "Domain:NpcDomain", "FlagId:String", "Result:Long")]
+        public static APIContext ReadStageNpcFlag(APIContext ctx)
+        {
+            long value = ConditionNpc(ctx)?.Flags.GetLong(ctx.GetStringValue("FlagId")) ?? 0L;
+            ctx.Set("Result", value);
+            ctx.Set("Ret", value > 0);
+            return ctx;
+        }
+
         /// <summary>按耗尽原因筛选灵盾耗尽事件。</summary>
         [APIFunc("CheckShieldExhaustion", APIType.Condition, "筛选灵盾耗尽原因", Scope.StageCard,
             "Cause:String", "Result:Bool")]

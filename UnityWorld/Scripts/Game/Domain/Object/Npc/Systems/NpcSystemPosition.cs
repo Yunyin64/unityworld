@@ -8,6 +8,9 @@ namespace UnityWorld.Game.Domain
     /// </summary>
     public class NpcSystemPosition : NpcSystemBase<NpcPositionData>
     {
+        /// <summary>走完一段相邻地块所需进度。</summary>
+        public const double AdjacentDistance = 100;
+
         /// <summary>按角色编号保存的位置数据</summary>
         protected override Dictionary<int, NpcPositionData> _dataTable { get ; set  ; } = new();
 
@@ -59,20 +62,36 @@ namespace UnityWorld.Game.Domain
             return true;
         }
 
-        /// <summary>行为到达时也由本系统写位置，不能让位面或行为各写一份坐标。</summary>
-        internal bool Arrive(int id, int planeId, TileId from, TileId target)
+        /// <summary>启动前核对可达邻格，空闲时没有上一次行程的残留进度。</summary>
+        internal bool TryStartMove(int id, TileId target)
         {
-            var data = GetPosition(id);
-            if (data == null || data.PlaneId != planeId || data.TileId != from || from.DistanceTo(target) != 1)
-                return false;
-            return PlaceCore(id, planeId, target);
+            var data = GetData(id);
+            if (target == data.TileId || !GetMoveCandidates(id).Contains(target)) return false;
+            data.TargetTile = target;
+            return true;
         }
 
-        /// <summary>根据是否正在移动设置步行或静止</summary>
-        internal void SetMoving(int id, bool moving)
+        /// <summary>每周按当前速度推进，抵达时才更新正式所在格。</summary>
+        internal string AdvanceMove(int id, float speed)
         {
-            if (_dataTable.TryGetValue(id, out var data))
-                data.MoveState = moving ? NpcTypes.MoveState.Walking : NpcTypes.MoveState.Idle;
+            var data = GetData(id);
+            var target = data.TargetTile!.Value;
+            double next = data.Progress + Math.Min((double)speed, AdjacentDistance - data.Progress);
+            if (next >= AdjacentDistance &&
+                (data.TileId.DistanceTo(target) != 1 || !PlaceCore(id, data.PlaneId, target)))
+                return "blocked";
+            data.Progress = next;
+            data.ProcessedWeeks = checked(data.ProcessedWeeks + 1);
+            return next >= AdjacentDistance ? "arrived" : "moving";
+        }
+
+        // 由行为槽在抵达、受阻或离开位面时统一清理。
+        internal void StopMove(int id)
+        {
+            var data = GetData(id);
+            data.TargetTile = null;
+            data.Progress = 0;
+            data.ProcessedWeeks = 0;
         }
 
         /// <summary>位面销毁只解除落地，不销毁NPC实体；以后仍可通过本系统重新放置。</summary>
@@ -81,7 +100,7 @@ namespace UnityWorld.Game.Domain
             if (_dataTable.TryGetValue(id, out var data) && data.IsPlaced && data.PlaneId == planeId)
             {
                 NpcMgr.Instance.BehaviorSystem.StopWeeklyAction(id);
-                data.IsPlaced = false; data.BirthOrder = -1; data.MoveState = NpcTypes.MoveState.Idle;
+                data.IsPlaced = false; data.BirthOrder = -1;
             }
         }
 
@@ -91,7 +110,7 @@ namespace UnityWorld.Game.Domain
             var mgr = NpcMgr.Instance;
             var npc = mgr.GetById(id);
             var data = GetPosition(id) ?? throw new InvalidOperationException("NPC尚未落地。");
-            if (!mgr.BioSystem.GetData(id).IsAlive || mgr.BehaviorSystem.GetPrimary(id) != null)
+            if (!npc.IsAlive || mgr.BehaviorSystem.GetPrimary(id) != null)
                 return Array.Empty<TileId>();
             var plane = PlaneMgr.Instance?.GetPlaneById(data.PlaneId);
             if (plane == null || !plane.CanWalk(data.TileId)) return Array.Empty<TileId>();

@@ -19,10 +19,9 @@
   {
     "ID": "Behavior_heal",
     "DisplayName": "闭关疗伤",
-    "Explain": "随机治好一张单格伤势，含待腾位伤势",
+    "Explain": "随机治好所选格数的一张伤势，含待腾位伤势",
     "BehaviorId": "Heal",
-    "IsBasicAction": true,
-    "DurationWeeks": 4
+    "IsBasicAction": true
   },
   {
     "ID": "ac_practice_meditate",

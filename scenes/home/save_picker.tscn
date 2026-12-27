@@ -1,0 +1,141 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/SavePicker.cs" id="Picker"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/panel.tres" id="Panel"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/input.tres" id="Inset"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/selected.tres" id="Selected"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/selected_hover.tres" id="SelectedHover"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/action_hover.tres" id="Hover"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/focus.tres" id="Focus"]
+
+[node name="SavePicker" type="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_force_pass_scroll_events = false
+theme = ExtResource("Theme")
+theme_type_variation = &"FillLayerModal"
+script = ExtResource("Picker")
+
+[node name="Paper" type="PanelContainer" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -390
+offset_top = -280
+offset_right = 390
+offset_bottom = 280
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Padding" type="MarginContainer" parent="Paper"]
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="Body" type="VBoxContainer" parent="Paper/Padding"]
+theme_override_constants/separation = 12
+
+[node name="Heading" type="HBoxContainer" parent="Paper/Padding/Body"]
+
+[node name="Title" type="Label" parent="Paper/Padding/Body/Heading"]
+theme_type_variation = &"AccentTitle"
+size_flags_horizontal = 3
+text = "选择存档"
+
+[node name="Count" type="Label" parent="Paper/Padding/Body/Heading"]
+unique_name_in_owner = true
+theme_type_variation = &"InverseSecondaryReading"
+text = "共 0 份"
+
+[node name="Slots" type="Tree" parent="Paper/Padding/Body"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+columns = 2
+hide_root = true
+hide_folding = true
+select_mode = 1
+column_titles_visible = true
+theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/title_button_font_size = 16
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 5
+theme_override_styles/panel = ExtResource("Inset")
+theme_override_styles/focus = ExtResource("Focus")
+theme_override_styles/selected = ExtResource("Selected")
+theme_override_styles/selected_focus = ExtResource("Selected")
+theme_override_styles/hovered = ExtResource("Hover")
+theme_override_styles/hovered_selected = ExtResource("SelectedHover")
+theme_override_styles/hovered_selected_focus = ExtResource("SelectedHover")
+theme_override_styles/title_button_normal = ExtResource("Inset")
+theme_override_styles/title_button_hover = ExtResource("Inset")
+theme_override_styles/title_button_pressed = ExtResource("Inset")
+
+[node name="Empty" type="VBoxContainer" parent="Paper/Padding/Body"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Paper/Padding/Body/Empty"]
+theme_type_variation = &"AccentHeading"
+text = "暂无存档"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Paper/Padding/Body/Empty"]
+theme_type_variation = &"InverseSecondaryReading"
+text = "开始新游戏后，在人物格或地图上点「保存游戏」。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Status" type="Label" parent="Paper/Padding/Body"]
+unique_name_in_owner = true
+theme_type_variation = &"InverseBody"
+mouse_filter = 1
+autowrap_mode = 3
+max_lines_visible = 3
+text_overrun_behavior = 3
+
+[node name="Actions" type="HBoxContainer" parent="Paper/Padding/Body"]
+custom_minimum_size = Vector2(0, 46)
+theme_override_constants/separation = 12
+
+[node name="DeleteSlot" type="Button" parent="Paper/Padding/Body/Actions"]
+unique_name_in_owner = true
+theme_type_variation = &"ActionReading"
+theme_override_colors/font_color = Color(1, 0.619608, 0.54902, 1)
+custom_minimum_size = Vector2(120, 0)
+text = "删除存档"
+disabled = true
+
+[node name="Space" type="Control" parent="Paper/Padding/Body/Actions"]
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Back" type="Button" parent="Paper/Padding/Body/Actions"]
+unique_name_in_owner = true
+theme_type_variation = &"ActionReading"
+custom_minimum_size = Vector2(104, 0)
+text = "返回"
+tooltip_text = "返回首页（Esc）"
+
+[node name="LoadGame" type="Button" parent="Paper/Padding/Body/Actions"]
+unique_name_in_owner = true
+theme_type_variation = &"PrimaryActionValue"
+custom_minimum_size = Vector2(144, 0)
+text = "进入游戏"
+disabled = true
+
+[node name="ConfirmDelete" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+visible = false
+transient = true
+exclusive = true
+theme = ExtResource("Theme")
+theme_override_styles/panel = ExtResource("Panel")
+title = "删除存档"
+ok_button_text = "确认删除"
+cancel_button_text = "取消"

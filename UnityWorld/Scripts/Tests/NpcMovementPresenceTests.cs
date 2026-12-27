@@ -70,7 +70,7 @@ public static partial class NpcMovementTests
         Check(PlaneMgr.Instance.Destroy(second.Id),"销毁非主位面");
         Check(npcSystem.GetData(second.Id)==null && ReferenceEquals(plane.NpcData,npcSystem.GetData(plane.Id)),"销毁只注销对应位面的成员表");
         Check(tileSystem.GetData(second.Id)==null && second.TileCount==0 && ReferenceEquals(tile,plane.GetTile(origin)),"销毁只注销对应位面的地块表");
-        Check(second.NpcCount==0 && mgr.PositionSystem.GetPosition(raw.Id)==null && mgr.BehaviorSystem.GetAction(raw.Id).State=="idle" && mgr.GetById(raw.Id)!=null,"位面销毁解除成员落地和移动，NPC实体保留");
+        Check(second.NpcCount==0 && mgr.PositionSystem.GetPosition(raw.Id)==null && mgr.BehaviorSystem.IsIdle(raw.Id) && mgr.GetById(raw.Id)!=null,"位面销毁解除成员落地和移动，NPC实体保留");
         DomainMgrBase<Npc> asBase=mgr; asBase.Remove(raw.Id);
         Check(!second.ContainsNpc(raw.Id) && !mgr.PositionSystem.Contains(raw.Id),"基类删除清理成员和数据");
         mgr.Remove(other.Id);

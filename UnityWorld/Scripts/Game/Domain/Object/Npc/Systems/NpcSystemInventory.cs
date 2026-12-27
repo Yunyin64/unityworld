@@ -14,6 +14,13 @@ namespace UnityWorld.Game.Domain
         /// <summary>角色物品栏的时步入口。</summary>
         public override void OnTick(Npc npc, float deltaTime) { }
 
+        // 调用方已确认是本人持有且有余量的消耗品。末份走完整移除，避免在配装里留下空堆。
+        internal void ConsumeOne(Npc npc, Card card)
+        {
+            if (card.GetStack() == 1) npc.RemoveCard(card);
+            else card.BaseData.Stack--;
+        }
+
         /// <summary>获得指定数量的普通物品，优先补入闲置库存。返回第一个接收份数的实例。</summary>
         internal Card GainItem(Npc npc, CardDefine define, int count)
         {

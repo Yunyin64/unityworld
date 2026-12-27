@@ -23,18 +23,26 @@ public static partial class TemplateBackpackTests
             var layout = NpcMgr.Instance.BackpackSystem.GetData(player.Id);
             var severe = player.GainCard("card_wound_severe");
             layout.PendingWounds.Add(severe.Id, null);
-            Check(train.Heal(heal.Id, start).WoundId == null && train.CurrentDate == start && heal.UsageCount == 0,
-                "只有两格重伤不能闭关疗伤");
+            long health = player.GetHealth();
+            Check(HealthMgr.Instance.GetHealWeeks(player) == (0, 12) &&
+                train.Heal(heal.Id, start, 1).WoundId == null && train.CurrentDate == start && heal.UsageCount == 0,
+                "只有两格伤时拒绝过期的一格疗程，不自动改耗十二周");
             var waiting = player.GainCard("card_wound_stab");
             layout.PendingWounds.Add(waiting.Id, null);
+            Check(HealthMgr.Instance.GetHealWeeks(player) == (4, 12) && train.Heal(heal.Id, start).WoundId == null &&
+                train.CurrentDate == start && player.GetHealth() == health, "两种伤并存先选疗程，预览不耗周");
             Check(train.Heal(actions.Single(c => c.DefineId == "Behavior_explore").Id, start).WoundId == null,
                 "其他行为不能代替闭关疗伤");
-            Check(train.Heal(heal.Id, start).WoundId == waiting.Id && train.ElapsedWeeks == 4 && heal.UsageCount == 1 &&
+            Check(train.Heal(heal.Id, start, 1).WoundId == waiting.Id && train.ElapsedWeeks == 4 && heal.UsageCount == 1 &&
+                player.GetHealth() == health - 16 && player.HealthData.WoundLossWeeks == 12 && player.GetWeeklyWoundLoss() == 2 &&
                 player.GetMainGongFa() == null && player.GetBackpackSnapshot().PendingWounds.Keys.SequenceEqual([severe.Id]) &&
                 CardMgr.Instance.GetById(waiting.Id) == null && player.GetAllCardIds().Contains(severe.Id),
                 "空丹田可治待腾位单格伤，重伤原样保留");
 
-            player.RemoveCard(severe);
+            Check(train.Heal(heal.Id, train.CurrentDate).WoundId == severe.Id && train.ElapsedWeeks == 16 &&
+                heal.UsageCount == 2 && player.GetHealth() == health - 52 && player.HealthData.WoundLossWeeks == 36 &&
+                player.GetWeeklyWoundLoss() == 0 && !player.GetBackpackSnapshot().PendingWounds.ContainsKey(severe.Id),
+                "单独两格重伤疗伤十二周，额外折寿二十四周，待腾位记录清除");
             var book = player.GetAllSlots().Single();
             Check(player.SelectMainGongFa(book.Id).Success, "疗伤前保存主功法");
             var wound = player.GainCard("card_wound_stab");
@@ -43,7 +51,7 @@ public static partial class TemplateBackpackTests
             var other = player.GainCard("card_wound_stab");
             NpcMgr.Instance.BackpackSystem.GetData(player.Id).PendingWounds.Add(other.Id, null);
             int progress = book.CurrentPoint, realm = player.PracticeData.RealmProgress;
-            Check(train.Heal(heal.Id, start).WoundId == null && train.ElapsedWeeks == 4 && heal.UsageCount == 1,
+            Check(train.Heal(heal.Id, start).WoundId == null && train.ElapsedWeeks == 16 && heal.UsageCount == 2,
                 "旧日期的重复请求不能再治疗一次");
             var result = train.Heal(heal.Id, train.CurrentDate);
             var candidates = new[] { wound.Id, other.Id };
@@ -51,13 +59,17 @@ public static partial class TemplateBackpackTests
                 candidates.Count(player.GetAllCardIds().Contains) == 1 && player.GetMainGongFa()?.Id == book.Id &&
                 player.ValidateBackpackLayout().Success, "同名的场上和待腾位伤势只移除抽中的实例，自动补位");
             int gain = 4 * CultivationMgr.PracticePerWeek(player.GetWuXing());
-            Check(train.ElapsedWeeks == 8 && heal.UsageCount == 2 && WorldTime.CurrentDate == world &&
+            Check(train.ElapsedWeeks == 20 && heal.UsageCount == 3 && WorldTime.CurrentDate == world &&
                 book.CurrentPoint == progress + gain && player.PracticeData.RealmProgress == realm + gain,
                 "每次仅计四个培养周，正常日常练功，不推进世界");
             int sp = player.GetFieldSize();
+            player.Stats.AddModifier("SpMax", StatModifier.Override(sp - 1, "带伤超限"));
+            Check(sp > player.GetSpMax(), "末张伤势使当前构筑超过 SP 上限");
+            long previousLoss = player.HealthData.WoundLossWeeks;
             Check(train.Heal(heal.Id, train.CurrentDate).WoundId.HasValue && player.GetFieldSize() == sp - 1 &&
+                player.HealthData.WoundLossWeeks == previousLoss + 4 && train.ElapsedWeeks == 24 &&
                 !player.GetAllCards().Any(c => c.IsWound) && player.GetMainGongFa()?.Id == book.Id,
-                "最后一张场上伤势永久移除，释放 SP，主功法保留");
+                "SP 超限仍能疗伤，最后一张场上伤势永久移除，释放 SP，主功法保留");
         }
         finally
         {

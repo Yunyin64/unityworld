@@ -48,6 +48,21 @@ internal static partial class PlayerLoadoutHostCheck
             var train = TrainMgr.Instance.GetByNpcId(actor.Id)!;
             Check(train.NpcId == actor.Id && train.CurrentDate == new WorldDate(0) && train.ElapsedWeeks == 0,
                 "新局角色拥有自己的培养日期");
+            if (!skip)
+            {
+                var cell = view.GetNode<CharacterCell>("%CharacterCell");
+                cell.GetNode<Control>("%Character").GetNode<CharacterMenu>("%CharacterMenu")
+                    .GetNode<CharacterMenuButton>("Info").EmitSignal(BaseButton.SignalName.Pressed);
+                await Frames(tree, 2);
+                var info = view.GetChildren().OfType<CharacterInfo>().Single();
+                Check(info.GetNode<Label>("%Age").Text == "16 岁" &&
+                    info.GetNode<Label>("%Health").Text == "14200 点（余寿 284 年）" &&
+                    info.GetNode<Label>("%WeeklyLoss").Text.Contains("伤势额外消耗 0 点"),
+                    "开局人物信息区分年龄、余寿和每周伤损");
+                Press(info.GetNode<Button>("%CloseButton"));
+                await Frames(tree, 2);
+                Check(train.ElapsedWeeks == 0 && actor.GetHealth() == 14200, "查看信息不推进健康");
+            }
             var date = new WorldDate(train.CurrentDate.ElapsedWeeks + 4);
             bool SameTrain() => ReferenceEquals(TrainMgr.Instance.GetByNpcId(actor.Id), train) &&
                 train.CurrentDate == date && train.ElapsedWeeks == 4;
@@ -127,6 +142,7 @@ internal static partial class PlayerLoadoutHostCheck
             int progress = method.CurrentPoint, realm = actor.PracticeData.RealmProgress;
             int ItemCount() => actor.InventoryData.GetAllItems().Sum(c => c.IsConsume ? c.GetStack() : 1);
             int itemsBefore = ItemCount();
+            long health = actor.GetHealth();
             Press(start);
             var stage = view.GetChildren().OfType<CombatReplayView>().Single();
             var run = stage.Replay ?? throw new InvalidOperationException("新游戏未取得正式回放");
@@ -142,6 +158,7 @@ internal static partial class PlayerLoadoutHostCheck
                 !CombatMgr.Instance.combatScenes.Any() && ReferenceEquals(tree.CurrentScene, view),
                 "首帧前已完成正式提交和敌人清理，当前场景、世界和玩家身份保持不变");
             var ids = actor.GetAllCardIds().ToArray();
+            int loss = actor.GetWeeklyWoundLoss();
             var pause = stage.GetNode<Button>("ReplayControls/Pause");
             Press(pause);
             Press(stage.GetNode<Button>("ReplayControls/Speed"));
@@ -172,6 +189,7 @@ internal static partial class PlayerLoadoutHostCheck
                 ReferenceEquals(NpcMgr.Instance.GetById(actor.Id), actor) && map.InCharacterCell == !skip &&
                 NpcMgr.Instance.PositionSystem.GetPosition(actor.Id)!.TileId == position &&
                 actor.GetAllCardIds().SequenceEqual(ids) && ItemCount() == itemsAfter && card.Card.UsageCount == 1 &&
+                actor.GetHealth() == health && actor.GetWeeklyWoundLoss() == loss &&
                 WorldTime.CurrentDate == world && SameTrain() &&
                 method.CurrentPoint == progress && actor.PracticeData.RealmProgress == realm,
                 "回放不重复发奖或写入消耗、伤势和使用次数，不改变原视角、地图位置、周历和修炼进度");
@@ -221,35 +239,63 @@ internal static partial class PlayerLoadoutHostCheck
     {
         var heal = group.GetNode<Control>("%Row").GetChildren().OfType<BehaviorCardView>()
             .Single(v => v.Card.DefineId == "Behavior_heal");
-        Check(heal.GetNode<Label>("%Title").Text == "闭关疗伤" && heal.GetNode<Label>("%Duration").Text == "4 周",
-            "疗伤入口显示本次行为和配置耗时");
-        // 两条视角路径各准备一张确定的目标，独立于狼妖战的随机伤势。
+        // 地图治待腾位的一格伤，近景在两种伤势中选择已经落位的重伤。
         foreach (var injury in actor.GetAllCards().Where(c => c.IsWound).ToArray()) actor.RemoveCard(injury);
-        var wound = actor.GainCard("card_wound_stab");
+        var wound = actor.GainCard(pending ? "card_wound_stab" : "card_wound_severe");
+        string name = wound.DisplayName;
+        int weeks = pending ? 4 : 12;
         if (pending) NpcMgr.Instance.BackpackSystem.GetData(actor.Id).PendingWounds.Add(wound.Id, null);
         else
         {
             var occupied = actor.GetBackpackPlacements().Values.SelectMany(c => c).ToHashSet();
-            var at = actor.GetBackpackSnapshot().ValidCells.First(c => !occupied.Contains(c));
-            Check(actor.PlaceBackpackCardInternal(wound.Id, at.X, at.Y).Success, "近景夹具把流血放入空格");
+            var layout = actor.GetBackpackSnapshot();
+            var shape = CardDefineMgr.Instance.Get(wound.DefineId).GetShape();
+            var at = BackpackCoordinates.FindPlacements(layout.Cells, shape, occupied.Contains, layout.MainOrigin).First();
+            Check(actor.PlaceBackpackCard(wound.Id, at.X, at.Y).Success, "近景夹具放下完整两格重伤");
+        }
+        void Refresh() => group.Bind(BehaviorMgr.Instance.GetCards(actor.Id), true, true);
+        Refresh();
+        Check(heal.GetNode<Label>("%Title").Text == "闭关疗伤" && heal.GetNode<Label>("%Duration").Text == $"{weeks} 周",
+            "只有一种伤势时卡面显示实际疗程");
+        var light = pending ? null : actor.GainCard("card_wound_stab");
+        if (light != null)
+        {
+            NpcMgr.Instance.BackpackSystem.GetData(actor.Id).PendingWounds.Add(light.Id, null);
+            Refresh();
+            Check(heal.GetNode<Label>("%Duration").Text == "4 / 12 周", "同时预览两档疗程");
         }
         long before = train.ElapsedWeeks;
+        long health = actor.GetHealth();
+        int loss = actor.GetWeeklyWoundLoss();
         var world = WorldTime.CurrentDate;
         var method = actor.GetMainGongFa()!;
         Click(tree.Root, heal.GetGlobalRect().GetCenter());
         await Frames(tree, 2);
+        if (light != null)
+        {
+            var dialog = view.GetChildren().OfType<StoryDialog>().Single();
+            var buttons = dialog.GetNode<VBoxContainer>("%Choices").GetChildren().OfType<Button>().ToArray();
+            Check(buttons[0].Text.Contains("4 周") && buttons[1].Text.Contains("12 周") &&
+                train.ElapsedWeeks == before && actor.GetHealth() == health, "选疗程前不耗周");
+            Click(tree.Root, buttons[1].GetGlobalRect().GetCenter());
+            await Frames(tree, 2);
+            Check(actor.GetAllCardIds().Contains(light.Id), "治疗重伤保留原一格伤");
+        }
         Check(view.HasNode("Healing") && !actor.GetAllCardIds().Contains(wound.Id) &&
-            train.ElapsedWeeks == before + 4 && heal.Card.UsageCount == 1, "显示消散动画前已提交本次治疗");
+            train.ElapsedWeeks == before + weeks && actor.GetHealth() == health - (1 + loss) * weeks &&
+            heal.Card.UsageCount == 1, "显示消散动画前已按所选疗程完整扣周");
         Click(tree.Root, heal.GetGlobalRect().GetCenter());
         var timeout = Godot.Time.GetTicksMsec() + 6000;
         while (view.HasNode("Healing") && Godot.Time.GetTicksMsec() < timeout) await Frames(tree, 1);
         await Frames(tree, 2);
         string Notice() => view.GetNode<Control>("Hud").GetChildren().OfType<CombatNotice>().Single().GetNode<Label>("Text/Story").Text;
-        Check(!view.HasNode("Healing") && Notice() == "流血已被治疗" && actor.GetMainGongFa()?.Id == method.Id &&
+        Check(!view.HasNode("Healing") && Notice() == $"{name}已被治疗，耗时 {weeks} 周" && actor.GetMainGongFa()?.Id == method.Id &&
             !actor.GetBackpackSnapshot().PendingWounds.ContainsKey(wound.Id), "原视角显示实际伤势名，保留构筑");
+        if (light != null) actor.RemoveCard(light);
+        Refresh();
         Click(tree.Root, heal.GetGlobalRect().GetCenter());
         await Frames(tree, 2);
-        Check(!view.HasNode("Healing") && Notice().Contains("没有可治疗") && train.ElapsedWeeks == before + 4 &&
+        Check(!view.HasNode("Healing") && Notice().Contains("没有可治疗") && train.ElapsedWeeks == before + weeks &&
             heal.Card.UsageCount == 1 && WorldTime.CurrentDate == world, "重复输入或无伤点击不扣周");
     }
 

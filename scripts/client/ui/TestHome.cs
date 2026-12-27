@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
-using UnityWorld.Game.Save;
 using UnityWorld.Game.World;
 using Xianxia.Client.Battle;
 using Xianxia.Client.BattleWindows;
@@ -17,9 +16,6 @@ public partial class TestHome : Control
     private ClientUiScale? _settings;
     private HSlider _slider = null!;
     private Label _percent = null!;
-    private OptionButton saveSlots = null!;
-    private Button loadGame = null!;
-    private Label loadError = null!;
     private Npc? loadoutActor;
     private PlayerCardLoadout? loadout;
     private bool ownsLoadoutWorld;
@@ -37,16 +33,27 @@ public partial class TestHome : Control
         _settings.Changed += RefreshScale;
         RefreshScale(_settings.Percent);
         GetNode<Button>("%NewGame").Pressed += () => OpenTool(ClientHostMode.NewGame);
-        saveSlots = GetNode<OptionButton>("%SaveSlots");
-        loadGame = GetNode<Button>("%LoadGame");
-        loadError = GetNode<Label>("%LoadError");
-        saveSlots.ItemSelected += index =>
+        var continueGame = GetNode<Button>("%ContinueGame");
+        var picker = GetNode<SavePicker>("%SavePicker");
+        var menu = GetNode<Control>("Menu");
+        continueGame.Pressed += () =>
         {
-            saveSlots.TooltipText = saveSlots.GetItemText((int)index);
-            loadError.Hide();
+            if (!menu.IsVisibleInTree()) return;
+            menu.Hide();
+            picker.Open();
         };
-        loadGame.Pressed += LoadSelectedGame;
-        ListSaves();
+        picker.Closed += () =>
+        {
+            menu.Show();
+            continueGame.GrabFocus();
+        };
+        picker.LoadRequested += slot =>
+        {
+            // 查看或删除档案不影响配装测试，只在真正读档前交还世界。
+            EndLoadoutSession();
+            GetNode<Control>("%LeaveLoadoutSession").Hide();
+            GameBootstrap.LoadGame(slot);
+        };
         GetNode<Button>("%Recruitment").Pressed += () => OpenTool(ClientHostMode.Recruitment);
         GetNode<Button>("%MapTest").Pressed += () => OpenTool(ClientHostMode.Exploration);
         GetNode<Button>("%Map3D").Pressed += () => OpenTool(ClientHostMode.Exploration3D);
@@ -75,47 +82,6 @@ public partial class TestHome : Control
             _ = PlayerLoadoutHostCheck.Run(this, cardTipOnly: true);
         else if (Array.Exists(OS.GetCmdlineUserArgs(), argument => argument == "--check-cultivation-reward-picker"))
             _ = PlayerLoadoutHostCheck.Run(this, rewardPickerOnly: true);
-    }
-
-    // 首页只列文件名，玩家点读取后再装配世界。
-    private void ListSaves()
-    {
-        try
-        {
-            var slots = SaveMgr.ListSlots(GameBootstrap.SaveDirectory);
-            if (slots.Length == 0) return;
-            foreach (string slot in slots) saveSlots.AddItem(slot);
-            saveSlots.Select(0);
-            saveSlots.TooltipText = slots[0];
-            saveSlots.Disabled = loadGame.Disabled = false;
-        }
-        catch (Exception error)
-        {
-            loadError.Text = $"无法查看存档：{error.Message}";
-            loadError.Show();
-            GD.PushError(error.ToString());
-        }
-    }
-
-    private void LoadSelectedGame()
-    {
-        if (!IsInsideTree() || loadout != null || loadGame.Disabled || saveSlots.Selected < 0) return;
-        string slot = saveSlots.GetItemText(saveSlots.Selected);
-        loadGame.Disabled = true;
-        loadError.Hide();
-        try
-        {
-            EndLoadoutSession();
-            GetNode<Control>("%LeaveLoadoutSession").Hide();
-            GameBootstrap.LoadGame(slot);
-        }
-        catch (Exception error)
-        {
-            loadGame.Disabled = false;
-            loadError.Text = $"读取「{slot}」失败：{error.Message}";
-            loadError.Show();
-            GD.PushError(error.ToString());
-        }
     }
 
     // 放大 UI 后，所有入口仍在窗口内，长菜单可滚动。

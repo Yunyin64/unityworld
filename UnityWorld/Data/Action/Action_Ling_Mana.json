@@ -44,6 +44,21 @@
     "LuaTemplate": "GenerateMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
   },
   {
+    "ID": "action_assign_mana",
+    "Tca": { "APIType": "Action", "Weight": 1 },
+    "DisplayName": "灵元填充",
+    "Desc": "{Domain}立即填充{Amount}{Element}灵元",
+    "Explain": "{Domain}立即填充{Amount}{Element}灵元。每次从背包中符合要求且有卡牌可接收的灵元里等概率抽取一枚，按正常引灵规则分配。无可填充的灵元时结束，不消耗 MP，不推进扫描。",
+    "Tags": ["灵元", "填充"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5, 99], "Labels": ["1", "2", "3", "4", "5", "所有"], "Score": [1, 2, 3, 4, 5, 6] }
+    ],
+    "LuaTemplate": "AssignMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
+  },
+  {
     "ID": "action_reduce_mana",
     "Tca": { "APIType": "Action", "Weight": 2 },
     "DisplayName": "灵元消耗",

@@ -58,17 +58,17 @@ public static partial class NpcMovementTests
                 {
                     long week = SelectTestWeek(w => choices[random(birthOrder, w, 3).Range(0, choices.Length)] == action
                         && (action != "move" || random(birthOrder, w, 2).Range(0, neighborCount) == index));
-                    var result = Week().Npcs.Single();
+                    var result = Week().Single();
                     var expectedTile = action == "move" ? neighbors[index] : center;
-                    var kind = action switch { "move" => "arrived", "explore" => "explored", _ => "worked" };
-                    Check(result.Action == action && result.Kind == kind && result.After.CurrentTile == expectedTile
-                        && result.After.State == "idle", $"{neighborCount} 邻格时按独立随机用途抽中 {action}，落脚格为 {expectedTile}");
+                    var after = position.GetData(npc.Id).TileId;
+                    Check(result.Id == npc.Id && result.Action == action && after == expectedTile
+                        && NpcMgr.Instance.BehaviorSystem.IsIdle(npc.Id), $"{neighborCount} 邻格时按独立随机用途抽中 {action}，落脚格为 {expectedTile}");
                     if (action == "move")
                     {
-                        Check(result.Target == expectedTile && expectedTile != center, "自动 Move 的实际目标是抽中的邻格");
+                        Check(result.Progress == 100 && result.Target == expectedTile && expectedTile != center, "自动 Move 的实际目标是抽中的邻格");
                         Check(position.TryPlace(npc.Id, plane.Id.Value, center), "下一次抽取从同一地形开始");
                     }
-                    transcript.Add($"{week}/{neighborCount}/{result.Action}/{result.Target}/{result.After.CurrentTile}");
+                    transcript.Add($"{week}/{neighborCount}/{result.Action}/{result.Target}/{after}");
                 }
             }
         }

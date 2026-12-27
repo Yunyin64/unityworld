@@ -83,7 +83,10 @@ namespace UnityWorld.Game.Domain
                 string directory = Path.Combine(dataRoot, "Data");
                 var global = next[Path.Combine(directory, TcaCompositionDefine.SettingsFile)].Root;
                 var composition = TcaCompositionDefine.Read(global);
-                var slots = new TcaSlotCatalog(directory, next.Keys);
+                var cards = next.Where(p => Path.GetDirectoryName(p.Key) == Path.Combine(directory, "Card"))
+                    .SelectMany(p => p.Value.Root.EnumerateArray())
+                    .Select(card => (card.GetProperty("ID").GetString()!, card.GetProperty("DisplayName").GetString()!));
+                var slots = new TcaSlotCatalog(directory, next.Keys, global, cards);
                 // 只读取本批次已解析的定义，制卡工具不替换世界的 ShapeDefineMgr.Instance。
                 var shapes = new Dictionary<string, ShapeDefine>(StringComparer.Ordinal);
                 foreach (var (path, file) in next.Where(p => Path.GetDirectoryName(p.Key) == Path.Combine(directory, "Shape")))
@@ -116,7 +119,7 @@ namespace UnityWorld.Game.Domain
             yield return (global, File.ReadAllText(global));
 
             // 与正式定义管理器一致，只取各素材目录顶层的 JSON。空目录代表尚无此类素材。
-            foreach (string name in new[] { "Trigger", "Action", "Condition", "Shape", "TcaCost" })
+            foreach (string name in new[] { "Trigger", "Action", "Condition", "Shape", "TcaCost", "Card" })
             {
                 string folder = Path.Combine(directory, name);
                 if (!Directory.Exists(folder)) continue;

@@ -3,8 +3,7 @@ using UnityWorld.Core;
 namespace UnityWorld.Game.Domain
 {
     /// <summary>
-    /// 全局变量黑板：无主体 ID，直接以 string key 存储全局 Flag
-    /// 用于跨主体的叙事状态（如"太阳道统是否已现世"）
+    /// 不需要主体 ID 的变量表。每个实例独立存储，可由全局管理器或单个局内角色持有。
     /// </summary>
     public class GlobalFlagBoard
     {
@@ -40,6 +39,17 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>获取 int 值（不存在返回 0）</summary>
         public int GetInt(string key) => GetAs<int>(key, 0);
+
+        /// <summary>读取 long 类型的累计值，未设置时返回 0。</summary>
+        public long GetLong(string key) => GetAs<long>(key, 0L);
+
+        /// <summary>累加整数并返回本次写入后的值，供事件记录当时的累计数。</summary>
+        public long AddLong(string key, long amount)
+        {
+            long total = checked(GetLong(key) + amount);
+            Set(key, total);
+            return total;
+        }
 
         /// <summary>获取 float 值（不存在返回 0f）</summary>
         public float GetFloat(string key) => GetAs<float>(key, 0f);

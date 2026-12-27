@@ -41,6 +41,8 @@ namespace UnityWorld.Game.Domain
         {
             var words = keywords.ToArray();
             Assign(card.KeywordData, words, CardDefine.RequireMainKeyword(card.DefineId, words), card is StageCard);
+            if (card is not StageCard && ReferenceEquals(CardMgr.Instance?.GetById(card.Id), card))
+                CardMgr.Instance.WoundSystem.Sync(card);
         }
 
         internal bool TryRestore(CardKeywordData data, out string error)
@@ -77,6 +79,8 @@ namespace UnityWorld.Game.Domain
         {
             if (card.MainKeyword == keyword || !card.HasKeyword(keyword)) return false;
             Assign(card.KeywordData, [.. card.GetKeywords().Where(word => word != keyword)], card.MainKeyword, card is StageCard);
+            if (keyword == "Wound" && card is not StageCard && ReferenceEquals(CardMgr.Instance?.GetById(card.Id), card))
+                CardMgr.Instance.WoundSystem.Unregister(card.Id);
             return true;
         }
 

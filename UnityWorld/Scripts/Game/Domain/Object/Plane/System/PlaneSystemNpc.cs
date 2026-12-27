@@ -103,11 +103,11 @@ public sealed class PlaneSystemNpc
         => _dataTable[planeId].NpcIds.OrderBy(id => NpcMgr.Instance.PositionSystem.GetPosition(id)?.BirthOrder ?? long.MaxValue)
             .ThenBy(id => id).ToArray();
 
-    /// <summary>按给定顺序结算成员本周行动并追加结果</summary>
-    internal void AdvanceWeek(Plane plane, long week, IEnumerable<int> ids, List<NpcWeekResult> results)
+    /// <summary>按周初确定的顺序逐个结算成员行动。</summary>
+    internal void AdvanceWeek(Plane plane, long week, IEnumerable<int> ids)
     {
         foreach (int id in ids)
-            results.Add(NpcMgr.Instance.BehaviorSystem.OnWeek(plane, id, week));
+            NpcMgr.Instance.BehaviorSystem.AdvanceAction(plane, id, week);
     }
 
     /// <summary>随机数只是位面系统的局部辅助；不用实体ID或墙钟决定移动。</summary>

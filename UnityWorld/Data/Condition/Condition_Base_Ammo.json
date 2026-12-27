@@ -1,0 +1,13 @@
+[
+  {
+    "ID": "cond_ammo_exhausted",
+    "Tca": { "APIType": "Condition", "Weight": 1, "Multiplier": 0.5 },
+    "DisplayName": "弹药已耗尽",
+    "Desc": "若弹药耗尽",
+    "Explain": "本卡有弹药且当前余弹为零",
+    "Tags": ["弹药"],
+    "ConflictTags": [],
+    "ParamDefs": [],
+    "LuaTemplate": "CheckAmmoExhausted(ctx, self.m_Self)"
+  }
+]

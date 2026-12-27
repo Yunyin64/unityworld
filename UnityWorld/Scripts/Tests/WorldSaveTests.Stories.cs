@@ -1,4 +1,5 @@
 using UnityWorld.Core;
+using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.Domain.Combat;
 using UnityWorld.Game.World;
@@ -86,7 +87,28 @@ public static partial class WorldSaveTests
         var explorer = npcs.Birth(new BirthContext());
         var train = TrainMgr.Instance.Create(explorer, defineId: "opening");
         var card = BehaviorMgr.Instance.GetCards(explorer.Id).Single(item => item.DefineId == "Behavior_explore");
-        Check(train.Explore(card.Id, train.CurrentDate).StoryId == "tutorial_wolf", "实际抽走狼妖");
+        // 临时世界内让三个时机发出同一条可观察通知。每次都从正式行为槽读取当时的状态。
+        var definition = BehaviorCardDataMgr.Instance.Get(card.DefineId);
+        var originalRules = (definition.OnStart, definition.OnTimer, definition.OnEnd);
+        var phases = new List<(long Week, bool Exploring, int Used)>();
+        var observer = new DelegateEventListener((_, _, _) =>
+            phases.Add((train.ElapsedWeeks, npcs.BehaviorSystem.IsExploring(explorer.Id), card.UsageCount)));
+        var scope = new ScopeKey(Scope.Npc, explorer.Id.ToString());
+        EventMgr.Instance.RegisterEvent("培养行为", "test.hidden", scope, observer);
+        try
+        {
+            definition.OnStart = new StoryTriggerRule { StoryIds = ["hidden"] };
+            definition.OnTimer = new StoryTimerRule { Delay = 2, Trigger = definition.OnStart };
+            definition.OnEnd = definition.OnStart;
+            Check(train.Explore(card.Id, train.CurrentDate).StoryId == "tutorial_wolf", "实际抽走狼妖");
+            Check(phases.SequenceEqual([(0L, true, 0), (2L, true, 0), (4L, false, 1)]),
+                "培养探索只启动一次，第二周触发一次定时故事，正式计次和释放主槽后才触发完成故事");
+        }
+        finally
+        {
+            EventMgr.Instance.RemoveEvent("test.hidden", scope, observer);
+            (definition.OnStart, definition.OnTimer, definition.OnEnd) = originalRules;
+        }
         var prompt = manager.GetPending(explorer);
         var result = manager.TryChooseOption(explorer, prompt, "tutorial_wolf_fight");
         Check(result.Accepted && result.Opponent != null, "准备已消耗遭遇的有限池");

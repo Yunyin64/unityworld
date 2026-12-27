@@ -20,8 +20,6 @@ public static partial class SaveMgr
             throw new InvalidDataException($"存档「{slot}」缺少世界或管理器记录。");
         foreach (var (name, records) in model.Managers)
             if (records == null) throw new InvalidDataException($"存档「{slot}」缺少 {name} 的记录。");
-        if (model.Format != SaveModel.CurrentFormat)
-            throw new InvalidDataException($"存档「{slot}」的格式「{model.Format}」不受支持。");
         if (model.World.LastPlaneId is < 1 or int.MaxValue || model.World.IssuedIds == null)
             throw new InvalidDataException($"存档「{slot}」缺少有效的位面计数或已发编号。");
         var ids = new HashSet<int>();

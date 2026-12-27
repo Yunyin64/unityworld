@@ -58,9 +58,33 @@ public static partial class TcaAlignmentTests
             Material(APIType.Action, "action_gain_cultivation", ("Amount", 2)))] };
         Check(manager.Evaluate(practice).Complete, "可手工组合成功生成灵元、本卡为主功法和获得修为");
         var scaledBurn = new TcaTemplate { Effects = [Chain(TcaMode.ScaleAction,
-            Material(APIType.Scale, "cond_count_directional_cards", ("Direction", "Right"), ("Keyword", "Any")),
+            Material(APIType.Scale, "scale_count_directional_cards", ("Direction", "Right"), ("Keyword", "Any")),
             Material(APIType.Action, "action_burn_scaled", ("Domain", "Target"), ("Count", 1)))] };
         Check(manager.Evaluate(scaledBurn).Complete, "缩放由 APIType 进入缩放槽，能接可缩放灼烧");
+        var scan = Chain(TcaMode.TriggerConditionAction,
+            Material(APIType.Trigger, "OnCardScanned", ("Subject", "Self")),
+            Material(APIType.Condition, "cond_source_card_is", ("CardDefineId", StageNpc.ManaExhaustionWoundId)),
+            Material(APIType.Action, "action_generate_mana", ("Domain", "Self"), ("Element", "Huo"), ("Amount", 1)));
+        Check(manager.Evaluate(new TcaTemplate { Effects = [scan] }).Complete, "扫描来源可指定灵力耗尽并生成1火");
+        var gate = Chain(TcaMode.ConditionAction,
+            Material(APIType.Condition, "cond_stage_npc_flag_at_least", ("Domain", "Self"),
+                ("FlagId", StageNpc.GeneratedManaCountFlag), ("Minimum", 3)), plain.Slots[0]);
+        var scaledShot = Chain(TcaMode.ScaleContest,
+            Material(APIType.Scale, "scale_stage_npc_flag", ("Domain", "Self"),
+                ("FlagId", StageNpc.TotalHuoGainedFlag), ("Step", 2), ("Limit", 3)),
+            Material(APIType.Contest, "contest_sheji_scaled", ("Element", "Huo"), ("BaseValue", 6), ("AttackValue", 1)));
+        var flags = manager.Evaluate(new TcaTemplate { Effects = [gate, scaledShot] });
+        var counters = GlobalSettingMgr.Instance!.GetList("StageNpcFlags").EnumerateArray()
+            .Where(item => item.GetProperty("Type").ValueEquals("Long"))
+            .Select(item => (item.GetProperty("ID").GetString(), item.GetProperty("DisplayName").GetString())).ToArray();
+        Check(flags.Complete && flags.SlotResults.All(row => row[0].ParameterChoices
+            .Where(choice => choice.ParameterName == "FlagId").Select(choice => (choice.Value.GetString(), choice.Label))
+            .SequenceEqual(counters)), "条件与缩放共用全局统计目录的 ID 和中文选项");
+        scaledShot.Slots[0] = Material(APIType.Scale, "scale_element_stacks",
+            ("Domain", "Target"), ("StatusId", "Element_Debuff_Huo"), ("Step", 2), ("Limit", 10));
+        scaledShot.Slots[1] = Material(APIType.Contest, "contest_sheji_scaled",
+            ("Element", "Huo"), ("BaseValue", 3), ("AttackValue", 6));
+        Check(manager.Evaluate(new TcaTemplate { Effects = [scaledShot] }).Complete, "敌方灼烧每有2层加6点，上限10，基础射击3点");
         VerifySpecificDeployOptions(dataRoot);
         var random = new Rng(715);
         var action = Chain(TcaMode.Action, Material(APIType.Action, ""));

@@ -1,0 +1,58 @@
+[
+  {
+    "ID": "cond_self_has_keyword",
+    "Tca": { "APIType": "Condition", "Weight": 1, "Multiplier": 1 },
+    "DisplayName": "本卡有关键词",
+    "Desc": "若本卡有{Keyword}关键词",
+    "Explain": "本卡有{Keyword}关键词",
+    "Tags": ["关键词"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "Keyword",
+        "Type": "String",
+        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes", "Response"], "Labels": ["法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡", "", "", "", "功法", "", "伤势", "", "盾", "Shoes", "响应卡"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }
+    ],
+    "LuaTemplate": "HasKeyword(ctx, self.m_Self, \"{Keyword}\")"
+  },
+  {
+    "ID": "cond_source_has_keyword",
+    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "SourceCard", "Multiplier": 0.75 },
+    "DisplayName": "事件来源卡有关键词",
+    "Desc": "若事件来源卡有{Keyword}关键词",
+    "Explain": "事件来源卡有{Keyword}关键词",
+    "Tags": ["关键词"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      {
+        "Name": "Keyword",
+        "Type": "String",
+        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes", "Response"], "Labels": ["法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡", "", "", "", "功法", "", "伤势", "", "盾", "Shoes", "响应卡"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }
+    ],
+    "LuaTemplate": "ctx.EventSourceCard ~= nil and HasKeyword(ctx, ctx.EventSourceCard, \"{Keyword}\")"
+  },
+  {
+    "ID": "cond_source_card_is",
+    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "SourceCard", "Multiplier": 0.5 },
+    "DisplayName": "事件来源是指定卡牌",
+    "Desc": "若是「{CardDefineId}」",
+    "Explain": "按卡牌定义 ID 匹配。扫描时检查被扫描的牌，入场、离场、发动等事件检查各自的来源卡。同一张牌的不同副本都符合。",
+    "ParamDefs": [
+      { "Name": "CardDefineId", "Type": "CardDefine" }
+    ],
+    "LuaTemplate": "ctx.EventSourceCard ~= nil and ctx.EventSourceCard.DefineId == \"{CardDefineId}\""
+  },
+  {
+    "ID": "cond_is_main_card",
+    "Tca": { "APIType": "Condition", "Weight": 0 },
+    "DisplayName": "本卡是主功法",
+    "Desc": "若本卡是主功法",
+    "Explain": "检查响应事件的卡牌实例是否处于主功法位，同名副本不算。",
+    "ParamDefs": [],
+    "LuaTemplate": "self.m_Self:IsMainCard()"
+  }
+]

@@ -1,5 +1,4 @@
 using UnityWorld.Core;
-using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Game.Domain
@@ -133,33 +132,12 @@ namespace UnityWorld.Game.Domain
             damage -= ReadModifierAmount("Fortification");
             return (int)Math.Max(0, damage);
         }
-        /// <summary>
-        /// HP 清零处理：根据伤害来源选择对应伤势卡，塞入卡组，按 HpZeroRecoverRate 恢复 HP。
-        /// </summary>
-        public void HandleHpZero( DamageInfo ctx)
+
+        /// <summary>HP 清零时加入一张伤势卡，再按归零恢复比例重置体力。</summary>
+        public void HandleHpZero(DamageInfo ctx)
         {
-            // 根据伤害来源的元素/物理类型选择对应的伤势卡 ID
-            string woundCardId = ResolveWoundCardId(ctx);
-            AddWound(woundCardId);
-            Hp = (GetCombatHpMax() * GetStat("HpZeroRecoverRate")).ToInt() ;
-         }
-        
-        /// <summary>
-        /// 沿用伤害与体魄的轻重伤选择，只从具备完整形状的新伤口定义中抽取。
-        /// </summary>
-        private string ResolveWoundCardId(DamageInfo ctx)
-        {
-            int size = ctx.Damage > GetTiPo() ? 2 : 1;
-            var woundCards = CardDefineMgr.Instance?.Query(c => c.ID != ManaExhaustionWoundId
-                && c.Keywords?.Contains("Wound") == true && c.GetShape().Count == size).ToList();
-            if(woundCards != null && woundCards.Count > 0)
-            {
-                return woundCards[Scene.Soul.Random(0,woundCards.Count)].ID;
-            }
-            
-            
-            throw new InvalidOperationException("缺少符合轻重伤条件且具备完整形状的伤口卡定义。");
-            
+            AddWound(HealthMgr.Instance.ResolveWoundCardId(ctx, GetTiPo(), Scene.RandomIndex));
+            Hp = (GetCombatHpMax() * GetStat("HpZeroRecoverRate")).ToInt();
         }
     }
 }

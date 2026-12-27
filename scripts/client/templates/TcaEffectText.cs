@@ -70,7 +70,9 @@ internal static class TcaEffectText
                 phrases.RemoveRange(0, gated ? 2 : 1);
             }
             string prefix = eventActivation && slots[^1].Kind == APIType.Aura ? "在场时，" : "";
-            descriptions.Add(prefix + string.Join("，", phrases) + "。");
+            var sentence = string.Concat(phrases.Select((phrase, i) =>
+                i == 0 || phrases[i - 1].EndsWith('则') ? phrase : "，" + phrase));
+            descriptions.Add(prefix + sentence + "。");
         }
         if (timing != null) descriptions.Insert(0, timing);
         if (result.StructureIssue is { } issue) descriptions.Add(issue);

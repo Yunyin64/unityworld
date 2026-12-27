@@ -1,3 +1,4 @@
+using System.Text.Json;
 using UnityWorld.Core;
 using UnityWorld.Game.Domain;
 
@@ -97,6 +98,10 @@ namespace UnityWorld.Game.Data
             {
                 mgr.Load();
             }
+            // 此时卡表已加载，世界的 GlobalSettingMgr 尚未初始化。独立加载数据时也用当前数据目录。
+            using (var settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(baseDir, "Data", "GlobalSetting.json"))))
+                ConditionDefineMgr.BindParameterChoices(ConditionDefineMgr.Instance.GetAll(), settings.RootElement,
+                    CardDefineMgr.Instance.GetAll().Select(card => (card.ID, card.DisplayName)));
             // 地形和行为卡均已加载，先校验本格遭遇引用，再把新数据交给世界。
             candidate.ExploreEncounters = ExploreEncounterData.Load(
                 Path.Combine(baseDir, "Data", "ExploreEncounters.json"), candidate.MapCatalog, BehaviorCardDataMgr.Instance);

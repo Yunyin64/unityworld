@@ -1,56 +1,42 @@
-using System.Collections.Generic;
 using UnityWorld.Core;
 
-namespace UnityWorld.Game.Domain
+namespace UnityWorld.Game.Domain;
+
+/// <summary>由 NPC 持有的行为槽。主槽为空时允许选择下一次主行为。</summary>
+public sealed class NpcBehaviorData : IDomainDataBase
 {
-    /// <summary>
-    /// NPC 行为运行时数据：主行为槽 + 次要行为列表
-    /// PrimaryBehavior 为 null 表示空闲，可以使用 BehaviorCard
-    /// </summary>
-    public class NpcBehaviorData : IDomainDataBase
+    /// <summary>唯一主行为。</summary>
+    public BehaviorData? PrimaryBehavior { get; internal set; }
+
+    /// <summary>可并行推进的次要行为，保留加入顺序。</summary>
+    public List<BehaviorData> SecondaryBehaviors { get; private set; } = [];
+
+    /// <summary>主行为槽是否空闲。</summary>
+    public bool IsIdle => PrimaryBehavior == null;
+
+    /// <summary>复制两个行为槽及其触发状态。</summary>
+    public NpcBehaviorData Clone() => new()
     {
-        /// <summary>主行为（唯一，null=空闲）</summary>
-        public BehaviorBase PrimaryBehavior { get; set; }
+        PrimaryBehavior = PrimaryBehavior?.Clone(),
+        SecondaryBehaviors = SecondaryBehaviors.Select(action => action.Clone()).ToList()
+    };
 
-        /// <summary>次要行为列表（可多个，V1 预留结构）</summary>
-        public List<BehaviorBase> SecondaryBehaviors { get; set; } = new();
+    IDomainDataBase IDomainDataBase.Clone() => Clone();
 
-        /// <summary>
-        /// 是否空闲（主行为为 null）
-        /// </summary>
-        public bool IsIdle => PrimaryBehavior == null;
-
-        /// <summary>复制行为数据及次要行为列表，沿用行为实例</summary>
-        public NpcBehaviorData Clone()
-        {
-            var copy = (NpcBehaviorData)MemberwiseClone();
-            copy.SecondaryBehaviors = new List<BehaviorBase>(SecondaryBehaviors);
-            return copy;
-        }
-        /// <summary>通过领域数据接口复制行为数据</summary>
-        IDomainDataBase IDomainDataBase.Clone() => Clone();
-
-        /// <summary>
-        /// 日志输出
-        /// </summary>
-        public void Log()
-        {
-            LogMgr.Instance.Dbg("┌── Behavior · 行为状态 ─────────────────────");
-            LogMgr.Instance.Dbg("│  主行为:        {0}", PrimaryBehavior?.ToString() ?? "无");
-            LogMgr.Instance.Dbg("│  次要行为:    {0}", SecondaryBehaviors.ToInfoString());
-            LogMgr.Instance.Dbg("└───────────────────────────────────────────");
-        }
-    }
-
-    /// <summary>
-    /// Npc partial 类：行为数据便捷访问器
-    /// </summary>
-    public partial class Npc
+    /// <summary>输出当前主次行为。</summary>
+    public void Log()
     {
-        /// <summary>读取角色当前的主行为</summary>
-        public BehaviorBase GetPrimaryBehavior() => BehaviorData.PrimaryBehavior;
-        /// <summary>读取角色当前的次要行为列表</summary>
-        public List<BehaviorBase> GetSecondaryBehaviors() => BehaviorData.SecondaryBehaviors;
-
+        LogMgr.Instance.Dbg("主行为：{0}，次要行为：{1}", PrimaryBehavior?.BehaviorId ?? "无", SecondaryBehaviors.Count);
+        PrimaryBehavior?.Log();
+        foreach (var action in SecondaryBehaviors) action.Log();
     }
+}
+
+public partial class Npc
+{
+    /// <summary>读取角色当前的主行为。</summary>
+    public BehaviorData? GetPrimaryBehavior() => BehaviorData.PrimaryBehavior;
+
+    /// <summary>按加入顺序读取角色当前的次要行为。</summary>
+    public IReadOnlyList<BehaviorData> GetSecondaryBehaviors() => BehaviorData.SecondaryBehaviors.AsReadOnly();
 }

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/client/ui/TestHome.cs" id="1"]
 [ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="2"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/home/save_picker.tscn" id="4"]
 
 [node name="TestHome" type="Control"]
 anchor_right = 1.0
@@ -60,29 +61,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 text = "开始新游戏"
 
-[node name="LoadRow" type="HBoxContainer" parent="Menu/Margin/Scroll/Entries"]
-custom_minimum_size = Vector2(0, 42)
-theme_override_constants/separation = 6
-
-[node name="SaveSlots" type="OptionButton" parent="Menu/Margin/Scroll/Entries/LoadRow"]
+[node name="ContinueGame" type="Button" parent="Menu/Margin/Scroll/Entries"]
+theme_type_variation = &"ActionValue"
 unique_name_in_owner = true
-size_flags_horizontal = 3
-fit_to_longest_item = false
-clip_text = true
-disabled = true
-text = "暂无存档"
-
-[node name="LoadGame" type="Button" parent="Menu/Margin/Scroll/Entries/LoadRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 0)
-disabled = true
-text = "读取游戏"
-
-[node name="LoadError" type="Label" parent="Menu/Margin/Scroll/Entries"]
-theme_type_variation = &"InverseErrorReading"
-unique_name_in_owner = true
-visible = false
-autowrap_mode = 3
+custom_minimum_size = Vector2(0, 52)
+text = "继续游戏"
 
 [node name="Rule" type="HSeparator" parent="Menu/Margin/Scroll/Entries"]
 
@@ -172,3 +155,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 0)
 horizontal_alignment = 2
 text = "100%"
+
+[node name="SavePicker" parent="." instance=ExtResource("4")]
+unique_name_in_owner = true
+visible = false

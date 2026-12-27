@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.World;
 using Xianxia.Client.Exploration;
 
 namespace Xianxia.Client.UI.Exploration;
@@ -24,7 +25,7 @@ public partial class CharacterInfo : Control
     private void FitPaper()
     {
         GetNode<PanelContainer>("%Paper").CustomMinimumSize = new Vector2(
-            Mathf.Clamp(Size.X - 24f, 0f, 544f), Mathf.Clamp(Size.Y - 24f, 0f, 486f));
+            Mathf.Clamp(Size.X - 24f, 0f, 544f), Mathf.Clamp(Size.Y - 24f, 0f, 594f));
     }
 
     internal void Open(Npc actor, ExplorationArt art)
@@ -42,6 +43,10 @@ public partial class CharacterInfo : Control
         var name = GetNode<Label>("%ActorName");
         name.Text = name.TooltipText = actor.GetName();
         GetNode<Label>("%Realm").Text = PlayerLoadoutAttributes.RealmName(actor);
+        long health = actor.GetHealth();
+        GetNode<Label>("%Age").Text = FormatWeeks(actor.AgeWeeks, "岁");
+        GetNode<Label>("%Health").Text = $"{health} 点（余寿 {FormatWeeks(health, "年")}）";
+        GetNode<Label>("%WeeklyLoss").Text = $"自然消耗 1 点，伤势额外消耗 {actor.GetWeeklyWoundLoss()} 点";
         GetNode<Label>("%Origin").Text = Describe("origin");
         GetNode<Label>("%Personality").Text = Describe("personality");
         GetNode<Label>("%SpiritRoot").Text = Describe("spirit_root");
@@ -62,6 +67,13 @@ public partial class CharacterInfo : Control
         GetNode<Label>("%Huo").Text = $"火\n{affinity.Huo}";
         GetNode<Label>("%Tu").Text = $"土\n{affinity.Tu}";
         GetNode<Button>("%CloseButton").GrabFocus();
+    }
+
+    private static string FormatWeeks(long weeks, string unit)
+    {
+        long years = weeks / WorldDate.WeeksPerYear;
+        long remainder = weeks % WorldDate.WeeksPerYear;
+        return remainder == 0 ? $"{years} {unit}" : $"{years} {unit} {remainder} 周";
     }
 
     private static string TraitText(TraitDefine trait)

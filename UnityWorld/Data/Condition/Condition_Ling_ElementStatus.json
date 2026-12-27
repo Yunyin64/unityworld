@@ -1,0 +1,197 @@
+[
+  {
+    "ID": "cond_has_element_status",
+    "Tca": { "APIType": "Condition", "Weight": 1, "Multiplier": 0.75 },
+    "DisplayName": "持有五行状态",
+    "Desc": "若{Domain}有{StatusId}",
+    "Explain": "检查{Domain}当前是否至少有1层{StatusId}，不消耗层数。",
+    "Tags": ["Buff"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Score": [0, 0] },
+      {
+        "Name": "StatusId", "Type": "String",
+        "Value": ["Element_Buff_Jin", "Element_Debuff_Jin", "Element_Buff_Mu", "Element_Debuff_Mu", "Element_Buff_Shui", "Element_Debuff_Shui", "Element_Buff_Huo", "Element_Debuff_Huo", "Element_Buff_Tu", "Element_Debuff_Tu"],
+        "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"{StatusId}\") > 0"
+  },
+  {
+    "ID": "cond_has_jin_buff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有锐意",
+    "Desc": "若{Domain}有锐意",
+    "Explain": "检查{Domain}当前是否至少有1层锐意，不消耗层数。",
+    "Tags": ["Buff", "金"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Jin\") > 0"
+  },
+  {
+    "ID": "cond_has_jin_debuff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有出血",
+    "Desc": "若{Domain}有出血",
+    "Explain": "检查{Domain}当前是否至少有1层出血，不消耗层数。",
+    "Tags": ["Buff", "金"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Jin\") > 0"
+  },
+  {
+    "ID": "cond_has_mu_buff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有再生",
+    "Desc": "若{Domain}有再生",
+    "Explain": "检查{Domain}当前是否至少有1层再生，不消耗层数。",
+    "Tags": ["Buff", "木"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Mu\") > 0"
+  },
+  {
+    "ID": "cond_has_mu_debuff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有中毒",
+    "Desc": "若{Domain}有中毒",
+    "Explain": "检查{Domain}当前是否至少有1层中毒，不消耗层数。",
+    "Tags": ["Buff", "木"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Mu\") > 0"
+  },
+  {
+    "ID": "cond_has_shui_buff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有浩瀚",
+    "Desc": "若{Domain}有浩瀚",
+    "Explain": "检查{Domain}当前是否至少有1层浩瀚，不消耗层数。",
+    "Tags": ["Buff", "水"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Shui\") > 0"
+  },
+  {
+    "ID": "cond_has_shui_debuff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有寒意",
+    "Desc": "若{Domain}有寒意",
+    "Explain": "检查{Domain}当前是否至少有1层寒意，不消耗层数。",
+    "Tags": ["Buff", "水"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Shui\") > 0"
+  },
+  {
+    "ID": "cond_has_huo_buff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有心火",
+    "Desc": "若{Domain}有心火",
+    "Explain": "检查{Domain}当前是否至少有1层心火，不消耗层数。",
+    "Tags": ["Buff", "火"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Huo\") > 0"
+  },
+  {
+    "ID": "cond_has_huo_debuff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有灼烧",
+    "Desc": "若{Domain}有灼烧",
+    "Explain": "检查{Domain}当前是否至少有1层灼烧，不消耗层数。",
+    "Tags": ["Buff", "火"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Huo\") > 0"
+  },
+  {
+    "ID": "cond_has_tu_buff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有载德",
+    "Desc": "若{Domain}有载德",
+    "Explain": "检查{Domain}当前是否至少有1层载德，不消耗层数。",
+    "Tags": ["Buff", "土"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Tu\") > 0"
+  },
+  {
+    "ID": "cond_has_tu_debuff",
+    "Tca": { "APIType": "Condition", "Weight": 0.1, "Multiplier": 0.75 },
+    "DisplayName": "持有石化",
+    "Desc": "若{Domain}有石化",
+    "Explain": "检查{Domain}当前是否至少有1层石化，不消耗层数。",
+    "Tags": ["Buff", "土"],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+    ],
+    "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Tu\") > 0"
+  },
+  {
+    "ID": "cond_check_element_stack_change",
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnElementStackChanged"], "Multiplier": 0.5 },
+    "DisplayName": "五行层数筛选",
+    "Desc": "若{StatusId}的层数{Change}",
+    "Explain": "{StatusId}的层数发生指定的{Change}变化。进阶内容，有调整可能",
+    "Tags": [
+      "进阶"
+    ],
+    "ParamDefs": [
+      {
+        "Name": "StatusId",
+        "Type": "String",
+        "Value": [
+          "Element_Buff_Jin",
+          "Element_Debuff_Jin",
+          "Element_Buff_Mu",
+          "Element_Debuff_Mu",
+          "Element_Buff_Shui",
+          "Element_Debuff_Shui",
+          "Element_Buff_Huo",
+          "Element_Debuff_Huo",
+          "Element_Buff_Tu",
+          "Element_Debuff_Tu"
+        ],
+        "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"],
+        "Score": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "Name": "Change",
+        "Type": "String",
+        "Value": [
+          "Any",
+          "Increase",
+          "Decrease"
+        ],
+        "Labels": ["有变化", "增加", "减少"],
+        "Score": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "LuaTemplate": "CheckElementStackChange(ctx, \"{StatusId}\", \"{Change}\")"
+  }
+]

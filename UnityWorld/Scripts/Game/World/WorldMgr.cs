@@ -129,7 +129,7 @@ namespace UnityWorld.Game.World
         /// <summary>本周角色行动和限时特质全部结算后同步通知。</summary>
         public static event Action<WorldWeekResult> WeekCompleted;
 
-        /// <summary>同步推进一周。角色的行动结果逐人记录，结算异常直接交给调用方。</summary>
+        /// <summary>同步推进一周。角色逐个结算，结算异常直接交给调用方。</summary>
         public static WorldWeekResult AdvanceWeek()
         {
             if (IsSavingOrLoading) throw new InvalidOperationException(SaveBusyMessage);
@@ -140,23 +140,22 @@ namespace UnityWorld.Game.World
             var planeMgr = PlaneMgr.Instance;
             var trains = TrainMgr.Instance;
             var planes = planeMgr.GetAll().OrderBy(plane => plane.Id.Value)
-                .Select(plane => (Plane: plane, Npcs: planeMgr.NpcSystem.GetWeeklyNpcIds(plane.Id)
+                .Select(plane => (Plane: plane, NpcIds: planeMgr.NpcSystem.GetWeeklyNpcIds(plane.Id)
                     .Where(id => trains.GetByNpcId(id) == null).ToArray())).ToArray();
             var npcs = NpcMgr.Instance;
             var traits = TraitMgr.Instance!;
             var tickingTraits = traits.TimedTraits().Where(trait => trait.OwnerType != nameof(Npc) ||
                 trains.GetByNpcId(trait.OwnerId) == null && npcs.GetById(trait.OwnerId) != null &&
-                npcs.BioSystem.GetData(trait.OwnerId).IsAlive).ToArray();
+                npcs.HealthSystem.GetData(trait.OwnerId).IsAlive).ToArray();
 
             WorldWeekResult result = null;
             WorldTime.Calendar.AdvanceWeek(transition =>
             {
-                var actions = new List<NpcWeekResult>();
                 foreach (var item in planes)
-                    planeMgr.NpcSystem.AdvanceWeek(item.Plane, transition.After.ElapsedWeeks, item.Npcs, actions);
+                    planeMgr.NpcSystem.AdvanceWeek(item.Plane, transition.After.ElapsedWeeks, item.NpcIds);
                 traits.AdvanceWeek(tickingTraits);
 
-                result = new(transition.Before, transition.After, actions.AsReadOnly());
+                result = new(transition.Before, transition.After);
                 LastWeekResult = result;
                 NotifyWeekCompleted(result);
             });
@@ -248,6 +247,7 @@ namespace UnityWorld.Game.World
             _gameplays.Add(new TalentMgr(seed));
             AuraDaoMgr = new AuraDaoMgr(seed);
             _gameplays.Add(AuraDaoMgr);
+            _gameplays.Add(new HealthMgr());
             _gameplays.Add(new CombatMgr(seed));
             _gameplays.Add(new CultivationMgr(seed));
             _gameplays.Add(new TrainMgr(seed));

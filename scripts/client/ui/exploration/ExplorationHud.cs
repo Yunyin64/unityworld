@@ -248,7 +248,7 @@ internal sealed class ExplorationHud : IDisposable
         _preview.Show();
         _preview.SetTile(_art, tile, state.Seed, state.PlaneId);
         bool here = state.CanDrawActor && selected == state.Position;
-        bool moving = state.CanDrawActor && state.Action.State == "move" && state.Action.Target.HasValue;
+        bool moving = state.CanDrawActor && state.IsMoving;
         bool canStart = state.CommandsEnabled && state.Candidates.Contains(selected);
         _where.Text = here ? "当前位置" : "所选地点";
         _coords.Text = Coordinates(selected);
@@ -258,10 +258,10 @@ internal sealed class ExplorationHud : IDisposable
         int steps = selected.DistanceTo(state.Position);
         bool canEstimate = canStart && state.Speed > 0;
         _distance.Text = here ? "距离　脚下"
-            : steps == 1 ? $"邻格　{MoveBehavior.AdjacentDistance:0} 路程"
+            : steps == 1 ? $"邻格　{NpcSystemPosition.AdjacentDistance:0} 路程"
             : $"距离　{steps} 格";
         string region = string.IsNullOrWhiteSpace(tile.RegionName) ? "" : $"地区　{tile.RegionName}";
-        string estimateLine = canEstimate ? $"按当前速度预计 {Weeks(MoveBehavior.AdjacentDistance, state.Speed)} 周抵达" : "";
+        string estimateLine = canEstimate ? $"按当前速度预计 {Weeks(NpcSystemPosition.AdjacentDistance, state.Speed)} 周抵达" : "";
         bool twoLines = region.Length > 0 && canEstimate;
         _context.Text = twoLines ? region + "\n" + estimateLine : region + estimateLine;
         if (tile.AdditionalLandmarkNames.Count > 0)
@@ -274,12 +274,12 @@ internal sealed class ExplorationHud : IDisposable
         _context.TooltipText = _context.Text;
 
         _journey.Visible = moving;
-        if (moving && state.Action.Target is TileId target)
+        if (moving && state.TargetTile is TileId target)
         {
             string targetName = state.Tiles.TryGetValue(target, out var destination) ? destination.Name : "";
             string estimate = state.Speed > 0
-                ? $"预计剩 {Weeks(state.Action.TotalDistance - state.Action.Progress, state.Speed)} 周" : "当前无法前进";
-            _journey.Text = $"前往 {targetName} {Coordinates(target)}\n行路中  {state.Action.Progress:0.##}/{state.Action.TotalDistance:0.##}  ·  {estimate}";
+                ? $"预计剩 {Weeks(NpcSystemPosition.AdjacentDistance - state.Progress, state.Speed)} 周" : "当前无法前进";
+            _journey.Text = $"前往 {targetName} {Coordinates(target)}\n行路中  {state.Progress:0.##}/{NpcSystemPosition.AdjacentDistance:0.##}  ·  {estimate}";
         }
         string hint = "";
         if (state.CommandsEnabled)

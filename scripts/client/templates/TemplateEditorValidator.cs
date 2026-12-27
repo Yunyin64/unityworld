@@ -247,7 +247,6 @@ public static class TemplateEditorValidator
             Error(issue.Code, issue.Message, $"InitCardPlacements[{issue.EntryId - 1}].{field}", issue.EntryId);
         }
 
-        Warning("field.age-unused", "当前出生流程未消费 InitAge；原值保留，运行时年龄仍从 0 初始化。", "InitAge");
         if (template.InitialTraits?.Length > 0) Warning("field.traits-unused", "当前特质系统尚未装配 InitialTraits；原列表保留。", "InitialTraits");
         var projection = ProjectStats(template, definitions, issues);
         if (!projection.Sp.HasValue) Error("sp.unavailable", "SP 上限不可可靠计算，容量校验未通过。", "InitStat");

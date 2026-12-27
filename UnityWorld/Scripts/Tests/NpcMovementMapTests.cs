@@ -35,9 +35,12 @@ public static partial class NpcMovementTests
         Check(position.GetVisibleTiles(npc.Id).Count<91,"边缘不补虚拟格");
         Check(position.TryPlace(npc.Id,plane.Id.Value,center),"回中心");
         Radius(npc,0); Start(npc,center.Neighbor(0)); Week();
-        var moving=mgr.BehaviorSystem.GetAction(npc.Id); long week=WorldTime.CurrentDate.ElapsedWeeks;
+        var moving = position.GetPosition(npc.Id);
+        var primary = npc.GetPrimaryBehavior();
+        long week=WorldTime.CurrentDate.ElapsedWeeks;
         var before=npc.Stats.GetFinalCache().OrderBy(x=>x.Key).ToArray();
-        Check(position.GetVisibleTiles(npc.Id).Single().Id==center && mgr.BehaviorSystem.GetAction(npc.Id)==moving,"途中观察中心仍原格");
+        Check(position.GetVisibleTiles(npc.Id).Single().Id == center && npc.GetPrimaryBehavior() == primary &&
+            SamePosition(npc, moving), "途中观察中心仍原格");
         Check(WorldTime.CurrentDate.ElapsedWeeks==week && before.SequenceEqual(npc.Stats.GetFinalCache().OrderBy(x=>x.Key)),"读取不改时间缓存");
         Week(); Check(position.GetVisibleTiles(npc.Id).Single().Id==center.Neighbor(0),"到达才换查询中心");
         mgr.Remove(npc.Id);

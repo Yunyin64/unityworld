@@ -117,7 +117,7 @@
 
 建议分仍由策划填写，独立保存。缺槽时显示待补，不把空效果当成零分。比较时使用评分原值，显示时才格式化。总预算按上限使用，允许余分。
 
-**金系斩击验算**　固定 `Contest` 模式和 [action_atk](../../../Data/Action/Action_Base_Attack_Contest.json)，锁定 `Element=Jin`、`PhysicalType=Zhan`，只开放 `AttackValue`。现有 1～10 点档位分别值 1～10 分。下表采用测试配置，单一开放数值取不超预算的最高得分档。
+**金系斩击验算**　固定 `Contest` 模式和 [action_atk](../../../Data/Action/Contest_Base_Attack.json)，锁定 `Element=Jin`、`PhysicalType=Zhan`，只开放 `AttackValue`。现有 1～10 点档位分别值 1～10 分。下表采用测试配置，单一开放数值取不超预算的最高得分档。
 
 | Shape | Cost | 空间分 | 费用修正 | 总预算 | 金系斩击 | 余分 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

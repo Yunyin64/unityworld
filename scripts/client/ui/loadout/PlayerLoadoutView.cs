@@ -6,7 +6,11 @@ using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI;
 
-internal enum PlayerLoadoutCategory { All, Technique, Spell, Material, SpiritStone, Artifact, Item, EquipmentForm, Pill, Accessory, Other }
+internal enum PlayerLoadoutCategory
+{
+    All, Technique, Spell, Behavior, Wound, Other,
+    Material, SpiritStone, Artifact, Item, EquipmentForm, Pill, Accessory
+}
 
 /// <summary>把角色当前背包和两侧卡栏投影到功法背包窗口。</summary>
 internal sealed record PlayerLoadoutView(
@@ -236,6 +240,8 @@ internal sealed record PlayerLoadoutView(
     {
         PlayerLoadoutCategory.Technique => "功法",
         PlayerLoadoutCategory.Spell => "法术",
+        PlayerLoadoutCategory.Behavior => "行为",
+        PlayerLoadoutCategory.Wound => "伤势",
         PlayerLoadoutCategory.Pill => "丹药",
         PlayerLoadoutCategory.Accessory => "饰品",
         PlayerLoadoutCategory.Material => "材料",
@@ -254,6 +260,8 @@ internal sealed record PlayerLoadoutView(
         if (!isItem)
         {
             if (card.IsZhaoShi) return PlayerLoadoutCategory.EquipmentForm;
+            if (card.IsWound) return PlayerLoadoutCategory.Wound;
+            if (card.IsBehavior) return PlayerLoadoutCategory.Behavior;
             return card.IsFaShu ? PlayerLoadoutCategory.Spell : PlayerLoadoutCategory.Other;
         }
         if (card.IsPill) return PlayerLoadoutCategory.Pill;

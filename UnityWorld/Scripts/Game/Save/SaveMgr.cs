@@ -96,8 +96,33 @@ namespace UnityWorld.Game.Save
             if (!Directory.Exists(directory)) return [];
             return Directory.EnumerateFiles(directory, "*" + Extension)
                 .Select(path => Path.GetFileName(path)[..^Extension.Length])
-                .Where(slot => !string.IsNullOrWhiteSpace(slot))
+                .Where(slot => !string.IsNullOrWhiteSpace(slot) && slot is not ("." or ".."))
                 .Order(StringComparer.Ordinal).ToArray();
+        }
+
+        /// <summary>选择和确认删除时使用的文件信息。</summary>
+        public sealed record SlotInfo(string Name, DateTime LastWriteUtc, long ByteCount);
+
+        /// <summary>只列出正式存档的文件信息。读取内容时再检查数据，首页不按版本筛选。</summary>
+        public static SlotInfo[] ListSlotInfo(string directory)
+        {
+            var slots = new List<SlotInfo>();
+            foreach (string name in ListSlots(directory))
+            {
+                var file = new FileInfo(SlotPath(directory, name));
+                if (file.Exists) slots.Add(new SlotInfo(name, file.LastWriteTimeUtc, file.Length));
+            }
+            return slots.OrderByDescending(slot => slot.LastWriteUtc)
+                .ThenBy(slot => slot.Name, StringComparer.Ordinal).ToArray();
+        }
+
+        /// <summary>只删除指定的正式手动档。确认期间文件发生变化时保留文件，要求重新选择。</summary>
+        public static void DeleteSlot(string directory, SlotInfo selected)
+        {
+            var file = new FileInfo(SlotPath(directory, selected.Name));
+            if (!file.Exists || file.LastWriteTimeUtc != selected.LastWriteUtc || file.Length != selected.ByteCount)
+                throw new IOException($"「{selected.Name}」已变更或移走，请重新选择。");
+            file.Delete();
         }
 
         internal static void WriteFile(string directory, string slot, SaveModel model, bool overwrite = true)
@@ -134,7 +159,7 @@ namespace UnityWorld.Game.Save
             {
                 using var document = JsonDocument.Parse(stream);
                 CheckUniqueKeys(document.RootElement, slot);
-                model = document.RootElement.Deserialize<SaveModel>();
+                model = document.RootElement.Deserialize<SaveModel>(SaveJson.Options);
             }
             catch (JsonException error)
             {

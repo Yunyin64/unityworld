@@ -1,0 +1,35 @@
+[
+  {
+    "ID": "OnDamage",
+    "DisplayName": "扣除 HP 后",
+    "desc": "{Subject}因伤害失去 HP 后",
+    "Explain": "{Subject}在护盾吸收后实际失去 HP 时，在 HP 清零处理前",
+    "Tca": { "SourceCard": "Optional", "Weight": 1, "Score": 0, "Multiplier": 1.5 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  },
+  {
+    "ID": "OnHeal",
+    "DisplayName": "恢复 HP 后",
+    "desc": "{Subject}实际恢复生命后",
+    "Tca": { "Weight": 1, "Score": 0, "Multiplier": 1 },
+    "ParamDefs": [
+      {
+        "Name": "Subject",
+        "Value": ["Self", "Target"],
+        "Labels": ["自己", "对手"],
+        "Weight": [9, 1]
+      }
+    ],
+    "Tags": [],
+    "conflictTags": []
+  }
+]

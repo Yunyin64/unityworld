@@ -41,21 +41,28 @@ public static class NpcMovementConsole
                 var position=mgr.PositionSystem.GetPosition(npc.Id);
                 Console.WriteLine($"BORN order={position.BirthOrder} id={npc.Id} plane={position.PlaneId} tile={position.TileId}");
             }
+            // 诊断只在演示期间订阅，逐条输出，世界无需保留所有人的行动。
+            void Report(int id, string action, string kind, string details = "", string reason = "")
+            {
+                var position = mgr.PositionSystem.GetData(id);
+                var primary = mgr.BehaviorSystem.GetPrimary(id);
+                string state = primary == null ? "idle" : primary is { IsWeeklyManaged: true, Duration: null }
+                    ? primary.BehaviorId.ToLowerInvariant() : "busy";
+                Console.WriteLine($"NPC order={position.BirthOrder} id={id} action={action} result={kind} tile={position.TileId} state={state}{details} reason={reason}");
+            }
+            var actions = mgr.BehaviorSystem;
+            actions.MoveProcessed += (id, target, progress, speed) =>
+                Report(id, "move", progress >= NpcSystemPosition.AdjacentDistance ? "arrived" : "moving",
+                    FormattableString.Invariant($" target={target} progress={progress}/{NpcSystemPosition.AdjacentDistance} speed={speed}"));
+            actions.Explored += (id, encounter, card) =>
+                Report(id, "explore", "explored", $" event={encounter ?? "none"} card={card ?? "none"}");
+            actions.Worked += id => Report(id, "work", "worked");
+            actions.ActionBlocked += (id, action, reason) => Report(id, action?.ToLowerInvariant(), "blocked", reason: reason);
             for (int i=0;i<weeks;i++)
             {
-                var result=WorldMgr.AdvanceWeek();
-                Console.WriteLine($"WEEK elapsed={result.After.ElapsedWeeks} date={result.After} moon={result.After.MoonPhase?.ToString() ?? "none"}");
-                foreach (var npc in result.Npcs)
-                {
-                    // 周末多种行为都回到 idle，本周做了什么应读周结果，不能从终态反推。
-                    string details = npc.Action switch
-                    {
-                        "move" => FormattableString.Invariant($" target={npc.Target} progress={npc.CompletedProgress}/{MoveBehavior.AdjacentDistance} speed={npc.Speed}"),
-                        "explore" => $" event={npc.EventId ?? "none"} card={npc.GrantedCardId ?? "none"}",
-                        _ => ""
-                    };
-                    Console.WriteLine($"NPC order={npc.BirthOrder} id={npc.NpcId} action={npc.Action} result={npc.Kind} tile={npc.After.CurrentTile} state={npc.After.State}{details} reason={npc.Reason}");
-                }
+                var date = WorldTime.CurrentDate.AfterWeeks(1);
+                Console.WriteLine($"WEEK elapsed={date.ElapsedWeeks} date={date} moon={date.MoonPhase?.ToString() ?? "none"}");
+                WorldMgr.AdvanceWeek();
             }
             Console.WriteLine($"NPC_MOVEMENT_DEMO_OK population={plane.NpcCount} elapsed={WorldTime.CurrentDate.ElapsedWeeks}");
             return 0;

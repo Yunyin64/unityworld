@@ -18,6 +18,8 @@ namespace UnityWorld.Game.Domain
         // ── 子系统 ────────────────────────────────────────
         /// <summary>角色生理系统</summary>
         public NpcSystemBio BioSystem { get; } = new();
+        /// <summary>年龄、余寿和伤损。</summary>
+        public NpcSystemHealth HealthSystem { get; } = new();
         /// <summary>角色基础外观及显示外观。</summary>
         public NpcSystemAppearance AppearanceSystem { get; } = new();
         /// <summary>角色修行系统</summary>
@@ -32,7 +34,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>角色位置系统</summary>
         public NpcSystemPosition PositionSystem { get; } = new();
         /// <summary>角色行为系统</summary>
-        [SaveTable(SaveTableMode.Manual)]
         public NpcSystemBehavior BehaviorSystem { get; } = new();
         /// <summary>角色的个人故事池与当前、待处理故事。</summary>
         [SaveTable(SaveTableMode.Manual)]
@@ -110,6 +111,7 @@ namespace UnityWorld.Game.Domain
             pendingTraits.Clear();
             PositionSystem.Clear(); BehaviorSystem.Clear();
             StorySystem.Clear();
+            HealthSystem.Clear();
             BackpackSystem.Clear();
             if (ReferenceEquals(Instance, this)) Instance = null;
         }
@@ -122,9 +124,10 @@ namespace UnityWorld.Game.Domain
             SaveMgr.Write(nameof(NpcMgr), "Souls", souls);
             var ids = souls.Keys.ToArray();
             SaveMgr.Write(nameof(NpcMgr), "Stats", ids.ToDictionary(id => id, id => GetById(id).Stats.SaveEntries()));
+            foreach (int id in ids)
+                SaveMgr.ValidateBehavior(id, PositionSystem.GetData(id), BehaviorSystem.GetData(id));
             StorySystem.Save(ids);
             SaveMgr.Write(nameof(NpcMgr), nameof(TraitSystem), ids.ToDictionary(id => id, TraitSystem.GetData));
-            BehaviorSystem.Save(ids);
             SaveMgr.WriteAllTables(this);
             yield break;
         }
@@ -139,7 +142,6 @@ namespace UnityWorld.Game.Domain
             SaveMgr.ReadAllTables(this, ids);
             StorySystem.Load(ids);
             pendingTraits = SaveMgr.ReadTable<NpcTraitData>(nameof(NpcMgr), nameof(TraitSystem), ids);
-            BehaviorSystem.Load(ids);
             foreach (var (id, soul) in souls)
             {
                 var npc = new Npc(soul);
@@ -149,6 +151,7 @@ namespace UnityWorld.Game.Domain
                 AppearanceSystem.Register(npc, AppearanceSystem.PendingData[id]);
                 PersonalitySystem.Register(npc, PersonalitySystem.PendingData[id]);
                 CultivationSystem.Register(npc, CultivationSystem.PendingData[id]);
+                HealthSystem.Register(npc, HealthSystem.PendingData[id]);
                 StorySystem.RestorePools(npc);
             }
             yield break;
@@ -234,7 +237,9 @@ namespace UnityWorld.Game.Domain
             BackpackSystem.OnEntityBorn(ctx);
             InventorySystem.OnEntityBorn(ctx);
             CardSystem.OnEntityBorn(ctx);
-            CultivationSystem.OnEntityBorn(ctx); PersonalitySystem.OnEntityBorn(ctx);
+            CultivationSystem.OnEntityBorn(ctx);
+            HealthSystem.OnEntityBorn(ctx);
+            PersonalitySystem.OnEntityBorn(ctx);
             BehaviorSystem.OnEntityBorn(ctx);
             StorySystem.OnEntityBorn(ctx);
         }
@@ -346,7 +351,8 @@ namespace UnityWorld.Game.Domain
             if (id != npc.Id) return false;
             if (GetById(id) is { } registered) return ReferenceEquals(registered, npc);
             // 已注销或尚未装配的角色缺少持有表，不能当作没有先天特质直接登记。
-            if (!BioSystem.Contains(id) || !TraitSystem.Contains(id) || !StorySystem.Contains(id)) return false;
+            if (!BioSystem.Contains(id) || !HealthSystem.Contains(id) ||
+                !TraitSystem.Contains(id) || !StorySystem.Contains(id)) return false;
             var pool = TalentMgr.Instance;
             foreach (var trait in TraitSystem.ActiveDefinitions(id))
                 if (!pool.IsBonus(npc, trait) && !pool.CanGrant(trait)) return false;
@@ -369,6 +375,7 @@ namespace UnityWorld.Game.Domain
                 foreach (var card in CardSystem.GetData(id).AllCards)
                     CardMgr.Instance?.UnregisterCard(card.Id);
             BioSystem.Unregister(id); AppearanceSystem.Unregister(id);
+            HealthSystem.Unregister(id);
             PositionSystem.Unregister(id); TraitSystem.Unregister(id);
             CardSystem.Unregister(id); CultivationSystem.Unregister(id);
             InventorySystem.Unregister(id);

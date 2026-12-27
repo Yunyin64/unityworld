@@ -8,5 +8,7 @@ namespace UnityWorld.Game.Data
     /// </summary>
     public class ItemDefine : DefineBase
     {
+        /// <summary>战外服用一份延寿丹增加的寿数周数，普通物品为零。</summary>
+        public int ExtensionWeeks { get; set; }
     }
 }

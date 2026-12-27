@@ -218,6 +218,18 @@ GenerateMana = function(ctx, Domain, Element, Amount)
     API:Execute("GenerateMana", ctx)
 end
 
+--- 立即填充游离灵元，None 不限五行，99 表示所有
+--- @param ctx APIContext
+--- @param Domain NpcDomain
+--- @param Element string
+--- @param Amount number
+AssignMana = function(ctx, Domain, Element, Amount)
+    ctx:Set("Domain", Domain)
+    ctx:Set("Element", Element)
+    ctx:Set("Amount", tonumber(Amount))
+    API:Execute("AssignMana", ctx)
+end
+
 --- 移除格上指定元素灵元（不足部分成功，不触碰卡上点亮）
 --- @param ctx APIContext
 --- @param Domain NpcDomain

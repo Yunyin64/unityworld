@@ -11,5 +11,13 @@ namespace UnityWorld.Game.Data
         {
             Instance = this;
         }
+
+        internal void ValidateWound(string id, int size)
+        {
+            var card = GetRequired(id);
+            if (!card.Keywords.Contains("Wound") || !card.Keywords.Contains("Resident") ||
+                card.Keywords.Contains("Temp") || card.GetShape().Count != size)
+                throw new InvalidDataException($"伤势卡 {id} 应为 {size} 格常驻伤势。");
+        }
     }
 }

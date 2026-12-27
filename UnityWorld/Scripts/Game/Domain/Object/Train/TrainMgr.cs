@@ -35,7 +35,7 @@ namespace UnityWorld.Game.Domain
         public Train? Create(Npc npc, WorldDate? start = null, string defineId = "default")
         {
             var npcs = NpcMgr.Instance;
-            if (!ReferenceEquals(npcs.GetById(npc.Id), npc) || !npcs.BioSystem.GetData(npc.Id).IsAlive) return null;
+            if (!ReferenceEquals(npcs.GetById(npc.Id), npc) || !npc.IsAlive) return null;
             if (byNpcId.TryGetValue(npc.Id, out var existing)) return existing;
 
             var define = TrainDefineMgr.Instance.Get(defineId);
@@ -79,7 +79,7 @@ namespace UnityWorld.Game.Domain
             if (!byId.Remove(trainId, out var train)) return null;
             byNpcId.Remove(train.NpcId);
             var actions = NpcMgr.Instance.BehaviorSystem;
-            if (actions.GetPrimary(train.NpcId) is MoveBehavior) actions.StopWeeklyAction(train.NpcId);
+            if (actions.IsMoving(train.NpcId)) actions.StopWeeklyAction(train.NpcId);
             if (train.Opponent is { } opponent) train.CloseCombat(opponent);
             NpcMgr.Instance.StorySystem.EndTraining(train.NpcId);
             return train;
