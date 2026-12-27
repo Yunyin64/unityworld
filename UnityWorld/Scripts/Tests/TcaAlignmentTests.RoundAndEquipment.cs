@@ -350,7 +350,7 @@ public static partial class TcaAlignmentTests
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         b.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));
         var cards = new[] { BackpackModelTests.Place(a, "bp_focus", 1, 0), BackpackModelTests.Place(a, "bp_focus", 2, 0) };
-        foreach (var card in cards) card.BaseData.Keywords = ["FaBao"];
+        foreach (var card in cards) CardMgr.Instance.KeywordSystem.Initialize(card, ["FaBao"]);
         cards[0].BaseData.ManaCost = new() { [ElementType.Huo] = 1 };
         using var power = lua.GetFunction("AddArtifactPower");
         using var add = lua.GetFunction("AddNpcBuff");

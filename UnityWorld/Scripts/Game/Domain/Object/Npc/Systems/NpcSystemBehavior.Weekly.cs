@@ -1,6 +1,8 @@
 // 重要 TODO：未来建立独立的 NPC 周行动系统时，将周决策和结算流程迁入该系统。主次行为槽继续由 NpcSystemBehavior 管理。
 #nullable enable annotations
 
+using UnityWorld.Game.World;
+
 namespace UnityWorld.Game.Domain;
 
 public partial class NpcSystemBehavior
@@ -48,6 +50,7 @@ public partial class NpcSystemBehavior
     /// <summary>校验角色和目标格，为空闲角色建立周制行动</summary>
     private BehaviorBase? TryStartWeeklyAction(int id, string action, TileId? target)
     {
+        if (WorldMgr.IsSavingOrLoading) return null;
         var mgr = NpcMgr.Instance;
         if (mgr == null || !IsIdle(id)) return null;
         var npc = mgr.GetById(id);

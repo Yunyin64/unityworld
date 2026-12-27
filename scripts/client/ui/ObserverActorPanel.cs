@@ -24,6 +24,7 @@ internal sealed class ObserverActorPanel
     private IReadOnlyList<BuffSnapshot> _buffs = System.Array.Empty<BuffSnapshot>();
     public Marker2D HeadAnchor { get; }
     internal TextureRect Image { get; }
+    internal ObserverManaDrawText DrawCost { get; }
 
     public ObserverActorPanel(ObserverDuelActor actor, Control stats, Texture2D? malePortrait, Texture2D? femalePortrait)
     {
@@ -31,6 +32,7 @@ internal sealed class ObserverActorPanel
         PreferredLeft = actor.OffsetLeft;
         ActorSize = actor.Size;
         _name = stats.GetNode<Label>("Name");
+        DrawCost = stats.GetNode<ObserverManaDrawText>("Mp/DrawCost");
         portrait = stats.GetNode<TextureRect>("Portrait");
         fixturePortrait = portrait.Texture;
         this.malePortrait = malePortrait;
@@ -140,7 +142,7 @@ internal sealed class ObserverActorPanel
             }
             _buffRows[key] = (row.Icon, row.Stacks, buff);
             _buffList.MoveChild(row.Icon, index++);
-            row.Stacks.Visible = buff.Stacks > 1;
+            row.Stacks.Visible = buff.Stacks != 1;
             row.Stacks.Text = row.Stacks.Visible ? buff.Stacks.ToString() : "";
             if (row.Icon.GetViewport().GuiGetHoveredControl() == row.Icon) ShowBuff(key);
         }
@@ -181,18 +183,21 @@ internal sealed class ObserverActorPanel
     {
         if (!_buffRows.TryGetValue(key, out var row)) return;
         var buff = row.Buff;
-        string duration = buff.RemainingRounds is int rounds
-            ? $"剩余 {rounds} 轮"
-            : buff.Duration > 0
-                ? $"持续 {buff.Duration:0.##} Tick · 剩余 {buff.RemainingTime:0.##} Tick"
-                : "无持续时间";
-        string identity = string.IsNullOrWhiteSpace(buff.Id) ? "实例标识未提供" : $"实例 {buff.Id}";
-        string definition = string.IsNullOrWhiteSpace(buff.DefineId) ? "定义未提供" : $"定义 {buff.DefineId}";
-        DetailTips.ShowBuff(row.Icon, key.Ordinal.ToString(), BuffName(buff),
-            $"{definition} · {identity}\n层数 {buff.Stacks}\n{duration}\n过期规则 {buff.ExpirePolicy}", row.Icon.Texture);
+        var title = string.IsNullOrWhiteSpace(buff.Name) || buff.Name == buff.DefineId ? "状态" : buff.Name;
+        // 带符号的修正直接显示在效果上，不把负数写成「×-5」。
+        if (!buff.Desc.Contains("{SignedStacks}")) title += $" ×{buff.Stacks}";
+        string text = buff.Desc.Replace("{Stacks}", buff.Stacks.ToString())
+            .Replace("{SignedStacks}", buff.Stacks.ToString("+0;-0;0"));
+
+        if (buff.RemainingRounds is int rounds)
+            text += rounds == 1 ? "\n本轮结束时消失。" : $"\n剩余 {rounds} 轮（含本轮）。";
+        if (buff.Duration > 0 && buff.ExpirePolicy is "TimeBased" or "TimeOrStack")
+            text += $"\n剩余 {buff.RemainingTime / BattleObserverSession.TicksPerSecond:0.##} 秒。";
+        else if (buff.RemainingRounds == null && buff.DefineId?.StartsWith("Element_", System.StringComparison.Ordinal) == true)
+            text += "\n持续至战斗结束，可提前移除。";
+
+        DetailTips.ShowBuff(row.Icon, key.Ordinal.ToString(), title, text.Trim(), row.Icon.Texture);
     }
 
-    private static string BuffName(BuffSnapshot buff) => !string.IsNullOrWhiteSpace(buff.Name) ? buff.Name
-        : !string.IsNullOrWhiteSpace(buff.DefineId) ? buff.DefineId : "状态名称缺失";
     private static string Amount(int value, int? maximum) => maximum.HasValue ? $"{value}/{maximum.Value}" : $"{value}/?";
 }

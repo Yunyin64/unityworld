@@ -92,7 +92,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>取得本场布局的独立值副本，不暴露世界配置或内部可修改集合。</summary>
         public NpcBackpackData GetLayoutSnapshot() => localLayout.Clone();
         /// <summary>位置归本场布局，卡自身没有位置字段。</summary>
-        public BackpackPosition? GetCardPosition(int cardId) => localLayout.GetPosition(cardId);
+        public BackpackPosition? GetCardPosition(int cardId) => placementsByCard.ContainsKey(cardId) ? localLayout.GetPosition(cardId) : null;
         /// <summary>取得本场上场卡的朝向。</summary>
         public BackpackRotation? GetCardRotation(int cardId) => localLayout.GetRotation(cardId);
         /// <summary>取得本场卡的只读占格；历史/已移除卡返回空集合。</summary>
@@ -105,8 +105,10 @@ namespace UnityWorld.Game.Domain
         private bool CanPlaceMana(BackpackCell cell) => IsValid(cell) && !cardByCell.ContainsKey(cell)
             && !manaByCell.ContainsKey(cell);
 
-        /// <summary>按行列列出本次能实际补入灵元的位置。</summary>
-        public List<BackpackCell> EmptyCells() => localLayout.Cells.Values.Where(CanPlaceMana)
-            .OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
+        private static readonly BackpackCell[] ManaShape = [new(0, 0)];
+
+        /// <summary>一枚灵元占一个原点格。整批只查一次，保留行列顺序和原格属性。</summary>
+        public List<BackpackCell> EmptyCells() => FindPlacements(ManaShape, BackpackPlacementRule.EmptyOnly)
+            .Select(p => localLayout.Cells[(p.X - 1, p.Y - 1)]).ToList();
     }
 }

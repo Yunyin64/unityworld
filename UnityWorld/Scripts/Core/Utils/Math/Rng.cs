@@ -5,7 +5,16 @@ namespace UnityWorld.Core
     /// </summary>
     public class Rng
     {
-        static HashSet<int> _usedIds = new HashSet<int>();
+        // 同一局内各随机源共用编号空间。对象离开后，领取记录等历史引用仍可能保留该号。
+        private static readonly HashSet<int> usedIds = new();
+
+        internal static int[] IssuedIds() => usedIds.Order().ToArray();
+
+        internal static void ResetIds(IEnumerable<int> issued)
+        {
+            usedIds.Clear();
+            usedIds.UnionWith(issued);
+        }
         private readonly System.Random _random;
 
         public Rng(int seed)
@@ -39,8 +48,7 @@ namespace UnityWorld.Core
             {
                 id = _random.Next(10_000_000, 100_000_000);
             }
-            while (_usedIds.Contains(id));
-            _usedIds.Add(id);
+            while (!usedIds.Add(id));
             return id;
         }
     }

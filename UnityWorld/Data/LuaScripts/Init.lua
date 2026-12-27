@@ -33,6 +33,16 @@ function CardBase:GetEquip()
     return name, attack, defend, speed, amount, element
 end
 
+-- 末格扫描只检查目标是否存在，随机抽取留给正式发动的疗伤动作。
+function CardBase:HasWoundOfSize(size)
+    local field = self.m_Owner:GetField()
+    for i = 0, field.Count - 1 do
+        local card = field[i]
+        if card.IsWound and card:GetSize() == size then return true end
+    end
+    return false
+end
+
 -- 查询当前六向共边。使用独立上下文，保留原事件的来源、位移方向和已选目标。
 function CardBase:IsAdjacentTo(ctx, target)
     local query = ctx:CreateContextFromCard(self.m_Self, ctx.Scene)

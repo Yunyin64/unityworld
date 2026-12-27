@@ -3,8 +3,7 @@
         "ID": "training_dummy_gongfa",
         "ScanMode": "TopDown",
         "DisplayName": "木桩功法",
-        "BackpackWidth": 5,
-        "BackpackHeight": 5,
+        "BackpackShape": "Rect5",
         "points": []
     }
 ]

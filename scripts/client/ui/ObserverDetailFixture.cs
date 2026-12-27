@@ -21,8 +21,18 @@ internal static class ObserverDetailFixture
         var actor = layout.Actors[0];
         var pack = layout.Packs[0];
         var npc = snapshot.Participants[0];
-        var first = new BuffSnapshot("first-instance", "Element_Buff_Mu", "再生", 1, -1, 0, "TimeBased") { RemainingRounds = 2 };
-        var second = new BuffSnapshot("second-instance", "Element_Debuff_Mu", "中毒", 3, 10, 3.5f, "TimeBased");
+        // 用正式定义和投影入口取文案，在独立快照里布置层数和剩余时间。
+        static BuffSnapshot Buff(string id, int stacks)
+        {
+            var modifier = StageNpcModifier.CreateModifier(StageNpcModifierDefineMgr.Instance.Get(id));
+            modifier.CurrentStack = stacks;
+            return BattleSnapshotProjector.CopyBuff(modifier);
+        }
+        var first = Buff("Element_Buff_Mu", 1) with { Id = "first-instance", RemainingRounds = 2 };
+        var second = Buff("Element_Debuff_Mu", 3) with
+        {
+            Id = "second-instance", Duration = 10, RemainingTime = 3.5f, ExpirePolicy = "TimeBased"
+        };
         var cards = npc.Cards.Select(c => c.Id == 103 ? c with
         {
             Name = "两格水卡", IsFrozen = true, Phase = "Active", AmmoRemaining = 0, AmmoCapacity = 3
@@ -45,6 +55,9 @@ internal static class ObserverDetailFixture
             string actual = tip.GetNode<Label>(tip is CardTip ? "%State" : "%Description").Text;
             if (tip.GetNode<Label>("%Title").Text != title || fields.Any(field => !actual.Contains(field, StringComparison.Ordinal)))
                 throw new InvalidOperationException($"详情绑定不符：{title} / {actual}");
+            if (tip.SceneFilePath == "res://scenes/ui/BuffTip.tscn" &&
+                new[] { "定义", "实例", "过期规则", "StackBased", "TimeBased", "Tick", "{", "}" }.Any(actual.Contains))
+                throw new InvalidOperationException($"状态详情出现了内部字段或未替换的数值：{actual}");
         }
 
         layout.FieldScroll.EnsureControlVisible(list);
@@ -61,19 +74,19 @@ internal static class ObserverDetailFixture
             layout.Field.GetNode<ScrollContainer>("Duel/RightActor/BuffScroll").Visible)
             throw new InvalidOperationException("单层、多层或空状态的显示不符。");
         Hover(regenIcon.GetGlobalRect().GetCenter());
-        Expect(first.Name, first.Id, "层数 1", "剩余 2 轮");
+        Expect("再生 ×1", "回复 1 点气血", "剩余 2 轮");
         if (Tip()!.SceneFilePath != "res://scenes/ui/BuffTip.tscn" ||
             Tip()!.GetNode<TextureRect>("%Image").Texture != regenIcon.Texture)
             throw new InvalidOperationException("Buff 提示未使用对应场景和图标。");
         actor.Submit(fixture with { Buffs = new[] { first with { RemainingRounds = 1 }, second } });
-        Expect(first.Name, first.Id, "剩余 1 轮");
+        Expect("再生 ×1", "本轮结束时消失");
         Hover(poisonStacks.GetGlobalRect().End - new Vector2(6, 6));
-        Expect(second.Name, second.Id, "层数 3", "剩余 3.5 Tick");
+        Expect("中毒 ×3", "获得 3 层五行减益", "剩余 0.35 秒");
         if (Tip()!.GetNode<TextureRect>("%Image").Texture != poisonIcon.Texture)
             throw new InvalidOperationException("切换悬停对象后仍使用旧状态图标。");
         await Screenshot(view, directory, "detail-buff");
         actor.Submit(fixture with { Buffs = new[] { first, second with { Stacks = 2 } } });
-        Expect(second.Name, "层数 2");
+        Expect("中毒 ×2", "获得 2 层五行减益");
         if (poisonStacks.Text != "2") throw new InvalidOperationException("指针静止时角标没有更新。");
         Hover(scroll.GetGlobalRect().Position - new Vector2(4, 4));
         if (Tip() != null) throw new InvalidOperationException("鼠标移出后仍显示 Buff 详情。");
@@ -100,6 +113,20 @@ internal static class ObserverDetailFixture
             Cards = cards.Select(c => c.Id == 103 ? c with { AmmoRemaining = 1, AmmoCapacity = null } : c).ToArray()
         }, snapshot.TicksPerBatch, false);
         Expect("两格水卡", "余弹 1");
+        foreach (bool frozen in new[] { true, false })
+        {
+            pack.Submit(fixture with
+            {
+                Cards = cards.Select(c => c.Id == 103 ? c with
+                {
+                    Keywords = ["Response", "FaShu"], Phase = "Fulling", IsFrozen = frozen,
+                    AssignedElements = ["Shui", "Shui", "Shui"], AmmoRemaining = null, AmmoCapacity = null
+                } : c).ToArray()
+            }, snapshot.TicksPerBatch, false);
+            Expect("两格水卡", "点亮 3/3", frozen ? "冻结期间错过事件" : "满灵待命，等待新事件");
+            if (Tip()!.GetNode<Label>("%State").Text.Contains("已激活"))
+                throw new InvalidOperationException("待命被显示为已经发动。");
+        }
         pack.Submit(fixture with { Cards = cards.Where(c => c.Id != 103).ToArray() }, snapshot.TicksPerBatch, false);
         if (Tip() != null) throw new InvalidOperationException("鼠标静止时，离场卡的提示未回收。");
         pack.Submit(fixture, snapshot.TicksPerBatch, false);
@@ -112,19 +139,31 @@ internal static class ObserverDetailFixture
         actor.Submit(fixture with { Buffs = new[] { first } });
         if (Tip() != null || list.GetChildCount() != 1) throw new InvalidOperationException("被移除的 Buff 仍可命中。");
         // 狼妖等真实修正可能没有实例 ID；相同定义和重复 ID 也要保留各自可悬停的行。
-        var unnamed = first with { Id = null!, Name = "无实例状态" };
+        var unnamed = Buff("Element_Debuff_Jin", 2) with { Id = null! };
         var duplicate = second with { Id = "duplicate", DefineId = "same" };
         actor.Submit(fixture with { Buffs = new[] { unnamed, duplicate, duplicate with { Stacks = 19 } } });
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-        Hover(list.GetChild<TextureRect>(0).GetGlobalRect().GetCenter()); Expect(unnamed.Name, "实例标识未提供");
+        Hover(list.GetChild<TextureRect>(0).GetGlobalRect().GetCenter());
+        Expect("出血 ×2", "每轮基础补灵前", "受到 2 点伤害", "持续至战斗结束");
         var duplicateIcon = list.GetChild<TextureRect>(1);
         var lastDuplicate = list.GetChild<TextureRect>(2);
         if (duplicateIcon.Texture != fallback || lastDuplicate.Texture != fallback || lastDuplicate.GetChild<Label>(0).Text != "19")
             throw new InvalidOperationException("缺图状态没有共用通用图，或两位数角标不符。");
-        Hover(duplicateIcon.GetGlobalRect().GetCenter()); Expect(duplicate.Name, "层数 3");
-        Hover(lastDuplicate.GetGlobalRect().GetCenter()); Expect(duplicate.Name, "层数 19");
+        Hover(duplicateIcon.GetGlobalRect().GetCenter()); Expect("中毒 ×3", "获得 3 层五行减益");
+        Hover(lastDuplicate.GetGlobalRect().GetCenter()); Expect("中毒 ×19", "获得 19 层五行减益");
         actor.Submit(fixture with { Buffs = new[] { unnamed, duplicate } });
         if (Tip() != null || list.GetChildCount() != 2) throw new InvalidOperationException("重复标识的旧命中仍存在。");
+
+        var damage = Buff("All_DamageIn_Changed", 5);
+        actor.Submit(fixture with { Buffs = new[] { damage } });
+        await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        var damageIcon = list.GetChild<TextureRect>(0);
+        Hover(damageIcon.GetGlobalRect().GetCenter());
+        Expect(damage.Name, "受到的伤害 +5");
+        actor.Submit(fixture with { Buffs = new[] { damage with { Stacks = -5 } } });
+        Expect(damage.Name, "受到的伤害 -5");
+        if (!damageIcon.GetChild<Label>(0).Visible || damageIcon.GetChild<Label>(0).Text != "-5")
+            throw new InvalidOperationException("负层数角标未跟随提示更新。");
 
         var overflow = Enumerable.Range(1, 12).Select(index => second with
         {
@@ -142,7 +181,7 @@ internal static class ObserverDetailFixture
             !lastIcon.GetGlobalRect().Encloses(lastStacks.GetGlobalRect()) || lastStacks.Text != "12")
             throw new InvalidOperationException($"滚动到末尾后，最后一个图标或角标显示不全。状态栏 {scroll.GetGlobalRect()}，图标 {lastIcon.GetGlobalRect()}，角标 {lastStacks.GetGlobalRect()}。");
         Hover(lastStacks.GetGlobalRect().End - new Vector2(6, 6));
-        Expect(overflow[^1].Name, overflow[^1].Id, "层数 12");
+        Expect($"{overflow[^1].Name} ×12", "获得 12 层五行减益");
         await Screenshot(view, directory, "detail-buff-overflow");
         actor.Submit(npc);
         pack.Submit(npc, snapshot.TicksPerBatch, false);

@@ -6,6 +6,7 @@ using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.World;
+using Xianxia.Client.Exploration;
 
 namespace Xianxia.Client;
 
@@ -34,6 +35,7 @@ public partial class GameBootstrap : Node
     private static GameBootstrap? _instance;
     private readonly ClientAssetPool _assetInstances = new();
     private readonly ClientAssets assets = new();
+    private ExplorationSession? loadedGame;
     private bool _changingScene;
     private bool _running;
     private bool _ownsWorld;
@@ -55,6 +57,8 @@ public partial class GameBootstrap : Node
     internal static string ResolveDataRoot() => OS.HasFeature("editor")
         ? ProjectSettings.GlobalizePath("res://UnityWorld")
         : Path.GetDirectoryName(OS.GetExecutablePath()) ?? throw new InvalidOperationException("无法定位游戏数据根目录。");
+
+    internal static string SaveDirectory => ProjectSettings.GlobalizePath("user://Saves");
 
     /// <summary>Explicit mode first, actual requested scene next, project default only as the final fallback.</summary>
     public static ClientHostMode ResolveHostMode(string[] userArgs, string[] engineArgs, string? currentScene, string? defaultScene)
@@ -190,7 +194,20 @@ public partial class GameBootstrap : Node
     /// <summary>切换前先交给目标宿主模式，旧页面的退出回调仍然只释放自己的资源。</summary>
     public static void OpenTool(ClientHostMode target) => _instance?.Navigate(target);
 
-    private void Navigate(ClientHostMode target)
+    internal static void LoadGame(string slot)
+    {
+        if (CurrentMode == ClientHostMode.TestHome) _instance!.Navigate(ClientHostMode.NewGame, slot);
+    }
+
+    // 正式探索只接手一次。读档失败时首页不会切换场景，只有主动开新局才走出生流程。
+    internal static ExplorationSession EnterGame()
+    {
+        var session = _instance!.loadedGame;
+        _instance.loadedGame = null;
+        return session ?? ExplorationSession.OpenNewGame();
+    }
+
+    private void Navigate(ClientHostMode target, string? slot = null)
     {
         string scene = target switch
         {
@@ -208,18 +225,34 @@ public partial class GameBootstrap : Node
         var tree = GetTree();
         if (_changingScene || tree.CurrentScene?.SceneFilePath == scene) return;
         var previous = CurrentMode;
-        CurrentMode = target;
         _changingScene = true;
-        var error = tree.ChangeSceneToFile(scene);
-        if (error != Error.Ok)
+        var error = Error.Failed;
+        try
         {
-            CurrentMode = previous;
-            _changingScene = false;
+            if (slot != null) loadedGame = ExplorationSession.Load(slot);
+            CurrentMode = target;
+            error = tree.ChangeSceneToFile(scene);
+            if (error == Error.Ok) return;
+            if (slot != null) throw new InvalidOperationException($"无法进入探索场景：{error}");
             GD.PushError($"无法切换到场景 {scene}：{error}");
+        }
+        finally
+        {
+            if (error != Error.Ok)
+            {
+                CurrentMode = previous;
+                FinishNavigation();
+            }
         }
     }
 
-    private void FinishNavigation() => _changingScene = false;
+    private void FinishNavigation()
+    {
+        // 场景未能接手时，由宿主收回临时持有的世界。
+        loadedGame?.Dispose();
+        loadedGame = null;
+        _changingScene = false;
+    }
 
     /// <summary>使用物理帧步长推进引擎无关的世界逻辑。</summary>
     public override void _PhysicsProcess(double delta)
@@ -231,6 +264,8 @@ public partial class GameBootstrap : Node
     public override void _ExitTree()
     {
         GetTree().SceneChanged -= FinishNavigation;
+        loadedGame?.Dispose();
+        loadedGame = null;
         _instance = null;
         _running = false;
         _assetInstances.Dispose();

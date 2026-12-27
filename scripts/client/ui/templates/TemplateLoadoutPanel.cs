@@ -78,7 +78,23 @@ public partial class TemplateLoadoutPanel : VBoxContainer
         _actorName.Text = draft == null ? "选择一个模板" : DefinitionName(draft.NpcFields);
         Clear(_unplaced);
         if (draft == null) return;
-        foreach (var entry in draft.Entries.Where(entry => entry.Position == null))
+        // 当前目录换形后，失去全部落点的牌也要有可拖动的入口，原条目保留到重新摆放。
+        NpcBackpackData? layout = null;
+        try { layout = draft.GetLayout(catalog); }
+        catch (InvalidOperationException) { /* 具体原因由模板预检展示。 */ }
+        bool NeedsPosition(TemplateCardEntry entry)
+        {
+            if (entry.Position is not { } position) return true;
+            if (layout == null || catalog.GetCard(entry.CardDefineId) is not { } card) return false;
+            try
+            {
+                var shape = BackpackCoordinates.RotateShape(card, catalog.GetShape, entry.Rotation, out _);
+                return BackpackCoordinates.GetCells(position, shape, layout.MainOrigin)
+                    .Any(cell => !layout.Cells.ContainsKey((cell.X, cell.Y)));
+            }
+            catch (InvalidOperationException) { return true; }
+        }
+        foreach (var entry in draft.Entries.Where(NeedsPosition))
         {
             var card = catalog.GetCard(entry.CardDefineId);
             string id = entry.EntryId;

@@ -14,7 +14,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>待处理的场上卡增删队列</summary>
         private readonly Queue<(StageFieldChangeType Type, StageCard Card,
-            PresentationOrigin Origin, string RemovalReason)> fieldChanges = new();
+            PresentationOrigin Origin, (long ChainId, List<int> Path)? Activation, string RemovalReason)> fieldChanges = new();
 
         /// <summary>返回本角色当前的场上卡列表</summary>
         public List<StageCard> GetField()
@@ -92,7 +92,7 @@ namespace UnityWorld.Game.Domain
         internal void QueueCardRemoval(StageCard card, string reason)
         {
             if (IsRemovalProtected(card)) return;
-            fieldChanges.Enqueue((StageFieldChangeType.Remove, card, Scene.CapturePresentationOrigin(), reason));
+            fieldChanges.Enqueue((StageFieldChangeType.Remove, card, Scene.CapturePresentationOrigin(), Scene.CaptureActivation(), reason));
             if (Field.Contains(card)) Scene.MarkPresentationEffect();
         }
 
@@ -102,7 +102,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>把卡牌入场请求连同回放来源入队</summary>
         public void AddStageCard(StageCard card)
         {
-            fieldChanges.Enqueue((StageFieldChangeType.Add, card, Scene.CapturePresentationOrigin(), ""));
+            fieldChanges.Enqueue((StageFieldChangeType.Add, card, Scene.CapturePresentationOrigin(), Scene.CaptureActivation(), ""));
             if (Scene.PresentationRecordingEnabled && CanObserveAdd(card)) Scene.MarkPresentationEffect();
         }
         // 只做无副作用的请求有效性检查；验证失败仍由原 DealFieldChange 路径负责抛出。
@@ -246,8 +246,9 @@ namespace UnityWorld.Game.Domain
         {
             while (fieldChanges.Count > 0)
             {
-                var (changeType, card, origin, removalReason) = fieldChanges.Dequeue();
+                var (changeType, card, origin, activation, removalReason) = fieldChanges.Dequeue();
                 using var presentationOrigin = Scene.EnterPresentationOrigin(origin);
+                using var activationOrigin = Scene.EnterDeferredActivation(activation);
                 switch (changeType)
                 {
                     case StageFieldChangeType.Add:

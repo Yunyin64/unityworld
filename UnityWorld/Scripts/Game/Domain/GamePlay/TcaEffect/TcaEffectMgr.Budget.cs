@@ -40,7 +40,7 @@ namespace UnityWorld.Game.Domain
                 if (cost != default) return (null, "常驻被动应使用空费用。");
                 return ((space, 0, space), "");
             }
-            if (cost == default) return (null, "主动卡至少需要一份费用。");
+            if (cost == default) return (null, "付费卡至少需要一份费用。");
             var row = snapshot.Costs.FindEnabled(cost);
             if (row == null) return (null, $"费用 {cost} 未配置或已停用。");
             if (equal && size != row.Total || totals != null && !totals.Contains(row.Total))
@@ -124,13 +124,13 @@ namespace UnityWorld.Game.Domain
             if (passive && fixedCost.HasValue && fixedCost.Value != default)
                 throw new InvalidDataException("常驻被动应使用空费用。");
             if (!passive && fixedCost.HasValue && fixedCost.Value == default)
-                throw new InvalidDataException("主动卡至少需要一份费用。");
+                throw new InvalidDataException("付费卡至少需要一份费用。");
             if (!passive && fixedCost.HasValue) costs.GetScore(fixedCost.Value);
             var rows = costs.Patterns.Where(row => row.Score.HasValue && (totals == null || totals.Contains(row.Total))
                 && (fixedCost.HasValue ? row == costs.Find(fixedCost.Value) : row.Weight > 0)).ToArray();
             if (!passive && rows.Length == 0) throw new InvalidDataException("费用没有可用的已定价候选，请检查范围、锁定项和权重。");
 
-            bool Fits(ShapeDefine shape) => shape.Score.HasValue && (size == null || shape.Cells.Count == size)
+            bool Fits(ShapeDefine shape) => shape.Type == ShapeType.Card && shape.Score.HasValue && (size == null || shape.Cells.Count == size)
                 && ShapeDefine.HasValidBody(shape.Cells) && ShapeDefine.HasValidExpansion(shape.Cells, shape.ExpansionCells)
                 && (passive || !equal || rows.Any(row => row.Total == shape.Cells.Count));
             ShapeDefine selected;

@@ -66,7 +66,7 @@ namespace UnityWorld.Game.Domain
             foreach (var key in mana.Keys)
                 if (!ElementType.IsKnownCostKey(key))
                     issues.Add($"费用键 {key} 未注册。");
-            foreach (var keyword in data.Keywords ?? [])
+            foreach (var keyword in card.GetKeywords())
                 if (string.IsNullOrWhiteSpace(keyword) || GameDataMgr.Instance.Keywords.Get(keyword) == null)
                     issues.Add($"关键词 {keyword} 未注册。");
             if (card.IsAmount && data.AmountMax <= 0)
@@ -76,15 +76,15 @@ namespace UnityWorld.Game.Domain
 
             var shape = data.Shape;
             if (!ShapeDefine.HasValidBody(shape))
-                issues.Add($"形状 {data.SizeShape} 必须有本体格，两轴各自归零且无重复。");
+                issues.Add($"形状 {data.SizeShape} 必须有本体格，且无重复。");
             else if (!ShapeDefine.HasValidExpansion(shape, data.ExpansionCells))
                 issues.Add($"形状 {data.SizeShape} 的扩展格缺失、重复或与本体重叠。");
-            bool validMain = CardKeywordRoles.TryGetMain(data.Keywords, GameDataMgr.Instance.Keywords.Get, out var main, out var mainError);
-            if (!validMain)
-                issues.Add(mainError);
-            else if (main != "Passive" && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
-                issues.Add("主动卡至少需要一份灵元，且各项需求须为正数。");
-            if (card.IsZhaoShi && validMain && main != "Active")
+            var main = card.MainKeyword;
+            if (main != "Passive" && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
+                issues.Add("付费卡至少需要一份灵元，且各项需求须为正数。");
+            if (GameDataMgr.Instance.Keywords.Get(main).UsesEventTrigger && card.StartsContest)
+                issues.Add("事件发动的卡不能发起拼点。");
+            if (card.IsZhaoShi && main != "Active")
                 issues.Add("招式必须使用 Active 主词。");
             if (issues.Count == 0) return (true, []);
             return (false, [$"卡 {card.DefineId}/{card.Id}：" + string.Join("；", issues)]);
@@ -100,25 +100,28 @@ namespace UnityWorld.Game.Domain
             return GetData(npc.Id);
         }
 
-        /// <summary>移除角色持有的卡实例，清理配装、修炼索引和实例登记。</summary>
+        /// <summary>移除指定持卡及其专属招式。只有失去当前主功法才撤销道途。</summary>
         public void RemoveCard(Npc npc, int cardId)
         {
             var data = GetWorldData(npc);
-            if (!data.AllCardIds.Contains(cardId)) return;
+            var card = data.AllCards.SingleOrDefault(held => held.Id == cardId);
+            if (card == null) return;
 
             var manager = NpcMgr.Instance;
-            bool clearedLoadout = manager.BackpackSystem.ClearLoadoutIfEquipped(npc, cardId);
-            data = GetWorldData(npc);
-            data.AllCardIds.Remove(cardId);
-            data.AllCards.RemoveAll(card => card.Id == cardId);
-            data.Reserve.Remove(cardId);
-            data.EquippedFaBao.Remove(cardId);
-            npc.GongFaData.AllSlotCardIds.Remove(cardId);
-            npc.GongFaData.ActiveSlotCardIds.Remove(cardId);
-            npc.PracticeData.NowGongFaCardIds.RemoveAll(id => id == cardId);
-            CardMgr.Instance.UnregisterCard(cardId);
+            bool lostMain = data.MainGongFaCardId == cardId;
+            // 卸装时保留的招式仍属于这件装备，失去装备时一并注销。
+            var removed = data.AllCards.Where(c => c.ParentCardId == cardId && c.IsZhaoShi)
+                .Select(c => c.Id).ToHashSet();
+            removed.Add(cardId);
+            data = manager.BackpackSystem.DetachLostCards(npc, data, card, removed);
+            data.AllCardIds.RemoveAll(removed.Contains);
+            data.AllCards.RemoveAll(c => removed.Contains(c.Id));
+            npc.GongFaData.AllSlotCardIds.RemoveAll(removed.Contains);
+            npc.GongFaData.ActiveSlotCardIds.RemoveAll(removed.Contains);
+            npc.PracticeData.NowGongFaCardIds.RemoveAll(removed.Contains);
+            foreach (int id in removed) CardMgr.Instance.UnregisterCard(id);
 
-            if (clearedLoadout) manager.CultivationSystem.SyncPracticePath(npc, PracticePath.None);
+            if (lostMain) manager.CultivationSystem.SyncPracticePath(npc, PracticePath.None);
         }
 
         /// <summary>更新上场标记；已选主功法时要求背包已有卡位。</summary>

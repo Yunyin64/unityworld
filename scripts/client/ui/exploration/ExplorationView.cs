@@ -2,6 +2,7 @@ using System;
 using Godot;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.Save;
 using Xianxia.Client.Battle;
 using Xianxia.Client.Exploration;
 using Xianxia.Client.UI.Practice;
@@ -20,23 +21,26 @@ public partial class ExplorationView : Control
     private PracticePreparation? practicePage;
     private BehaviorCard? practiceCard;
     private ExplorationSnapshot? pausedJourney;
+    private ExplorationSnapshot? saveSnapshot;
     private ExplorationHud _hud = null!;
     private Timer _weekTimer = null!;
     private ExplorationSnapshot? _scheduledWeek;
     private TileId _selected;
     private bool _submitting, _automatic = true, _autoPaused;
+    private bool InputBlocked => _submitting || characterWindow != null || saveSnapshot != null;
     private Recruitment? recruitment;
     private Button? recruitmentButton;
     private TemplateSpinePreview? recruitPortrait;
 
-    /// <summary>在新局、地图测试和收徒测试之间复用场景，每次只打开一个会话。</summary>
+    /// <summary>正式游戏、地图测试和收徒测试复用场景，每次只打开一个会话。</summary>
     public override void _Ready()
     {
         if (GameBootstrap.CurrentMode is not (ClientHostMode.NewGame or ClientHostMode.Exploration or ClientHostMode.Recruitment)) return;
-        bool newGame = GameBootstrap.CurrentMode == ClientHostMode.NewGame;
+        // 从首页开新局和读档都使用正式玩家入口。
+        bool playerGame = GameBootstrap.CurrentMode == ClientHostMode.NewGame;
         GetNode<TextureRect>("Mist").SelfModulate = UiPalette.Get("world.mist");
         GetNode<Button>("%ReturnHome").Pressed += GameBootstrap.OpenHome;
-        GetNode<Button>("%OpenRecruitment").Visible = !newGame;
+        GetNode<Button>("%OpenRecruitment").Visible = !playerGame;
         try
         {
             _art = new ExplorationArt();
@@ -48,25 +52,30 @@ public partial class ExplorationView : Control
             _map.TileSelected += SelectTile;
             _map.ZoomChanged += _hud.ShowZoom;
 
-            _session = newGame ? ExplorationSession.OpenNewGame() : ExplorationSession.Open();
+            _session = playerGame ? GameBootstrap.EnterGame() : ExplorationSession.Open();
             var state = _session.Snapshot;
             _selected = state.Position;
-            if (newGame)
+            if (playerGame)
             {
+                // 读档只恢复已提交的行程。玩家点「继续」或重新选「自动」后才走下一周。
+                if (state.CanContinueJourney) _automatic = false;
                 characterCell = GetNode<CharacterCell>("%CharacterCell");
                 characterCell.ZoomRequested += _map.ChangeZoom;
                 characterCell.CharacterRequested += OpenCharacterWindow;
                 _map.CellBlendChanged += ShowCellBlend;
                 _hud.Cards!.CardSelected += SelectBehaviorCard;
+                _hud.SaveGame.Pressed += OpenSave;
+                _hud.SaveDialog.Confirmed += ConfirmSave;
+                _hud.SaveDialog.Canceled += CloseSave;
                 ListenForStories();
             }
             Present(state);
-            if (newGame)
+            if (playerGame)
             {
                 _map.StartInCell();
                 ShowPendingStory();
             }
-            if (!newGame)
+            else
             {
                 recruitmentButton = GetNode<Button>("%OpenRecruitment");
                 recruitmentButton.Pressed += OpenRecruitment;
@@ -90,13 +99,85 @@ public partial class ExplorationView : Control
         }
     }
 
+    // 保存窗口和人物窗口都暂停同一份预约，期间到达的旧 Timeout 不能提交行程。
+    private void PauseJourney()
+    {
+        pausedJourney = _scheduledWeek;
+        _scheduledWeek = null;
+        _weekTimer.Stop();
+    }
+
+    private bool CanSaveHere => !_submitting && characterWindow == null && combatOpponent == null && combatOutcome == null &&
+        _hud.SaveGame.IsVisibleInTree() && !_map.IsTravelAnimating && (_map.InCharacterCell || characterCell?.Visible == false);
+
+    private void OpenSave()
+    {
+        if (_session == null || characterCell == null || saveSnapshot != null || !CanSaveHere) return;
+        if (!_session.CanSave(_session.Snapshot))
+        {
+            NewActorNotice().Open("当前修士还有未完成的行动，暂时无法保存。", _map, characterCell);
+            return;
+        }
+        saveSnapshot = _session.Snapshot;
+        PauseJourney();
+        try
+        {
+            _hud.OpenSaveDialog(SaveMgr.ListSlots(GameBootstrap.SaveDirectory), _session.SaveSlot);
+        }
+        catch (Exception error)
+        {
+            CloseSave();
+            NewActorNotice().Open($"无法打开存档列表：{error.Message}", _map, characterCell);
+            GD.PushError(error.ToString());
+        }
+    }
+
+    private void ConfirmSave()
+    {
+        // 窗口打开后状态也可能变化。只接受本次确认，不排队补写。
+        if (saveSnapshot == null || !_hud.SaveDialog.Visible || _session == null || characterCell == null || !CanSaveHere) return;
+        string slot = _hud.SelectedSlot;
+        if (slot.Length == 0)
+        {
+            _hud.ShowSaveMessage("请先输入存档名。");
+            return;
+        }
+        _submitting = true;
+        try
+        {
+            _session.Save(saveSnapshot, slot, overwrite: !_hud.NewSlot);
+        }
+        catch (Exception error)
+        {
+            _hud.ShowSaveMessage($"保存失败：{error.Message}");
+            GD.PushError(error.ToString());
+            return;
+        }
+        finally { _submitting = false; }
+
+        CloseSave();
+        NewActorNotice().Open($"已保存「{slot}」", _map, characterCell);
+    }
+
+    private void CloseSave()
+    {
+        if (saveSnapshot == null || _submitting) return;
+        var expected = saveSnapshot;
+        saveSnapshot = null;
+        _hud.SaveDialog.Hide();
+        if (ReferenceEquals(pausedJourney, expected) && _session?.CanSave(expected) == true)
+            ScheduleNextWeek(expected);
+        pausedJourney = null;
+        ShowPendingStory();
+    }
+
     private void OpenCharacterWindow(string key) => OpenWindow(key, null);
 
     // 人物菜单只在近景使用，修炼、探索和事件答复共用两种视角。
     private void OpenWindow(string key, BehaviorCard? action, StoryPrompt? prompt = null)
     {
-        if (_session == null || characterCell == null || (action == null && prompt == null && !_map.InCharacterCell) ||
-            _submitting || characterWindow != null) return;
+        if (_session == null || characterCell == null || InputBlocked ||
+            (action == null && prompt == null && !_map.InCharacterCell)) return;
         string path = key switch
         {
             "info" => "res://scenes/exploration/CharacterInfo.tscn",
@@ -119,9 +200,7 @@ public partial class ExplorationView : Control
 
         // 保留原场景和行程，只暂停已经预约的续行。窗口独占鼠标和键盘焦点。
         diagnostic.Hide();
-        pausedJourney = _scheduledWeek;
-        _scheduledWeek = null;
-        _weekTimer.Stop();
+        PauseJourney();
         GetNode<Control>("Hud").Hide();
         characterCell.SetInteractive(false);
         characterCell.MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
@@ -397,7 +476,7 @@ public partial class ExplorationView : Control
 
     private void SelectTile(TileId tile)
     {
-        if (_session == null || _submitting || characterWindow != null) return;
+        if (_session == null || InputBlocked) return;
         var state = _session.Snapshot;
         if (!state.Tiles.ContainsKey(tile)) return;
         if (tile != _selected)
@@ -433,17 +512,18 @@ public partial class ExplorationView : Control
 
     private void SelectBehaviorCard(int npcId, int cardId)
     {
-        if (_session == null || _submitting || characterWindow != null || _session.Snapshot.NpcId != npcId) return;
+        if (_session == null || InputBlocked || _session.Snapshot.NpcId != npcId) return;
         if (_hud.SelectCard(_session.Snapshot, cardId) is not { } selected) return;
         var definition = BehaviorCardDataMgr.Instance.Get(selected.DefineId);
         if (definition is not { IsBasicAction: true }) return;
         if (definition.BehaviorId == PracticeBehavior.BehaviorIdConstant) OpenWindow("practice", selected);
         else if (definition.BehaviorId == ExploreBehavior.BehaviorIdConstant) Explore(selected);
+        else if (definition.BehaviorId == Train.HealBehaviorId) Heal(selected);
     }
 
     private void SetAutomatic(bool enabled)
     {
-        if (_session == null || _automatic == enabled) return;
+        if (_session == null || InputBlocked || _automatic == enabled) return;
         _automatic = enabled;
         var state = _session.Snapshot;
         _autoPaused = state.CanContinueJourney && !(state.Speed > 0);
@@ -461,7 +541,7 @@ public partial class ExplorationView : Control
     {
         _weekTimer.Stop();
         _scheduledWeek = null;
-        if (!_automatic || _autoPaused || !state.CanContinueJourney) return;
+        if (saveSnapshot != null || !_automatic || _autoPaused || !state.CanContinueJourney) return;
 
         // 每次只预约当前行程的下一周，给玩家留出查看进度、切到手动的时间。
         _scheduledWeek = state;
@@ -478,7 +558,7 @@ public partial class ExplorationView : Control
 
     private void Submit(ExplorationSnapshot expected, TileId? destination)
     {
-        if (_session == null || _submitting || characterWindow != null) return;
+        if (_session == null || InputBlocked) return;
         _submitting = true;
         try
         {
@@ -522,6 +602,10 @@ public partial class ExplorationView : Control
         }
         if (characterCell != null)
         {
+            _hud.SaveGame.Pressed -= OpenSave;
+            _hud.SaveDialog.Confirmed -= ConfirmSave;
+            _hud.SaveDialog.Canceled -= CloseSave;
+            saveSnapshot = null;
             if (_hud.Cards is { } cards)
             {
                 cards.CardSelected -= SelectBehaviorCard;

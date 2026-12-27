@@ -8,7 +8,7 @@ namespace UnityWorld.Game.Domain
     {
         /// <summary>持有卡实例 Id，不是卡定义 Id。</summary>
         public int CardId { get; set; }
-        /// <summary>相对背包原点的 1 起始锚点，包外候补的坐标可以小于 1。</summary>
+        /// <summary>卡牌局部零点的公开位置。即使本体全在包内，中心也可在包外。</summary>
         public BackpackPosition? Position { get; set; }
         /// <summary>配装时相对于原始卡形的顺时针旋转次数。</summary>
         public BackpackRotation Rotation { get; set; }
@@ -38,6 +38,8 @@ namespace UnityWorld.Game.Domain
         public PracticePath Path { get; set; }
         /// <summary>原主包在当前布局内的内部原点。</summary>
         public BackpackCell MainOrigin { get; set; }
+        /// <summary>背包与主功法共同的中心，已计入拼接平移。</summary>
+        public BackpackCell Center { get; set; }
         /// <summary>从格子标记取得装备格。</summary>
         public IEnumerable<BackpackCell> EquipmentCells => Cells.Values.Where(cell => cell.IsEquipCell);
         /// <summary>从格子标记取得本命物提供的额外空间。</summary>
@@ -46,7 +48,7 @@ namespace UnityWorld.Game.Domain
         public List<NpcBackpackEntry> PlacedCards { get; set; } = [];
         /// <summary>待自动落位的伤口及其相对主包原点的战末坐标，战末无占格时坐标为空。</summary>
         public Dictionary<int, BackpackCell?> PendingWounds { get; set; } = [];
-        /// <summary>查询上场或备战摆放的锚点，未摆放时返回 null。</summary>
+        /// <summary>查询上场或备战摆放的中心，未摆放时返回 null。</summary>
         public BackpackPosition? GetPosition(int cardId) => PlacedCards.SingleOrDefault(entry => entry.CardId == cardId)?.Position;
         /// <summary>取得上场或备战摆放的朝向。</summary>
         public BackpackRotation? GetRotation(int cardId) => PlacedCards.SingleOrDefault(entry => entry.CardId == cardId)?.Rotation;
@@ -55,8 +57,7 @@ namespace UnityWorld.Game.Domain
         public BackpackLevelDefine ToLevelDefinition(int level = 1, CultivationDefine? main = null) => new()
         {
             Level = level, Width = Width, Height = Height,
-            ScanCenter = main?.GetBackpackDefinition(level).ScanCenter is { } c
-                ? new(c.X + MainOrigin.X, c.Y + MainOrigin.Y) : null,
+            Center = Center, ScanCenter = main?.ScanMode == BackpackScanMode.Outward ? Center : null,
             ValidCells = ValidCells, MainCardCells = MainCardCells,
             CellOverrides = EquipmentCells.Select(cell => new BackpackCellDefine { X = cell.X, Y = cell.Y, IsEquipCell = true }).ToList()
         };
@@ -66,7 +67,7 @@ namespace UnityWorld.Game.Domain
         {
             Width = Width, Height = Height,
             Cells = new(Cells),
-            Path = Path, MainOrigin = MainOrigin,
+            Path = Path, MainOrigin = MainOrigin, Center = Center,
             PlacedCards = PlacedCards.Select(entry => entry.Clone()).ToList(),
             PendingWounds = new(PendingWounds)
         };

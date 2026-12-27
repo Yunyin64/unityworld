@@ -22,6 +22,7 @@ public sealed record WorldCalendarTransition
 public sealed class WorldCalendar
 {
     private bool _isAdvancing;
+    internal bool IsAdvancing => _isAdvancing;
 
     // 日期内部只保存已过周数；不另存可与它发生分歧的年、月或累计秒数。
     public WorldDate CurrentDate { get; private set; }
@@ -46,6 +47,8 @@ public sealed class WorldCalendar
     // 只防同一份周历在同步回调中递归推进。普通世界操作无需查询周历状态。
     internal WorldCalendarTransition AdvanceWeek(Action<WorldCalendarTransition>? settle)
     {
+        if (WorldMgr.IsSavingOrLoading && ReferenceEquals(this, WorldTime.Calendar))
+            throw new InvalidOperationException(WorldMgr.SaveBusyMessage);
         if (_isAdvancing)
             throw new InvalidOperationException("不能在同一次过周中递归推进日期。");
 

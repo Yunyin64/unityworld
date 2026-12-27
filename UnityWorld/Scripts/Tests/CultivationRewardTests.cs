@@ -15,10 +15,11 @@ internal static partial class CultivationRewardTests
         if (!condition) throw new InvalidOperationException("功法奖励断言失败：" + detail);
     }
 
-    // 独立夹具沿用玄锐诀的真实三个节点，生产数据在编辑器测试中仍可验证原固定奖励。
+    // 抽选与失败重试使用独立的三个节点，不从正式功法拷贝进度或奖励。
     internal static CultivationDefine MetalFixture(string id) => new()
     {
-        ID = id, DisplayName = "玄锐诀", ScanMode = BackpackScanMode.TopDown, MaxPoint = 100,
+        ID = id, DisplayName = "金系抽选样本", PathType = PracticePath.Ling,
+        ScanMode = BackpackScanMode.TopDown, BackpackShape = "Rect5", MaxPoint = 100,
         Points = [
             new() { Threshold = 25, RefId = "card_jin_slash" },
             new() { Threshold = 50, Type = CultivationPointType.CardDraw, RequiredTags = ["验收金", "验收攻击"] },
@@ -43,19 +44,6 @@ internal static partial class CultivationRewardTests
             WriteWeekFixture(data);
             string methodsFile = Path.Combine(data, "Practice", "GongFa", "reward-fixtures.json");
             var method = MetalFixture("test_reward_metal");
-            foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(methodsFile)!, "*.json"))
-            {
-                string json = File.ReadAllText(file);
-                if (string.IsNullOrWhiteSpace(json)) continue;
-                var sourceMetal = JsonSerializer.Deserialize<CultivationDefine[]>(json, Json)
-                    ?.FirstOrDefault(d => d.ID == "jin_fa");
-                if (sourceMetal == null) continue;
-                Check(sourceMetal.Points[1].RefId == "card_jin_needle", "正式玄锐诀 50 点固定给金针");
-                sourceMetal.ID = method.ID;
-                sourceMetal.Points[1] = method.Points[1];
-                method = sourceMetal;
-                break;
-            }
             var second = MetalFixture("test_reward_second");
             void SaveMethods() => File.WriteAllText(methodsFile, JsonSerializer.Serialize(new[] { method, second }, Json));
             SaveMethods();
@@ -119,8 +107,23 @@ internal static partial class CultivationRewardTests
             Check(string.IsNullOrEmpty(cycle.Points[1].RefId) &&
                 cycle.Points[1].StatModifiers is [{ StatId: "ManaDrawCost", Type: UnityWorld.Core.ModifierType.Flat, Value: 1 }],
                 "轮转功直接配置每轮基础抽灵加一");
-            Check(CultivationDefineMgr.Instance.Get("jin_fa").Points.All(p => p.Type == CultivationPointType.Card),
+            Check(CultivationDefineMgr.Instance.Get("Ling_ShaRui").Points.All(p => p.Type == CultivationPointType.Card),
                 "全固定功法正常加载");
+            foreach (var (id, element) in new[] { ("Ling_XuanRui", "Jin"), ("Ling_XuanSheng", "Mu"),
+                ("Ling_XuanHai", "Shui"), ("Ling_XuanYan", "Huo"), ("Ling_XuanDe", "Tu") })
+            {
+                var book = CultivationDefineMgr.Instance.Get(id);
+                var nodes = book.Points.GroupBy(p => p.Threshold).OrderBy(g => g.Key).ToArray();
+                string suffix = element.ToLowerInvariant();
+                Check(nodes.Length == 6 && nodes[0].Key > 0 && nodes[^1].Key == book.MaxPoint &&
+                    nodes.SelectMany(g => g.Where(p => p.Type == CultivationPointType.Card)).Select(p => p.RefId)
+                        .SequenceEqual([$"card_basic_buff_{suffix}", $"card_ling_yu_qi_{suffix}",
+                            $"card_ling_xuan_shield_{suffix}", "card_ling_hua_ling", $"card_ling_xuan_shot_{suffix}"]) &&
+                    nodes.Select(g => g.Count(p => p.Type == CultivationPointType.CardDraw)).SequenceEqual([0, 1, 1, 1, 0, 0]) &&
+                    nodes[0].Single(p => p.Type == CultivationPointType.Modifier).StatModifiers.Single().StatId == $"Affinity{element}" &&
+                    nodes[^1].Single().StatModifiers.Single().StatId == "QiGan",
+                    $"{id}有六个非零节点，五张固定法术、三次抽选及两项属性奖励");
+            }
             Console.WriteLine("CULTIVATION_REWARD_CONFIG_OK");
             string picked = BirthMatrix();
             WorldMgr.End();

@@ -51,7 +51,7 @@ namespace UnityWorld.Game.Domain
             contestData.ContestValue = contestData.FinalValue;
             if (contestType == ContestType.SheJi)
             {
-                if (!GetKeywords().Contains("SheJi")) GetKeywords().Add("SheJi");
+                AddKeyword("SheJi");
                 Owner.RowContest = (contestData, null, Owner.GetTarget());
             }
             else if (previous != null)

@@ -217,7 +217,7 @@ public partial class PlayerCardLoadout
             foreach (var card in snapshot!.Cards.Where(card => card.IsVital || card.Id == movedCardId))
             {
                 if (!cards.Field.Contains(card.Id) || card.Id == cards.MainGongFaCardId || card.ExpansionCells.Count == 0 || card.Card is not { } instance ||
-                    !NpcSystemBackpack.CanBeVitalItem(instance.BaseData.Keywords) || layout.GetPosition(card.Id) is not { } at) continue;
+                    !NpcSystemBackpack.CanBeVitalItem(instance.GetKeywords()) || layout.GetPosition(card.Id) is not { } at) continue;
                 var candidate = card with { Rotation = layout.GetRotation(card.Id) ?? card.Rotation };
                 if (NpcSystemBackpack.JoinVitalItem(main, layout.MainOrigin, at, candidate.Shape, candidate.ExpansionCells) is { } joined)
                     attachments.Add(joined);
@@ -286,19 +286,19 @@ public partial class PlayerCardLoadout
                 var shape = card.Shape;
 
                 // 自动找位只服务预览。招式放不下时保留待摆项，点保存再报错。
-                var at = layout.Cells.Values.Select(BackpackCoordinates.ToPosition).FirstOrDefault(position =>
-                    DraftCells(position, shape, layout.MainOrigin).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)));
+                var at = BackpackCoordinates.FindPlacements(layout.Cells, shape, occupied.Contains, layout.MainOrigin)
+                    .Select(position => (BackpackPosition?)position).FirstOrDefault();
                 cards.Reserve.Remove(id);
                 if (!cards.Field.Contains(id)) cards.Field.Add(id);
-                if (at == default) continue;
-                SetDraftPosition(cards, layout, card, at);
-                occupied.UnionWith(DraftCells(at, shape, layout.MainOrigin));
+                if (!at.HasValue) continue;
+                SetDraftPosition(cards, layout, card, at.Value);
+                occupied.UnionWith(DraftCells(at.Value, shape, layout.MainOrigin));
             }
         }
     }
 
     private static IEnumerable<BackpackCell> DraftCells(BackpackPosition position, IReadOnlyList<BackpackCell> shape, BackpackCell origin)
-        => BackpackCoordinates.GetCells(new(position.X - 1, position.Y - 1), shape, shape, origin);
+        => BackpackCoordinates.GetCells(position, shape, origin);
 
     private void Save() => Save(replenishWounds: false);
 

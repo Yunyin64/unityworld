@@ -19,6 +19,8 @@ public sealed record PendingSnapshot(int CardId, string DefineId, string Name, s
 /// <summary>Already-existing NPC modifier values, without dynamic stat evaluation.</summary>
 public sealed record BuffSnapshot(string Id, string DefineId, string Name, int Stacks, float Duration, float RemainingTime, string ExpirePolicy)
 {
+    /// <summary>录制时的效果说明模板，独立试战窗口无需重新加载出战方的配置。</summary>
+    public string Desc { get; init; } = "";
     /// <summary>剩余的持有者轮数，包含当前轮。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? RemainingRounds { get; init; }
 }
@@ -31,6 +33,8 @@ public sealed record CardSnapshot(int Id, string DefineId, string Name, int Size
 {
     /// <summary>按本场朝向归一化的局部轴坐标，与合成盘上的实际占格区分。</summary>
     public required IReadOnlyList<BackpackCell> Shape { get; init; }
+    /// <summary>当前帧的内部中心，未落位时为空。</summary>
+    public CellSnapshot? Center { get; init; }
     /// <summary>本场卡牌相对于初始形状的朝向。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Rotation { get; init; }
     /// <summary>此实例是战前生效的装备。</summary>

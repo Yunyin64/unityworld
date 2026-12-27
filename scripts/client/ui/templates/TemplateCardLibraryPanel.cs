@@ -183,7 +183,7 @@ public partial class TemplateCardLibraryPanel : Panel
         Clear(list);
         if (shapes == null) return;
 
-        foreach (var shape in shapes.OrderBy(shape => shape.Cells?.Count ?? int.MaxValue))
+        foreach (var shape in shapes.Where(s => s.Type == ShapeType.Card).OrderBy(shape => shape.Cells?.Count ?? int.MaxValue))
         {
             var definition = new CardDefine { ID = shape.ID, SizeShape = shape.ID };
             List<BackpackCell> cells;

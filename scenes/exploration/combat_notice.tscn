@@ -25,3 +25,9 @@ layout_mode = 2
 alignment = 1
 theme_override_constants/h_separation = 10
 mouse_filter = 2
+
+[node name="Drops" type="HFlowContainer" parent="Text"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/h_separation = 10
+mouse_filter = 2

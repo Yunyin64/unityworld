@@ -172,7 +172,7 @@ public partial class TemplateEditorView : Control
         Revalidate();
         _library.SetTemplates(Catalog.Npcs, _personal, _draft, _readOnly);
         _cardLibrary.Bind(Catalog, _art, !_readOnly && _draft != null);
-        _cardLibrary.ShowShapeLibrary(authoredCard == null ? null : Catalog.Shapes);
+        _cardLibrary.ShowShapeLibrary(authoredCard == null ? null : Catalog.CardShapes.ToArray());
         RefreshOpponents();
         RefreshSelection();
     }

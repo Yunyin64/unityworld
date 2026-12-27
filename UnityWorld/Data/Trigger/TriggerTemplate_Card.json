@@ -18,8 +18,8 @@
   {
     "ID": "OnUse",
     "DisplayName": "卡牌发动后",
-    "desc": "{Subject}的卡牌在末格成功发动后",
-    "Explain": "{Subject}的卡牌在末格发动成功并提交灵元与本行额度后",
+    "desc": "{Subject}的卡牌成功发动后",
+    "Explain": "扫描发动和响应发动都在成功支付后通知一次。普通被动监听不算用卡。",
     "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 2 },
     "ParamDefs": [
       {

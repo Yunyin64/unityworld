@@ -9,7 +9,7 @@ namespace UnityWorld.Game.Domain;
 public sealed class KeywordMgr : IDomainMgrBase
 {
     private readonly string _baseDir;
-    private readonly Dictionary<string, (KeywordDefine Definition, LuaTable Behavior)> _entries = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (KeywordDefine Definition, LuaTable Behavior, bool Scan, bool Event)> _entries = new(StringComparer.Ordinal);
 
     /// <summary>当前世界的关键词管理器。</summary>
     public static KeywordMgr Instance { get; private set; }
@@ -44,7 +44,11 @@ public sealed class KeywordMgr : IDomainMgrBase
         if (GameDataMgr.Instance.Keywords.Get(id)?.IsMain == true && behavior["Lifecycle"] == null &&
             _entries.TryGetValue(id, out var previous))
             behavior["Lifecycle"] = previous.Behavior["Lifecycle"];
-        _entries[id] = (definition, behavior);
+        // 注册时读取主词提供的发动入口，避免每次分灵、每个 Tick 都跨 Lua 查表。
+        using var lifecycle = behavior["Lifecycle"] as LuaTable;
+        using var scan = lifecycle?["CanCommitScan"] as LuaFunction;
+        using var onEvent = lifecycle?["CanCommitEvent"] as LuaFunction;
+        _entries[id] = (definition, behavior, scan != null, onEvent != null);
     }
 
     /// <summary>枚举当前生效的关键词及其脚本来源。</summary>
@@ -55,6 +59,9 @@ public sealed class KeywordMgr : IDomainMgrBase
 
     /// <summary>从当前生效的关键词定义读取拼点能力。</summary>
     internal bool StartsContest(string id) => _entries.GetValueOrDefault(id).Definition?.StartsContest == true;
+
+    internal bool CanUseAtScan(string id) => _entries[id].Scan;
+    internal bool CanUseOnEvent(string id) => _entries[id].Event;
 
     /// <summary>
     /// 遍历所有已注册 Keyword，调用 CheckCondition(card)，

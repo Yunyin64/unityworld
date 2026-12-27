@@ -36,11 +36,11 @@
           "FaBao",
           "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone",
           "ZhaoShi",
-          "Passive"
+          "Passive", "Response"
         ],
-        "Labels": ["卡牌", "法宝卡", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "招式卡", "被动卡"],
+        "Labels": ["卡牌", "法宝卡", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "招式卡", "被动卡", "响应卡"],
         "Score": [
-          0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0, 0,
           0,
           0,
           0,
@@ -63,6 +63,16 @@
       }
     ],
     "LuaTemplate": "CheckManaCharged(ctx, \"{WantedElement}\", \"{Keyword}\", {OnlyFull})"
+  },
+  {
+    "ID": "cond_this_card_filled",
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "SourceCard", "AllowedTriggers": ["OnManaCharged"], "Multiplier": 0.75 },
+    "DisplayName": "本卡刚充满",
+    "Desc": "若本次充入使本卡蓄满",
+    "Explain": "只认本卡的最后一枚灵元。选择自己，其他同名卡充满或本卡解冻都不会触发。",
+    "Tags": ["灵元"],
+    "ParamDefs": [],
+    "LuaTemplate": "ctx.SourceCard == self.m_Self and CheckManaCharged(ctx, \"Any\", \"Any\", true)"
   },
   {
     "ID": "cond_check_wound_event",
@@ -242,11 +252,11 @@
           "FaBao",
           "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone",
           "ZhaoShi",
-          "Passive"
+          "Passive", "Response"
         ],
-        "Labels": ["卡牌", "法宝卡", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "招式卡", "被动卡"],
+        "Labels": ["卡牌", "法宝卡", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "招式卡", "被动卡", "响应卡"],
         "Score": [
-          0, 0, 0, 0, 0,
+          0, 0, 0, 0, 0, 0,
           0,
           0,
           0,

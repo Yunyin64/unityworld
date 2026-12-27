@@ -1,4 +1,7 @@
+using System.Collections;
 using UnityWorld.Core;
+using UnityWorld.Game.Save;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -30,7 +33,7 @@ namespace UnityWorld.Game.Domain
 
         // ── ISoulBase ────────────────────────────────────────
         /// <summary>灵魂数据（含 Rng）</summary>
-        public SoulData Soul { get; }
+        public SoulData Soul { get; private set; }
 
         // ── 内部数据 ─────────────────────────────────────────
         /// <summary>姓名和道号的候选字库</summary>
@@ -122,6 +125,21 @@ namespace UnityWorld.Game.Domain
         public void End()
         {
             Instance = null;
+        }
+
+        /// <summary>保存管理器灵魂的原身份和已生成值。</summary>
+        public IEnumerator Save()
+        {
+            SaveMgr.Write(nameof(GlyphMgr), nameof(Soul), Soul);
+            yield break;
+        }
+
+        /// <summary>读取灵魂数据并使用本次读档的新随机源。</summary>
+        public IEnumerator Load()
+        {
+            Soul = SaveMgr.Read<SoulData>(nameof(GlyphMgr), nameof(Soul));
+            _rng = WorldTime.NewRandom();
+            yield break;
         }
 
         /// <summary>生成性别、姓氏、名字和道号并写入出生上下文</summary>

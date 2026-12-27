@@ -1,3 +1,6 @@
+using UnityWorld.Core;
+using UnityWorld.Game.Save;
+
 namespace UnityWorld.Game.World
 {
     /// <summary>
@@ -27,11 +30,31 @@ namespace UnityWorld.Game.World
         /// <summary>仅推进游戏周历一周，不增加物理秒数，也不驱动管理器 Tick。</summary>
         public static WorldCalendarTransition AdvanceWeek() => Calendar.AdvanceWeek();
 
+        // 直接定位到存档日期，不通过 AdvanceWeek 补算。后续装配失败时仍可交还原周历及其订阅。
+        internal static Action Restore(SaveModel.WorldRecord world, Rng? future = null)
+        {
+            var previous = (Calendar, RandomSeed, CurrentTick, DeltaTime, TotalTime, futureRandom);
+            Calendar = new WorldCalendar(world.ElapsedWeeks);
+            RandomSeed = world.RandomSeed;
+            CurrentTick = world.CurrentTick;
+            DeltaTime = world.DeltaTime;
+            TotalTime = world.TotalTime;
+            futureRandom = future ?? new Rng();
+            return () => (Calendar, RandomSeed, CurrentTick, DeltaTime, TotalTime, futureRandom) = previous;
+        }
+
+        // 新局保留原有各用途的种子。读档只改变未决事件的随机流，不改变 WorldTime.RandomSeed。
+        private static Rng? futureRandom;
+        internal static int FutureSeed(int original) => futureRandom?.Range(1, int.MaxValue) ?? original;
+        internal static Rng NewRandom() => futureRandom == null ? new Rng() : new Rng(futureRandom.Range(1, int.MaxValue));
+        internal static void ReleaseRandom() => futureRandom = null;
+
         /// <summary>
         /// 推进旧物理秒时钟（由 WorldMgr.Tick 调用），不推进游戏周历。
         /// </summary>
         public static void Advance(float deltaTime)
         {
+            if (WorldMgr.IsSavingOrLoading) return;
             DeltaTime = deltaTime;
             TotalTime += deltaTime;
             CurrentTick++;
@@ -42,6 +65,7 @@ namespace UnityWorld.Game.World
         /// </summary>
         public static void Initialize(int randomSeed = 0)
         {
+            futureRandom = null;
             CurrentTick = 0;
             DeltaTime = 0f;
             TotalTime = 0f;

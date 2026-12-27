@@ -97,6 +97,12 @@ internal sealed class TcaSampleStore(string directory)
     internal static bool Adopt(TemplateCatalog catalog, TcaCardSample sample, IReadOnlyCollection<int>? totals = null, bool equal = false)
     {
         var current = TemplateCatalog.Load(catalog.DataRoot, catalog.Appearance);
+        if (sample.Card.Keywords.Contains("GongFa"))
+        {
+            if (sample.Cultivation == null) throw new InvalidDataException("功法样本缺少配套数据。");
+            foreach (var level in sample.Cultivation.BackpackLevels.Select(l => l.Level).Prepend(1))
+                TemplateCardStore.BuildCultivationLayout(sample.Card, sample.Cultivation, current, level);
+        }
         var saved = current.GetCard(sample.Card.ID);
         if (saved == null)
         {

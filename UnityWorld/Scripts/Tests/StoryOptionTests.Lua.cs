@@ -7,7 +7,7 @@ namespace UnityWorld.Tests;
 
 public static partial class StoryOptionTests
 {
-    private static string WriteFixture(string root)
+    internal static string WriteFixture(string root)
     {
         string source = Path.Combine(AppContext.BaseDirectory, "Data");
         string data = Path.Combine(root, "Data");
@@ -20,6 +20,7 @@ public static partial class StoryOptionTests
 
         var definitions = new List<StoryBaseDefine>();
         var cases = Directory.CreateDirectory(Path.Combine(data, "Story", "Trial")).FullName;
+        WriteBattleTriggers(cases);
         var study = Directory.CreateDirectory(Path.Combine(data, "Story", "Cave", "Study")).FullName;
         void Script(string directory, string id, string code)
         {
@@ -64,6 +65,30 @@ public static partial class StoryOptionTests
             return t
             """, "plain", "chain");
         Story("shared", "return {}", "plain");
+        File.WriteAllText(Path.Combine(cases, "Visits.json"), """
+            [{"Type":"Story","ID":"visit","IsHide":false,"Title":"来访","Text":"道友来访",
+              "OptionIds":["plain","marked"],"Actions":[{"Action":"TriggerEvent","EventName":"test.visit.json"}]}]
+            """);
+        Script(cases, "visit", """
+            return {
+                CanTrigger = function(self, ctx)
+                    return NpcHasTrait(ctx, "story_mark")
+                end,
+                Apply = function(self, ctx)
+                    TriggerEvent(ctx, "test.visit.lua")
+                end
+            }
+            """);
+        Story("only_marked", "return {}", "marked");
+        Option("marked", """
+            return {
+                CanChoose = function(self, ctx) return NpcHasTrait(ctx, "story_mark") end,
+                Apply = function(self, ctx) RemoveTrait(ctx, ctx.SubjectId, "story_mark") end
+            }
+            """);
+        Story("nested", """
+            return { Apply = function(self, ctx) TriggerStory(ctx, "shared") end }
+            """, "plain");
         Story("empty", "return {}", "impossible");
         Story("broken", "return {}", "error_choice");
         Story("no_bool", "return { CanTrigger = function(self, ctx) end }");

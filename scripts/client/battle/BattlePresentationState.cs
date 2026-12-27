@@ -45,7 +45,7 @@ internal static class BattlePresentationState
                     // 过渡期间按事件落点播放，收尾后再切到最新快照的实际摆放。
                     var bound = current with
                     {
-                        Cells = c.Cells, Shape = c.Shape, Rotation = c.Rotation,
+                        Cells = c.Cells, Center = c.Center, Shape = c.Shape, Rotation = c.Rotation,
                         AssignedElements = c.AssignedElements, UseCount = c.UseCount
                     };
                     return pendingUses.Contains((next.Id, c.Id)) ? bound with
@@ -89,7 +89,7 @@ internal static class BattlePresentationState
                 var original = Copy(source, npc.Backpack.MainCardId);
                 npc = Card(npc, source, c => c with
                 {
-                    Cells = original.Cells, Shape = original.Shape, Rotation = original.Rotation
+                    Cells = original.Cells, Center = original.Center, Shape = original.Shape, Rotation = original.Rotation
                 });
             }
             if (fact.ManaAssigned is { } mana)
@@ -141,7 +141,8 @@ internal static class BattlePresentationState
         Array.AsReadOnly(card.Cells.Select(c => new CellSnapshot(c.X, c.Y)).ToArray()), card.AssignedElements,
         Array.AsReadOnly(card.ManaCost.Select(m => new ElementAmount(m.Element, m.Count)).ToArray()))
         {
-            Rotation = (int)card.Rotation!.Value,
+            Rotation = card.Cells.Count == 0 ? 0 : (int)card.Rotation!.Value,
+            Center = card.Center is { } p ? new(p.X, p.Y) : null,
             Shape = Array.AsReadOnly(card.Shape.Select(c => new BackpackCell(c.X, c.Y)).ToArray()),
             Keywords = card.Keywords, AmmoRemaining = card.AmmoRemaining, AmmoCapacity = card.AmmoCapacity
         };

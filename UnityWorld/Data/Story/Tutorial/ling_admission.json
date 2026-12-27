@@ -1,0 +1,22 @@
+[
+    {
+        "Type": "Story",
+        "ID": "tutorial_ling_admission",
+        "IsHide": false,
+        "Title": "灵修招生简章",
+        "Text": "山脚茶棚外，一名青衫修士正往竹篓里收书。见你在招生告示前停步，他挑出五本薄册，拿草绳一捆，递了过来。\n\n「金有《玄锐诀》，木有《玄生诀》，水有《玄海诀》，火有《玄炎诀》，土有《玄德诀》。五本都拿去，挑一本合心意的先练。」\n\n他在指尖燃起一簇火苗。「我练的是玄炎诀，闭关时每使一回火行法术，就能多添一分修为。其余四诀也是这个道理。」",
+        "OptionIds": ["tutorial_ling_admission_accept"]
+    },
+    {
+        "Type": "Option",
+        "ID": "tutorial_ling_admission_accept",
+        "Text": "收下功法",
+        "Actions": [
+            { "Action": "GiveGongFa", "GongFaId": "Ling_XuanRui" },
+            { "Action": "GiveGongFa", "GongFaId": "Ling_XuanSheng" },
+            { "Action": "GiveGongFa", "GongFaId": "Ling_XuanHai" },
+            { "Action": "GiveGongFa", "GongFaId": "Ling_XuanYan" },
+            { "Action": "GiveGongFa", "GongFaId": "Ling_XuanDe" }
+        ]
+    }
+]

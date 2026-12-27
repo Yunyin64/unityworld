@@ -13,6 +13,7 @@ public partial class PracticePreparation : Control
     private BackpackView board = null!;
     private ObserverBackpackView grid = null!;
     private ObserverPresentationLayer effects = null!;
+    private ObserverManaDrawText drawCost = null!;
     private ObserverArena arena = null!;
     private Control columns = null!, shade = null!, boardSlot = null!, stageSlot = null!;
     private Control stageHud = null!, stats = null!, controls = null!;
@@ -68,6 +69,7 @@ public partial class PracticePreparation : Control
         effects = GetNode<ObserverPresentationLayer>("%Effects");
         stageHud = GetNode<Control>("%StageHud");
         stats = GetNode<Control>("%Stats");
+        drawCost = stats.GetNode<ObserverManaDrawText>("Mp/DrawCost");
         controls = GetNode<Control>("%Playback");
         runTitle = GetNode<Label>("%RunTitle");
         report = GetNode<Label>("%Report");
@@ -247,6 +249,7 @@ public partial class PracticePreparation : Control
         grid.Submit(npc, snapshot.TicksPerBatch, playing, snapshot.Participants[0].Backpack, snapshot.CombatSeed,
             snapshot.Tick, playing ? playback.Speed : 0);
         effects.Submit(playback.Cues);
+        drawCost.Submit(npc.Id, playback.Cues);
         stats.GetNode<Label>("Name").Text = npc.Name;
         stats.GetNode<Label>("Hp/Value").Text = Amount(npc.Hp, npc.HpMax);
         stats.GetNode<Label>("Mp/Value").Text = Amount(npc.Mp, npc.MpMax);
@@ -280,12 +283,17 @@ public partial class PracticePreparation : Control
         SetProcess(false);
         // 收功页保留盘面末帧和结果文字，释放整段回放。
         playback = null;
+        drawCost.Submit(null, []);
         arena.PresentationFrozen = true;
         controls.Hide();
         stageHud.Show();
         stageHud.Modulate = Colors.White;
-        runTitle.Text = $"{methodName}　{status} · {result.DurationWeeks} 周";
+        var last = replay.Frames[^1];
+        runTitle.Text = last.StoppedBySp
+            ? $"{methodName}　SP 超限收功 · 耗时 {result.DurationWeeks} 周"
+            : $"{methodName}　{status} · {result.DurationWeeks} 周";
         report.Text = report.TooltipText =
+            (last.StoppedBySp ? $"按已完成的 {last.CompletedWeeks} 周结算　" : "") +
             $"基础练功 +{result.BasePoints}　背包运转 +{result.OperationPoints}\n" +
             $"功法进度 +{result.MethodGain}{bookLimit}　修为 +{result.RealmGain}{realmLimit}　新增伤势 {result.Stage.GainedWounds.Count}";
         leave.Show();

@@ -90,7 +90,9 @@ namespace UnityWorld.Game.Domain
                 foreach (var item in file.Root.EnumerateArray())
                 {
                     var shape = item.Deserialize<ShapeDefine>()!;
+                    shape.Validate();
                     shapes.Add(shape.ID, shape);
+                    if (shape.Type != ShapeType.Card) continue;
                     if (!float.IsFinite(shape.Weight) || shape.Weight < 0)
                         throw new InvalidDataException($"{path} 形状 {shape.ID} 的 Weight 必须是有限非负数。");
                 }
@@ -101,6 +103,8 @@ namespace UnityWorld.Game.Domain
                 if (!sources.SequenceEqual(ReadCatalogSources()))
                     throw new IOException("读取期间 TCA 素材发生变化，请重新刷新。");
 
+                // 跨类型重复检查必须先覆盖整个目录。
+                shapes = shapes.Values.Where(s => s.Type == ShapeType.Card).ToDictionary(s => s.ID, StringComparer.Ordinal);
                 return catalog = new CatalogSnapshot(next.AsReadOnly(), composition, slots, shapes, new TcaCostCatalog(costs));
             }
         }

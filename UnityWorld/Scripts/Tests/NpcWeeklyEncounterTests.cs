@@ -145,7 +145,7 @@ public static partial class NpcMovementTests
         Check(first.Action == "move" && first.Kind == "moving" && first.After.Progress == 50
             && arrival.Kind == "arrived" && arrival.After.CurrentTile == destination && arrival.After.State == "idle"
             && arrival.EventId == null && cards.GetCards(npc.Id).SequenceEqual(expected), "拿卡以后明确走两周，途经必中奖地形也不触发探索");
-        CultivationMgr.Instance.AddCultivation(npc, "jin_fa", 20);
+        CultivationMgr.Instance.AddCultivation(npc, "Ling_XuanRui", 95);
         npc.PracticeData.CurrentRealmId = "ling_qi_refining";
         npc.Stats.SetBase("WuXing", 10);
         var gongFa = npc.GetAllSlots().Single();
@@ -153,13 +153,13 @@ public static partial class NpcMovementTests
         var oldPoints = gongFa.CurrentPoint;
         var realmProgress = npc.PracticeData.RealmProgress;
         const int weeklyPoints = 5;
-        int slashes = npc.GetAllCards().Count(card => card.DefineId == "card_jin_slash");
+        int spells = npc.GetAllCards().Count(card => card.DefineId == "card_basic_buff_jin");
         var workDate = WorldTime.CurrentDate;
         Check(actions.TryStartWork(npc.Id) && actions.GetAction(npc.Id).State == "work" && WorldTime.CurrentDate == workDate,
             "显式工作只登记待执行状态");
         var cultivationReads = new List<(int Points, int Realm, int Cards)>();
         void ReadCultivation(WorldWeekResult _) => cultivationReads.Add((gongFa.CurrentPoint, npc.PracticeData.RealmProgress,
-            npc.GetAllCards().Count(card => card.DefineId == "card_jin_slash")));
+            npc.GetAllCards().Count(card => card.DefineId == "card_basic_buff_jin")));
         WorldMgr.WeekCompleted += ReadCultivation;
         WorldMgr.WeekCompleted += ReadCultivation;
         NpcWeekResult work;
@@ -171,7 +171,7 @@ public static partial class NpcMovementTests
             "工作行动不触发探索或授予行为卡");
         ReadCultivation(WorldMgr.LastWeekResult);
         Check(cultivationReads.Count == 3 &&
-            cultivationReads.All(read => read == (oldPoints + weeklyPoints, realmProgress + weeklyPoints, slashes + 1)),
+            cultivationReads.All(read => read == (oldPoints + weeklyPoints, realmProgress + weeklyPoints, spells + 1)),
             "工作同周练功，功法奖励与修为在通知前入账且只发一次");
         npc.RemoveCard(npc.GetAllCards().Single(card => card.Id == gongFa.Id));
         Check(npc.GetMainGongFa() == null && actions.TryStartWork(npc.Id), "空丹田可照常工作");
@@ -241,7 +241,7 @@ public static partial class NpcMovementTests
         var travelerCards = cards.GetCards(traveler.Id).ToArray();
         foreach (var npc in new[] { explorer, worker, traveler })
         {
-            CultivationMgr.Instance.AddCultivation(npc, "jin_fa", 0);
+            CultivationMgr.Instance.AddCultivation(npc, "Ling_XuanRui", 0);
             npc.PracticeData.CurrentRealmId = "ling_qi_refining";
             npc.Stats.SetBase("WuXing", 11);
             Check(npc.SelectMainGongFa(npc.GetAllSlots().Single().Id).Success, "为三种周行动装上正式主功法");
@@ -323,7 +323,7 @@ public static partial class NpcMovementTests
             // 改装一本新书，将移动收益与刚才的运转分开核对。
             var stale = cultivation.PreparePractice(player, practice.Id).Stage!;
             stale.Run();
-            cultivation.AddCultivation(player, "jin_fa", 0);
+            cultivation.AddCultivation(player, "Ling_XuanRui", 0);
             var next = player.GetAllSlots().Last();
             Check(player.SelectMainGongFa(next.Id).Success, "移动前换主功法");
             var rejected = cultivation.SettlePractice(stale);
@@ -515,8 +515,9 @@ public static partial class NpcMovementTests
         var npc = Placed(plane, center);
         var other = manager.Birth(new BirthContext());
         var cultivation = CultivationMgr.Instance;
-        cultivation.AddCultivation(npc, "jin_fa", 0);
-        cultivation.AddCultivation(npc, "jin_fa", 98);
+        cultivation.AddCultivation(npc, "Ling_XuanRui", 0);
+        int maxPoint = CultivationDefineMgr.Instance.Get("Ling_XuanRui").MaxPoint;
+        cultivation.AddCultivation(npc, "Ling_XuanRui", maxPoint - 2);
         var methods = npc.GetAllSlots();
         npc.PracticeData.CurrentRealmId = "ling_qi_refining";
         Check(npc.GetMainGongFa() == null && !other.TrySetPracticeGongFa(methods[0].Id),
@@ -559,22 +560,24 @@ public static partial class NpcMovementTests
         Check(npc.SelectMainGongFa(methods[1].Id).Success && npc.GetNowGongFaData() == methods[0],
             "换装同名第二册后，旧选择仍保留但不接收进度");
         Week();
-        Check(methods[0].CurrentPoint == 20 && methods[1].CurrentPoint == 100 &&
+        Check(methods[0].CurrentPoint == 20 && methods[1].CurrentPoint == maxPoint &&
             npc.PracticeData.RealmProgress == 22, "功法只剩两点，日常修为只加实际增长的两点");
         Week();
         Check(npc.PracticeData.RealmProgress == 22, "满功法零收益");
         Check(npc.SelectMainGongFa(methods[0].Id).Success, "切回第一册");
+        Check(cultivation.AddProgress(npc, 75) == 75, "第一册补至入门前五点");
         int limit = npc.PracticeData.CurrentRealm!.ProgressRequired;
         npc.PracticeData.RealmProgress = limit - 2;
         cultivation.SettleWeek(npc);
-        Check(methods[0].CurrentPoint == 25 && npc.PracticeData.RealmProgress == limit,
+        Check(methods[0].CurrentPoint == 100 && npc.PracticeData.RealmProgress == limit,
             "境界只剩两点时功法正常加五点并跨过节点");
         cultivation.SettleWeek(npc);
-        Check(methods[0].CurrentPoint == 30 && npc.PracticeData.RealmProgress == limit, "境界满后只练功法");
+        Check(methods[0].CurrentPoint == 105 && npc.PracticeData.RealmProgress == limit, "境界满后只练功法");
+        cultivation.AddProgress(npc, maxPoint - methods[0].CurrentPoint - 70);
         npc.PracticeData.RealmProgress = limit - 70;
-        Check(cultivation.AddProgress(npc, 90) == 70 && methods[0].CurrentPoint == 100 &&
+        Check(cultivation.AddProgress(npc, 90) == 70 && methods[0].CurrentPoint == maxPoint &&
             npc.PracticeData.RealmProgress == limit, "同时封顶，溢出不再增加修为");
-        cultivation.AddCultivation(npc, "jin_fa", 0);
+        cultivation.AddCultivation(npc, "Ling_XuanRui", 0);
         var fresh = npc.GetAllSlots().Last();
         Check(npc.SelectMainGongFa(fresh.Id).Success, "使用未练满的主功法检查死亡跳过");
         manager.BioSystem.GetData(npc.Id).IsAlive = false;

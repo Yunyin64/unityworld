@@ -4,8 +4,7 @@
     "DisplayName": "煞德诀",
     "Desc": "每轮开始时，对方获得1层石化。",
     "ScanMode": "Outward",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
+    "BackpackShape": "Rect5",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
@@ -28,8 +27,7 @@
     "DisplayName": "乘罡诀",
     "Desc": "每次对拼获胜，获得2点灵盾。",
     "ScanMode": "LeftToRight",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
+    "BackpackShape": "Rect5",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
@@ -51,8 +49,7 @@
     "DisplayName": "乘势诀",
     "Desc": "每次对拼获胜，己方背包充能10 Tick。",
     "ScanMode": "LeftToRight",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
+    "BackpackShape": "Rect5",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
@@ -72,13 +69,12 @@
   {
     "ID": "Ling_XuanDe",
     "DisplayName": "玄德诀",
-    "Desc": "每轮开始时，获得1层载德。",
+    "Desc": "每轮开始时，获得1层载德。\n每使用一次土系法术，额外获得1点修为。",
     "ScanMode": "TopDown",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
+    "BackpackShape": "Rect5",
     "PathType": "Ling",
     "RealmLevel": 1,
-    "MaxPoint": 150,
+    "MaxPoint": 600,
     "Completeness": 1,
     "Tags": [
       "灵修",
@@ -86,11 +82,16 @@
       "载德"
     ],
     "Points": [
-      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_buff_tu"},
-      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_hua_sha"},
-      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_hua_de_jie_sha"},
-      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_po_tu"},
-      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_zhong_zhi_cheng_cheng"}
+      {"Threshold": 100, "Type": "Card", "RefId": "card_basic_buff_tu"},
+      {"Threshold": 100, "Type": "Modifier", "StatModifiers": [{"StatId": "AffinityTu", "Type": "Flat", "Value": 10}]},
+      {"Threshold": 200, "Type": "Card", "RefId": "card_ling_yu_qi_tu"},
+      {"Threshold": 200, "Type": "CardDraw", "RequiredTags": ["法术", "土"]},
+      {"Threshold": 300, "Type": "Card", "RefId": "card_ling_xuan_shield_tu"},
+      {"Threshold": 300, "Type": "CardDraw", "RequiredTags": ["法术", "土"]},
+      {"Threshold": 400, "Type": "Card", "RefId": "card_ling_hua_ling"},
+      {"Threshold": 400, "Type": "CardDraw", "RequiredTags": ["法术", "土"]},
+      {"Threshold": 500, "Type": "Card", "RefId": "card_ling_xuan_shot_tu"},
+      {"Threshold": 600, "Type": "Modifier", "StatModifiers": [{"StatId": "QiGan", "Type": "Flat", "Value": 1}]}
     ]
   }
 ]

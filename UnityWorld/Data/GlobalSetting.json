@@ -12,6 +12,10 @@
     "Value": 2000
   },
   {
+    "Key": "ManaDustEnabled",
+    "BoolValue": false
+  },
+  {
     "Key": "InitialTraitCounts",
     "ListValue": [{"Category": "personality", "Count": 1}]
   },

@@ -16,8 +16,15 @@ namespace UnityWorld.Tests
 
         private static void PreparationPlacement()
         {
+            var shared = CreateNpc();
+            var hollow = shared.GainCard("bp_soul_reserve_pair");
+            hollow.BaseData.Shape = [new(-1, 0), new(1, 0)];
+            var inside = shared.GainCard("bp_focus");
+            Check(shared.PlaceBackpackCard(hollow.Id, 3, 2).Success && shared.PlaceBackpackCard(inside.Id, 3, 2).Success &&
+                shared.GetBackpackCardPosition(hollow.Id) == shared.GetBackpackCardPosition(inside.Id) &&
+                shared.GetBackpackPlacements()[hollow.Id].Count == 2, "空心不占格，同中心两实例独立");
             var composed = new NpcBackpackData();
-            NpcSystemBackpack.ComposeSpace(composed, new() { Width = 1, Height = 1, MainCardCells = [new(0, 0)] },
+            NpcSystemBackpack.ComposeSpace(composed, new() { Width = 1, Height = 1, ValidCells = [new(0, 0)], MainCardCells = [new(0, 0)] },
                 [([new(1, 0)], [new(2, 0)])]);
             var field = composed.Cells.Values.ToHashSet();
             var validation = new NpcBackpackValidation();
@@ -32,9 +39,9 @@ namespace UnityWorld.Tests
             Check(!validation.ValidatePreparationPlacement(field, [new(4, 0), new(5, 0)]).Success, "隔一格不能备战");
             Check(!validation.ValidatePreparationPlacement(field, [new(2, 0), new(3, 0)]).Success, "压住本命扩展格不能备战");
             BackpackCell[] corner = [new(0, 0), new(1, 0), new(1, 1)];
-            var unrotated = corner.Select(cell => new BackpackCell(cell.X + 3, cell.Y - 1));
-            var rotated = BackpackCoordinates.Rotate(corner, corner, BackpackRotation.Clockwise180)
-                .Select(cell => new BackpackCell(cell.X + 3, cell.Y - 1));
+            var unrotated = BackpackCoordinates.GetCells(new(5, 1), corner);
+            var rotated = BackpackCoordinates.GetCells(new(5, 1),
+                BackpackCoordinates.Rotate(corner, corner, BackpackRotation.Clockwise180));
             Check(!validation.ValidatePreparationPlacement(field, unrotated).Success &&
                 validation.ValidatePreparationPlacement(field, rotated).Success,
                 "异形卡在同一锚点转过 180 度后才有一格共边");
@@ -76,7 +83,7 @@ namespace UnityWorld.Tests
             PreparationPlacement();
             var npc = CreateNpc();
             var charge = npc.GainCard("bp_charge");
-            npc.PlaceBackpackCard(charge.Id, 3, 2, BackpackRotation.Clockwise60);
+            npc.PlaceBackpackCard(charge.Id, 4, 3, BackpackRotation.Clockwise60);
             var attack = Place(npc, "bp_attack", 1, 1);
             var reserve = npc.GainCard("bp_attack");
             var other = npc.GainCard("bp_attack");

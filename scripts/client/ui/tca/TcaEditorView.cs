@@ -138,13 +138,13 @@ public partial class TcaEditorView : Control
     private void DrawEffects()
     {
         var budget = CurrentBudget();
-        if (!CardKeywordRoles.TryGetMain(card.Keywords, catalog.GetKeyword, out var main, out var error))
+        if (!CardSystemKeyword.TryGetMain(card.Keywords, catalog.GetKeyword, out var main, out var error))
             throw new InvalidOperationException(error);
-        effects = effectMgr.Draw(1, random, budget.Total, main)[0];
+        effects = effectMgr.Draw(1, random, budget.Total, catalog.GetKeyword(main))[0];
         draftRevision++;
         selectedId = null;
         dirty = true;
-        TcaCardProperties.AddFieldAuraKeyword(card, effects.Template);
+        TcaCardProperties.AddFieldAuraKeyword(card, effects.Template, catalog);
         RenderProperties();
         RenderEffects();
         RenderSamples();
@@ -165,9 +165,14 @@ public partial class TcaEditorView : Control
             if (!cultivationFields.Visible) return;
             cultivation ??= CultivationAuthoringFields.CreateDraft();
             cultivationFields.AddChild(new HSeparator());
-            CultivationAuthoringFields.Add(cultivationFields, catalog, card, cultivation, null, MarkPropertiesEdited);
+            CultivationAuthoringFields.Add(cultivationFields, catalog, card, cultivation, null, MarkPropertiesEdited, refreshed =>
+            {
+                catalog = refreshed;
+                RenderProperties();
+            });
         }
-        CardAuthoringFields.AddProperties(propertyFields, catalog, card, () => { syncCost(); MarkPropertiesEdited(); }, RenderCultivation);
+        CardAuthoringFields.AddProperties(propertyFields, catalog, card, () => { syncCost(); MarkPropertiesEdited(); },
+            () => { RenderCultivation(); RenderEffects(); });
         propertyFields.AddChild(cultivationFields);
         RenderCultivation();
     }
@@ -189,6 +194,7 @@ public partial class TcaEditorView : Control
     {
         if (effects == null) return;
         Clear(slotRows);
+        bool eventActivation = TcaCardProperties.UsesEventTrigger(card, catalog);
         var grid = new GridContainer { Name = "EffectSlots", Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         grid.AddThemeConstantOverride("h_separation", 8);
         grid.AddThemeConstantOverride("v_separation", 6);
@@ -200,7 +206,10 @@ public partial class TcaEditorView : Control
             // 标题横跨本段，文字长度不参与槽列宽的计算。
             var heading = new Control { CustomMinimumSize = new Vector2(0, 18), MouseFilter = MouseFilterEnum.Ignore };
             grid.AddChild(heading);
-            var title = FlowText(heading, $"第 {stage + 1} 条 · {mode}", 15, false);
+            string role = segment.Count > 0 && segment[0].Kind == APIType.Trigger
+                ? eventActivation ? "整卡发动" : "本段触发"
+                : $"第 {stage + 1} 条";
+            var title = FlowText(heading, $"{role} · {mode}", 15, false);
             title.CustomMinimumSize = new Vector2(0, 18);
             grid.AddChild(new Control { MouseFilter = MouseFilterEnum.Ignore });
             grid.AddChild(new Control { MouseFilter = MouseFilterEnum.Ignore });
@@ -210,12 +219,13 @@ public partial class TcaEditorView : Control
             for (int index = segment.Count; index < grid.Columns; index++)
                 grid.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         }
-        effectText.Text = TcaEffectText.Describe(effects).Description;
+        var issue = eventActivation ? TcaEffectMgr.EventActivationIssue(effects.Template) : null;
+        effectText.Text = issue ?? TcaEffectText.Describe(effects, eventActivation).Description;
         effectText.TooltipText = effectText.Text;
         bool complete = effects.Complete;
         total.Text = effects.Score.HasValue ? FormatScore(effects.Score.Value) : "—";
         total.TooltipText = complete ? $"当前总分 {total.Text}" : "有槽位待填";
-        confirm.Disabled = !complete;
+        confirm.Disabled = !complete || issue != null;
         RefreshBudget();
         RefreshAiInput();
     }
@@ -239,7 +249,10 @@ public partial class TcaEditorView : Control
         var toolbar = new HBoxContainer();
         toolbar.AddThemeConstantOverride("separation", 4);
         node.AddChild(toolbar);
-        var heading = FlowText(toolbar, typeName, 14, false);
+        bool activation = TcaCardProperties.UsesEventTrigger(card, catalog) &&
+            effects.Template.Effects[stage].Slots[0].Kind == APIType.Trigger;
+        var heading = FlowText(toolbar, activation && slot.Kind == APIType.Trigger ? "发动时机" :
+            activation && slot.Kind == APIType.Condition ? "发动条件" : typeName, 14, false);
         heading.CustomMinimumSize = new Vector2(0, 21);
         heading.VerticalAlignment = VerticalAlignment.Center;
 

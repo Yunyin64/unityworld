@@ -4,6 +4,11 @@ namespace UnityWorld.Game.Domain
 {
     public partial class StageCard
     {
+        private CardKeywordData stageKeywords = new();
+
+        /// <summary>入场脚本和战斗派生的关键词仅写入本场副本。</summary>
+        public override CardKeywordData KeywordData => stageKeywords;
+
         // ── 装备与卡组 ──
 
         /// <summary>读取本场装备快照与当前有效的属性修正。</summary>
@@ -100,11 +105,12 @@ namespace UnityWorld.Game.Domain
             Log("冻结：下次完整扫描跳过后解除");
             return true;
         }
-        /// <summary>立即解除已经生效的冻结，主动发动由末格扫描处理。</summary>
+        /// <summary>解除冻结后只接受新事件，不重放冻结时已经入队的充满或破盾等通知。</summary>
         internal bool Thaw()
         {
             if (!IsFrozen) return false;
             IsFrozen = false;
+            if (HasEventOpportunity) readyAfterEvent = Scene.LastEventId;
             Scene?.MarkPresentationEffect();
             return true;
         }

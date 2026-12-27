@@ -1,5 +1,7 @@
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -8,7 +10,14 @@ namespace UnityWorld.Game.Domain
     {
         private readonly Dictionary<int, GongFaRewardData> records = new();
 
-        internal void Register(int id) => records.Add(id, new GongFaRewardData());
+        internal void Register(int id, GongFaRewardData data) => records.Add(id, data);
+
+        // 按节点序号保存，同一门槛可以对应多个独立的领取结果。
+        internal void Save(IEnumerable<int> bookIds) => SaveMgr.Write(nameof(GongFaMgr), nameof(GongFaMgr.Rewards),
+            bookIds.ToDictionary(id => id, id => records[id]));
+
+        internal static Dictionary<int, GongFaRewardData> Load() =>
+            SaveMgr.ReadTable<GongFaRewardData>(nameof(GongFaMgr), nameof(GongFaMgr.Rewards));
         internal void Unregister(int id) => records.Remove(id);
         internal void Clear() => records.Clear();
 
@@ -74,6 +83,7 @@ namespace UnityWorld.Game.Domain
 
         private GongFaRewardData? Pending(Npc npc, GongFa method, int node)
         {
+            if (WorldMgr.IsSavingOrLoading) return null;
             // 未入世的装配实例也能领取，但不能拿另一局的同编号角色代领。
             if (!ReferenceEquals(GongFaMgr.Instance.GetById(method.Id), method) ||
                 !records.TryGetValue(method.Id, out var data) || !data.IsPending(node) ||

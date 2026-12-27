@@ -71,6 +71,19 @@ public static partial class TcaAlignmentTests
             string original = File.ReadAllText(Path.Combine(dataRoot, "Data", "Shape", "Basic.json"));
             File.WriteAllText(shapes, original);
             var local = new TcaEffectMgr(root.FullName);
+            string extraShape = Path.Combine(directory, "Shape", "gongfa.json");
+            File.WriteAllText(extraShape, """
+                [{"ID":"3","Type":"Backpack","Cells":[{"X":0,"Y":0}]}]
+                """);
+            bool duplicate = false;
+            try { local.GetShapes(); }
+            catch (ArgumentException ex) { duplicate = ex.Message.Contains("3"); }
+            Check(duplicate, "独立目录在按类型筛选前拒绝跨文件重名");
+            File.WriteAllText(extraShape, """
+                [{"ID":"bag-three","Type":"Backpack","Cells":[{"X":-1,"Y":0},{"X":0,"Y":0},{"X":1,"Y":0}],"Score":100,"Weight":100}]
+                """);
+            Reject(() => local.CalculateBudget(new CardDefine { SizeShape = "bag-three", Keywords = ["Passive"] }), "形状");
+            Reject(() => local.DrawCost(new Rng(1), fixedShape: "bag-three", passive: true), "形状");
             var family = local.GetShapes(3);
             Check(family.Select(s => s.ID).SequenceEqual(new[] { "3", "L3" }) &&
                 family.All(s => s.Score == 9) && local.GetShapes(99).Count == 0, "三格同分，扩展格不计入");
@@ -158,6 +171,7 @@ public static partial class TcaAlignmentTests
                 """[{"ID":"gate","Tca":{"APIType":"Condition","Score":-1}}]""");
             File.WriteAllText(actions, """[{"ID":"six","Tca":{"APIType":"Action","Score":6}}]""");
             Configure("ConditionAction", null);
+            Reject(() => local.Draw(1, new Rng(4), 5, GameDataMgr.Instance.Keywords.Get("Response")), "主关键词");
             Check(local.Draw(8, new Rng(4), 5).All(r => r.Score == 5), "先填六分动作也能接负一分条件");
             Reject(() => local.Draw(1, new Rng(4), 4), "预算");
             Configure("Action", "Contest");
@@ -193,12 +207,18 @@ public static partial class TcaAlignmentTests
                 r.Result.Template.Effects[0].Slots[0].Parameters["AttackValue"].GetInt32() == 7),
             "锁定 7 攻需要 7.5 分，二格差半分时仍保留两份三格结果");
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var random = manager.Draw(32, new Rng(61), 5, "Active");
+        var active = GameDataMgr.Instance.Keywords.Get("Active");
+        var random = manager.Draw(32, new Rng(61), 5, active);
         Check(random.All(r => r.Score <= 5 && r.Complete), "预算随机抽取");
         Check(random.Select(r => JsonSerializer.Serialize(r.Template)).SequenceEqual(
-            manager.Draw(32, new Rng(61), 5, "Active").Select(r => JsonSerializer.Serialize(r.Template))), "随机组装可重放");
-        Check(manager.Draw(8, new Rng(12), 3, "Passive").All(r => r.Score <= 3 &&
+            manager.Draw(32, new Rng(61), 5, active).Select(r => JsonSerializer.Serialize(r.Template))), "随机组装可重放");
+        Check(manager.Draw(8, new Rng(12), 3, GameDataMgr.Instance.Keywords.Get("Passive")).All(r => r.Score <= 3 &&
             r.Template.Effects.All(e => e.Slots[0].Kind == APIType.Trigger || e.Slots[^1].Kind == APIType.Aura)), "纯被动按主词限制");
-        Console.WriteLine($"TCA_BUDGET_OK draws=72 ms={clock.ElapsedMilliseconds}");
+        var response = GameDataMgr.Instance.Keywords.Get("Response");
+        Check(manager.Draw(8, new Rng(17), 8, response).All(r => r.Complete && r.Score <= 8 &&
+            r.Template.Effects.Count(e => e.Slots[0].Kind == APIType.Trigger) == 1 &&
+            r.Template.Effects.All(e => e.Slots[^1].Kind != APIType.Contest)), "响应抽取只含一个发动时机，符合预算且没有拼点");
+        Reject(() => manager.Draw(1, new Rng(17), -1_000_000, response), "预算");
+        Console.WriteLine($"TCA_BUDGET_OK draws=80 ms={clock.ElapsedMilliseconds}");
     }
 }

@@ -10,6 +10,7 @@ namespace UnityWorld.Game.Domain
         public void AddDamage(DamageInfo dmg)
         {
             dmg.PresentationOrigin ??= Scene.CapturePresentationOrigin();
+            dmg.ActivationOrigin ??= Scene.CaptureActivation();
             if (dmg.SourceNpc != null && dmg.Damage > 0)
             {
                 var ctx = new APIContext { Caster = dmg.SourceNpc, SourceCard = dmg.SourceCard, Scene = Scene };
@@ -39,6 +40,7 @@ namespace UnityWorld.Game.Domain
         public void ApplyDamage(DamageInfo info)
         {
             using var presentationOrigin = Scene.EnterPresentationOrigin(info.PresentationOrigin);
+            using var activationOrigin = Scene.EnterDeferredActivation(info.ActivationOrigin);
             // 守方减伤管线
             var ctx = new APIContext { Caster = this, SourceCard = info.SourceCard, Scene = Scene };
             ctx.Set("DamageInfo", info);

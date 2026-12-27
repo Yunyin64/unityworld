@@ -10,6 +10,20 @@ public static partial class TcaAlignmentTests
     private static void VerifyComposition(string dataRoot, TcaEffectMgr manager)
     {
         var configuration = TcaCompositionDefine.Load(dataRoot);
+        var onCharge = Chain(TcaMode.TriggerConditionAction,
+            Material(APIType.Trigger, "OnManaCharged", ("Subject", "Self")),
+            Material(APIType.Condition, "cond_this_card_filled"),
+            Material(APIType.Action, "action_gain_shield", ("Domain", "Self"), ("Amount", 2)));
+        var plain = Chain(TcaMode.Action, Material(APIType.Action, "action_gain_shield", ("Domain", "Self"), ("Amount", 2)));
+        var response = new TcaTemplate { Effects = [onCharge] };
+        Check(TcaEffectMgr.EventActivationIssue(response) == null && manager.Evaluate(response).Complete,
+            "本卡充满能与充入事件组成一个响应动作");
+        Check(TcaEffectMgr.EventActivationIssue(new TcaTemplate { Effects = [plain, onCharge] }) == null &&
+            TcaEffectMgr.EventActivationIssue(new TcaTemplate { Effects = [onCharge, plain] }) == null &&
+            TcaEffectMgr.EventActivationIssue(new TcaTemplate { Effects = [plain] }) != null &&
+            TcaEffectMgr.EventActivationIssue(new TcaTemplate { Effects = [onCharge, onCharge] }) != null &&
+            TcaEffectMgr.EventActivationIssue(new TcaTemplate { Effects = [onCharge, Chain(TcaMode.Contest,
+                Material(APIType.Contest, "contest"))] }) != null, "响应整卡有且仅有一个带触发的动作段，拼点仍归主动");
         var singles = configuration.Modes.Where(row => row.Key.Second == null).ToArray();
         var doubles = configuration.Modes.Where(row => row.Key.Second != null).ToArray();
         Check(singles.Length == 16 && singles.Count(row => row.Value > 0) == 14 && singles.Sum(row => row.Value) == 650,

@@ -1,6 +1,6 @@
 # 叙事系统 · 三池架构设计
 
-> 当前实现与[培养期探索变更](../../openspec/changes/add-exploration-story-options/proposal.md)对照阅读。下文的门派、国家等是设计例子，当前待答和个人池绑定修士。
+> 当前实现与[培养期探索变更](../../openspec/changes/add-exploration-story-options/proposal.md)对照阅读。下文的门派、国家等是设计例子，当前按修士登记个人池与故事实例。`NpcStoryData` 保留宿命池、劫缘池、一个当前故事和待处理队列。池中条目移除后，已经发生的故事仍会保留到处理完毕。
 ### 核心理念、弹窗事件驱动、天地人三池、StoryDefine、双向持有
 
 > *"宿命是天写好的剧本，劫缘是数的随机际遇，抉择是人的主动意志。改命的本质，是用意志影响际遇，最终干预宿命。"*

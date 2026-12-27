@@ -10,6 +10,7 @@ public static partial class TcaAlignmentTests
 {
     private static void VerifyAmmoInstances()
     {
+        VerifyResponseAmmo();
         var definition = new CardDefine { ID = "bp_focus", SizeShape = "1", AmountMax = 3, Keywords = ["Active", "FaShu", "Amount"] };
         var worldCard = CardMgr.Instance.InstantiateFromDefine(definition);
         worldCard.Stats.AddModifier("AmountMaxAdd", StatModifier.Flat(1, "world-ammo-test"));
@@ -31,6 +32,42 @@ public static partial class TcaAlignmentTests
             "普通卡不产生弹药");
     }
 
+    private static void VerifyResponseAmmo()
+    {
+        var a = BackpackModelTests.CreateNpc();
+        var b = BackpackModelTests.CreateNpc();
+        var world = BackpackModelTests.Place(a, "bp_focus", 1, 0);
+        world.AddKeyword("Amount");
+        world.BaseData.AmountMax = 1;
+        var scene = new CombatStage();
+        scene.Init(7341, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
+        scene.PreStart();
+        scene.Start();
+        var owner = scene.GetCombatants()[a.Id];
+        var card = owner.GetField().Single(c => c.Id == world.Id);
+        CardMgr.Instance.KeywordSystem.Initialize(card, ["Response", "FaShu", "Amount"]);
+        card.env["ResponseTrigger"] = "OnShieldExhausted";
+        void BreakShield()
+        {
+            owner.ChangeShield(1);
+            owner.ChangeShield(-owner.ShieldValue);
+        }
+        card.TryChargeMana(ElementType.Jin);
+        card.Freeze();
+        BreakShield();
+        Check(card.CurrentAmount == 1 && card.LitCount == 1 && card.UseCount == 0, "冻结错过事件不扣弹");
+        card.Thaw();
+        BreakShield();
+        Check(card.CurrentAmount == 0 && card.ApplyCount == 1 && owner.ShieldValue == 2, "响应支付最后一发，完成本次效果");
+        card.TryChargeMana(ElementType.Jin);
+        BreakShield();
+        Check(card.RefillAmount(1) == 1 && card.LitCount == 1 && card.CurrentAmount == 1 && card.UseCount == 1,
+            "空弹不能响应，补弹不重放旧破盾");
+        BreakShield();
+        Check(card.UseCount == 2 && card.CurrentAmount == 0, "新事件允许再次支付");
+        scene.Cleanup();
+    }
+
     private static void VerifyAmmoScan(Lua lua, bool flexible)
     {
         var a = BackpackModelTests.CreateNpc();
@@ -38,13 +75,13 @@ public static partial class TcaAlignmentTests
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "ammo-scan"));
         b.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "ammo-scan"));
         var world = BackpackModelTests.Place(a, "bp_focus", 1, 0);
-        world.BaseData.Keywords = ["FaBao", "Amount"];
-        if (flexible) world.BaseData.Keywords.Add("Flexible");
+        CardMgr.Instance.KeywordSystem.Initialize(world, ["FaBao", "Amount"]);
+        if (flexible) world.AddKeyword("Flexible");
         world.BaseData.AmountMax = 3;
         var right = BackpackModelTests.Place(a, "bp_focus", 2, 0);
         right.BaseData.StackMax = 3;
         var attack = BackpackModelTests.Place(a, "bp_attack", 1, 1);
-        attack.BaseData.Keywords.Add("Amount");
+        attack.AddKeyword("Amount");
         attack.BaseData.AmountMax = 1;
         var scene = new CombatStage();
         using var refill = lua.GetFunction("RefillAmmo");
@@ -114,10 +151,10 @@ public static partial class TcaAlignmentTests
             Check((bool)empty.Call(query, artifact)[0] && !(bool)empty.Call(query, Find(right))[0] &&
                 (bool)keyword.Call(query, artifact, "Amount")[0] && !(bool)keyword.Call(query, Find(right), "Amount")[0],
                 "空弹、无弹药机制、关键词条件均针对显式传入的卡");
-            artifact.BaseData.Keywords.Add("ModProbe");
+            artifact.AddKeyword("ModProbe");
             Check((bool)keyword.Call(query, artifact, "ModProbe")[0] && !(bool)keyword.Call(query, spell, "ModProbe")[0],
                 "Mod 关键词条件区别本卡与事件来源");
-            artifact.BaseData.Keywords.Remove("ModProbe");
+            artifact.RemoveKeyword("ModProbe");
             Check(lastAmmo.Count(id => id == artifact.Id) == 1 && exits.Count == 0,
                 "最后一次续期只报弹药耗尽，仍在场");
             if (flexible)
@@ -228,7 +265,7 @@ public static partial class TcaAlignmentTests
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
         var source = BackpackModelTests.Place(a, "bp_focus", 1, 0);
-        source.BaseData.Keywords = ["FaBao", "Amount", "Flexible"];
+        CardMgr.Instance.KeywordSystem.Initialize(source, ["FaBao", "Amount", "Flexible"]);
         source.BaseData.AmountMax = 1;
         var scene = new CombatStage();
         scene.Init(7362, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 11);
@@ -256,7 +293,8 @@ public static partial class TcaAlignmentTests
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
         var source = BackpackModelTests.Place(a, "bp_attack", 1, 0);
-        source.BaseData.Keywords.AddRange(["Amount", "Flexible"]);
+        source.AddKeyword("Amount");
+        source.AddKeyword("Flexible");
         source.BaseData.AmountMax = 1;
         var scene = new CombatStage();
         scene.Init(7361, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);

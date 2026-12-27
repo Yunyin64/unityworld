@@ -10,8 +10,6 @@ namespace UnityWorld.Game.Domain
     /// </summary>
     public class CardBaseData : IDomainDataBase
     {
-        // ── 卡牌类型 ──────────────────────────────────────────
-
         // ── 体量与节奏 ────────────────────────────────────────
 
         /// <summary>由实例本体占格派生的 SP 占用。</summary>
@@ -23,19 +21,6 @@ namespace UnityWorld.Game.Domain
         public List<BackpackCell> Shape { get; set; } = [];
         /// <summary>初始扩展格副本，始终与本体共用局部原点。</summary>
         public List<BackpackCell> ExpansionCells { get; set; } = [];
-        // Main 由 Keywords 得出，卡实例持久化时也不单独写一份。
-        /// <summary>按关键词列表确定的唯一主词</summary>
-        [JsonIgnore]
-        public string MainKeyword => CardKeywordRoles.RequireMain(Keywords);
-        /// <summary>主关键词是否属于扫描发动类</summary>
-        public bool HasScanOpportunity => MainKeyword != "Passive";
-        /// <summary>卡牌是否有主动发动机会</summary>
-        public bool HasActiveAbility => HasScanOpportunity;
-        // 旧事件调用方可读取此值；法宝现在只在背包末格发动。
-        /// <summary>事件发动能力标记，当前为否</summary>
-        public bool HasEventOpportunity => false;
-
-        
 
         /// <summary>弹药上限</summary>
         public int AmountMax { get; set; } = 0;
@@ -60,11 +45,7 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public List<string> Tags { get; set; } = [];
 
-        /// <summary>关键词列表（如 Passive 等，决定卡牌运行模式）</summary>
-        public List<string> Keywords { get; set; } = [];
-
-
-        /// <summary>复制卡牌基础数据及灵元、形状、标签和词表</summary>
+        /// <summary>复制卡牌基础数据及灵元、形状和标签。</summary>
         public CardBaseData Clone()
         {
             var copy = (CardBaseData)MemberwiseClone();
@@ -72,7 +53,6 @@ namespace UnityWorld.Game.Domain
             copy.Shape = [.. Shape];
             copy.ExpansionCells = [.. ExpansionCells];
             copy.Tags = new List<string>(Tags);
-            copy.Keywords = new List<string>(Keywords);
             return copy;
         }
         /// <summary>通过领域数据接口复制卡牌基础数据</summary>
@@ -84,7 +64,7 @@ namespace UnityWorld.Game.Domain
             SizeShape == other.SizeShape &&
             Shape.SequenceEqual(other.Shape) && ExpansionCells.SequenceEqual(other.ExpansionCells) &&
             AmountMax == other.AmountMax && StackMax == other.StackMax &&
-            Keywords.SequenceEqual(other.Keywords) && Tags.SequenceEqual(other.Tags) &&
+            Tags.SequenceEqual(other.Tags) &&
             ManaCost.Count == other.ManaCost.Count && ManaCost.All(cost => other.ManaCost.TryGetValue(cost.Key, out int count) && count == cost.Value);
 
         // ── IDomainDataBase ───────────────────────────────────
@@ -124,12 +104,15 @@ namespace UnityWorld.Game.Domain
             private readonly CardBaseData _data;
             /// <summary>快照中的基础数据</summary>
             public override CardBaseData BaseData => _data;
+            /// <summary>快照持有独立的关键词数据。</summary>
+            public override CardKeywordData KeywordData { get; }
             /// <summary>复制来源卡标识、属性和基础数据创建独立快照</summary>
             public SnapshotCard(Card source, int id)
             {
                 Id = id; DefineId = source.DefineId; DisplayName = source.DisplayName;
                 ParentCardId = source.ParentCardId; Stats = source.Stats.Snapshot();
                 _data = source.BaseData.Clone();
+                KeywordData = source.KeywordData.Clone();
             }
         }
         /// <summary>读取卡牌体量</summary>
@@ -144,30 +127,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>读取消耗堆叠上限</summary>
         public int GetStackMax() => BaseData.StackMax;
         
-        /// <summary>读取卡牌关键词列表</summary>
-        public List<string> GetKeywords() => BaseData.Keywords;
-
         /// <summary>读取卡牌标签列表</summary>
         public List<string> GetTags() => BaseData.Tags;
         
-        /// <summary>检查卡牌是否含指定关键词</summary>
-        protected bool HasKeyword(string keyword) => BaseData.Keywords.Contains(keyword);
-
-        /// <summary>是否带有法术关键词。</summary>
-        public bool IsFaShu => HasKeyword("FaShu");
-
-        /// <summary>是否带有伤口关键词。</summary>
-        public bool IsWound => HasKeyword("Wound");
-
-        /// <summary>是否带有临时卡关键词。</summary>
-        public bool IsTemp => HasKeyword("Temp");
-
-        /// <summary>是否带有固定关键词。</summary>
-        public bool IsFixed => HasKeyword("Fixed");
-
-        /// <summary>是否带有常驻关键词。</summary>
-        public bool IsResident => HasKeyword("Resident");
-
         /// <summary>由配置的五行费用读取本卡单一出手元素。</summary>
         public ElementType GetElementType() => ElementType.FromManaCost(GetManaCost());
     }

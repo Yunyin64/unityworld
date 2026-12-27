@@ -44,7 +44,7 @@ namespace UnityWorld.Game.Domain
             var regularCounts = roster.Select(person => person.Count).ToArray();
             var bonuses = AssignBonuses(era, roster, rng);
             var people = roster.Select((traits, index) =>
-                new TalentCandidate(index + 1, seeds[index], traits.ToArray(), traits.Count - regularCounts[index])).ToList();
+                new TalentCandidate(eraNumber, index + 1, seeds[index], traits.ToArray(), traits.Count - regularCounts[index])).ToList();
             return new EraTalentPool(eraNumber, allocated, bonuses, people);
         }
 

@@ -1,10 +1,10 @@
 [
-  { "ID": "1", "DisplayName": "单格", "Score": 2, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }] },
-  { "ID": "2", "DisplayName": "横两格", "Score": 5, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }] },
-  { "ID": "3", "DisplayName": "横三格", "Score": 9, "Weight": 6, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }] },
-  { "ID": "4", "DisplayName": "横4格", "Score": 14, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }, { "X": 3, "Y": 0 }] },
-  { "ID": "5", "DisplayName": "横5格", "Score": 20, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }, { "X": 3, "Y": 0 }, { "X": 4, "Y": 0 }] },
-  { "ID": "L3", "DisplayName": "L型3格", "Score": 9, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 1, "Y": 1 }], "ExpansionCells": [{ "X": 0, "Y": -1 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 1 }] },
-  { "ID": "Square4", "DisplayName": "菱形4格", "Score": 14, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 1, "Y": 1 }] },
-  { "ID": "L5", "DisplayName": "L型5格", "Score": 20, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 0, "Y": 2 }, { "X": 1, "Y": 2 }, { "X": 2, "Y": 2 }] }
+  { "ID": "1", "Type": "Card", "DisplayName": "单格", "Score": 2, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }] },
+  { "ID": "2", "Type": "Card", "DisplayName": "横两格", "Score": 5, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }] },
+  { "ID": "3", "Type": "Card", "DisplayName": "横三格", "Score": 9, "Weight": 6, "Cells": [{ "X": -1, "Y": 0 }, { "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }] },
+  { "ID": "4", "Type": "Card", "DisplayName": "横4格", "Score": 14, "Weight": 1, "Cells": [{ "X": -1, "Y": 0 }, { "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }] },
+  { "ID": "5", "Type": "Card", "DisplayName": "横5格", "Score": 20, "Weight": 1, "Cells": [{ "X": -2, "Y": 0 }, { "X": -1, "Y": 0 }, { "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }] },
+  { "ID": "L3", "Type": "Card", "DisplayName": "L型3格", "Score": 9, "Weight": 1, "Cells": [{ "X": 0, "Y": -1 }, { "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }], "ExpansionCells": [{ "X": 0, "Y": -2 }, { "X": 1, "Y": -1 }, { "X": 2, "Y": 0 }] },
+  { "ID": "Square4", "Type": "Card", "DisplayName": "菱形4格", "Score": 14, "Weight": 1, "Cells": [{ "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 0, "Y": 1 }, { "X": 1, "Y": 1 }] },
+  { "ID": "L5", "Type": "Card", "DisplayName": "L型5格", "Score": 20, "Weight": 1, "Cells": [{ "X": 0, "Y": -2 }, { "X": 0, "Y": -1 }, { "X": 0, "Y": 0 }, { "X": 1, "Y": 0 }, { "X": 2, "Y": 0 }] }
 ]

@@ -15,6 +15,16 @@ public sealed class PlaneSystemTile
     /// <summary>登记位面管理器已建齐的地块表。</summary>
     internal void Register(PlaneId planeId, PlaneTileData data) => _dataTable.Add(planeId, data);
 
+    // 保留地块的实际顺序，恢复不走矩形填充，也不从生成预设重新推算通行和水文。
+    internal Tile[] Export(PlaneId planeId) => _dataTable[planeId].Entries.Values.ToArray();
+
+    internal void Restore(PlaneId planeId, Tile[] tiles)
+    {
+        var data = new PlaneTileData();
+        foreach (var tile in tiles) data.Entries.Add(tile.Id, tile);
+        Register(planeId, data);
+    }
+
     /// <summary>注销指定位面的地块表。</summary>
     internal void Unregister(PlaneId planeId) => _dataTable.Remove(planeId);
 

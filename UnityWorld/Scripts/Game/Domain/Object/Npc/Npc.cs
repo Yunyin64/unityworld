@@ -10,15 +10,20 @@ namespace UnityWorld.Game.Domain
         public int Id =>Soul.Guid;
 
         /// <summary>以实体编号建立角色灵魂数据和属性表</summary>
-        public Npc(int guid)
+        public Npc(int guid) : this(new SoulData(guid)) { }
+
+        // 实例号可能不是生成灵魂的种子。恢复直接使用记录，只创建一次本局属性块。
+        internal Npc(SoulData soul)
         {
-            Soul = new SoulData(guid);
+            Soul = soul;
             Stats = StatMgr.Instance.CreateBlock(Id,GetType());
         }
         /// <summary>角色生理和姓名数据</summary>
         protected NpcBioData BioData           => NpcMgr.Instance.BioSystem.GetData(Id);
         /// <summary>角色当前行为数据</summary>
         protected NpcBehaviorData BehaviorData     => NpcMgr.Instance.BehaviorSystem.GetData(Id);
+        /// <summary>角色的个人故事池和处理队列。</summary>
+        internal NpcStoryData StoryData => NpcMgr.Instance.StorySystem.GetData(Id);
         /// <summary>角色修行和功法数据</summary>
         protected NpcCultivationData CultivationData           => NpcMgr.Instance.CultivationSystem.GetData(Id);
         // 战斗子类覆盖为本场卡实例与布局，继承的只读入口也不会查询世界仓库。
@@ -40,6 +45,7 @@ namespace UnityWorld.Game.Domain
             BioData.Log();
             AppearanceData.Log();
             BehaviorData.Log();
+            StoryData.Log();
         }
 
         /// <summary>格式化角色编号与姓名</summary>

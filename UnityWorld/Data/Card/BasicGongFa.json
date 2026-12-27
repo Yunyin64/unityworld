@@ -46,7 +46,7 @@
   {
     "ID": "Ling_XuanHai",
     "DisplayName": "玄海诀",
-    "Desc": "每轮开始时，获得1层浩瀚。",
+    "Desc": "每轮开始时，获得1层浩瀚。\n每使用一次水系法术，额外获得1点修为。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -80,7 +80,7 @@
   {
     "ID": "Ling_XuanYan",
     "DisplayName": "玄炎诀",
-    "Desc": "每轮开始时，获得1层心火。",
+    "Desc": "每轮开始时，获得1层心火。\n每使用一次火系法术，额外获得1点修为。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -114,7 +114,7 @@
   {
     "ID": "Ling_XuanDe",
     "DisplayName": "玄德诀",
-    "Desc": "每轮开始时，获得1层载德。",
+    "Desc": "每轮开始时，获得1层载德。\n每使用一次土系法术，额外获得1点修为。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [

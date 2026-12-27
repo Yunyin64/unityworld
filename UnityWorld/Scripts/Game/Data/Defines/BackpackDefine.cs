@@ -27,7 +27,7 @@ namespace UnityWorld.Game.Data
         public override string ToString() => $"({X},{Y})";
     }
 
-    /// <summary>公开锚点，从 (1,1) 起。</summary>
+    /// <summary>卡牌中心的公开位置，左上格为 (1,1)，中心可在包外。</summary>
     [method: JsonConstructor]
     public readonly record struct BackpackPosition(int X, int Y)
     {
@@ -35,16 +35,23 @@ namespace UnityWorld.Game.Data
         public override string ToString() => $"({X},{Y})";
     }
 
-    /// <summary>背包的公开锚点、内部错行格与六边形轴坐标换算。</summary>
+    /// <summary>找位时如何处理灵元和灵尘。已有卡牌始终阻挡。</summary>
+    public enum BackpackPlacementRule
+    {
+        /// <summary>所有本体格都必须为空。</summary>
+        EmptyOnly,
+        /// <summary>全盘没有完整纯空位时才允许覆盖资源。</summary>
+        PreferEmpty,
+        /// <summary>允许覆盖资源，所有合法位置同等参与选择。</summary>
+        AllowResources
+    }
+
+    /// <summary>背包的公开位置、内部错行格与六边形轴坐标换算。</summary>
     public static class BackpackCoordinates
     {
         /// <summary>将场内的公开坐标转换为从零起的内部格。</summary>
-        public static BackpackCell ToCell(BackpackPosition position)
-        {
-            if (position.X < 1 || position.Y < 1)
-                throw new InvalidOperationException($"背包公开坐标必须从 (1,1) 起：{position}。");
-            return new(position.X - 1, position.Y - 1);
-        }
+        public static BackpackCell ToCell(BackpackPosition position) => new(checked(position.X - 1), checked(position.Y - 1));
+
         /// <summary>内部格对应的公开坐标，包外候选可小于 1。</summary>
         public static BackpackPosition ToPosition(BackpackCell cell) => new(cell.X + 1, cell.Y + 1);
 
@@ -79,25 +86,69 @@ namespace UnityWorld.Game.Data
             return Math.Max(Math.Max(Math.Abs(q - x), Math.Abs(r - y)), Math.Abs(q - x + r - y));
         }
 
-        /// <summary>按公开锚点投影本体。</summary>
-        public static List<BackpackCell> GetCells(BackpackPosition position, IEnumerable<BackpackCell> shape, BackpackCell mainOrigin = default)
+        /// <summary>本体和扩展都以同一个公开中心为基准，中心本身可以在包外。</summary>
+        public static List<BackpackCell> GetCells(BackpackPosition position, IEnumerable<BackpackCell> cells, BackpackCell mainOrigin = default)
         {
-            var body = shape as IReadOnlyList<BackpackCell> ?? shape.ToArray();
-            return GetCells(ToCell(position), body, body, mainOrigin);
+            var center = ToAxial(ToCell(position), mainOrigin);
+            return cells.Select(c => Project(center, c, mainOrigin)).ToList();
         }
 
-        /// <summary>把本体或扩展格投影到盘面。target 对齐抓取格，未抓取时对齐本体外接框左上角。</summary>
-        public static List<BackpackCell> GetCells(BackpackCell target, IReadOnlyList<BackpackCell> body,
-            IEnumerable<BackpackCell> cells, BackpackCell mainOrigin, BackpackCell? grabbed = null)
-        {
-            if (body.Count == 0) throw new InvalidOperationException("卡形必须有本体格。");
-            if (grabbed is { } grab && !body.Contains(grab))
-                throw new InvalidOperationException($"抓取格 {grab} 不在卡牌本体上。");
+        private static BackpackCell Project((int Q, int R) center, BackpackCell offset, BackpackCell mainOrigin) =>
+            FromAxial((center.Q + offset.X, center.R + offset.Y), mainOrigin);
 
+        /// <summary>将一个已旋转的本体偏移对准实际格，反求实例中心。</summary>
+        public static BackpackPosition CenterAt(BackpackCell target, BackpackCell offset, BackpackCell mainOrigin = default)
+        {
             var (q, r) = ToAxial(target, mainOrigin);
-            // 起始行的奇偶决定各行向右错几列。扩展格沿用本体算出的同一个支点。
-            var pivot = grabbed ?? new BackpackCell(body.Min(c => c.X + ((c.Y + (r & 1)) >> 1)), 0);
-            return cells.Select(c => FromAxial((q + c.X - pivot.X, r + c.Y - pivot.Y), mainOrigin)).ToList();
+            return ToPosition(FromAxial((q - offset.X, r - offset.Y), mainOrigin));
+        }
+
+        /// <summary>按中心行列返回整张形状能放下的位置。指定 at 时只检查该中心，中心本身可以在包外。</summary>
+        public static IEnumerable<BackpackPosition> FindPlacements(
+            IReadOnlyDictionary<(int X, int Y), BackpackCell> board, IReadOnlyList<BackpackCell> shape,
+            Func<BackpackCell, bool> occupied, BackpackCell mainOrigin = default,
+            BackpackPlacementRule rule = BackpackPlacementRule.EmptyOnly, Func<BackpackCell, bool>? hasResource = null,
+            BackpackPosition? at = null)
+        {
+            // 同一个本体格逐一对齐有效格，空心形状也能枚举出所有中心，每个中心只出现一次。
+            IEnumerable<BackpackPosition> centers = at.HasValue ? [at.Value] :
+                board.Values.Select(cell => CenterAt(cell, shape[0], mainOrigin)).OrderBy(p => p.Y).ThenBy(p => p.X);
+            return FindPlacements(centers, shape, cell => !board.ContainsKey((cell.X, cell.Y)) || occupied(cell),
+                mainOrigin, rule, hasResource);
+        }
+
+        /// <summary>按调用方给出的候选顺序检查每个本体格。可延伸的卡架按自身边界提供候选中心。</summary>
+        public static IEnumerable<BackpackPosition> FindPlacements(
+            IEnumerable<BackpackPosition> centers, IReadOnlyList<BackpackCell> shape,
+            Func<BackpackCell, bool> blocked, BackpackCell mainOrigin = default,
+            BackpackPlacementRule rule = BackpackPlacementRule.EmptyOnly, Func<BackpackCell, bool>? hasResource = null)
+        {
+            if (shape.Count == 0) yield break;
+            List<BackpackPosition>? fallback = null;
+            bool foundEmpty = false;
+            foreach (var position in centers)
+            {
+                var center = ToAxial(ToCell(position), mainOrigin);
+                bool fits = true, coversResource = false;
+                for (int i = 0; i < shape.Count; i++)
+                {
+                    var cell = Project(center, shape[i], mainOrigin);
+                    if (blocked(cell)) { fits = false; break; }
+                    if (rule == BackpackPlacementRule.AllowResources || hasResource?.Invoke(cell) != true) continue;
+                    if (rule == BackpackPlacementRule.EmptyOnly) { fits = false; break; }
+                    coversResource = true;
+                }
+                if (!fits) continue;
+                if (coversResource)
+                {
+                    if (!foundEmpty) (fallback ??= []).Add(position);
+                    continue;
+                }
+                foundEmpty = true;
+                yield return position;
+            }
+            if (!foundEmpty && fallback != null)
+                foreach (var position in fallback) yield return position;
         }
 
         /// <summary>根据摆放朝向计算卡定义的本体与扩展格。</summary>
@@ -109,7 +160,7 @@ namespace UnityWorld.Game.Data
             return Rotate(body, body, rotation);
         }
 
-        /// <summary>局部两轴每次顺时针转 60°，仅用本体归零，保留格子顺序和扩展负偏移。</summary>
+        /// <summary>局部两轴每次顺时针转 60°，绕原点转动，保留格子顺序和扩展负偏移。</summary>
         public static List<BackpackCell> Rotate(IReadOnlyList<BackpackCell> body, IEnumerable<BackpackCell> cells, BackpackRotation rotation)
         {
             if (rotation is < BackpackRotation.None or > BackpackRotation.Clockwise300)
@@ -124,10 +175,7 @@ namespace UnityWorld.Game.Data
                 return cell;
             }
 
-            var turned = body.Select(Turn).ToArray();
-            int left = turned.Min(c => c.X), top = turned.Min(c => c.Y);
-            return (ReferenceEquals(body, cells) ? turned : cells.Select(Turn))
-                .Select(c => new BackpackCell(c.X - left, c.Y - top)).ToList();
+            return cells.Select(Turn).ToList();
         }
 
         /// <summary>从原点沿向右的轴生成横条本体。</summary>
@@ -138,16 +186,18 @@ namespace UnityWorld.Game.Data
         }
     }
 
-    /// <summary>主功法某一级的空间及主卡固定位置；空 ValidCells 表示完整矩形。</summary>
+    /// <summary>主功法某一级的空间及主卡固定位置。</summary>
     public class BackpackLevelDefine
     {
         public int Level { get; set; } = 1;
         public int Width { get; set; }
         public int Height { get; set; }
+        /// <summary>背包局部零点在当前盘面的内部坐标。</summary>
+        public BackpackCell Center { get; set; }
         public List<BackpackCell> ValidCells { get; set; } = [];
         public List<BackpackCell> MainCardCells { get; set; } = [];
 
-        /// <summary>扩圈使用的本体格，配置相对原主包，合成后相对最终盘面。</summary>
+        /// <summary>扩圈使用的盘面中心，直扫不使用。</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public BackpackCell? ScanCenter { get; set; }
 
@@ -164,15 +214,12 @@ namespace UnityWorld.Game.Data
         {
             if (Level < 1 || Width < 1 || Height < 1)
                 throw new InvalidOperationException("背包等级、宽、高必须为正数。");
-            var cells = ValidCells.Count == 0
-                ? Enumerable.Range(0, Height).SelectMany(y => Enumerable.Range(0, Width).Select(x => new BackpackCell(x, y))).ToList()
-                : ValidCells;
+            var cells = ValidCells;
+            if (cells.Count == 0) throw new InvalidOperationException("背包有效格不能为空。");
             if (cells.Distinct().Count() != cells.Count || cells.Any(c => c.X < 0 || c.Y < 0 || c.X >= Width || c.Y >= Height))
                 throw new InvalidOperationException("背包有效格重复或越界。");
             if (MainCardCells.Count == 0 || MainCardCells.Distinct().Count() != MainCardCells.Count || MainCardCells.Any(c => !cells.Contains(c)))
                 throw new InvalidOperationException("主功法固定格必须非空、不重复且位于有效空间内。");
-            if (ScanCenter is { } center && !MainCardCells.Contains(center))
-                throw new InvalidOperationException($"ScanCenter {center} 必须位于主功法本体格内。");
             if (CellOverrides == null || CellOverrides.Select(cell => (cell.X, cell.Y)).Distinct().Count() != CellOverrides.Count ||
                 CellOverrides.Any(cell => !cells.Contains(new(cell.X, cell.Y))) ||
                 EquipmentCells.Any(MainCardCells.Contains))
@@ -182,7 +229,7 @@ namespace UnityWorld.Game.Data
 
         public BackpackLevelDefine Clone() => new()
         {
-            Level = Level, Width = Width, Height = Height, ScanCenter = ScanCenter,
+            Level = Level, Center = Center, Width = Width, Height = Height, ScanCenter = ScanCenter,
             ValidCells = [.. ValidCells], MainCardCells = [.. MainCardCells], CellOverrides = CellOverrides.Select(cell => cell.Clone()).ToList()
         };
     }

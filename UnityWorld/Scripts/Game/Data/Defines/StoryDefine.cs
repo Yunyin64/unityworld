@@ -14,6 +14,11 @@ namespace UnityWorld.Game.Data
         /// <summary>按展示顺序声明的选项 ID。</summary>
         public List<string> OptionIds { get; set; } = [];
 
+        /// <summary>按当前故事收到的事件选择后续故事。每个事件只指向一个故事。</summary>
+        public List<StoryTrigger> Triggers { get; set; } = [];
+
+        internal Dictionary<string, StoryDefine> TriggerTargets { get; } = new(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>两张表合并后的归属关系，未按角色筛选。</summary>
         [JsonIgnore]
         public List<string> MergedOptionIds { get; } = [];

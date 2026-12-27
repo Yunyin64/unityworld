@@ -81,7 +81,7 @@ namespace UnityWorld.Game.Domain
             if (byId.Count != cards.AllCards.Count || ids.Count != cards.AllCardIds.Count || !ids.SetEquals(byId.Keys))
                 issues.Add("持有卡索引重复或不一致。");
             var main = cards.MainGongFaCardId is int mainId ? byId.GetValueOrDefault(mainId) : null;
-            if (main == null) issues.Add("背包必须显式选择一张已持有的主功法卡。");
+            if (main == null) return (false, [.. issues, "背包必须显式选择一张已持有的主功法卡。"]);
             else if (main.IsConsume) issues.Add("固定主功法不能使用消耗次数。");
             var definition = data.ToLevelDefinition(cards.MainGongFaLevel);
             var valid = definition.GetValidCells();
@@ -112,18 +112,18 @@ namespace UnityWorld.Game.Domain
                 }
                 if (entry.Position is not { } position || !byId.TryGetValue(entry.CardId, out var card)) continue;
                 if (isField) placed.Add(card.Id);
-                // 备战区允许负坐标。只有无法转成内部坐标的锚点、空形状和非法朝向不能展开。
+                // 备战区允许负坐标。只有无法转成内部坐标的中心、空形状和非法朝向不能展开。
                 if (position.X == int.MinValue || position.Y == int.MinValue || !Enum.IsDefined(entry.Rotation) ||
                     card.BaseData.Shape is not { Count: > 0 })
                 {
-                    issues.Add($"卡 {card.DefineId}/{card.Id} 的锚点或朝向无效。");
+                    issues.Add($"卡 {card.DefineId}/{card.Id} 的中心或朝向无效。");
                     continue;
                 }
                 var cells = NpcSystemBackpack.CellsFromPosition(card, position, entry.Rotation, data.MainOrigin);
                 if (!cells.SequenceEqual(entry.OccupiedCells))
-                    issues.Add($"卡 {card.DefineId}/{card.Id} 的占格与锚点或朝向不一致。");
+                    issues.Add($"卡 {card.DefineId}/{card.Id} 的占格与中心或朝向不一致。");
                 if (card.Id == main?.Id && (entry.Rotation != BackpackRotation.None ||
-                    !cells.ToHashSet().SetEquals(definition.MainCardCells)))
+                    position != BackpackCoordinates.ToPosition(data.Center) || !cells.ToHashSet().SetEquals(definition.MainCardCells)))
                     issues.Add($"主功法 {card.DefineId}/{card.Id} 位置 {position} 与固定格冲突，不能移动。");
                 if (!isField)
                     foreach (string issue in ValidatePreparationPlacement(valid, cells, data.MainOrigin).Issues)
@@ -147,7 +147,7 @@ namespace UnityWorld.Game.Domain
         /// <param name="EntryId">招式摆放条目编号</param>
         /// <param name="DefineId">招式定义编号</param>
         /// <param name="ParentEntryId">父装备的条目编号</param>
-        /// <param name="HasPosition">招式是否有合法的锚点标记</param>
+        /// <param name="HasPosition">招式是否有合法的中心标记</param>
         public sealed record PlacedForm(int EntryId, string DefineId, int? ParentEntryId, bool HasPosition);
         /// <summary>记录一项装备或招式配置问题</summary>
         /// <param name="EntryId">出错条目编号</param>

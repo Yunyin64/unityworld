@@ -67,6 +67,7 @@ public abstract partial class Stage
             PresentationCopy((pack?.GetCardCells(card.Id) ?? []).Select(c => new PresentationCell(c.X, c.Y))),
             PresentationCopy(shape.Select(c => new PresentationCell(c.X, c.Y))))
         {
+            Center = pack?.GetCardPosition(card.Id) is { } p ? new(p.X - 1, p.Y - 1) : null,
             Rotation = rotation,
             Phase = card.Phase,
             Description = CardDefineMgr.Instance?.Get(card.DefineId)?.Desc,
@@ -97,7 +98,7 @@ public abstract partial class Stage
     {
         var previous = presentationOrigin;
         presentationOrigin = origin;
-        return new PresentationRestore(() => presentationOrigin = previous);
+        return new RestoreScope(() => presentationOrigin = previous);
     }
 
     /// <summary>生成带序号及来源关联的回放事件</summary>
@@ -105,13 +106,14 @@ public abstract partial class Stage
         PresentationOrigin? origin = null, ManaAssignedPresentation? mana = null, CardUsedPresentation? used = null,
         PendingPresentation? pending = null, ContestPresentation? contest = null, DamagePresentation? damage = null,
         CardAddedPresentation? added = null, CardAppliedPresentation? applied = null, PresentationManaCell? removed = null,
-        StagePresentationCard? cardSnapshot = null, int cultivationGain = 0)
+        StagePresentationCard? cardSnapshot = null, int cultivationGain = 0, int manaDrawMp = 0)
     {
         if (!PresentationRecordingEnabled) return;
         origin ??= CapturePresentationOrigin();
         presentationEvents.Add(new StagePresentationEvent(CurrentTick, ++presentationSequence, CurrentTick == 0,
             kind, npc.Id, cardSnapshot ?? (card == null ? null : PresentationCard(card)), origin?.ActionId, origin?.ParentActionId,
-            origin?.ContestId, origin?.EffectId, mana, used, pending, contest, damage, added, applied, removed, cultivationGain));
+            origin?.ContestId, origin?.EffectId, mana, used, pending, contest, damage, added, applied, removed,
+            cultivationGain, manaDrawMp));
     }
 
     /// <summary>动作实际提交后标记生效，返回当前执行效果的卡。被动响应时它可能与事件来源卡不同。</summary>
@@ -163,13 +165,13 @@ public abstract partial class Stage
             recordingStage.presentationScopes.Pop();
             if (completed && (Active || Committed))
                 recordingStage.RecordPresentation(StagePresentationKind.CardApplied, Card.Owner, Card, Origin,
-                    applied: new CardAppliedPresentation(effectLabel, !Active || !Card.HasScanOpportunity));
+                    applied: new CardAppliedPresentation(effectLabel, !Active || !Card.HasActiveAbility));
         }
     }
-    /// <summary>用释放回调构造回放来源恢复作用域</summary>
-    private sealed class PresentationRestore(Action restore) : IDisposable
+    /// <summary>离开一次结算时恢复进入前的来源。</summary>
+    private sealed class RestoreScope(Action restore) : IDisposable
     {
-        /// <summary>执行回调以恢复上一个回放来源</summary>
+        /// <summary>恢复上一个来源。</summary>
         public void Dispose() => restore();
     }
 }

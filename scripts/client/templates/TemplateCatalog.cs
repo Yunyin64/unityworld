@@ -44,6 +44,10 @@ public sealed class TemplateCatalog : ITemplateEditorDefinitions
     public IReadOnlyList<string> KeywordIds { get; }
     /// <summary>按 ID 列出可用于制卡的独立形状定义。</summary>
     public IReadOnlyList<ShapeDefine> Shapes => Copies(_shapes);
+    /// <summary>功法卡自身和普通卡共用的本体候选。</summary>
+    public IEnumerable<ShapeDefine> CardShapes => Shapes.Where(shape => shape.Type == ShapeType.Card);
+    /// <summary>功法各级可引用的背包。</summary>
+    public IEnumerable<ShapeDefine> BackpackShapes => Shapes.Where(shape => shape.Type == ShapeType.Backpack);
     public IReadOnlyList<CultivationDefine> Cultivations => Copies(_cultivations);
     public IReadOnlyList<EquipDefine> Equips => Copies(_equips);
     public IReadOnlyList<StatDefine> Stats => Copies(_stats);
@@ -103,11 +107,12 @@ public sealed class TemplateCatalog : ITemplateEditorDefinitions
                 {
                     var value = records[index];
                     if (value == null || string.IsNullOrWhiteSpace(value.ID)) throw new InvalidDataException($"条目 {index + 1} 缺少 ID。");
+                    if (value is ShapeDefine shape) shape.Validate();
                     if (!target.TryAdd(value.ID, value)) throw new InvalidDataException($"重复 ID：{value.ID}");
                     _sources[directory + ":" + value.ID] = new(Path.GetRelativePath(DataRoot, file).Replace('\\', '/'), index + 1);
                 }
             }
-            catch (Exception ex) when (ex is JsonException or InvalidDataException)
+            catch (Exception ex) when (ex is JsonException or InvalidDataException or InvalidOperationException)
             { throw new InvalidDataException($"{Path.GetRelativePath(DataRoot, file)}：{ex.Message}", ex); }
         }
     }
@@ -136,6 +141,12 @@ public sealed class TemplateCatalogSession
 {
     public TemplateCatalog? Current { get; private set; }
     public string? LastError { get; private set; }
+    internal void Use(TemplateCatalog refreshed)
+    {
+        Current = refreshed;
+        LastError = null;
+    }
+
     public bool Refresh(string dataRoot, NpcAppearanceCatalog? appearance = null)
     {
         try { var next = TemplateCatalog.Load(dataRoot, appearance); Current = next; LastError = null; return true; }

@@ -27,7 +27,7 @@ namespace UnityWorld.Game.Domain
             localLayout.PlacedCards.RemoveAll(entry => !selectedCards.Field.Contains(entry.CardId));
             ScanBatches = BuildScanBatches(localLayout, main, selectedCards.MainGongFaLevel, out var order);
             ScanOrder = order;
-            ManaTargetDistance = (source, cells) => cells.Min(c => BackpackCoordinates.Distance(source, c, localLayout.MainOrigin));
+            ManaTargetDistance = (source, center) => BackpackCoordinates.Distance(source, center, localLayout.MainOrigin);
             foreach (var (id, cells) in NpcSystemBackpack.GetPlacements(localLayout, selectedCards))
                 Occupy(id, cells);
             Mana = new ReadOnlyDictionary<BackpackCell, ElementType>(manaByCell);

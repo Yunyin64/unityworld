@@ -31,7 +31,7 @@
     ],
     "ID": "card_new_3",
     "DisplayName": "燃火术",
-    "Tags": []
+    "Tags": ["火"]
   },
   {
     "desc": "获得5灵盾",
@@ -49,7 +49,7 @@
     ],
     "ID": "card_new_4",
     "DisplayName": "火盾",
-    "Tags": []
+    "Tags": ["火"]
   },
   {
     "desc": "自身体魄 +1。\n每有一个水灵元，自身体魄 +1。",
@@ -79,7 +79,7 @@
     ],
     "ID": "tca_9372ff91e0004c86933fc67c2bbc377f",
     "DisplayName": "金光闪",
-    "Tags": []
+    "Tags": ["金"]
   },
   {
     "desc": "己方全场武器攻击 +1。",

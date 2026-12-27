@@ -442,15 +442,25 @@ public partial class ExplorationMap : Control
         recruit = null;
     }
 
+    private float healingPulse;
+
+    internal void SetHealingPulse(float value)
+    {
+        healingPulse = value;
+        _surface.QueueRedraw();
+    }
+
     private void DrawActor(Vector2 foot, float edge, string name)
     {
         var ground = foot + Vector2.Down * StepLift;
         _surface.DrawEllipse(ground, edge * 0.47f, edge * 0.105f, UiPalette.Get("map.shadow"));
+        foot.Y -= edge * .12f * healingPulse;
+        var tint = Colors.White.Lerp(new Color(1.06f, 1.42f, 1.25f), healingPulse);
         if (recruit != null)
         {
             _surface.DrawSetTransform(foot);
             recruit.Instance.Sample(_previous == null ? "Ready" : "Advance", _travelTime);
-            recruit.Instance.Draw(_surface, edge * 1.6f, _facesLeft, Colors.White);
+            recruit.Instance.Draw(_surface, edge * 1.6f, _facesLeft, tint);
             _surface.DrawSetTransform(Vector2.Zero);
             return;
         }
@@ -461,7 +471,7 @@ public partial class ExplorationMap : Control
             float width = height * texture.GetWidth() / texture.GetHeight();
             // The original art faces right. A purely vertical step keeps the last facing.
             _surface.DrawSetTransform(foot, 0f, new Vector2(_facesLeft ? -1f : 1f, 1f));
-            _surface.DrawTextureRect(texture, new Rect2(-width * 0.5f, -height, width, height), false);
+            _surface.DrawTextureRect(texture, new Rect2(-width * 0.5f, -height, width, height), false, tint);
             _surface.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
             return;
         }

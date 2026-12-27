@@ -181,6 +181,7 @@ public partial class TcaEditorView
 
     private void OpenSample(TcaCardSample sample)
     {
+        ReloadCatalog();
         draftRevision++;
         selectedId = sample.Id;
         effects = effectMgr.Evaluate(TemplateJson.Clone(sample.Effects));
@@ -224,7 +225,7 @@ public partial class TcaEditorView
         var snapshot = TemplateJson.Clone(card);
         snapshot.ID = "tca_" + id.ToString("N");
         snapshot.DisplayName = snapshot.DisplayName.Trim();
-        var (description, outcomeTexts) = TcaEffectText.Describe(effects);
+        var (description, outcomeTexts) = TcaEffectText.Describe(effects, TcaCardProperties.UsesEventTrigger(snapshot, catalog));
         snapshot.Desc = description;
         TcaCardProperties.Prepare(snapshot, effects.Template, catalog);
         var sample = new TcaCardSample(id, DateTimeOffset.UtcNow, snapshot, TemplateJson.Clone(effects.Template),

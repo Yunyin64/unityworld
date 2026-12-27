@@ -39,6 +39,9 @@ public sealed class GlobalSettingMgr : IDomainMgrBase
     /// <summary>读取必填的数值配置。</summary>
     public double GetNumber(string key) => _settings[key].GetProperty("Value").GetDouble();
 
+    /// <summary>读取必填的布尔开关。</summary>
+    public bool GetBool(string key) => _settings[key].GetProperty("BoolValue").GetBoolean();
+
     /// <summary>读取必填的字符串配置。</summary>
     public string GetString(string key) => _settings[key].GetProperty("StringValue").GetString()!;
 

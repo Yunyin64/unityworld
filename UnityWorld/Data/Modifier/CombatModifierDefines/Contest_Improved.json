@@ -2,6 +2,7 @@
   {
     "ID": "Ci_Changed",
     "DisplayName": "刺击强化",
+    "Desc": "刺击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -10,6 +11,7 @@
   {
     "ID": "Ci_Changed_Once",
     "DisplayName": "单次刺击强化",
+    "Desc": "下次刺击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -18,6 +20,7 @@
   {
     "ID": "Zhan_Changed",
     "DisplayName": "斩击强化",
+    "Desc": "斩击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -26,6 +29,7 @@
   {
     "ID": "Da_Changed",
     "DisplayName": "钝击强化",
+    "Desc": "钝击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -34,6 +38,7 @@
   {
     "ID": "SheJi_Changed",
     "DisplayName": "射击强化",
+    "Desc": "射击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -42,6 +47,7 @@
   {
     "ID": "Parry_Changed",
     "DisplayName": "招架强化",
+    "Desc": "招架的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -50,6 +56,7 @@
   {
     "ID": "Dodge_Changed",
     "DisplayName": "闪避强化",
+    "Desc": "闪避的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -58,6 +65,7 @@
   {
     "ID": "Block_Changed",
     "DisplayName": "格挡强化",
+    "Desc": "格挡的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -66,6 +74,7 @@
   {
     "ID": "Jin_Changed",
     "DisplayName": "金系强化",
+    "Desc": "金系攻击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -74,6 +83,7 @@
   {
     "ID": "Huo_Changed",
     "DisplayName": "火系强化",
+    "Desc": "火系攻击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -82,6 +92,7 @@
   {
     "ID": "Mu_Changed",
     "DisplayName": "木系强化",
+    "Desc": "木系攻击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -90,6 +101,7 @@
   {
     "ID": "Shui_Changed",
     "DisplayName": "水系强化",
+    "Desc": "水系攻击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -98,6 +110,7 @@
   {
     "ID": "Tu_Changed",
     "DisplayName": "土系强化",
+    "Desc": "土系攻击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -106,6 +119,7 @@
   {
     "ID": "Attack_Changed",
     "DisplayName": "全攻击强化",
+    "Desc": "攻击的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -114,6 +128,7 @@
   {
     "ID": "Defend_Changed",
     "DisplayName": "全防御拼点强化",
+    "Desc": "防御的拼点值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -122,6 +137,7 @@
   {
     "ID": "Zhan_Changed_Once",
     "DisplayName": "单次斩击强化",
+    "Desc": "下次斩击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -129,6 +145,7 @@
   {
     "ID": "Da_Changed_Once",
     "DisplayName": "单次钝击强化",
+    "Desc": "下次钝击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -136,6 +153,7 @@
   {
     "ID": "SheJi_Changed_Once",
     "DisplayName": "单次射击强化",
+    "Desc": "下次射击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -143,6 +161,7 @@
   {
     "ID": "Parry_Changed_Once",
     "DisplayName": "单次招架强化",
+    "Desc": "下次招架的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -150,6 +169,7 @@
   {
     "ID": "Dodge_Changed_Once",
     "DisplayName": "单次闪避强化",
+    "Desc": "下次闪避的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -157,6 +177,7 @@
   {
     "ID": "Block_Changed_Once",
     "DisplayName": "单次格挡强化",
+    "Desc": "下次格挡的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -164,6 +185,7 @@
   {
     "ID": "Jin_Changed_Once",
     "DisplayName": "单次金系强化",
+    "Desc": "下次金系攻击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -171,6 +193,7 @@
   {
     "ID": "Huo_Changed_Once",
     "DisplayName": "单次火系强化",
+    "Desc": "下次火系攻击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -178,6 +201,7 @@
   {
     "ID": "Mu_Changed_Once",
     "DisplayName": "单次木系强化",
+    "Desc": "下次木系攻击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -185,6 +209,7 @@
   {
     "ID": "Shui_Changed_Once",
     "DisplayName": "单次水系强化",
+    "Desc": "下次水系攻击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -192,6 +217,7 @@
   {
     "ID": "Tu_Changed_Once",
     "DisplayName": "单次土系强化",
+    "Desc": "下次土系攻击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -199,6 +225,7 @@
   {
     "ID": "Attack_Changed_Once",
     "DisplayName": "单次全攻击强化",
+    "Desc": "下次攻击的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false
@@ -206,6 +233,7 @@
   {
     "ID": "Defend_Changed_Once",
     "DisplayName": "单次全防御拼点强化",
+    "Desc": "下次防御的拼点值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false

@@ -24,7 +24,7 @@ public static class TemplateEditorValidationChecks
         var templates = catalog.Npcs;
         foreach (var shape in catalog.Shapes)
         {
-            try { new CardDefine { ID = shape.ID, SizeShape = shape.ID }.GetShape(catalog.GetShape); }
+            try { shape.Validate(); }
             catch (InvalidOperationException error) { Report("Shape", shape.ID, error.Message); }
         }
         foreach (var card in cards)
@@ -43,9 +43,9 @@ public static class TemplateEditorValidationChecks
             {
                 try
                 {
-                    var layout = method.GetBackpackDefinition(level);
+                    var layout = method.GetBackpackDefinition(level, card, catalog.GetShape);
                     if (card == null) continue;
-                    var anchor = new BackpackPosition(layout.MainCardCells.Min(c => c.X) + 1, layout.MainCardCells.Min(c => c.Y) + 1);
+                    var anchor = BackpackCoordinates.ToPosition(layout.Center);
                     if (!BackpackCoordinates.GetCells(anchor, card.GetShape(catalog.GetShape)).ToHashSet().SetEquals(layout.MainCardCells))
                         Report("Practice/GongFa", method.ID, $"第 {level} 级固定格与卡形 {card.SizeShape} 不符");
                 }
@@ -74,8 +74,8 @@ public static class TemplateEditorValidationChecks
         void Check(bool valid, string reason) { assertions++; if (!valid) throw new InvalidOperationException("纯模板预检：" + reason); }
         NpcDefine Basic() => new()
         {
-            ID = "pure-validation-smoke", MainGongFaId = "jin_fa",
-            InitCardPlacements = [new() { Key = "jin_fa", Value = new(3, 3) },
+            ID = "pure-validation-smoke", MainGongFaId = "Ling_XuanRui",
+            InitCardPlacements = [new() { Key = "Ling_XuanRui", Value = new(3, 3) },
                 new() { Key = "card_jin_slash", Value = new(1, 1) }, new() { Key = "card_jin_slash", Value = new(1, 2) }]
         };
         var definitions = new TestDefinitions(catalog);

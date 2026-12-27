@@ -73,8 +73,7 @@ internal static partial class PlayerLoadoutHostCheck
             }, cultivation: new CultivationDefine
             {
                 PathType = path, RealmLevel = 1, ScanMode = BackpackScanMode.Outward,
-                BackpackLevels = [new() { Width = 5, Height = 5, ScanCenter = new(2, 2),
-                    CellOverrides = wu ? [new() { X = 3, Y = 0, IsEquipCell = true }] : [] }]
+                BackpackShape = wu ? "Wu5" : "Rect5"
             });
             catalog = TemplateCatalog.Load(sandbox);
         }
@@ -128,16 +127,16 @@ internal static partial class PlayerLoadoutHostCheck
         var layout = actor.GetBackpackSnapshot().ToLevelDefinition(1, catalog.GetCultivation("hex_check_Wu"));
         var changed = new CardTipData("圆心检查", "") { Layout = layout, ScanMode = BackpackScanMode.Outward };
         tip.Bind(changed);
-        layout.ScanCenter = new(1, 2);
-        Check(tip.Bind(changed) && tip.GetNode<Control>("%Backpack").HasNode("Cell_1_2/Center") &&
-            !tip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center"), "只换圆心也应刷新");
+        layout.ScanCenter = null;
+        Check(tip.Bind(changed with { ScanMode = BackpackScanMode.TopDown }) &&
+            !tip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center"), "切换直扫后清除扩圈标记");
         DetailTips.ClearPinnedCards(overlay);
         await Drag(tree, Field(3, 0), Field(3, 3));
         Check(!Find(sword.DefineId).IsEquipped && !View().Cards.Any(c => c.IsEquipmentForm && c.IsField), "离开装备格收回招式");
         Click(tree.Root, At(board, Find("hex_check_Wu").BoardPosition), MouseButton.Right);
         await Frames(tree, 2);
         await Drag(tree, At(library, Find("hex_check_Hun").ShelfPosition), At(board, View().Dantian));
-        await Drag(tree, At(bag, Find(item.DefineId).ShelfPosition), Field(1, -2), rotations: 6);
+        await Drag(tree, At(bag, Find(item.DefineId).ShelfPosition), Field(1, -1), rotations: 6);
         Check(Find(item.DefineId).IsVital && View().FieldCells.Count == 31, "L3 连续六转后带三格扩展接合");
         SaveLoadout(overlay);
         Check(actor.GetBackpackSnapshot().MainOrigin.Y == 3, "向上扩包三行");
@@ -246,7 +245,7 @@ internal static partial class PlayerLoadoutHostCheck
         Check(overlay.FindCard(pair[0].Id)!.Rotation == BackpackRotation.Clockwise60 &&
             overlay.FindCard(pair[1].Id)!.Rotation == BackpackRotation.Clockwise300, "同名卡的两个实例各自转向");
         await Drag(tree, Field(0, 1), Field(3, 3), rotations: 6, cancel: true, afterTurn: _ =>
-            Check(LoadoutPreview(board).Contains(new Vector2I(View().FieldOffset.X + 3, View().FieldOffset.Y + 3)), "六转保持抓取格"));
+            Check(LoadoutPreview(board).Contains(new Vector2I(View().FieldOffset.X + 3, View().FieldOffset.Y + 2)), "六转保持中心格"));
         await Drag(tree, Field(0, 1), Field(3, 1));
         Check(overlay.FindCard(pair[0].Id)!.LastCell == new BackpackCell(0, 1), "取消和重叠不改变原末格");
         await Drag(tree, At(library, Find("card_jin_slash").ShelfPosition!.Value), Field(0, -1));

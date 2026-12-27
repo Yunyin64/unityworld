@@ -47,20 +47,37 @@ namespace UnityWorld.Game.Domain
         private static bool PickNextSlot(TcaCompositionDefine composition, TcaEffect effect, List<int> remaining, Rng rng, out int index) =>
             TryPickWeighted(remaining, i => composition.SlotOrder.GetValueOrDefault(effect.Slots[i].Kind), rng, out index);
 
+        /// <summary>事件发动的整卡只取一个动作段的时机，不生成拼点。抽取和手工制卡共用。</summary>
+        public static string? EventActivationIssue(TcaTemplate template)
+        {
+            if (template.Effects.Any(e => e.Slots.Any(s => s.Kind == APIType.Contest)))
+                return "事件发动的卡不能发起拼点。";
+            int triggers = template.Effects.Count(e => e.Slots.Count > 0 &&
+                e.Slots[0].Kind == APIType.Trigger && e.Slots[^1].Kind == APIType.Action);
+            return triggers switch
+            {
+                0 => "请为整卡选择一个带触发的动作段。",
+                1 => null,
+                _ => "整张卡只能有一个发动时机。"
+            };
+        }
+
         private static TcaTemplate DrawOne(CatalogSnapshot catalog, Rng rng, Dictionary<(int, int), string> messages,
-            double? budget, string? main)
+            double? budget, KeywordDefine? main)
         {
             double lowest = double.PositiveInfinity;
             bool Fits(TcaMode first, TcaMode? second)
             {
-                if (budget == null) return true;
+                if (budget == null && main == null) return true;
                 var candidate = CreateTemplate(first, second);
+                if (main?.UsesEventTrigger == true && EventActivationIssue(candidate) != null) return false;
                 if (candidate.Effects.Any(effect => effect.Slots.Any(slot => catalog.Composition.SlotOrder.GetValueOrDefault(slot.Kind) <= 0)))
                     return false;
                 bool contest = candidate.Effects.Any(e => e.Slots[^1].Kind == APIType.Contest);
                 bool requiresUse = contest || candidate.Effects.Any(e => e.Slots[0].Kind != APIType.Trigger && e.Slots[^1].Kind == APIType.Action);
-                if ((main == "Passive" && requiresUse) || (main == "Active" && !requiresUse) ||
-                    (contest && main != null && main != "Active")) return false;
+                if ((main?.ID == "Passive" && requiresUse) || (main?.ID == "Active" && !requiresUse) ||
+                    (contest && main != null && main.ID != "Active")) return false;
+                if (budget == null) return true;
                 double minimum = candidate.Effects.Sum(effect => MinimumScore(catalog.Slots, effect));
                 lowest = Math.Min(lowest, minimum);
                 return minimum <= budget.Value;
@@ -167,7 +184,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>按同一份配置连续抽取指定张数，返回各自的复核结果。</summary>
-        public IReadOnlyList<TcaEffectResult> Draw(int count, Rng rng, double? budget = null, string? main = null)
+        public IReadOnlyList<TcaEffectResult> Draw(int count, Rng rng, double? budget = null, KeywordDefine? main = null)
         {
             if (count == 0) return [];
             var snapshot = CurrentCatalog();

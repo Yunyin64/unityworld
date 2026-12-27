@@ -27,7 +27,7 @@
 - [x] 1.2 给正式随包美术生成清单，逐项记逻辑地址和 Godot 资源路径。抽查 `qinglan_arena.png`、`forest_leaf.webp` 和模板主题引用的 `panel_frame_256.png`，均能反查到原文件。
 - [x] 1.3 在 `ClientAssets.PackedFiles` 与 `ReadPacked` 接入随包清单，保留 `spine/` 与 `terrain/` 已用地址。用导出程序打开多级子目录里的 `forest_leaf.webp`，仅有 Godot 导入纹理时也能读出该图。
 - [x] 1.4 核对 `export_presets.cfg` 与 `tools/Export-Windows.ps1` 的交付分工，让清单随游戏、外部 `src` 随安装目录发布。在一个新的输出目录同时读到随包背景和 `src/cards/jade_sword.png`。
-- [x] 1.5 在 `ArtCatalog` 接入安装根 `src` 的现有枚举，以 `NormalizeAddress` 归一化资源地址。用 `cards/jin_fa.png` 与 `src/cards/jin_fa.png` 查询，命中同一张卡图。
+- [x] 1.5 在 `ArtCatalog` 接入安装根 `src` 的现有枚举，以 `NormalizeAddress` 归一化资源地址。用 `cards/Ling_XuanRui.png` 与 `src/cards/Ling_XuanRui.png` 查询，命中同一张卡图。
 - [x] 1.6 沿 `ClientAssets.Preload` 的挂载顺序接入启用 Mod 的 `src`。在仅含一张未登记袖片的测试包里启用、停用该包，袖片随之出现、消失。
 - [x] 1.7 为未登记单图根据正式来源目录与已有映射补默认用途和文件名。将一张未知用途的 PNG 放入启用包，能在「全部」及「未分类」找到它。
 - [x] 1.8 限制目录枚举到正式素材及作者包的普通输出。用一份同时含 `src/art`、`sources`、`authoring`、`standard` 和 Godot 导入缓存的样包，普通列表中该素材只出现一次。

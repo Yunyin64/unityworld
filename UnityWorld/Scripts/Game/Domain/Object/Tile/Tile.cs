@@ -11,7 +11,7 @@ namespace UnityWorld.Game.Domain
         // ── 基本信息 ──────────────────────────────────────
 
         /// <summary>地块唯一坐标ID（Axial 坐标）</summary>
-        public TileId Id { get; }
+        public TileId Id { get; private init; }
 
         /// <summary>独立地域类型 ID，与共同筛选标签分别表达。</summary>
         public string TypeId { get; internal set; } = "plain";
@@ -44,12 +44,12 @@ namespace UnityWorld.Game.Domain
         // ── 五行元气 ──────────────────────────────────────
 
         /// <summary>地块当前五行元气浓度（实时值，由 TileSystemAura 每 Tick 根据修正源累积更新）</summary>
-        public TileAura CurrentAura { get; } = new();
+        public TileAura CurrentAura { get; private init; } = new();
 
         // ── 修正源 ────────────────────────────────────────
 
         /// <summary>作用于本地块的修正源列表（地标、NPC 影响、事件等）</summary>
-        public List<TileModifier> Modifiers { get; } = new();
+        public List<TileModifier> Modifiers { get; private init; } = new();
 
 
         // ── 构造 ──────────────────────────────────────────

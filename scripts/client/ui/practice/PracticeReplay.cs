@@ -33,7 +33,7 @@ internal sealed record PracticeReplay(PracticeResult Result, bool HasRealm, IRea
             if (events.Count != 0) sequence = events[^1].Sequence;
             var frame = new BattlePresentationFrame(BattlePresentationFrame.CurrentSchemaVersion,
                 sessionId, stage.CurrentTick, opening, snapshot, events, first, sequence);
-            frames.Add(new(frame, stage.CompletedWeeks, stage.BasePoints, stage.OperationPoints));
+            frames.Add(new(frame, stage.CompletedWeeks, stage.BasePoints, stage.OperationPoints, stage.StoppedBySp));
         }
 
         var (result, issue) = CultivationMgr.Instance.RunPractice(actor, cardId, Capture);
@@ -43,4 +43,4 @@ internal sealed record PracticeReplay(PracticeResult Result, bool HasRealm, IRea
 }
 
 internal sealed record PracticeReplayFrame(BattlePresentationFrame Presentation, int CompletedWeeks,
-    long BasePoints, long OperationPoints);
+    long BasePoints, long OperationPoints, bool StoppedBySp);

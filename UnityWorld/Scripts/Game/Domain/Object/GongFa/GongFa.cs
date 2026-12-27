@@ -17,8 +17,10 @@ namespace UnityWorld.Game.Domain
         /// <summary>功法定义 ID</summary>
         public string DefineId { get; set; } = "";
 
+        internal GongFaData Data { get; init; } = new();
+
         /// <summary>当前修炼点数</summary>
-        public int CurrentPoint { get; set; } = 0;
+        public int CurrentPoint { get => Data.CurrentPoint; set => Data.CurrentPoint = value; }
         /// <summary>
         /// 获取已解锁的修炼节点
         /// </summary>

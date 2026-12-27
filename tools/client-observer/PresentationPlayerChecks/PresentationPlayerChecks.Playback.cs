@@ -20,6 +20,29 @@ public static partial class PresentationPlayerChecks
         checks.Same(next, player.DisplaySnapshot, "empty Tick commits all ordinary state");
     }
 
+    private static void ManaDrawShowsActualPayment(CheckContext checks)
+    {
+        var player = new BattlePresentationPlayer();
+        var opening = Fact(StagePresentationKind.ManaDrawPaid, 1, 10) with
+            { Tick = 0, IsInitialization = true, ManaDrawMp = 3 };
+        var initial = Change(Snapshot(0), 10, n => n with { Mp = 27 });
+        player.Submit(Frame(initial, 0, [opening], initialization: true));
+        checks.Check(player.ActiveCues.Single().Event == opening, "开场即显示玩家补灵实扣");
+        checks.Same(initial, player.DisplaySnapshot, "飘字不重复扣减蓝条");
+        checks.Drain(player);
+
+        // 对方本轮补两枚又回了两点，快照 MP 不变。
+        var payment = Fact(StagePresentationKind.ManaDrawPaid, 2, 20) with { ManaDrawMp = 2 };
+        var frame = Frame(initial with { Tick = 1 }, 1, [payment]);
+        player.Submit(frame);
+        player.Update(.25);
+        player.Submit(frame);
+        checks.Check(player.ActiveCues.Single().Event == payment && player.ActiveCues[0].Progress is > 0 and < 1,
+            "同帧回蓝照常显示对方实扣，重复提交不重播");
+        player.Cancel();
+        checks.Check(player.ActiveCues.Count == 0, "跳过清除补灵飘字");
+    }
+
     // 生成灵元的是法术，响应事件并执行获得修为的是主功法。两张卡共用发动编号。
     private static void CultivationFollowsGrantingCard(CheckContext checks)
     {

@@ -15,12 +15,14 @@ public static class CombatManaRuleTests
     {
         Elements();
         foreach (int mp in new[] { 0, 2, 3 }) OpeningDraw(mp, 3);
+        OpeningDraw(8, 3, planned: 8);
         OpeningDraw(0, 0);
         OpeningDraw(5, 0);
         HexManaTargets();
         ScanModeDraws();
         FeesAndPriority();
-        DustTriggers();
+        DustTriggers(enabled: false);
+        DustTriggers(enabled: true);
         RandomDustRemoval();
         ArtifactPower();
         Settlement();
@@ -196,6 +198,10 @@ public static class CombatManaRuleTests
         try
         {
             var owner = scene.GetCombatants()[npc.Id];
+            owner.Backpack.ManaDustEnabled = true;
+            // 仅首行留纯空位，两张伤口随机入场后第一张一定能向下滑移。
+            foreach (var cell in owner.Backpack.EmptyCells().Where(cell => cell.Y > 0))
+                owner.Backpack.PlaceMana(cell, ElementType.Dust);
             var first = owner.AddWound("bp_wound_small");
             var second = owner.AddWound("bp_wound_small");
             owner.DealFieldChange();
@@ -267,10 +273,11 @@ public static class CombatManaRuleTests
         return card;
     }
 
-    private static CombatStage Start(Npc a, Npc b)
+    private static CombatStage Start(Npc a, Npc b, bool record = false)
     {
         var scene = new CombatStage();
         scene.Init(4711, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 180);
+        scene.EnablePresentationRecording(record);
         scene.PreStart();
         scene.Start();
         return scene;
@@ -283,20 +290,25 @@ public static class CombatManaRuleTests
         return owner.Backpack.TryAssign(cell, card);
     }
 
-    private static void DustTriggers()
+    private static void DustTriggers(bool enabled)
     {
         var a = Character();
         var receiver = Fixture(a, "dust-test-receiver", "1", new() { ["Jin"] = 20 }, ["Active", "FaShu"], 5, 0);
-        var scene = Start(a, Character());
+        var scene = Start(a, Character(), record: !enabled);
         using var lua = new NLua.Lua();
         try
         {
+            bool configured = GlobalSettingMgr.Instance!.GetBool("ManaDustEnabled");
+            Check(scene.GetCombatants().Values.All(actor => actor.Backpack.ManaDustEnabled == configured),
+                "双方建盘均读取全局灵尘开关");
             var owner = scene.GetCombatants()[a.Id];
+            owner.Backpack.ManaDustEnabled = enabled;
             var card = owner.GetField().Single(c => c.Id == receiver.Id);
             var observer = owner.GetField().Single(c => c.Id == owner.Backpack.MainCardId);
             observer.env = (NLua.LuaTable)lua.DoString("""
                 return { history = "", OnManaCharged = function(self, ctx)
                     self.history = self.history .. "C"
+                    if self.refill then ctx.Caster:DrawMana(1) end
                 end, OnManaDustCreated = function(self, ctx)
                     assert(ctx.Caster == self.owner and ctx.SourceCard == self.receiver)
                     assert(ctx:GetObject("ChargedElement") == "Jin" and ctx:GetObject("CellY") == 0)
@@ -315,11 +327,29 @@ public static class CombatManaRuleTests
             Check(card.TryChargeMana(ElementType.Jin) && Equals(observer.env["history"], "C"), "直接供能仅有充入事件");
             var first = new BackpackCell(1, 0);
             var second = new BackpackCell(2, 0);
+            if (!enabled)
+            {
+                Check(!owner.Backpack.PlaceMana(first, ElementType.Dust), "关闭灵尘时不能直接放入尘格");
+                observer.env["refill"] = true;
+            }
             foreach (var cell in owner.Backpack.EmptyCells())
                 owner.Backpack.PlaceMana(cell, cell == first || cell == second ? ElementType.Jin : ElementType.Huo);
             int mp = owner.GetMp();
             owner.Backpack.Charge(scene.TicksPerRow);
             scene.Tick();
+            if (!enabled)
+            {
+                // 其余格全部填满，每次充灵回调只能补进刚腾出的源格。
+                Check(card.LitCount == 3 && owner.GetMp() == mp - 2 &&
+                    owner.Backpack.Mana[first].IsBasic && owner.Backpack.Mana[second].IsBasic,
+                    "关闭灵尘后充灵回调可立即复用原格，补回的灵元不在同一次扫描中再分配");
+                var events = scene.DrainPresentationEvents();
+                Check(events.Count(e => e.ManaAssigned != null) == 2 && events.All(e => e.ManaRemoved == null),
+                    "两枚灵元各播一次飞行，不额外播放消散");
+                owner.Backpack.RemoveMana(int.MaxValue, null, scene.Soul);
+                Check(Equals(observer.env["history"], "CCC"), "关闭灵尘后只触发充灵，不触发落尘或清尘");
+                return;
+            }
             Check(Equals(observer.env["history"], "CC+1C+2") && owner.GetMp() == mp
                 && owner.Backpack.HasManaDust(first) && owner.Backpack.HasManaDust(second), "两个源格独立落尘，回调内不能补回原格");
             owner.Backpack.Charge(scene.TicksPerRow * owner.Backpack.Height);
@@ -352,6 +382,7 @@ public static class CombatManaRuleTests
         {
             var owner = scene.GetCombatants()[a.Id];
             var bag = owner.Backpack;
+            bag.ManaDustEnabled = true;
             var card = owner.GetField().Single(c => c.Id == receiver.Id);
             var cells = bag.EmptyCells().Take(3).ToArray();
             var ctx = new APIContext { Caster = owner, SourceCard = card, Scene = scene };
@@ -432,9 +463,9 @@ public static class CombatManaRuleTests
         Check(ElementType.FromManaCost(unequal).Equals(ElementType.Mu), "五色独高取木");
     }
 
-    private static void OpeningDraw(int mp, int free)
+    private static void OpeningDraw(int mp, int free, int planned = 5)
     {
-        var a = Character(5);
+        var a = Character(planned);
         var b = Character();
         var before = new DelegateEventListener((_, _, args) =>
         {
@@ -447,17 +478,22 @@ public static class CombatManaRuleTests
         EventMgr.Instance.RegisterEvent("mana-rule-open", "OnBaseManaDraw", ScopeKey.Global, before);
         try
         {
-            var scene = Start(a, b);
+            var scene = Start(a, b, record: true);
             try
             {
                 var owner = scene.GetCombatants()[a.Id];
-                int wounds = free > mp ? 1 : 0;
-                int generated = Math.Min(mp, free);
+                int due = Math.Min(planned, free);
+                int wounds = due > mp ? 1 : 0;
+                int generated = Math.Min(mp, due);
                 var exhaustion = owner.GetField().Where(c => c.DefineId == Exhausted).ToArray();
                 Check(owner.GetMp() == mp - generated && owner.GetSp() == 1 + wounds
                     && exhaustion.Length == wounds, "开场空格/余额边界");
                 Check(exhaustion.All(card => CardMgr.Instance.GetById(card.Id) == null), "发伤口时只创建战斗实例");
                 Check(owner.Backpack.EmptyCells().Count == free - generated - wounds, "只扣实际生成数，伤口占一格");
+                var payments = scene.DrainPresentationEvents().Where(e => e.Kind == StagePresentationKind.ManaDrawPaid).ToArray();
+                Check(generated == 0 ? payments.Length == 0 : payments.Length == 1 && payments[0].IsInitialization &&
+                    payments[0].NpcId == a.Id && payments[0].ManaDrawMp == generated,
+                    "开场按实扣只报一笔补灵，零支付和预先扣蓝不产生补灵飘字");
                 if (mp == 0 && free == 3)
                 {
                     owner.DrawMana(5);
@@ -484,15 +520,19 @@ public static class CombatManaRuleTests
         {
             var actor = scene.GetCombatants()[npc.Id];
             var bag = actor.Backpack;
+            bag.ManaDustEnabled = true;
             var source = new BackpackCell(2, 2);
             StageCard Find(Card card) => actor.GetField().Single(c => c.Id == card.Id);
-            Check(bag.ManaTargetDistance(source, bag.GetCardCells(edge.Id)) == 1 &&
-                bag.ManaTargetDistance(source, bag.GetCardCells(far.Id)) == 2 &&
-                bag.SelectManaTarget(source, ElementType.Jin, [Find(far), Find(edge)]).Id == edge.Id,
-                "六边格距选横牌最近的斜邻格，锚点和另一张牌都远两步");
+            BackpackCell Center(Card card) => BackpackCoordinates.ToCell(bag.GetCardPosition(card.Id)!.Value);
+            Check(bag.ManaTargetDistance(source, Center(edge)) == 2 &&
+                bag.ManaTargetDistance(source, Center(far)) == 2 &&
+                bag.GetCardCells(edge.Id).Any(cell => BackpackCoordinates.Distance(cell, source) == 1) &&
+                bag.SelectManaTarget(source, ElementType.Jin, [Find(far), Find(edge)]).Id == far.Id &&
+                bag.SelectManaTarget(source, ElementType.Jin, [Find(edge), Find(left)]).Id == left.Id,
+                "长牌边格更近仍按中心排序，同距取下方，中心更近者优先");
             bag.PlaceMana(source, ElementType.Jin);
             Check(bag.AssignManaAt(source, actor.GetField()).Id == left.Id && bag.HasManaDust(source) &&
-                Find(right).LitCount == 0, "三个同距候选先下方再左方，源格留尘");
+                Find(right).LitCount == 0, "两个同距候选取左方，源格留尘");
         }
         finally { scene.Cleanup(); }
     }
@@ -507,7 +547,7 @@ public static class CombatManaRuleTests
         string Draw(BackpackScanMode mode)
         {
             method.ScanMode = mode;
-            var scene = Start(npc, other);
+            var scene = Start(npc, other, record: true);
             try
             {
                 var owner = scene.GetCombatants()[npc.Id];
@@ -519,6 +559,9 @@ public static class CombatManaRuleTests
                 Check(owner.GetMp() == mp && bag.Round == 1, "首轮结束前不提前补灵");
                 scene.Tick();
                 Check(bag.Round == 2 && owner.GetMp() == mp - 3 && bag.Mana.Count == 6, "各扫法按本方实际轮长补灵");
+                Check(scene.DrainPresentationEvents().Where(e => e.Kind == StagePresentationKind.ManaDrawPaid)
+                    .Select(e => (e.Tick, e.NpcId, e.ManaDrawMp)).SequenceEqual([(0, npc.Id, 3), (ticks, npc.Id, 3)]),
+                    "三种扫法均在开场和下一轮开始各记录一次实扣");
                 return first + " / " + string.Join(" ", bag.Mana) + " / " + string.Join(" ", bag.RemoveMana(3, null, scene.Soul));
             }
             finally { scene.Cleanup(); }

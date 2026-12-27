@@ -62,6 +62,7 @@ public static partial class TcaAlignmentTests
         {
             scene.PreStart();
             var owner = scene.GetCombatants()[a.Id];
+            owner.Backpack.ManaDustEnabled = true;
             var enemy = scene.GetCombatants()[b.Id];
             StageCard Find(Card card) => owner.GetField().Single(current => current.Id == card.Id);
             var artifact = Find(artifactData);
@@ -120,6 +121,13 @@ public static partial class TcaAlignmentTests
             scene.Tick();
             Check(manaIn.Count == 2 && sourceHeldDust && manaIn[1].GetValue("IsFullyCharged", false)
                 && manaIn[1].GetValue("LitCount", 0) == 2, "扫描灵元先把源格转成软尘，再报告已充满");
+            var condition = ConditionDefineMgr.Instance.Get("cond_this_card_filled").LuaTemplate;
+            using var filled = (LuaFunction)lua.DoString(
+                "return function(card,ctx) local self={m_Self=card} return " + condition + " end")[0];
+            var generationOnly = new APIContext { Caster = owner, Scene = scene, SourceCard = artifact, EventName = "OnManaGenerated" };
+            Check(filled.Call(artifact, manaIn[0]) is [false] && filled.Call(artifact, manaIn[1]) is [true] &&
+                filled.Call(neighbor, manaIn[1]) is [false] && filled.Call(artifact, generationOnly) is [false],
+                "本卡刚充满仅认实际接收实例与本次充满，后续已支付不改变事件事实");
             Check(activated.Count == 1 && renewed.Count == 0 && deactivated.Count == 0 && artifact.Phase == StageCardPhase.Active,
                 "法宝首次发动只产生激活");
             var firstUse = uses.Single(ctx => ctx.SourceCard == artifact);

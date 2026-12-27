@@ -14,26 +14,33 @@ public partial class ExplorationView
 
     private void ListenForStories()
     {
-        storyListener = new DelegateEventListener((_, _, payload) =>
+        storyListener = new DelegateEventListener((id, _, payload) =>
         {
             // 行动提交中会同步广播。等快照刷新完成，再以当前待答为准，不捕获旧窗口。
-            if (payload is StoryPrompt prompt && ReferenceEquals(CurrentStory(), prompt))
+            if (payload is StoryPrompt prompt &&
+                ReferenceEquals(id == "story.closed" ? storyDialog?.Prompt : CurrentStory(), prompt))
                 Callable.From(ShowPendingStory).CallDeferred();
         });
         EventMgr.Instance.RegisterEvent("exploration-view", "story.show", ScopeKey.Global, storyListener);
+        EventMgr.Instance.RegisterEvent("exploration-view", "story.closed", ScopeKey.Global, storyListener);
     }
 
     private void StopListeningForStories()
     {
         if (storyListener == null) return;
         EventMgr.Instance?.RemoveEvent("story.show", ScopeKey.Global, storyListener);
+        EventMgr.Instance?.RemoveEvent("story.closed", ScopeKey.Global, storyListener);
         storyListener = null;
     }
 
     private void ShowPendingStory()
     {
-        if (storyListener == null || _submitting || characterWindow != null || CurrentStory() is not { } prompt) return;
-        OpenWindow("story", null, prompt);
+        if (storyListener == null || _submitting) return;
+        var current = CurrentStory();
+        if (storyDialog != null && characterWindow == storyDialog && !ReferenceEquals(current, storyDialog.Prompt))
+            CloseCharacterWindow();
+        else if (characterWindow == null && current != null)
+            OpenWindow("story", null, current);
     }
 
     private void DetachStoryDialog(StoryDialog dialog)
@@ -86,9 +93,9 @@ public partial class ExplorationView
         {
             var result = _session.Choose(prompt, optionId);
             Present(_session.Snapshot);
-            if (!result.Accepted && CurrentStory() is { } current)
+            if (!result.Accepted && ReferenceEquals(CurrentStory(), prompt))
             {
-                storyDialog.Open(current, _session.Snapshot.Date);
+                storyDialog.Open(prompt, _session.Snapshot.Date);
                 storyDialog.ShowIssue(result.Issue);
                 return;
             }

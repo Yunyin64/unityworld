@@ -14,7 +14,8 @@ public sealed class PlaneSystemNpc
     public PlaneNpcData? GetData(PlaneId planeId) => _dataTable.GetValueOrDefault(planeId);
 
     /// <summary>随位面发布登记空成员表。</summary>
-    internal void Register(PlaneId planeId) => _dataTable.Add(planeId, new PlaneNpcData());
+    internal void Register(PlaneId planeId, long nextBirthOrder = 0)
+        => _dataTable.Add(planeId, new PlaneNpcData { NextBirthOrder = nextBirthOrder });
 
     /// <summary>校验角色已在本位面的可走格后补登记成员</summary>
     internal bool AddNpc(Plane plane, int id)
@@ -127,7 +128,8 @@ public sealed class PlaneSystemNpc
                 h *= 0xc2b2ae35u;
                 h ^= h >> 16;
             }
-            return new Rng((int)h);
+            // 用途 4 是尚未揭晓的探索遭遇，出生和移动仍沿用世界种子。
+            return new Rng(purpose == 4 ? WorldTime.FutureSeed((int)h) : (int)h);
         }
     }
 }

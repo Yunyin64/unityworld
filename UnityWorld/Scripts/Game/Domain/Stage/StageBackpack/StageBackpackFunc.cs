@@ -41,16 +41,24 @@ namespace UnityWorld.Game.Domain
                 card.CheckPhase(StageCardPhase.InPending) || card.Scene?.IsPending(card) == true ||
                 !placementsByCard.TryGetValue(id, out var oldCells)) return false;
 
-            var origin = localLayout.MainOrigin;
-            var body = oldCells.Select(c => BackpackCoordinates.ToAxial(c, origin)).ToArray();
-            // 同一轴差平移整张牌。每次都从出发占格算，避免跨行时把卡形拉歪。
-            BackpackCell[] Project(int dq, int dr)
+            var placement = localLayout.PlacedCards.Single(entry => entry.CardId == id);
+            var from = placement.Position.Value;
+            var start = BackpackCoordinates.ToAxial(BackpackCoordinates.ToCell(from), MainOrigin);
+            // 从实际占格保留当前朝向。每步只试一个中心，允许与自身旧格重叠。
+            var body = oldCells.Select(cell =>
             {
-                var cells = body.Select(c => BackpackCoordinates.FromAxial((c.Q + dq, c.R + dr), origin)).ToArray();
-                return CanPlace(cells, allowMana: true, ignoredCardId: id) ? cells : null;
+                var (q, r) = BackpackCoordinates.ToAxial(cell, MainOrigin);
+                return new BackpackCell(q - start.Q, r - start.R);
+            }).ToArray();
+            bool OccupiedByOther(BackpackCell cell) => cardByCell.TryGetValue(cell, out int occupant) && occupant != id;
+            BackpackPosition? Project(int dq, int dr)
+            {
+                var at = BackpackCoordinates.ToPosition(BackpackCoordinates.FromAxial((start.Q + dq, start.R + dr), MainOrigin));
+                return BackpackCoordinates.FindPlacements(localLayout.Cells, body, OccupiedByOther, MainOrigin,
+                    BackpackPlacementRule.AllowResources, at: at).Any() ? at : null;
             }
 
-            BackpackCell[] Step(StageCardSlideType move, int distance)
+            BackpackPosition? Step(StageCardSlideType move, int distance)
             {
                 if (move is StageCardSlideType.Up or StageCardSlideType.Down)
                 {
@@ -74,15 +82,12 @@ namespace UnityWorld.Game.Domain
                 direction = available.Length == 1 ? available[0] : available[card.Scene.Soul.Random(0, available.Length)];
             }
 
-            var destination = Step(direction, 1);
-            if (destination == null) return false;
+            if (Step(direction, 1) is not { } to) return false;
             for (int distance = 2; Step(direction, distance) is { } next; distance++)
-                destination = next;
+                to = next;
 
-            // 只提交终点。跨行后外接框的左上角可能由别的本体格决定。
-            var placement = localLayout.PlacedCards.Single(entry => entry.CardId == id);
-            var from = placement.Position.Value;
-            var to = BackpackCoordinates.ToPosition(new(destination.Min(c => c.X), destination.Min(c => c.Y)));
+            // 只提交终点。所有本体格和中心使用同一轴向位移。
+            var destination = BackpackCoordinates.GetCells(to, body, MainOrigin);
             foreach (var cell in oldCells) cardByCell.Remove(cell);
             foreach (var cell in destination)
                 if (!HasManaDust(cell)) RemoveManaAt(cell);
@@ -120,49 +125,45 @@ namespace UnityWorld.Game.Domain
         internal IReadOnlyDictionary<int, IReadOnlyList<BackpackCell>> SnapshotPlacements() =>
             new Dictionary<int, IReadOnlyList<BackpackCell>>(placementsByCard);
 
-        // 入场与部署都按公开锚点逐行尝试。每次投影整张初始卡形，外接框左上角可以是空格。
-        private IEnumerable<(BackpackPosition Position, List<BackpackCell> Cells)> LegalPlacements(
-            List<BackpackCell> shape, bool allowMana)
+        /// <summary>用本场卡牌和资源索引查询完整落点，查询本身不消耗随机数。</summary>
+        public IEnumerable<BackpackPosition> FindPlacements(IReadOnlyList<BackpackCell> shape,
+            BackpackPlacementRule rule = BackpackPlacementRule.EmptyOnly, BackpackPosition? at = null) =>
+            BackpackCoordinates.FindPlacements(localLayout.Cells, shape, cardByCell.ContainsKey,
+                MainOrigin, rule, manaByCell.ContainsKey, at);
+
+        private BackpackPosition? SelectPlacement(Card card, bool replaceMana, bool random)
         {
-            int bottom = shape.Max(cell => cell.Y);
-            for (int y = 1; y <= Height - bottom; y++)
-            for (int x = 1; x <= Width; x++)
-            {
-                var position = new BackpackPosition(x, y);
-                var cells = BackpackCoordinates.GetCells(position, shape, localLayout.MainOrigin);
-                if (CanPlace(cells, allowMana)) yield return (position, cells);
-            }
+            var rule = replaceMana ? BackpackPlacementRule.PreferEmpty : BackpackPlacementRule.EmptyOnly;
+            var positions = FindPlacements(card.BaseData.Shape, rule);
+            if (!random) return positions.Select(p => (BackpackPosition?)p).FirstOrDefault();
+            var choices = positions.ToArray();
+            if (choices.Length == 0) return null;
+            return choices[choices.Length == 1 ? 0 : Owner.Scene.RandomIndex(choices.Length)];
         }
 
-        /// <summary>先在全盘找纯空位。只有没有纯空位时，才允许灵元和软尘让位。</summary>
-        public IReadOnlyList<BackpackCell> FindPlacement(Card card, bool replaceMana)
-        {
-            List<BackpackCell> firstWithMana = null;
-            foreach (var (_, cells) in LegalPlacements(card.BaseData.Shape, replaceMana))
-            {
-                if (!cells.Any(manaByCell.ContainsKey)) return cells.AsReadOnly();
-                firstWithMana ??= cells;
-            }
-            return firstWithMana?.AsReadOnly();
-        }
+        /// <summary>预查时返回首个可用位置的本体格。伤口只在实际插入时随机选位。</summary>
+        public IReadOnlyList<BackpackCell> FindPlacement(Card card, bool replaceMana) =>
+            SelectPlacement(card, replaceMana, random: false) is { } at
+                ? BackpackCoordinates.GetCells(at, card.BaseData.Shape, MainOrigin).AsReadOnly() : null;
 
         /// <summary>原子地插入整张卡，返回实际被替代的灵元位置；不拆格或移动其他卡。</summary>
         public IReadOnlyList<BackpackCell> Insert(Card card, bool replaceMana)
         {
             if (placementsByCard.ContainsKey(card.Id)) throw new InvalidOperationException("卡牌已在背包中。");
-            var cells = FindPlacement(card, replaceMana) ?? throw new InvalidOperationException($"无法容纳完整卡牌形状：{card.DefineId}。布局违反完整放置的设计约束，请修正数据。");
-            var position = BackpackCoordinates.ToPosition(new(cells.Min(c => c.X), cells.Min(c => c.Y)));
+            var position = SelectPlacement(card, replaceMana, random: card.IsWound)
+                ?? throw new InvalidOperationException($"无法容纳完整卡牌形状：{card.DefineId}。布局违反完整放置的设计约束，请修正数据。");
+            var cells = BackpackCoordinates.GetCells(position, card.BaseData.Shape, MainOrigin);
             var replaced = InsertAt(card, position, cells);
             return Array.AsReadOnly(replaced.Select(pair => pair.Key).ToArray());
         }
 
-        /// <summary>随机部署返回所有合法锚点。定向部署只取整牌在该侧、与参照共线的落点，允许跳过阻挡。</summary>
+        /// <summary>随机部署返回所有合法中心。定向部署只取整牌在该侧、与参照共线的落点，允许跳过阻挡。</summary>
         internal IReadOnlyList<BackpackPosition> FindPlacementAnchors(List<BackpackCell> shape, StageCardSlideType direction,
             IReadOnlyList<BackpackCell> reference)
         {
             if (!ShapeDefine.HasValidBody(shape)) return [];
-            var legal = LegalPlacements(shape, allowMana: true);
-            if (direction == StageCardSlideType.Random) return legal.Select(p => p.Position).ToArray();
+            var legal = FindPlacements(shape, BackpackPlacementRule.AllowResources);
+            if (direction == StageCardSlideType.Random) return legal.ToArray();
 
             int side = Array.IndexOf(FixedDirections, direction);
             if (side < 0 || reference is not { Count: > 0 }) return [];
@@ -180,11 +181,11 @@ namespace UnityWorld.Game.Domain
             int edge = source.Max(c => c.Along);
             var lines = source.Select(c => c.Line).ToHashSet();
             return (from p in legal
-                    let cells = p.Cells.Select(Local).ToArray()
+                    let cells = BackpackCoordinates.GetCells(p, shape, MainOrigin).Select(Local).ToArray()
                     let near = cells.Min(c => c.Along)
                     where near > edge && cells.Any(c => lines.Contains(c.Line))
                     orderby near, cells.Min(c => c.Line)
-                    select p.Position).ToArray();
+                    select p).ToArray();
         }
 
         /// <summary>重新检查候补和整张卡的占格，确认后提交位置并清除落点上的资源。</summary>
@@ -192,11 +193,10 @@ namespace UnityWorld.Game.Domain
             out IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> replaced)
         {
             replaced = [];
-            if (!selectedCards.Reserve.Contains(card.Id) || placementsByCard.ContainsKey(card.Id) ||
-                position.X < 1 || position.Y < 1 || position.X > Width || position.Y > Height) return false;
+            if (!selectedCards.Reserve.Contains(card.Id) || placementsByCard.ContainsKey(card.Id)) return false;
             if (!ShapeDefine.HasValidBody(card.BaseData.Shape)) return false;
+            if (!FindPlacements(card.BaseData.Shape, BackpackPlacementRule.AllowResources, at: position).Any()) return false;
             var cells = NpcSystemBackpack.CellsFromPosition(card, position, mainOrigin: localLayout.MainOrigin);
-            if (!CanPlace(cells, allowMana: true)) return false;
 
             replaced = InsertAt(card, position, cells);
             return true;
@@ -210,17 +210,6 @@ namespace UnityWorld.Game.Domain
             foreach (var cell in placed) cardByCell.Add(cell, id);
             bool passed = placed.Any(c => ScanOrder[c] <= ScannedIndex);
             scanEnds[id] = (placed.MaxBy(c => ScanOrder[c]), passed ? Round + 1 : Round);
-        }
-
-        /// <summary>按投影后的真实占格检查边界、空洞和阻挡。滑移可覆盖本卡旧格。</summary>
-        private bool CanPlace(IReadOnlyList<BackpackCell> cells, bool allowMana, int? ignoredCardId = null)
-        {
-            foreach (var cell in cells)
-                if (!IsValid(cell) ||
-                    (cardByCell.TryGetValue(cell, out int occupant) && occupant != ignoredCardId) ||
-                    (!allowMana && manaByCell.ContainsKey(cell)))
-                    return false;
-            return true;
         }
 
         private IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> InsertAt(Card card, BackpackPosition position,

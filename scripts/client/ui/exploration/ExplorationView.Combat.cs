@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 using UnityWorld.Game.Domain;
 using Xianxia.Client.Battle;
 
@@ -88,9 +89,16 @@ public partial class ExplorationView
         combatOutcome = null;
         CloseCharacterWindow();
         if (_session == null || characterCell == null) return;
+        NewActorNotice().Open(outcome, _map, characterCell);
+    }
+
+    private CombatNotice NewActorNotice()
+    {
+        var hud = GetNode<Control>("Hud");
+        foreach (var old in hud.GetChildren().OfType<CombatNotice>()) old.QueueFree();
         var notice = GD.Load<PackedScene>("res://scenes/exploration/combat_notice.tscn").Instantiate<CombatNotice>();
-        GetNode<Control>("Hud").AddChild(notice);
-        notice.Open(outcome, _map, characterCell);
+        hud.AddChild(notice);
+        return notice;
     }
 
     private void ShowCombatIssue(string issue)

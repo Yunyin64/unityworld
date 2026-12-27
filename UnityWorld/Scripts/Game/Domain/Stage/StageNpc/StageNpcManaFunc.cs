@@ -15,7 +15,7 @@ namespace UnityWorld.Game.Domain
 
         internal const string ManaExhaustionWoundId = "card_wound_mana_exhaustion";
 
-        /// <summary>开场/本方轮末补灵入口，不再自带独立 CD。</summary>
+        /// <summary>开场及本方每轮开始时进行基础补灵。</summary>
         public void DoManaDraw(bool noCheck = false)
         {
             if (!IsActive) return;
@@ -40,6 +40,8 @@ namespace UnityWorld.Game.Domain
             {
                 actual = PlaceManaInEmptyCells(empty, actual, ElementType.None);
                 ChangeMP(-actual);
+                // 同一 Tick 可能又回蓝，回放只显示本次补灵实扣的 MP。
+                if (actual > 0) Scene.RecordPresentation(StagePresentationKind.ManaDrawPaid, this, manaDrawMp: actual);
             }
             if (exhausted) AddWound(ManaExhaustionWoundId);
             Log($"补灵 计划={planned} 空格={emptyCount} 应补={due} 支付前MP={available} 实际={actual} MP成本={actual} 剩余MP={Mp} 耗尽伤口={exhausted}");

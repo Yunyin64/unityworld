@@ -374,8 +374,8 @@ public static partial class TcaAlignmentTests
             }
             Check(directions.SetEquals(["Right", "DownRight"]), "固定种子下既能抽到三格的右方，也能抽到一格的右下方");
 
-            card.GetKeywords().Add("Fixed");
-            npc.GetField().Single(candidate => candidate.Id == npc.Backpack.MainCardId).GetKeywords().Add("Fixed");
+            card.AddKeyword("Fixed");
+            npc.GetField().Single(candidate => candidate.Id == npc.Backpack.MainCardId).AddKeyword("Fixed");
             moves.Clear();
             slide.Call(ctx, "Random", "Right");
             Check(moves.Count == 1 && npc.Backpack.GetCardPosition(movable.Id) == new BackpackPosition(6, 3) &&
@@ -384,7 +384,7 @@ public static partial class TcaAlignmentTests
             slide.Call(ctx, "All", "Left");
             Check(moves.Count == 1 && npc.Backpack.GetCardPosition(movable.Id) == new BackpackPosition(1, 3) &&
                 npc.Backpack.GetCardPosition(card.Id) == new BackpackPosition(2, 1), "全体位移跳过固定横卡");
-            Find(movable).GetKeywords().Add("Fixed");
+            Find(movable).AddKeyword("Fixed");
             moves.Clear();
             slide.Call(ctx, "Random", "Right");
             Check(moves.Count == 0 && !ctx.GetValue("Ret", true), "全固定候选不产生位移事件");

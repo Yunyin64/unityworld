@@ -20,7 +20,7 @@ namespace UnityWorld.Game.Data
             foreach (var method in GetAll())
             {
                 method.GetBackpackDefinition(1);
-                foreach (var level in method.BackpackLevels.Where(level => level.Level != 1))
+                foreach (var level in method.BackpackLevels)
                     method.GetBackpackDefinition(level.Level);
             }
         }

@@ -13,6 +13,7 @@
 [ext_resource type="StyleBox" path="res://assets/presentation/ui/calendar.tres" id="CalendarArt"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/identity.tres" id="SkinPaper"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/portrait_clip.tres" id="SkinPortraitMask"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/panel.tres" id="SavePanel"]
 
 [sub_resource type="ButtonGroup" id="Modes"]
 
@@ -331,6 +332,18 @@ offset_right = -20.0
 offset_bottom = 64.0
 text = "返回首页"
 
+[node name="SaveGame" type="Button" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -140.0
+offset_top = 76.0
+offset_right = -20.0
+offset_bottom = 116.0
+text = "保存游戏"
+
 [node name="OpenRecruitment" type="Button" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 0
@@ -356,3 +369,35 @@ offset_top = 140.0
 offset_right = 504.0
 offset_bottom = 290.0
 autowrap_mode = 3
+
+[node name="SaveDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "保存游戏"
+visible = false
+transient = true
+exclusive = true
+theme = ExtResource("Theme")
+theme_override_styles/panel = ExtResource("SavePanel")
+dialog_hide_on_ok = false
+ok_button_text = "保存"
+cancel_button_text = "取消"
+
+[node name="Form" type="VBoxContainer" parent="SaveDialog"]
+theme_override_constants/separation = 10
+
+[node name="Target" type="OptionButton" parent="SaveDialog/Form"]
+custom_minimum_size = Vector2(0, 38)
+fit_to_longest_item = false
+clip_text = true
+
+[node name="Name" type="LineEdit" parent="SaveDialog/Form"]
+custom_minimum_size = Vector2(0, 38)
+placeholder_text = "输入存档名，例如「打狼前」"
+clear_button_enabled = true
+select_all_on_focus = true
+
+[node name="Message" type="Label" parent="SaveDialog/Form"]
+size_flags_vertical = 3
+mouse_filter = 1
+autowrap_mode = 3
+vertical_alignment = 0

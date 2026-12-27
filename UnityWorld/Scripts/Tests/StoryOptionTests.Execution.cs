@@ -81,9 +81,10 @@ public static partial class StoryOptionTests
                 second.Options.Select(x => x.Id).SequenceEqual(["plain", "chain"]) &&
                 a.HasTrait("story_mark") && b.HasTrait("story_mark") && first.SourcePool == StoryPoolSource.Will,
                 "故事先授予特质，机缘 11 可见反向选项，10 不可见");
-            Check(!mgr.TriggerStory("shared", a) && ReferenceEquals(mgr.GetPending(a), first) &&
+            Check(mgr.TriggerStory("shared", a) && ReferenceEquals(mgr.GetPending(a), first) &&
+                a.PendingStories.Single().DefineId == "shared" && b.PendingStories.Count == 0 &&
                 events.SequenceEqual(["test.grant", "story.show", "test.grant", "story.show"]),
-                "重复读取和新触发不重放、不覆盖，按钮不会自己提交");
+                "本人已有待答时新故事排队，不重放、不覆盖，也不影响其他修士");
             Check(!mgr.TryChooseOption(b, first, "plain").Accepted && !mgr.TryChooseOption(b, second, "special").Accepted &&
                 !mgr.TryChooseOption(a, first, "absent").Accepted, "跨人、隐藏和不存在的按钮均不可用");
 
@@ -96,6 +97,10 @@ public static partial class StoryOptionTests
             Check(mgr.TryChooseOption(a, first, "plain").Accepted && mgr.TryChooseOption(b, second, "plain").Accepted &&
                 !mgr.TryChooseOption(a, first, "plain").Accepted && events.Count(id => id == "test.plain") == 2,
                 "两人同一选项独立运行，重复点击无效");
+            var queued = mgr.GetPending(a);
+            Check(queued.StoryId == "shared" && queued.EncounterId != first.EncounterId &&
+                queued.Options is [{ Id: "plain" }] && mgr.TryChooseOption(a, queued, "plain").Accepted,
+                "排队期间已移除特质，轮到排队的故事才按最新状态筛选选项");
 
             mgr.TriggerStory("grant", a);
             var third = mgr.GetPending(a);
@@ -122,9 +127,13 @@ public static partial class StoryOptionTests
                 "依次执行 JSON 动作，后续 Lua 异常原样传播，重试不重放已写入的动作");
             mgr.TriggerStory("shared", b);
             var stale = mgr.GetPending(b);
+            mgr.TriggerStory("grant", b);
+            var data = npcs.StorySystem.GetData(b.Id);
+            Check(data.PendingStories.Count == 1, "注销前有一条排队事件");
             npcs.Remove(b.Id);
             Check(!mgr.TryChooseOption(b, stale, "plain").Accepted && mgr.GetPending(b) == null &&
-                mgr.KarmaCount(b.Id) == 0 && stale.Scripts.Count == 0, "角色移除清理池、待答与脚本");
+                !npcs.StorySystem.Contains(b.Id) && data.CurrentStory == null && data.PendingStories.Count == 0 &&
+                data.KarmaPool.Count == 0 && stale.Scripts.Count == 0, "角色移除清理池、当前及排队故事与脚本");
         }
         finally
         {

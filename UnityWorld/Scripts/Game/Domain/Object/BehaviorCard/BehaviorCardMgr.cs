@@ -1,5 +1,7 @@
 using System.Collections;
 using UnityWorld.Core;
+using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
@@ -44,11 +46,25 @@ namespace UnityWorld.Game.Domain
             Instance = null;
         }
 
-        /// <summary>结束存档流程，当前无写入。</summary>
-        public override IEnumerator Save() { yield break; }
+        /// <summary>只保存正式世界卡的使用记录。</summary>
+        public override IEnumerator Save()
+        {
+            var ids = SaveMgr.FormalCardIds(CardMgr.Instance);
+            SaveMgr.Write(nameof(BehaviorCardMgr), "Actions", GetAll().Where(card => ids.Contains(card.Id))
+                .ToDictionary(card => card.Id, card => card.Data));
+            yield break;
+        }
 
-        /// <summary>结束读档流程，当前无读取。</summary>
-        public override IEnumerator Load() { yield break; }
+        /// <summary>先按原卡号恢复次数，登记持卡时再绑定修士。</summary>
+        public override IEnumerator Load()
+        {
+            foreach (var (id, key, data) in SaveMgr.ReadAttachments<BehaviorCardData>(nameof(BehaviorCardMgr), "Actions"))
+            {
+                var define = SaveMgr.RequireDefinition(BehaviorCardDataMgr.Instance.Get(key), id, key);
+                Add(id, new BehaviorCard(id, define) { Data = data });
+            }
+            yield break;
+        }
 
         /// <summary>记录已绑定行为的卡牌数。</summary>
         public void Log() => LogMgr.Instance.Dbg("[BehaviorCardMgr] Cards={0}", Count);

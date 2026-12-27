@@ -24,6 +24,7 @@ internal static partial class TcaCardAutofill
         if (draftChanged) throw new InvalidDataException("草稿已变化，请对当前组合重新发送。");
         try
         {
+            catalog.AssertDiskUnchanged();
             using var document = JsonDocument.Parse(reply);
             return Prepare(document.RootElement, intent, effects, draft, cultivation, catalog);
         }
@@ -72,6 +73,8 @@ internal static partial class TcaCardAutofill
             if (!card.Keywords.Contains(id)) card.Keywords.Add(id);
         }
 
+        if (TcaCardProperties.UsesEventTrigger(card, catalog) != TcaCardProperties.UsesEventTrigger(draft, catalog))
+            throw new InvalidDataException("辅助填表不能改变事件的用途。请先在草稿中选择是否使用响应主词。");
         TcaCardProperties.Prepare(card, effects, catalog);
 
         var data = ReadField(reply, "Cultivation");
@@ -99,20 +102,14 @@ internal static partial class TcaCardAutofill
             !double.IsFinite(completeness) || completeness is < 0 or > 1)
             throw new InvalidDataException("功法完整度 Completeness 必须在 0 到 1 之间。");
         method.Completeness = (float)completeness;
-        method.BackpackWidth = ReadInt(data, nameof(method.BackpackWidth), 1, 100);
-        method.BackpackHeight = ReadInt(data, nameof(method.BackpackHeight), 1, 100);
+        foreach (var field in data.EnumerateObject())
+            if (field.Name is not ("PathType" or "RealmLevel" or "MaxPoint" or "Completeness" or "BackpackShape" or "ScanMode"))
+                throw new InvalidDataException($"功法辅助填写不接受 {field.Name}。");
+        method.BackpackShape = ReadField(data, "BackpackShape", JsonValueKind.String).GetString()!;
         var mode = ReadField(data, "ScanMode", JsonValueKind.String).GetString();
         if (!Enum.TryParse<BackpackScanMode>(mode, out var scan) || Enum.GetName(scan) != mode)
             throw new InvalidDataException("功法 ScanMode 需要填写 TopDown、LeftToRight 或 Outward。");
         method.ScanMode = scan;
-        var center = ReadField(data, "ScanCenter");
-        if (center.ValueKind != JsonValueKind.Null && (scan != BackpackScanMode.Outward || center.ValueKind != JsonValueKind.Object))
-            throw new InvalidDataException("ScanCenter 仅在扩圈时填写一个本体格，其余扫法请填 null。");
-        // 只接收一级圆心。其余等级、本体与奖励不允许由回包覆盖。
-        var level = method.BackpackLevels.FirstOrDefault(l => l.Level == 1);
-        if (level == null) method.BackpackLevels.Add(level = new BackpackLevelDefine());
-        level.ScanCenter = center.ValueKind == JsonValueKind.Null ? null : new BackpackCell(
-            ReadInt(center, "X", 0, method.BackpackWidth - 1), ReadInt(center, "Y", 0, method.BackpackHeight - 1));
         return (card, TemplateCardStore.PrepareNewCultivation(card, method, catalog));
     }
 

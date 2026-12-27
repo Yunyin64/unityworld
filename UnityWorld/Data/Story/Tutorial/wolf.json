@@ -5,7 +5,12 @@
         "IsHide": false,
         "Title": "遭遇狼妖",
         "Text": "山路拐弯处，一头灰狼正伏在路中。它抬起头，獠牙间凝着一缕灵气。",
-        "OptionIds": ["tutorial_wolf_fight"]
+        "OptionIds": ["tutorial_wolf_fight"],
+        "Triggers": [
+            { "Event": "OnBattleVictory", "StoryId": "tutorial_wolf_aftermath" },
+            { "Event": "OnBattleDefeat", "StoryId": "tutorial_wolf_aftermath" },
+            { "Event": "OnBattleDraw", "StoryId": "tutorial_wolf_aftermath" }
+        ]
     },
     {
         "Type": "Option",
@@ -13,6 +18,14 @@
         "Text": "迎战",
         "Actions": [
             { "Action": "RequestBattle", "OpponentDefineId": "monster_wolf_0" }
+        ]
+    },
+    {
+        "Type": "Story",
+        "ID": "tutorial_wolf_aftermath",
+        "IsHide": true,
+        "Actions": [
+            { "Action": "AddToKarmaPool", "StoryId": "tutorial_ling_admission", "Weight": 1 }
         ]
     }
 ]

@@ -1,5 +1,8 @@
+using System.Collections;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -20,7 +23,7 @@ namespace UnityWorld.Game.Domain
         public string Desc => "功法玩法管理器，管理修炼相关函数";
 
         /// <summary>管理器的基础实体数据</summary>
-        public SoulData Soul {get;}
+        public SoulData Soul { get; private set; }
 
         // ── 构造函数 ─────────────────────────────────────────
         /// <summary>按种子初始化实体数据并登记实例</summary>
@@ -45,6 +48,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>按本人持有的行为卡和最新正式配装创建闭关副本。仅准备不消耗行为或时间。</summary>
         public (PracticeStage? Stage, string Issue) PreparePractice(Npc npc, int cardId)
         {
+            if (WorldMgr.IsSavingOrLoading) return (null, WorldMgr.SaveBusyMessage);
             var npcs = NpcMgr.Instance;
             if (npc == null || npcs == null || !ReferenceEquals(npcs.GetById(npc.Id), npc) ||
                 !npcs.BioSystem.GetData(npc.Id).IsAlive)
@@ -57,7 +61,7 @@ namespace UnityWorld.Game.Domain
             if (definition.DurationWeeks <= 0 || definition.RunTicks <= 0)
                 return (null, "修炼卡缺少有效的闭关时长。");
             var train = TrainMgr.Instance.GetByNpcId(npc.Id);
-            if (StoryMgr.Instance.GetPending(npc) != null || train?.Opponent != null)
+            if (npc.CurrentStory != null || train?.Opponent != null)
                 return (null, "请先处理当前遭遇。");
             if (!npcs.BehaviorSystem.IsIdle(npc.Id) || npcs.TraitSystem.HasFlag(npc.Id, "no_seclusion"))
                 return (null, "当前修士暂时无法闭关。");
@@ -89,6 +93,7 @@ namespace UnityWorld.Game.Domain
         public (PracticeResult? Result, string Issue) SettlePractice(PracticeStage stage)
         {
             if (stage.Settlement is { } settled) return (settled, "");
+            if (WorldMgr.IsSavingOrLoading) return (null, WorldMgr.SaveBusyMessage);
             if (stage.ActionCard is not { } action) return (null, "独立试运行不能写回修士。");
             if (!stage.IsFinished) return (null, "闭关尚未完成。");
             var outcome = stage.GetSettlements().Single();
@@ -127,31 +132,33 @@ namespace UnityWorld.Game.Domain
             var define = CultivationDefineMgr.Instance.Get(defineId);
             int point = currentPoint < 0 ? define.MaxPoint : Math.Min(define.MaxPoint, currentPoint);
 
-            // 初次授法没有可重试的旧实例。失败时恢复原持卡及已补入的物品份数。
-            var held = NpcMgr.Instance.CardSystem.GetWorldData(npc);
-            var previous = held.AllCards.ToDictionary(c => c.Id, c => c.GetStack());
-            GongFa? gongfa = null;
-            bool learned = false;
-            try
+            using var learning = new InitialLearning(npc, NpcMgr.Instance.CardSystem.GetWorldData(npc));
+            var card = npc.GainCard(defineId);
+            var gongfa = GongFaMgr.Instance.InstantiateFromDefine(card.Id, define);
+            learning.Book = gongfa;
+            npc.AddGongFa(gongfa);
+            // 从 -1 起算，包含阈值为零的节点。
+            GrantCardsForRange(npc, gongfa, define, -1, point);
+            gongfa.CurrentPoint = point;
+            learning.Completed = true;
+        }
+
+        // 初次授法没有可重试的旧实例。失败时恢复原持卡及已补入的物品份数。
+        private sealed class InitialLearning(Npc npc, NpcCardData held) : IDisposable
+        {
+            private readonly Dictionary<int, int> previous = held.AllCards.ToDictionary(c => c.Id, c => c.GetStack());
+            internal GongFa? Book;
+            internal bool Completed;
+
+            /// <summary>初次授法未完成时撤销本次修正和持卡改动。</summary>
+            public void Dispose()
             {
-                var card = npc.GainCard(defineId);
-                gongfa = GongFaMgr.Instance.InstantiateFromDefine(card.Id, define);
-                npc.AddGongFa(gongfa);
-                // 从 -1 起算，包含阈值为零的节点。
-                GrantCardsForRange(npc, gongfa, define, -1, point);
-                gongfa.CurrentPoint = point;
-                learned = true;
-            }
-            finally
-            {
-                if (!learned)
-                {
-                    if (gongfa != null) GongFaMgr.Instance.Rewards.RollbackInitialModifiers(npc, gongfa.Id);
-                    foreach (var card in held.AllCards.Where(c => !previous.ContainsKey(c.Id)).ToArray())
-                        npc.RemoveCard(card);
-                    foreach (var card in held.AllCards)
-                        if (card.IsConsume) card.BaseData.Stack = previous[card.Id];
-                }
+                if (Completed) return;
+                if (Book != null) GongFaMgr.Instance.Rewards.RollbackInitialModifiers(npc, Book.Id);
+                foreach (var card in held.AllCards.Where(c => !previous.ContainsKey(c.Id)).ToArray())
+                    npc.RemoveCard(card);
+                foreach (var card in held.AllCards)
+                    if (card.IsConsume) card.BaseData.Stack = previous[card.Id];
             }
         }
 
@@ -261,6 +268,20 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>释放修炼管理器实例</summary>
         public void End() => Instance = null;
+
+        /// <summary>保存管理器灵魂的原身份和已生成值。</summary>
+        public IEnumerator Save()
+        {
+            SaveMgr.Write(nameof(CultivationMgr), nameof(Soul), Soul);
+            yield break;
+        }
+
+        /// <summary>读取灵魂数据并使用本次读档的新随机源。</summary>
+        public IEnumerator Load()
+        {
+            Soul = SaveMgr.Read<SoulData>(nameof(CultivationMgr), nameof(Soul));
+            yield break;
+        }
 
 
         /// <summary>输出修炼管理器信息和功法定义数量</summary>

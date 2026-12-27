@@ -180,7 +180,7 @@ public partial class UnifiedCardPreview : Control
         var shape = catalog.GetShape("L3")!.Cells;
         StagePresentationCard Card(int id, int x, string[] paid) => new(id, "preview_mu_huo", "木火引", shape.Count,
             ["Active"], [new("Mu", 2), new("Huo", 1)], paid,
-            BackpackCoordinates.GetCells(new(x, 0), shape, shape, default).Select(c => new PresentationCell(c.X, c.Y)).ToArray(),
+            BackpackCoordinates.GetCells(new(x + 1, 1), shape).Select(c => new PresentationCell(c.X, c.Y)).ToArray(),
             shape.Select(c => new PresentationCell(c.X, c.Y)).ToArray()) { Rotation = BackpackRotation.None };
         first = Card(101, 0, ["Mu", "Mu"]);
         var second = Card(102, 3, ["Mu", "Mu", "Huo"]);

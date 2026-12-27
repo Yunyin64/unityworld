@@ -1,53 +1,55 @@
-using UnityWorld.Core;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
-    /// <summary>
-    /// 天·宿命池：时间与事件 ID 的有序映射
-    /// 当 WorldTime 到达指定时间，检查 CanTrigger 后触发对应 StoryDefine
-    /// 宿命只有一次：无论是否满足条件，条目触发后均从池中移除
-    /// </summary>
+    /// <summary>个人宿命池。按到期时间排序，同一时刻的事件按登记顺序依次发生。</summary>
     public class FatePool
     {
-        // ── 内部数据 ──────────────────────────────────────────
-        /// <summary>时间 → StoryId 列表（有序，支持同一时间多个事件）</summary>
-        private readonly SortedDictionary<float, List<string>> _pool = new();
+        private readonly SortedDictionary<float, List<string>> entries = new();
 
-        // ── 回调 ──────────────────────────────────────────────
-        /// <summary>到达触发时间时的回调，参数为 (storyId, triggerTime)</summary>
-        public Action<string, float>? OnTrigger { get; set; }
-
-        // ── 操作 ──────────────────────────────────────────────
-
-        /// <summary>向宿命池添加一个条目</summary>
+        /// <summary>登记一次定时事件，允许同时发生多次相同的故事。</summary>
         public void Add(float triggerTime, string storyId)
         {
-            if (!_pool.TryGetValue(triggerTime, out var list))
+            if (!entries.TryGetValue(triggerTime, out var list))
             {
-                list = new List<string>();
-                _pool[triggerTime] = list;
+                list = [];
+                entries.Add(triggerTime, list);
             }
             list.Add(storyId);
         }
 
-        /// <summary>
-        /// 推进时间检查：处理所有时间 &lt;= currentTime 的条目
-        /// 触发后从池中移除（无论条件是否满足）
-        /// </summary>
-        public void Tick(float currentTime)
+        internal bool HasDue(float time) => entries.Count > 0 && entries.First().Key <= time;
+
+        // 先取走已到期的批次。故事动作新安排的宿命留给下次调度。
+        internal IEnumerable<string> TakeDue(float currentTime)
         {
-            // 动作可能安排新的宿命，同一轮只触发检查开始时已经到期的条目。
-            var due = _pool.TakeWhile(pair => pair.Key <= currentTime).ToArray();
-            foreach (var (time, _) in due) _pool.Remove(time);
-            foreach (var (time, storyIds) in due)
-                foreach (var id in storyIds)
-                    OnTrigger?.Invoke(id, time);
+            var due = entries.TakeWhile(pair => pair.Key <= currentTime).ToArray();
+            foreach (var (time, _) in due) entries.Remove(time);
+            return due.SelectMany(pair => pair.Value);
         }
 
-        /// <summary>当前池中条目总数</summary>
-        public int Count => _pool.Values.Sum(list => list.Count);
+        /// <summary>尚未到期的事件总数。</summary>
+        public int Count => entries.Values.Sum(list => list.Count);
 
-        /// <summary>清空宿命池</summary>
-        public void Clear() => _pool.Clear();
+        /// <summary>清空全部宿命。</summary>
+        public void Clear() => entries.Clear();
+
+        // 同一时刻允许同一故事出现多次，必须保留列表原序。
+        internal SaveModel.FateRecord[] Capture() =>
+            entries.Select(pair => new SaveModel.FateRecord(pair.Key, [.. pair.Value])).ToArray();
+
+        internal static FatePool Restore(SaveModel.FateRecord[] rows)
+        {
+            var pool = new FatePool();
+            foreach (var row in rows) pool.entries.Add(row.Time, [.. row.Stories]);
+            return pool;
+        }
+
+        internal FatePool Clone()
+        {
+            var copy = new FatePool();
+            foreach (var (time, ids) in entries) copy.entries.Add(time, [.. ids]);
+            return copy;
+        }
     }
 }

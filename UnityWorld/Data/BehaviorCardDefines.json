@@ -18,10 +18,11 @@
   },
   {
     "ID": "Behavior_heal",
-    "DisplayName": "疗伤",
-    "Explain": "休养调息，疗治伤势",
+    "DisplayName": "闭关疗伤",
+    "Explain": "随机治好一张单格伤势，含待腾位伤势",
     "BehaviorId": "Heal",
-    "IsBasicAction": true
+    "IsBasicAction": true,
+    "DurationWeeks": 4
   },
   {
     "ID": "ac_practice_meditate",

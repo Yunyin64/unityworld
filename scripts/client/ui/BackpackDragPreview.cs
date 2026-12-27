@@ -5,14 +5,14 @@ using UnityWorld.Game.Data;
 
 namespace Xianxia.Client.UI;
 
-/// <summary>拖动期间保留抓取格的身份，并让轮廓与落点预览使用同一个朝向。</summary>
+/// <summary>拖动期间保留指针与形状中心的初始偏移，并让轮廓与落点预览使用同一个朝向。</summary>
 internal sealed partial class BackpackDragPreview : Control
 {
     private Godot.Collections.Dictionary payload = null!;
     private IReadOnlyList<BackpackCell> initial = null!;
     private IReadOnlyList<BackpackCell> expansion = null!;
     internal IReadOnlyList<BackpackCell> Body { get; private set; } = [];
-    private int grabbedIndex;
+    private BackpackCell grabOffset;
     private float step;
     private Control? target;
 
@@ -25,8 +25,9 @@ internal sealed partial class BackpackDragPreview : Control
         var preview = new BackpackDragPreview
         {
             payload = data, initial = body, expansion = extra, step = cellSize,
-            grabbedIndex = System.Math.Max(0, current.IndexOf(selected)), MouseFilter = MouseFilterEnum.Ignore
+            grabOffset = selected, MouseFilter = MouseFilterEnum.Ignore
         };
+        data["grab"] = new Vector2I(selected.X, selected.Y);
         preview.SetRotation(rotation);
         source.SetDragPreview(preview);
         return data;
@@ -46,21 +47,17 @@ internal sealed partial class BackpackDragPreview : Control
         }
     }
 
-    // 先对齐抓住的本体格，再从实际占格反推公开锚点。该角本身可能没有本体格。
-    internal static BackpackPosition GrabAnchor(BackpackCell hit, IReadOnlyList<BackpackCell> shape,
-        BackpackCell origin, Variant data)
+    // 起拖偏移固定在指针和中心之间，转向不改变偏移。
+    internal static BackpackPosition GrabAnchor(BackpackCell hit, BackpackCell origin, Variant data)
     {
-        var grab = data.AsGodotDictionary()["grab"].AsVector2I();
-        var cells = BackpackCoordinates.GetCells(hit, shape, shape, origin, new(grab.X, grab.Y));
-        return new(cells.Min(c => c.X) + 1, cells.Min(c => c.Y) + 1);
+        var offset = data.AsGodotDictionary()["grab"].AsVector2I();
+        return BackpackCoordinates.CenterAt(hit, new(offset.X, offset.Y), origin);
     }
 
     private void SetRotation(BackpackRotation rotation)
     {
         Body = BackpackCoordinates.Rotate(initial, initial, rotation);
-        var grab = Body[grabbedIndex];
         payload["rotation"] = (int)rotation;
-        payload["grab"] = new Vector2I(grab.X, grab.Y);
         payload["preview"] = this;
         QueueRedraw();
     }
@@ -81,7 +78,7 @@ internal sealed partial class BackpackDragPreview : Control
     {
         BackpackRotation rotation = RotationOf(payload);
         var body = Body;
-        var grab = body[grabbedIndex];
+        var grab = grabOffset;
         var grid = new BackpackHexGrid(-new Vector2(step / 2, step / Mathf.Sqrt(3)), step);
         foreach (var cell in body.Concat(BackpackCoordinates.Rotate(initial, expansion, rotation)))
         {

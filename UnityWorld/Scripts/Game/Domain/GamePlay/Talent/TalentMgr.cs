@@ -1,5 +1,8 @@
+using System.Collections;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -17,6 +20,7 @@ namespace UnityWorld.Game.Domain
         private readonly HashSet<TraitDefine> bonusDefinitions = new();
         private readonly Dictionary<int, TalentCandidate> recruits = new();
         private EraTalentPool? current;
+        private SaveModel.TalentRecord? pending;
 
         /// <summary>当前世界的唯一人才池。</summary>
         public static TalentMgr Instance { get; private set; }
@@ -77,7 +81,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>开局生成首榜，此后由时代管理器通知换榜。</summary>
         public void Begin()
         {
-            EnsureRoster();
+            // 开局才生成首榜。读档的名册已在 AfterLoad 装配，换代也只在正式过周时触发。
+            if (!WorldMgr.IsSavingOrLoading) EnsureRoster();
             EraMgr.Instance.EraChanged += OnEraChanged;
         }
 
@@ -95,8 +100,48 @@ namespace UnityWorld.Game.Domain
         {
             EraMgr.Instance.EraChanged -= OnEraChanged;
             current = null;
+            pending = null;
             recruits.Clear();
             Instance = null;
+        }
+
+        /// <summary>保留本期实际投放、候选次序和历代已招来源，不为保存而开榜。</summary>
+        public IEnumerator Save()
+        {
+            var roster = current == null ? null : new SaveModel.RosterRecord(current.Era, EraMgr.Instance.Current.ID,
+                PoolId, current.Allocated.ToDictionary(pair => pair.Key.ID, pair => pair.Value),
+                current.BonusAllocated.ToDictionary(pair => pair.Key.ID, pair => pair.Value),
+                current.Candidates.Select(person => person.Capture()).ToArray());
+            var data = new SaveModel.TalentRecord(roster,
+                recruits.ToDictionary(pair => pair.Key, pair => pair.Value.Capture()));
+            SaveMgr.ValidateTalents(data);
+            SaveMgr.Write(Name, "Roster", data);
+            yield break;
+        }
+
+        /// <summary>先取回名册，等待本局角色和特质登记。</summary>
+        public IEnumerator Load()
+        {
+            pending = SaveMgr.Read<SaveModel.TalentRecord>(Name, "Roster");
+            yield break;
+        }
+
+        /// <summary>还原名册和已招关系。可用份额仍根据待选、实际持有和加赠来源查询。</summary>
+        public void AfterLoad()
+        {
+            var data = pending!;
+            SaveMgr.ValidateTalents(data);
+            if (data.Roster is { } roster)
+            {
+                var definitions = TraitDefineMgr.Instance;
+                current = new EraTalentPool(roster.Era,
+                    roster.Allocated.ToDictionary(pair => definitions.Get(pair.Key), pair => pair.Value),
+                    roster.BonusAllocated.ToDictionary(pair => definitions.Get(pair.Key), pair => pair.Value),
+                    roster.Candidates.Select(person => new TalentCandidate(person)).ToList());
+            }
+            foreach (var (npcId, person) in data.Recruits)
+                recruits.Add(npcId, new TalentCandidate(person));
+            pending = null;
         }
 
         /// <summary>输出本代名册规模。</summary>

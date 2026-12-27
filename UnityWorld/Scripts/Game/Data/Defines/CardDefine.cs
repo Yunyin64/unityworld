@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using UnityWorld.Core;
+using UnityWorld.Game.Domain;
 
 namespace UnityWorld.Game.Data
 {
@@ -50,8 +51,10 @@ namespace UnityWorld.Game.Data
             var definition = findShape(SizeShape);
             if (definition == null)
                 return (null, $"卡 {ID} 引用了不存在的形状 {SizeShape}。");
+            if (definition.Type != ShapeType.Card)
+                return (null, $"卡 {ID} 的 SizeShape {SizeShape} 必须引用 Card 形状。");
             if (!ShapeDefine.HasValidBody(definition.Cells))
-                return (null, $"卡 {ID} 的形状 {SizeShape} 必须有本体格，两轴各自归零且无重复。");
+                return (null, $"卡 {ID} 的形状 {SizeShape} 必须有本体格且无重复。");
             if (!ShapeDefine.HasValidExpansion(definition.Cells, definition.ExpansionCells))
                 return (null, $"卡 {ID} 的形状 {SizeShape} 的扩展格缺失、重复或与本体重叠。");
             return (definition, null);
@@ -72,6 +75,14 @@ namespace UnityWorld.Game.Data
         /// <summary>关键词列表（如 Passive、OnHit 等，决定卡牌运行模式）</summary>
         [JsonPropertyName("keywords")]
         public List<string> Keywords { get; set; } = [];
+
+        /// <summary>运行时要求词表合法，配置错误需保留卡牌编号和冲突词。</summary>
+        internal static string RequireMainKeyword(string defineId, IEnumerable<string> keywords)
+        {
+            if (CardSystemKeyword.TryGetMain(keywords, GameDataMgr.Instance.Keywords.Get, out var main, out var error))
+                return main;
+            throw new InvalidOperationException($"卡 {defineId} {error}");
+        }
 
     }
 }

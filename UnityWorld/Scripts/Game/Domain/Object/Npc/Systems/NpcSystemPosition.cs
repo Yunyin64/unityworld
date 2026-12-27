@@ -30,6 +30,14 @@ namespace UnityWorld.Game.Domain
         public NpcPositionData GetPosition(int id)
             => _dataTable.TryGetValue(id, out var data) && data.IsPlaced ? data.Clone() : null;
 
+        // 原入场序号和位面下一个序号都来自档案。读档只恢复成员关系，不能再次按新入场发号。
+        internal void Restore(Npc npc, NpcPositionData position)
+        {
+            Register(npc, position);
+            if (position.IsPlaced)
+                PlaneMgr.Instance.NpcSystem.PlaceMember(position.PlaneId, npc.Id, entering: false);
+        }
+
         /// <summary>位置和位面成员只在全部检查通过后一起写入。</summary>
         public bool TryPlace(int id, int planeId, TileId tile)
         {

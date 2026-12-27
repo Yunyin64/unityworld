@@ -47,7 +47,7 @@
     ],
     "InitCardPlacements": [
       { "Key": "Ling_TuNa", "Value": { "X": 3, "Y": 3 } },
-      { "Key": "card_shui_freeze", "Value": { "X": 1, "Y": 1 }, "Rotation": "Clockwise180" },
+      { "Key": "card_shui_freeze", "Value": { "X": 2, "Y": 1 }, "Rotation": "Clockwise180" },
       { "Key": "card_huo_shot", "Value": { "X": 4, "Y": 1 } },
       { "Key": "card_mu_stab", "Value": { "X": 1, "Y": 3 } },
       { "Key": "card_jin_slash", "Value": { "X": 2, "Y": 2 } },
@@ -76,7 +76,7 @@
     ],
     "InitCardPlacements": [
       { "Key": "Ling_YuFeng", "Value": { "X": 3, "Y": 3 } },
-      { "Key": "card_shui_freeze", "Value": { "X": 1, "Y": 1 }, "Rotation": "Clockwise180" },
+      { "Key": "card_shui_freeze", "Value": { "X": 2, "Y": 1 }, "Rotation": "Clockwise180" },
       { "Key": "card_huo_shot", "Value": { "X": 4, "Y": 1 } },
       { "Key": "card_mu_stab", "Value": { "X": 1, "Y": 3 } },
       { "Key": "card_jin_slash", "Value": { "X": 2, "Y": 2 } },

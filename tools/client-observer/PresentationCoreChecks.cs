@@ -21,7 +21,26 @@ internal static class PresentationCoreChecks
     {
         _assertions = 0;
         using var lua = new Lua(); _lua = lua;
-        WorldMgr.Initialize(48031, Path.Combine(root, "UnityWorld"));
+        // 固定六列五行的时序样本只写到本次独立数据目录。
+        var fixture = Directory.CreateTempSubdirectory("observer-board-");
+        string source = Path.Combine(root, "UnityWorld", "Data");
+        string data = Path.Combine(fixture.FullName, "Data");
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(data, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+        var board = new ShapeDefine
+        {
+            ID = "observer-board", Type = ShapeType.Backpack,
+            Cells = (from y in Enumerable.Range(0, 5) from x in Enumerable.Range(0, 6)
+                     select new BackpackCell(x - (y >> 1), y)).ToList()
+        };
+        File.WriteAllText(Path.Combine(data, "Shape", "Presentation.json"), System.Text.Json.JsonSerializer.Serialize(new[] { board }));
+        File.WriteAllText(Path.Combine(data, "Practice", "GongFa", "Presentation.json"),
+            """[{"ID":"bp_main_6x5","BackpackShape":"observer-board","ScanMode":"TopDown"}]""");
+        WorldMgr.Initialize(48031, fixture.FullName);
         try
         {
             WorldMgr.Start();
@@ -34,7 +53,7 @@ internal static class PresentationCoreChecks
             CardTipEquipmentProbe();
             Console.WriteLine($"PRESENTATION_CORE_OK assertions={_assertions}");
         }
-        finally { WorldMgr.End(); }
+        finally { WorldMgr.End(); fixture.Delete(true); }
     }
     // 和首页、模板编辑器共用项目案例与角色，避免检查另造一副牌。
     internal static void CheckHex(string root, string dataRoot, string directory)
@@ -45,8 +64,16 @@ internal static class PresentationCoreChecks
         for (int y = 0; y < layout.Height; y++)
         for (int x = 0; x < layout.Width; x++)
             layout.Cells[(x, y)] = new(x, y) { IsMainCard = BackpackCoordinates.Distance(center, new(x, y)) <= 1 };
-        var method = new CultivationDefine { ScanMode = BackpackScanMode.Outward, BackpackLevels =
-            [new() { Width = 5, Height = 3, MainCardCells = layout.MainCardCells, ScanCenter = center }] };
+        layout.Center = center;
+        var method = new CultivationDefine { ScanMode = BackpackScanMode.Outward };
+        var hollow = new StagePresentationCard(1, "ring", "环", 2, [], [], [],
+            [new(1, 1), new(3, 1)], [new(-1, 0), new(1, 0)]) { Center = new(2, 1), Rotation = BackpackRotation.None };
+        var inner = hollow with { Id = 2, Cells = [new(2, 1)], Shape = [new(0, 0)] };
+        var ring = BattlePresentationState.Copy(hollow, 0);
+        var middle = BattlePresentationState.Copy(inner, 0);
+        Check(ring.Id != middle.Id && ring.Center == middle.Center && !ring.Cells.Contains(middle.Center!) &&
+            BattlePresentationState.Copy(inner with { Cells = [], Center = null, Rotation = null }, 0).Center == null,
+            "同中心实例独立，候补没有场内中心");
         var batches = StageBackpack.BuildScanBatches(layout, method, 1, out _);
         Check(batches[0].Cells.Count == 7 && batches[1].Number == 2 && batches.SelectMany(b => b.Cells).Count() == 15,
             "非方盘跳过空圈，保留每个本体格");
@@ -91,19 +118,21 @@ internal static class PresentationCoreChecks
             foreach (var card in pair)
             {
                 Light(card);
-                Check(card.Owner.TryRecall(card) && !card.Owner.Backpack.GetCardRotation(card.Id).HasValue,
+                Check(card.Owner.TryRecall(card) && !card.Owner.Backpack.GetCardRotation(card.Id).HasValue &&
+                    card.Owner.Backpack.GetCardPosition(card.Id) == null,
                     "召回后战斗位置和朝向同时释放");
             }
             var events = scene.DrainPresentationEvents();
             var recalled = events.Where(e => e.Kind == StagePresentationKind.CardRecalledFromBackpack).Select(e => e.Card!).ToArray();
             Check(recalled.Length == 2 && recalled[0].Cells.ToHashSet().SetEquals(recalled[1].Cells) &&
+                recalled[0].Center == new PresentationCell(0, 0) && recalled[1].Center == new PresentationCell(1, 0) &&
                 recalled[0].Rotation == BackpackRotation.None && recalled[1].Rotation == BackpackRotation.Clockwise180,
                 "同占格的相反朝向未丢失");
             foreach (var card in recalled)
             {
                 var assigned = events.First(e => e.Card?.Id == card.Id && e.ManaAssigned != null);
                 Check(assigned.Tick == scene.CurrentTick && assigned.Card!.Cells.SequenceEqual(card.Cells) &&
-                    assigned.Card.Shape.SequenceEqual(card.Shape) && assigned.Card.Rotation == card.Rotation,
+                    assigned.Card.Center == card.Center && assigned.Card.Shape.SequenceEqual(card.Shape) && assigned.Card.Rotation == card.Rotation,
                     "同 Tick 早先的灵元事件仍可独立定位该卡");
             }
             Check(projector.CopyNpc(target).Cards.All(c => c.Id != pair[1].Id), "终态不借用备战位置");
@@ -273,6 +302,9 @@ internal static class PresentationCoreChecks
         Check(one.Owner.Backpack.GetCardPosition(two.Id)?.Y == 5 &&
             scene.ReadPresentationEvents().Count(e => e.Kind == StagePresentationKind.CardUsed && e.Card!.Id == two.Id) == 1
             && two.LitCount == 0 && one.ApplyCount == 1 && two.ApplyCount == 1, "满槽攻击末格只支付一次并催出前招，末行两招各生效一次");
+        var later = scene.ReadPresentationEvents().Single(e => e.Kind == StagePresentationKind.CardUsed && e.Card!.Id == two.Id);
+        Check(assigned[1].Card!.Center is { Y: 0 } && later.Card!.Center is { Y: 4 } &&
+            assigned[1].Card!.Cells[0].Y == 0, "移动后仍保留两次事件各自的中心");
         Check(assigned[0].Card!.AssignedElements.Count == 1 && assigned[0].ManaAssigned!.After.Count == 1, "历史值不会被使用清空");
         scene.Cleanup();
     }
@@ -389,7 +421,7 @@ internal static class PresentationCoreChecks
     private static void PassiveOwnership()
     {
         var a = NewNpc(); var b = NewNpc(); var ca = Place(a, "bp_focus", 1, 0); var cb = Place(b, "bp_focus", 1, 0);
-        ca.BaseData.Keywords = ["Passive"];
+        CardMgr.Instance.KeywordSystem.Initialize(ca, ["Passive"]);
         var scene = Scene(a, b); var one = Card(scene, a, ca); var two = Card(scene, b, cb);
         Script(one, "Probe=function(self,ctx) local x=self.m_Owner:GetHp() end");
         one.CallLua("Probe"); Check(scene.ReadPresentationEvents().Count == 0, "空条件检查不生效");
@@ -407,11 +439,11 @@ internal static class PresentationCoreChecks
         // 关键词路径独立于卡自身 Hook；直接实体动作也被标记。
         KeywordMgr.Instance.RegisterKeyword(new() { ID = "PresentationProbe", Script = "PresentationCoreChecks.cs" },
             (LuaTable)_lua.DoString("return {Probe=function(card,ctx) card.Owner.Backpack:AddHaste(2) end}")[0]);
-        one.BaseData.Keywords.Add("PresentationProbe"); Script(one, "Probe=function(self,ctx) end"); one.CallLua("Probe");
+        one.AddKeyword("PresentationProbe"); Script(one, "Probe=function(self,ctx) end"); one.CallLua("Probe");
         var keyword = scene.DrainPresentationEvents().Single();
         Check(keyword.Applied!.Origin == "Keyword:PresentationProbe:Probe", "关键词实际提交被观察");
         Script(one, "Probe=function(self,ctx) self.m_Owner:GetTarget():AddDamage(self.damage) end");
-        one.BaseData.Keywords.Remove("PresentationProbe");
+        one.RemoveKeyword("PresentationProbe");
         one.env["damage"] = new DamageInfo(one.Owner, one, two.Owner, two.Owner.GetHp() + 3);
         one.CallLua("Probe");
         var queued = scene.DrainPresentationEvents().Single();

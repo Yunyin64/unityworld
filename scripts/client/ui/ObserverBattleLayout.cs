@@ -138,8 +138,9 @@ internal sealed class ObserverBattleLayout
         float innerRight = BoundsIn(Field, rightPack).Position.X;
         float gap = innerRight - innerLeft;
         bool stagger = gap < 596;
-        float footerGap = BoundsIn(Canvas, Canvas.GetNode<Control>("RightStats")).Position.X
-            - BoundsIn(Canvas, Canvas.GetNode<Control>("LeftStats")).End.X;
+        // 战报固定居中，左右两侧都要留足空间，避免补灵时挤住飘字。
+        float footerGap = 2 * Math.Min(Canvas.Size.X / 2 - BoundsIn(Canvas, Actors[0].DrawCost).End.X,
+            BoundsIn(Canvas, Canvas.GetNode<Control>("RightStats")).Position.X - Canvas.Size.X / 2);
         bool logInField = footerGap < _logView.Size.X * _logView.Scale.X + 16;
         float logHeight = logInField ? _logView.Size.Y * _logView.Scale.Y + 19 : 0;
         Field.CustomMinimumSize = new Vector2(0, 584 + logHeight);
@@ -218,6 +219,7 @@ internal sealed class ObserverBattleLayout
         for (int i = 0; i < panels.Length; i++)
         {
             var npc = panels[i];
+            Actors[i].DrawCost.Submit(npc?.Id, player.ActiveCues);
             if (npc == null)
             {
                 Actors[i].Clear();

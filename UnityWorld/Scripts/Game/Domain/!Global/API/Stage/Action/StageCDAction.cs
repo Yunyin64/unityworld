@@ -29,7 +29,7 @@ namespace UnityWorld.Game.Domain
         [APIFunc("Freeze", APIType.Action, "冻结至下次完整扫描", Scope.StageCard, "Domain:CardDomain", "?FreezeKeyword:String")]
         public static APIContext Freeze(APIContext ctx)
         {
-            // 限定 Active 的法术应在随机抽选前排除法宝，未指定时沿用全部可扫描卡。
+            // 指定主词时先筛选。未指定时，事件和扫描两种付费入口均可冻结。
             string keyword = ctx.GetStringValue("FreezeKeyword");
             ctx.Set("FreezeKeyword", "");
             if (ctx.Caster == null) return ctx;
@@ -38,12 +38,12 @@ namespace UnityWorld.Game.Domain
             var range = domain == "Random" ? "All" : domain == "TargetRandom" ? "TargetAll" : domain;
             var cards = APIMgr.Instance.GetTargetCard(range, ctx).DistinctBy(c => c.Id)
                 .Where(c => keyword.Length == 0 || c.GetKeywords().Contains(keyword))
-                .Where(c => !c.IsFrozen && c.HasScanOpportunity && (!c.HasConsume || c.ConsumeStack > 0) && !c.IsFreezeImmune())
+                .Where(c => !c.IsFrozen && c.HasActiveAbility && (!c.HasConsume || c.ConsumeStack > 0) && !c.IsFreezeImmune())
                 .OrderBy(c => c.Id).ToList();
             if (random && cards.Count > 0) cards = [cards[ctx.Scene.Soul.Random(0, cards.Count)]];
             ctx.CardTargets = cards;
             foreach (var card in cards)
-                if (card.Freeze()) card.Owner.Log($"冻结 {card.DisplayName}#{card.Id}，下次完整扫描跳过并解冻");
+                if (card.Freeze()) card.Owner.Log($"冻结 {card.DisplayName}#{card.Id}，至下次完整扫描解冻");
             return ctx;
         }
 

@@ -33,9 +33,6 @@ public partial class TemplateEditorView
             OriginalCultivation = originalCultivation;
             if (originalCultivation == null) return;
             Cultivation = TemplateJson.Clone(originalCultivation);
-            if (Cultivation.BackpackLevels.FirstOrDefault(level => level.Level == 1) is not { } firstLevel) return;
-            Cultivation.BackpackWidth = firstLevel.Width;
-            Cultivation.BackpackHeight = firstLevel.Height;
         }
     }
 
@@ -48,14 +45,14 @@ public partial class TemplateEditorView
             return;
         }
         authoredCard = new CardDefine { Keywords = ["Passive"] };
-        _cardLibrary.ShowShapeLibrary(Catalog.Shapes);
+        _cardLibrary.ShowShapeLibrary(Catalog.CardShapes.ToArray());
         SelectAuthoredCard();
         ShowNotice("从形状库拖一块形状到背包。");
     }
 
     private void ApplyCardShape(string id, BackpackPosition anchor, BackpackRotation rotation)
     {
-        if (authoredCard == null || Catalog.GetShape(id)?.Cells is not { Count: > 0 } cells) return;
+        if (authoredCard == null || Catalog.GetShape(id) is not { Type: ShapeType.Card, Cells: { Count: > 0 } cells }) return;
         authoredCard.SizeShape = id;
         authoredRotation = rotation;
         authoredPosition = anchor;
@@ -150,7 +147,12 @@ public partial class TemplateEditorView
             var cultivation = edit == null
                 ? authoredCultivation ??= CultivationAuthoringFields.CreateDraft()
                 : edit.Cultivation ??= CultivationAuthoringFields.CreateDraft();
-            CultivationAuthoringFields.Add(mount, Catalog, card, cultivation, edit?.OriginalCultivation, changed);
+            CultivationAuthoringFields.Add(mount, Catalog, card, cultivation, edit?.OriginalCultivation, changed, refreshed =>
+            {
+                _catalogSession.Use(refreshed);
+                _cardLibrary.ReconcileFilters(refreshed);
+                RefreshEditor();
+            });
         }
         ((Control)mount.GetParent()).Visible = mount.GetChildCount() > 0;
     }

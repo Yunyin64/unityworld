@@ -136,15 +136,23 @@ public static partial class StoryOptionTests
         Check(ReferenceEquals(trains.Create(player, start, "opening"), train) && train.CurrentDate == after &&
             mgr.KarmaCount(player.Id) == 0 && train.Explore(card.Id, after).StoryId == null &&
             ReferenceEquals(mgr.GetPending(player), wolf), "待答期间不能重置日期、补入狼妖或再次探索");
+        Check(mgr.TriggerStory("shared", player), "迎战前收到的独立故事进入队列");
+        var visit = player.PendingStories.Single();
         var declined = mgr.TryChooseOption(player, wolf, "tutorial_wolf_fight");
         Check(!declined.Accepted && declined.Issue == "暂未接收" && requests == 1 && accepted == 0 &&
-            ReferenceEquals(wolf, mgr.GetPending(player)), "拒绝后保留原选择");
+            ReferenceEquals(wolf, mgr.GetPending(player)) && player.PendingStories.Single() == visit,
+            "明确拒绝保留原选择和队列顺序");
         var result = mgr.TryChooseOption(player, wolf, "tutorial_wolf_fight");
         Check(result.Accepted && result.Opponent != null && npcs.CardSystem.Contains(result.Opponent.Id) &&
             !mgr.TryChooseOption(player, wolf, "tutorial_wolf_fight").Accepted && requests == 2 && accepted == 1 &&
             mgr.GetPending(player) == null && card.UsageCount == 1 && train.CurrentDate == after &&
             WorldTime.CurrentDate == today, "真实接收一次，重复提交不新建对手或再收取时间");
+        Check(player.PendingStories.Single() == visit && mgr.TriggerStory("shared", player) &&
+            player.PendingStories.Count == 2 && mgr.GetPending(player) == null, "准备期间新来的故事也要排队");
         train.CloseCombat(result.Opponent);
+        Check(player.CurrentStory == visit && mgr.TryChooseOption(player, mgr.GetPending(player), "plain").Accepted &&
+            mgr.TryChooseOption(player, mgr.GetPending(player), "plain").Accepted && player.CurrentStory == null &&
+            card.UsageCount == 1 && train.CurrentDate == after, "准备关闭后继续来访，不重抽也不再扣周");
 
         mgr.AddToKarmaPool(player.Id, "tutorial_wolf", 1);
         var empty = train.Explore(card.Id, after);
@@ -170,6 +178,7 @@ public static partial class StoryOptionTests
             "接收方抛错不重放");
         mgr.BattleReceiver = realReceiver;
         mgr.TriggerStory("shared", player);
+        mgr.TriggerStory("visit", player);
         return mgr.GetPending(player);
     }
 
@@ -181,10 +190,12 @@ public static partial class StoryOptionTests
         var sameId = new Npc(((Npc)old.Subject).Id);
         npcs.BioSystem.Register(sameId, new NpcBioData());
         npcs.TraitSystem.Register(sameId, new NpcTraitData());
+        npcs.StorySystem.Register(sameId, new NpcStoryData());
         Check(npcs.Add(sameId.Id, sameId), "新世界接入同编号修士");
         mgr.TriggerStory("shared", sameId);
         var fresh = mgr.GetPending(sameId);
-        Check(old.Scripts.Count == 0 && !mgr.TryChooseOption(sameId, old, "plain").Accepted &&
+        Check(old.Scripts.Count == 0 && sameId.PendingStories.Count == 0 &&
+            mgr.GetPending(old.Subject) == null && !mgr.TryChooseOption(sameId, old, "plain").Accepted &&
             mgr.TryChooseOption(sameId, fresh, "plain").Accepted, "重新开局复用编号仍拒绝上局按钮");
         npcs.Remove(sameId.Id);
 

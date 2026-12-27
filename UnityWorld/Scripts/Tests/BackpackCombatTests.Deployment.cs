@@ -21,7 +21,7 @@ namespace UnityWorld.Tests
             void Run(string mode, int seed)
             {
                 var npc = Npc(5, 2);
-                var action = Place(npc, "Behavior_explore", 1, 0);
+                var action = Place(npc, "Behavior_explore", 2, 0);
                 var behavior = action.GetBehaviorCard()!;
                 Place(npc, "bp_focus", mode == "space" ? 1 : 2, 1);
                 Place(npc, "bp_focus", mode == "space" ? 3 : 4, 1);
@@ -107,6 +107,9 @@ namespace UnityWorld.Tests
         {
             var npc = Npc(8, 3);
             var source = Place(npc, "bp_focus", 5, 1);
+            var offset = npc.GainCard("bp_focus");
+            offset.BaseData.Shape = [new(1, 1)];
+            npc.AssignToReserve(offset.Id);
             Place(npc, "bp_focus", 4, 1);
             Place(npc, "bp_focus", 6, 1);
             var pair = npc.GainCard("bp_soul_reserve_pair");
@@ -120,6 +123,9 @@ namespace UnityWorld.Tests
                 To(scene, 2 * scene.TicksPerRow);
                 var fighter = scene.GetCombatants()[npc.Id];
                 var sourceCard = Card(scene, npc, source);
+                var outside = fighter.GetReserve().Single(card => card.Id == offset.Id);
+                var positions = fighter.Backpack.FindPlacementAnchors(outside.BaseData.Shape, StageCardSlideType.Random, []);
+                Check(positions.Contains(new BackpackPosition(0, 1)), "部署候选允许中心在外框外");
                 var leftCard = fighter.GetReserve().Single(card => card.Id == pair.Id);
                 var rightCard = fighter.GetReserve().Single(card => card.Id == right.Id);
                 var randomCard = fighter.GetReserve().Single(card => card.Id == random.Id);
@@ -176,6 +182,7 @@ namespace UnityWorld.Tests
             var scene = Scene(npc, Npc());
             scene.EnablePresentationRecording(true);
             var fighter = scene.GetCombatants()[npc.Id];
+            fighter.Backpack.ManaDustEnabled = true;
             var blade = Card(scene, npc, sword);
             var cast = Card(scene, npc, spell);
             var departures = new List<string>();

@@ -86,3 +86,11 @@ AddGongFaProgress = function(ctx, Amount)
     API:Execute("AddGongFaProgress", ctx)
     return ctx:GetObject("Result")
 end
+
+--- 授予一本零进度功法
+--- @param ctx StoryContext
+--- @param GongFaId string
+GiveGongFa = function(ctx, GongFaId)
+    ctx:Set("GongFaId", GongFaId)
+    API:Execute("GiveGongFa", ctx)
+end

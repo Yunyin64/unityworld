@@ -115,7 +115,7 @@ internal static partial class CultivationRewardTests
             !secondSingleton.TryClaimReward(player, 1, "test_draw_a") &&
             player.GetAllCards().Count(c => c.DefineId == "test_draw_a") == 2, "两册各领一次才有两张同名奖励");
 
-        var spin = CultivationDefineMgr.Instance.Get("jin_fa");
+        var spin = CultivationDefineMgr.Instance.Get("Ling_ShaRui");
         int beforeCycle = player.GetAllCards().Count;
         var cycle = Learn(player, spin.ID);
         var cycleRewards = cycle.GetRewards()!;

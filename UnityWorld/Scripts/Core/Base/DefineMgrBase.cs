@@ -133,6 +133,9 @@ public abstract class DefineMgrBase<TDefine> : IDataMgrBase<TDefine> where TDefi
     public TDefine Get(string id)
         => _dict.TryGetValue(id, out var t) ? t : null;
 
+    /// <summary>解析必需的定义引用，编号不存在时保留字典的原始错误和缺失的键。</summary>
+    protected TDefine GetRequired(string id) => _dict[id];
+
     public IEnumerable<TDefine> GetAll() => _dict.Values;
 
     public bool Contains(string id) => _dict.ContainsKey(id);

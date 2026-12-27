@@ -48,6 +48,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>随机数生成器（由外部传入，保证可复现）</summary>
         protected Rng? _rng;
 
+        internal bool UsesRandom => _rng != null;
+
+        // 恢复计时不触发 OnStart，也不提前检查计时器。
+        internal void RestoreElapsed(float elapsed) => ElapsedTime = elapsed;
+
         // ── 构造 ─────────────────────────────────────────────────────────────────
 
         /// <summary>用持续时间、剧情和随机源创建秒制行为</summary>

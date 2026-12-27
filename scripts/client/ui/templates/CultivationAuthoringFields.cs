@@ -14,7 +14,7 @@ internal static class CultivationAuthoringFields
     internal static CultivationDefine CreateDraft() => new() { PathType = PracticePath.Ling, RealmLevel = 1 };
 
     internal static void Add(VBoxContainer mount, TemplateCatalog catalog, CardDefine card, CultivationDefine cultivation,
-        CultivationDefine? original, Action changed)
+        CultivationDefine? original, Action changed, Action<TemplateCatalog> refreshed)
     {
         FlowText(mount, "功法数据", 21);
         var fields = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -34,8 +34,6 @@ internal static class CultivationAuthoringFields
         realm.TooltipText = "0 表示通用，可跨境界修炼。";
         NumberField("修炼上限", 1, int.MaxValue, 1, cultivation.MaxPoint, value => cultivation.MaxPoint = (int)value);
         NumberField("完整度", 0, 1, 0.01, cultivation.Completeness, value => cultivation.Completeness = (float)value);
-        var width = NumberField("背包宽", 1, 100, 1, cultivation.BackpackWidth, value => cultivation.BackpackWidth = (int)value);
-        var height = NumberField("背包高", 1, 100, 1, cultivation.BackpackHeight, value => cultivation.BackpackHeight = (int)value);
         var scan = new OptionButton { Name = "CultivationScanMode", FitToLongestItem = false };
         scan.AddItem("请选择扫法", 0);
         scan.SetItemDisabled(0, true);
@@ -52,23 +50,61 @@ internal static class CultivationAuthoringFields
             Clear(preview);
             foreach (int level in cultivation.BackpackLevels.Select(l => l.Level).Append(1).Distinct().Order())
             {
+                var entry = cultivation.BackpackLevels.FirstOrDefault(l => l.Level == level);
+                string current = level == 1 ? cultivation.BackpackShape : entry!.BackpackShape;
+                void Select(string id)
+                {
+                    if (level == 1) cultivation.BackpackShape = id;
+                    else entry!.BackpackShape = id;
+                    changed();
+                }
+                var row = new HFlowContainer();
+                preview.AddChild(row);
+                var choices = new OptionButton { FitToLongestItem = false, CustomMinimumSize = new(230, 34) };
+                choices.AddItem(string.IsNullOrEmpty(current) ? "请选择背包" : $"无效引用 {current}");
+                choices.SetItemDisabled(0, true);
+                foreach (var shape in catalog.BackpackShapes)
+                {
+                    int index = choices.ItemCount;
+                    choices.AddItem($"{shape.DisplayName} · {shape.ID} · {shape.Cells.Count} 格");
+                    choices.SetItemMetadata(index, shape.ID);
+                    if (shape.ID == current) choices.Select(index);
+                }
+                CardAuthoringFields.Row(row, $"第 {level} 级", choices);
+                choices.ItemSelected += i => { Select(choices.GetItemMetadata((int)i).AsString()); RefreshLayout(); };
+                void Open(ShapeDefine? source) => BackpackShapeEditor.Open(mount, catalog, card, source, (next, id) =>
+                {
+                    Select(id);
+                    refreshed(next);
+                });
+                FlowButton(row, "新建背包", () => Open(null));
+                if (catalog.GetShape(current) is { Type: ShapeType.Backpack } selected)
+                    FlowButton(row, "编辑形状", () => Open(selected));
                 try
                 {
-                    var layout = TemplateCardStore.BuildCultivationLayout(card, cultivation, catalog, original, level, preview: true);
-                    string title = $"{level} 级背包 {layout.Width}×{layout.Height} · 本体 {layout.MainCardCells.Count} 格";
-                    if (cultivation.ScanMode != BackpackScanMode.Outward)
+                    var layout = TemplateCardStore.BuildCultivationLayout(card, cultivation, catalog, level);
+                    var space = new NpcBackpackData { Path = cultivation.PathType };
+                    NpcSystemBackpack.ComposeSpace(space, layout, []);
+                    var batches = StageBackpack.BuildScanBatches(space, cultivation, level, out _);
+                    FlowText(preview, $"{layout.ValidCells.Count} 格 · 固定 {layout.MainCardCells.Count} 格 · 中心 {BackpackCoordinates.ToPosition(layout.Center)} · 每轮 {batches.Count} 批", 15);
+                    var board = new Control { CustomMinimumSize = new(260, 180), Name = $"ShapeLevel{level}" };
+                    preview.AddChild(board);
+                    board.Draw += () =>
                     {
-                        var anchor = new BackpackCell(layout.MainCardCells.Min(c => c.X), layout.MainCardCells.Min(c => c.Y));
-                        FlowText(preview, $"{title} · 锚点 {BackpackCoordinates.ToPosition(anchor)}", 15);
-                        continue;
-                    }
-                    AddScanCenter(preview, title, layout, cell =>
-                    {
-                        var draft = cultivation.BackpackLevels.FirstOrDefault(l => l.Level == level);
-                        if (draft == null) cultivation.BackpackLevels.Add(draft = layout);
-                        draft.ScanCenter = cell;
-                        changed();
-                    });
+                        var grid = BackpackHexGrid.FitCells(new Rect2(Vector2.Zero, board.Size),
+                            layout.ValidCells.Append(layout.Center), 42);
+                        for (int batch = 0; batch < batches.Count; batch++)
+                        foreach (var cell in batches[batch].Cells)
+                        {
+                            var color = layout.EquipmentCells.Contains(cell) ? "detail.equipment" : cell.IsMainCard ? "shape.first" : "shape.cell";
+                            grid.Draw(board, cell, UiPalette.Get(color), inset: 1);
+                            var at = grid.Center(cell);
+                            if (grid.Width >= 16)
+                                board.DrawString(board.GetThemeDefaultFont(), at + new Vector2(-14, 5), (batch + 1).ToString(),
+                                    HorizontalAlignment.Center, 28, UiPalette.FontSize("note"), UiPalette.Get("text.primary"));
+                        }
+                        board.DrawArc(grid.Center(layout.Center), grid.Width * .39f, 0, Mathf.Tau, 32, UiPalette.Get("detail.value"), 2);
+                    };
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or System.IO.InvalidDataException)
                 {
@@ -82,8 +118,6 @@ internal static class CultivationAuthoringFields
             changed();
             RefreshLayout();
         };
-        width.ValueChanged += _ => RefreshLayout();
-        height.ValueChanged += _ => RefreshLayout();
         RefreshLayout();
         BuildCultivationRewards(mount, catalog, cultivation, changed);
 
@@ -94,61 +128,6 @@ internal static class CultivationAuthoringFields
             input.ValueChanged += newValue => { assign(newValue); changed(); };
             return input;
         }
-    }
-
-    /// <summary>本体整张先扫。只有本体上的六边形可以点选，外围数字表示离圆心的圈数。</summary>
-    private static void AddScanCenter(VBoxContainer mount, string title, BackpackLevelDefine layout, Action<BackpackCell> select)
-    {
-        const float radius = 19;
-        float width = Mathf.Sqrt(3) * radius;
-        var body = layout.MainCardCells.ToHashSet();
-        var info = FlowText(mount, "", 15);
-        var scroll = new ScrollContainer { CustomMinimumSize = new(0, Math.Min(196, (layout.Height * 1.5f + 0.5f) * radius + 6)) };
-        var board = new Control
-        {
-            Name = $"ScanCenterLevel{layout.Level}",
-            CustomMinimumSize = new(width * (layout.Width + 0.5f), (layout.Height * 1.5f + 0.5f) * radius),
-            TooltipText = "青色和金色格一同首扫，点击本体选圆心。外围数字为圈数。"
-        };
-        mount.AddChild(scroll);
-        scroll.AddChild(board);
-        var grid = new BackpackHexGrid(Vector2.Zero, width);
-        BackpackCell? center = layout.ScanCenter is { } saved && body.Contains(saved) ? saved : null;
-        void Refresh()
-        {
-            info.Text = title + (center is { } cell ? $" · 圆心 {BackpackCoordinates.ToPosition(cell)}"
-                : layout.ScanCenter == null ? " · 点击青色格选圆心" : " · 原圆心失效，请重新点选");
-            board.QueueRedraw();
-        }
-        board.Draw += () =>
-        {
-            var font = board.GetThemeDefaultFont();
-            for (int y = 0; y < layout.Height; y++)
-            for (int x = 0; x < layout.Width; x++)
-            {
-                var cell = new BackpackCell(x, y);
-                var position = grid.Center(cell);
-                bool first = body.Contains(cell);
-                grid.Draw(board, cell, cell == center ? UiPalette.Get("shape.center") : first ? UiPalette.Get("shape.first") : UiPalette.Get("shape.cell"), inset: 1);
-                if (cell == center)
-                    board.DrawTextureRect(GameBootstrap.Assets.UiImage("scan.origin"),
-                        new Rect2(position - Vector2.One * 7, Vector2.One * 14), false, UiPalette.Get("detail.value"));
-                else if (!first && center is { } origin)
-                    board.DrawString(font, position + new Vector2(-14, 5), BackpackCoordinates.Distance(origin, cell).ToString(),
-                        HorizontalAlignment.Center, 28, UiPalette.FontSize("note"), UiPalette.Get("text.secondary"));
-            }
-        };
-        board.GuiInput += input =>
-        {
-            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click) return;
-            var cell = grid.Hit(click.Position);
-            if (cell == center || !body.Contains(cell)) return;
-            board.AcceptEvent();
-            center = cell;
-            select(cell);
-            Refresh();
-        };
-        Refresh();
     }
 
     private static void BuildCultivationRewards(VBoxContainer mount, TemplateCatalog catalog, CultivationDefine cultivation, Action changed)

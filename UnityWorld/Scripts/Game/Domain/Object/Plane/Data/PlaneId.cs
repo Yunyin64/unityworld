@@ -46,7 +46,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>原子递增计数并返回新位面标识</summary>
         public static PlaneId Generate() => new PlaneId(System.Threading.Interlocked.Increment(ref _next));
 
-        /// <summary>重置计数器（仅用于测试）</summary>
-        public static void Reset() => _next = 1;
+        internal static int LastIssued => Volatile.Read(ref _next);
+
+        internal static void Restore(int lastIssued) => Interlocked.Exchange(ref _next, lastIssued);
+
+        /// <summary>新世界从原始计数开始，主位面固定使用零号。</summary>
+        public static void Reset() => Restore(1);
     }
 }

@@ -13,15 +13,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>Lua 绑定的回调使用记录，每次 Tick 结束时清空。</summary>
         public HashSet<string> HookUse { get; set; } = new();
 
-        /// <summary>由入场时生效的关键词确定主动发动是否派发 Contest。</summary>
-        public bool StartsContest { get; private set; }
-
         /// <summary>
         /// 在 PreStart 加载本卡脚本、缓存回调并补全派生关键词。
         /// </summary>
         public void InitializeLuaCards()
         {
-            var main = CardKeywordRoles.RequireMain(GetKeywords(), DefineId);
             // 加载 Lua 脚本，获得独立的 card table
             env = LuaMgr.Instance.LoadCardScript(CardDefineMgr.Instance.Get(DefineId));
             // 注入 C# 卡牌实例引用，供 Lua 通过  self.m_Self / self.m_Owner 访问
@@ -33,24 +29,15 @@ namespace UnityWorld.Game.Domain
             // 预扫描 Lua 函数缓存
             this.ScanLuaHooks();
 
-            // 从 Lua CardData/Keywords 覆写 BaseData
+            // 脚本附加词只写入局内副本。
             ApplyLuaOverrides();
 
             // 遍历所有 Keyword 的 CheckCondition，派生 keyword
-            var keywordMgr = KeywordMgr.Instance;
-            var derived = keywordMgr.RunKeywordConditions(this);
-            foreach (var kw in derived)
-            {
-                if (!GetKeywords().Contains(kw))
-                    GetKeywords().Add(kw);
-            }
+            foreach (var kw in KeywordMgr.Instance.RunKeywordConditions(this))
+                AddKeyword(kw);
+            CardMgr.Instance.KeywordSystem.RefreshContest(this);
             // 旧卡脚本也能为局内快照补上 Amount。同一实例再次入场保留已支付的余弹。
             if (currentAmount < 0 && IsAmount) currentAmount = GetAmountMax();
-            // 装配和局内共用 Main。普通 Lua 附加词仍可加入，新增第二个主词会明确报错。
-            if (CardKeywordRoles.RequireMain(GetKeywords(), DefineId) != main)
-                throw new InvalidOperationException($"卡牌 {DefineId} 的 Main Keyword 不能在 Lua 中变更。");
-
-            StartsContest = GetKeywords().Any(keywordMgr.StartsContest);
         }
 
         /// <summary>
@@ -59,11 +46,10 @@ namespace UnityWorld.Game.Domain
         private void ApplyLuaOverrides()
         {
             if (env == null) return;
-            var baseData = BaseData;
-            if (baseData == null) return;
 
             // ── 覆写 CardData，先不处理 TODO────────────────────────────────────
             /*
+            var baseData = BaseData;
             if (env["CardData"] is LuaTable cardData)
             {
                 if (cardData["ManaCost"] is LuaTable manaTbl)
@@ -88,11 +74,7 @@ namespace UnityWorld.Game.Domain
             if (env["Keywords"] is LuaTable kwTbl && kwTbl.Values.Count > 0)
             {
                 foreach (var val in kwTbl.Values)
-                {
-                    var kw = val.ToString();
-                    if (!baseData.Keywords.Contains(kw))
-                        baseData.Keywords.Add(kw);
-                }
+                    AddKeyword(val.ToString());
             }
         }
 
@@ -129,8 +111,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>获取主关键词生命周期表中的指定 Lua 钩子</summary>
         private LuaFunction GetMainKeywordHook(string hookName)
         {
-            var name = BaseData.MainKeyword;
-            var keyword = KeywordMgr.Instance.GetKeyword(name);
+            var keyword = KeywordMgr.Instance.GetKeyword(MainKeyword);
             using var lifecycle = (LuaTable)keyword["Lifecycle"];
             return lifecycle[hookName] as LuaFunction;
         }
@@ -146,24 +127,17 @@ namespace UnityWorld.Game.Domain
             return result.Length == 0 ? null : result[0];
         }
 
-        /// <summary>主关键词提供了末格发动资格判定时，本卡可蓄灵并参与扫描发动。</summary>
-        public bool HasScanOpportunity
-        {
-            get
-            {
-                using var hook = GetMainKeywordHook("CanCommitScan");
-                return hook != null;
-            }
-        }
-
         /// <summary>按主关键词资格检查和链内去重后分发事件</summary>
-        internal void DispatchStageEvent(string hookName, APIContext ctx, HashSet<int> respondedCards)
+        internal void DispatchStageEvent(string hookName, APIContext ctx, APIContext original, HashSet<int> respondedCards)
         {
             bool isSceneTick = hookName == "OnTick";
-            if (isSceneTick && !this.HasHook(hookName)) return;
+            bool canUseOnEvent = HasEventOpportunity;
+            if (isSceneTick && !canUseOnEvent && !this.HasHook(hookName)) return;
             if (CallMainKeyword("CanRespond", ctx, false) is not true) return;
             // 同一条事件链内，内容相同的事件只交给这张牌处理一次。
             if (!respondedCards.Add(Id)) return;
+            // 单卡条件可以写入自己的 API 参数，不能污染下一张牌看到的事件事实。
+            if (canUseOnEvent) TryUseOnEvent(original, ctx);
             // 词条的同名钩子由卡牌的局部 Tick 调用。
             if (isSceneTick) InvokeOwnHook(hookName, ctx);
             else CallLua(hookName, ctx);

@@ -9,7 +9,7 @@ namespace UnityWorld.Game.Domain
         public sealed record Choice(string Id, string Text);
 
         /// <summary>收到本次事件的主体。</summary>
-        public object Subject => Context.Subject;
+        public Npc Subject => Context.Subject;
 
         /// <summary>本次遭遇的世界内编号。</summary>
         public long EncounterId => Context.EncounterId;
@@ -50,6 +50,10 @@ namespace UnityWorld.Game.Domain
                     visible.Add(new Choice(id, script.Define.Text));
             Options = visible.AsReadOnly();
         }
+
+        // 读回原来展示的选择，条件仍在玩家实际答复时由 TryChooseOption 复核。
+        internal void RestoreOptions(string[] ids) =>
+            Options = Array.AsReadOnly(ids.Select(id => new Choice(id, Scripts[id].Define.Text)).ToArray());
 
         internal string EmptyReason => Scripts.Count == 0
             ? $"故事 {StoryId} 没有关联有效选项。"

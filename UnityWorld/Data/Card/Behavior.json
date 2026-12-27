@@ -17,10 +17,11 @@
   },
   {
     "ID": "Behavior_heal",
-    "DisplayName": "疗伤",
-    "Desc": "休养调息，疗治伤势。",
-    "SizeShape": "1",
-    "Keywords": ["Passive", "Behavior"]
+    "DisplayName": "闭关疗伤",
+    "Desc": "场上有单格伤势时，随机治疗其中一张，随后召回自身。旧伤只在本场消失。",
+    "SizeShape": "3",
+    "Keywords": ["Active", "Behavior"],
+    "ManaCost": { "None": 3 }
   },
   { "ID": "ac_practice_meditate", "DisplayName": "静坐冥想", "SizeShape": "1", "Keywords": ["Passive", "Behavior"] },
   { "ID": "ac_practice_body", "DisplayName": "体魄淬炼", "SizeShape": "1", "Keywords": ["Passive", "Behavior"] },

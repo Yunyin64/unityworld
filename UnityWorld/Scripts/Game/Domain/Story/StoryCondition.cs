@@ -33,6 +33,8 @@ namespace UnityWorld.Game.Domain
         [JsonPropertyName("value")]
         public string Value { get; set; } = "";
 
+        internal StoryCondition Clone() => (StoryCondition)MemberwiseClone();
+
         /// <summary>
         /// 对指定上下文求值，返回此条件是否满足
         /// </summary>
@@ -62,8 +64,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>读取主体角色的指定属性并与阈值比较</summary>
         private bool EvaluateNpcStat(StoryContext ctx)
         {
-            if (ctx.Subject is not Npc npc) return false;
-            float statVal = npc.GetStat(FieldName);
+            float statVal = ctx.Subject.GetStat(FieldName);
             if (!float.TryParse(Value, out float threshold)) return false;
             return CompareFloat(statVal, threshold);
         }
@@ -78,7 +79,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>按修士的实际特质判断池条目资格。</summary>
         private bool EvaluateNpcTrait(StoryContext ctx)
-            => ctx.Subject is Npc npc && npc.HasTrait(new TraitId(FieldName));
+            => ctx.Subject.HasTrait(new TraitId(FieldName));
 
         /// <summary>地块五行条件占位，当前返回失败</summary>
         private bool EvaluateAuraElement(StoryContext ctx)

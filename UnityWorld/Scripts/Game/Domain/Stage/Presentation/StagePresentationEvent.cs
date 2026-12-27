@@ -25,7 +25,9 @@ public enum StagePresentationKind
     /// <summary>场上卡被召回候补，卡牌快照保留离场前的占格。</summary>
     CardRecalledFromBackpack,
     /// <summary>闭关中卡牌直接获得修炼点数。</summary>
-    CultivationGained
+    CultivationGained,
+    /// <summary>补灵成功落格并支付 MP。</summary>
+    ManaDrawPaid
 }
 /// <summary>保存回放用的格坐标</summary>
 /// <param name="X">横向格坐标</param>
@@ -56,6 +58,8 @@ public sealed record StagePresentationCard(int Id, string DefineId, string Name,
 {
     /// <summary>本场摆放的实际朝向。未落位的候补没有局内朝向。</summary>
     public BackpackRotation? Rotation { get; init; }
+    /// <summary>事件发生时卡牌中心的内部行列，未落位时为空。</summary>
+    public PresentationCell? Center { get; init; }
     /// <summary>记录当时的阶段，入场回放可直接显示已激活的被动卡。</summary>
     public StageCardPhase Phase { get; init; } = StageCardPhase.Waiting;
     /// <summary>记录本次局内所载入的卡牌说明，供拼点近景与回放展示。</summary>
@@ -139,6 +143,7 @@ public sealed record CardAppliedPresentation(string Origin, bool IsPassive);
 /// <param name="Applied">卡牌生效详情</param>
 /// <param name="ManaRemoved">实际消散的格子和原元素。</param>
 /// <param name="CultivationGain">单次动作直接贡献的点数，未计入周倍率和收功上限。</param>
+/// <param name="ManaDrawMp">本次补灵实扣的 MP，按正数记录。</param>
 public sealed record StagePresentationEvent(
     int Tick, long Sequence, bool IsInitialization, StagePresentationKind Kind, int NpcId,
     StagePresentationCard? Card, long? ActionId, long? ParentActionId, long? ContestId, long? EffectId,
@@ -146,7 +151,8 @@ public sealed record StagePresentationEvent(
     PendingPresentation? Pending = null, ContestPresentation? Contest = null, DamagePresentation? Damage = null,
     CardAddedPresentation? CardAdded = null, CardAppliedPresentation? Applied = null,
     PresentationManaCell? ManaRemoved = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int CultivationGain = 0);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int CultivationGain = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ManaDrawMp = 0);
 
 /// <summary>延迟请求只携带值关联；不改原有伤害来源或玩法上下文。</summary>
 /// <param name="ActionId">延迟请求关联的动作编号</param>

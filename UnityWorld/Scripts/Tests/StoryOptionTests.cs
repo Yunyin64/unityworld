@@ -32,8 +32,10 @@ public static partial class StoryOptionTests
                 ScriptContract(data, fixture.FullName);
                 MixedEffects();
                 Execution();
+                StoryQueue();
                 PoolAndPeriod();
                 IndependentEncounters();
+                BattleTriggers();
                 old = BattleHandoff();
             }
             finally { WorldMgr.End(); }
@@ -118,6 +120,15 @@ public static partial class StoryOptionTests
         RejectDefinition("""[{"Type":"Story","ID":"dup"},{"Type":"Story","ID":"dup"}]""", "dup");
         RejectDefinition("""[{"Type":"Story","ID":"shown","IsHide":false,"Text":"标题呢"}]""", "Title");
         RejectDefinition("""[{"Type":"Story","ID":"shown","IsHide":false,"Title":"正文呢"}]""", "Text");
+        RejectDefinition("""[{"Type":"Story","ID":"missing_target","Triggers":[{"Event":"OnBattleVictory"}]}]""", "StoryId");
+        RejectDefinition("""[{"Type":"Story","ID":"bad_trigger","Triggers":[{"Event":"notice","StoryId":"hidden","Actions":[]}]}]""", "Actions");
+        File.WriteAllText(storyFile, """[{"Type":"Story","ID":"missing","Triggers":[{"Event":"notice","StoryId":"unknown_target"}]}]""");
+        Fails(stories.Load, nameof(KeyNotFoundException), "unknown_target");
+        File.WriteAllText(storyFile, """
+            [{"Type":"Story","ID":"duplicate","Triggers":[
+                {"Event":"notice","StoryId":"duplicate"},{"Event":"NOTICE","StoryId":"duplicate"}]}]
+            """);
+        Fails(stories.Load, nameof(ArgumentException), "NOTICE");
         foreach (var field in new[] { "Effects", "effects", "LuaScript" })
             RejectDefinition($$"""[{"Type":"Story","{{field}}":[],"ID":"legacy"}]""", "legacy", field);
         File.WriteAllText(storyFile, """[{"Type":"Option","ID":"duplicate_button","Text":"甲"}]""");

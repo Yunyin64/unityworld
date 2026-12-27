@@ -38,8 +38,9 @@ public static partial class TcaAlignmentTests
 
             void SetKeyword(StageCard card, string keyword)
             {
-                card.GetKeywords().RemoveAll(k => k is "Zhan" or "Ci" or "Da" or "Parry" or "Dodge" or probeId);
-                if (keyword != null) card.GetKeywords().Add(keyword);
+                foreach (var word in new[] { "Zhan", "Ci", "Da", "Parry", "Dodge", probeId })
+                    card.RemoveKeyword(word);
+                if (keyword != null) card.AddKeyword(keyword);
             }
 
             int Pair(ContestType left, int leftValue, ContestType right, int rightValue)

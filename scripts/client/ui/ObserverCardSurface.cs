@@ -25,14 +25,6 @@ internal static class ObserverCardSurface
         }
     }
 
-    // 飞入点取离整张卡重心最近的真格心。缺口或中空处不能作为落点。
-    internal static Vector2 Anchor(BackpackHexGrid grid, IReadOnlyList<PresentationCell> cells)
-    {
-        var centers = cells.Select(c => grid.Center(new(c.X, c.Y))).ToArray();
-        var mean = centers.Aggregate(Vector2.Zero, (sum, p) => sum + p) / centers.Length;
-        return centers.MinBy(p => p.DistanceSquaredTo(mean));
-    }
-
     // 尖顶六边形上下边均为折线。直接取两侧截高，跨中轴时再补上下顶点。
     // 分界与格边重合时不提交零宽多边形，避免相邻色块出现细缝。
     internal static Vector2[] Slice(Rect2 cell, float left, float right)

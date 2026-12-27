@@ -13,14 +13,14 @@
       "source": "reused",
       "transpose": true
     },
-    "jin_fa": {
-      "texture": "cards/jin_fa.png",
+    "Ling_XuanRui": {
+      "texture": "cards/Ling_XuanRui.png",
       "region": null,
       "displayScale": 1.0,
       "source": "generated"
     },
-    "huo_fa": {
-      "texture": "cards/huo_fa.png",
+    "Ling_XuanYan": {
+      "texture": "cards/Ling_XuanYan.png",
       "region": null,
       "displayScale": 1.0,
       "source": "generated"

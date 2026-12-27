@@ -1,5 +1,6 @@
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
@@ -17,6 +18,7 @@ namespace UnityWorld.Game.Domain
         private readonly string daoTitle;
         private readonly int soulSeed;
         private readonly NpcAppearanceData appearance;
+        private readonly int originEra;
 
         /// <summary>本榜序号，从一开始。招募以候选对象本身校验，旧榜同号无效。</summary>
         public int Id { get; }
@@ -44,9 +46,10 @@ namespace UnityWorld.Game.Domain
         /// <summary>应用修正和公式后的面板。</summary>
         public IReadOnlyDictionary<string, float> Stats { get; }
 
-        internal TalentCandidate(int id, int seed, TraitDefine[] selected, int bonusCount)
+        internal TalentCandidate(int era, int id, int seed, TraitDefine[] selected, int bonusCount)
         {
             var names = GlyphMgr.Instance.Names;
+            originEra = era;
             Id = id;
             Traits = Array.AsReadOnly(selected);
             BonusTraits = Array.AsReadOnly(selected[^bonusCount..]);
@@ -80,6 +83,28 @@ namespace UnityWorld.Game.Domain
             BaseStats = ids.ToDictionary(key => key, key => stats.Get(key)).AsReadOnly();
             foreach (var trait in selected) TraitMgr.ApplyModifiers(stats, trait);
             Stats = ids.ToDictionary(key => key, key => stats.Get(key)).AsReadOnly();
+        }
+
+        internal SaveModel.CandidateRecord Capture() => new(originEra, Id, surname, givenName, daoTitle,
+            soulSeed, Gender, appearance, Traits.Select(trait => trait.ID).ToArray(), BonusTraits.Count,
+            new(BaseStats), new(Stats));
+
+        // 直接还原已生成的原始资料，不消耗取名、外观或分配禀赋的随机数。
+        internal TalentCandidate(SaveModel.CandidateRecord data)
+        {
+            originEra = data.Era;
+            Id = data.Id;
+            surname = data.Surname;
+            givenName = data.GivenName;
+            daoTitle = data.DaoTitle;
+            soulSeed = data.SoulSeed;
+            Gender = data.Gender;
+            appearance = data.Appearance;
+            var selected = data.Traits.Select(TraitDefineMgr.Instance.Get).ToArray();
+            Traits = Array.AsReadOnly(selected);
+            BonusTraits = Array.AsReadOnly(selected[^data.BonusCount..]);
+            BaseStats = data.BaseStats.AsReadOnly();
+            Stats = data.Stats.AsReadOnly();
         }
 
         internal void Imprint(BirthContext context)

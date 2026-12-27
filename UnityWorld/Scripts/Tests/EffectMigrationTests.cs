@@ -44,6 +44,7 @@ namespace UnityWorld.Tests
         public static void Run()
         {
             _count = 0;
+            ResponseFreeze();
             SpatialAndControl();
             ManaEffects();
             LuaEffectChain();
@@ -51,6 +52,27 @@ namespace UnityWorld.Tests
             PassiveEventTiming();
             CardDefinitions();
             Console.WriteLine($"EFFECT_MIGRATION_TESTS_OK assertions={_count}");
+        }
+
+        private static void ResponseFreeze()
+        {
+            var a = Npc();
+            var source = BackpackModelTests.Place(a, "bp_focus", 1, 0);
+            var scene = Scene(a, Npc());
+            var npc = scene.GetCombatants()[a.Id];
+            var card = npc.GetField().Single(c => c.Id == source.Id);
+            CardMgr.Instance.KeywordSystem.Initialize(card, ["Response", "FaShu"]);
+            card.env["ResponseTrigger"] = "OnManaCharged";
+            var ctx = Ctx(npc, "Self", card);
+            StageBaseFunc.Freeze(ctx);
+            Check(card.IsFrozen && card.TryChargeMana(ElementType.Jin) && card.UseCount == 0,
+                "响应卡可以冻结，冻结中接受最后一枚但不能发动");
+            StageBaseFunc.ThawCard(ctx);
+            Check(!card.IsFrozen && card.LitCount == 1 && card.UseCount == 0, "显式解冻不补发");
+            StageBaseFunc.Freeze(ctx);
+            for (int i = 0; i < 10; i++) scene.Tick();
+            Check(!card.IsFrozen && card.LitCount == 1 && card.UseCount == 0, "真实末格解除冻结也不补发");
+            scene.Cleanup();
         }
 
         private static void SpatialAndControl()
@@ -68,13 +90,13 @@ namespace UnityWorld.Tests
             Check(npc.Backpack.ScanProgress == 10m && npc.Backpack.HasteTicks == 40 && npc.Backpack.SlowTicks == 20, "整包充能一次且不扣效果时间");
             Check(scene.GetCombatants()[b.Id].Backpack.ScanProgress == 0, "充能不推进对手");
 
-            foreach (var candidate in npc.GetField().Where(c => c.Id != top.Id && c.BaseData.HasActiveAbility))
+            foreach (var candidate in npc.GetField().Where(c => c.Id != top.Id && c.HasActiveAbility))
                 candidate.Freeze();
             ctx = Ctx(npc, "Random", card); StageBaseFunc.Freeze(ctx);
             Check(npc.GetField().Single(c => c.Id == top.Id).IsFrozen && ctx.CardTargets.Count == 1,
                 "随机冻结命中范围内唯一未冻结的主动卡");
             StageBaseFunc.Freeze(ctx);
-            Check(ctx.CardTargets.Count == 0 && npc.GetField().Where(c => !c.BaseData.HasActiveAbility).All(c => !c.IsFrozen),
+            Check(ctx.CardTargets.Count == 0 && npc.GetField().Where(c => !c.HasActiveAbility).All(c => !c.IsFrozen),
                 "主动卡全冻结后不会改冻被动卡");
             scene.Cleanup();
 
@@ -93,6 +115,7 @@ namespace UnityWorld.Tests
         {
             var a = Npc(); var b = Npc(); var source = BackpackModelTests.Place(a, "bp_charge", 2, 0);
             var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
+            npc.Backpack.ManaDustEnabled = true;
             var card = npc.GetField().Single(c => c.Id == source.Id); Light(npc, card);
             using var eventLua = new NLua.Lua();
             card.env = (NLua.LuaTable)eventLua.DoString("return {OnMPChanged=function(self,ctx) self.changes=(self.changes or 0)+1 end}")[0];
@@ -246,7 +269,7 @@ namespace UnityWorld.Tests
                 var a = Npc(); var b = Npc(); var source = BackpackModelTests.Place(a, definition.ID, 1, 0);
                 var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
                 var card = npc.GetField().Single(c => c.Id == source.Id);
-                if (card.BaseData.HasActiveAbility)
+                if (card.HasActiveAbility)
                 {
                     Check(card.GetManaCost().Values.Sum() > 0, definition.ID + "具有主动点亮需求");
                     Light(npc, card); while (scene.CurrentTick < 50 && !scene.IsFinished) scene.Tick();

@@ -13,7 +13,7 @@ namespace UnityWorld.Tests
             var npc = Npc();
             var spell = Place(npc, "bp_soul_reserve_pair", 1, 0);
             var item = Place(npc, "bp_focus", 3, 0);
-            item.BaseData.Keywords.Add("Consume");
+            item.AddKeyword("Consume");
             item.BaseData.Stack = item.BaseData.StackMax = 3;
             var scene = Scene(npc, Npc());
             try
@@ -89,7 +89,7 @@ namespace UnityWorld.Tests
             });
             a.GainCard(longCard);
             var pill = Place(a, "bp_focus", 4, 3);
-            pill.BaseData.Keywords.Add("Consume");
+            pill.AddKeyword("Consume");
             pill.BaseData.Stack = pill.BaseData.StackMax = 3;
             var layout = a.GetBackpackSnapshot();
             var cards = NpcMgr.Instance.CardSystem.GetData(a.Id).CloneSelection();
@@ -103,6 +103,7 @@ namespace UnityWorld.Tests
             {
                 scene.EnablePresentationRecording(true);
                 var fighter = scene.GetCombatants()[a.Id];
+                fighter.Backpack.ManaDustEnabled = true;
                 var opponent = scene.GetCombatants()[b.Id];
                 var anchors = opponent.Backpack.FindPlacementAnchors(corner.BaseData.Shape, StageCardSlideType.Random, []);
                 Check(anchors.Contains(new(5, 1)) && !anchors.Contains(new(5, 2)), "L3 落在奇数行时右端多出一列");
@@ -224,7 +225,7 @@ namespace UnityWorld.Tests
             });
             npc.GainCard(longCard);
             var sameName = new[] { npc.GainCard("bp_focus"), npc.GainCard("bp_focus") };
-            foreach (var card in sameName) card.BaseData.Keywords.Remove("FaShu");
+            foreach (var card in sameName) card.RemoveKeyword("FaShu");
             foreach (var card in sameName.Append(pair).Append(longCard)) npc.AssignToReserve(card.Id);
 
             var scene = Scene(npc, Npc());
@@ -286,6 +287,7 @@ namespace UnityWorld.Tests
             try
             {
                 var fighter = scene.GetCombatants()[a.Id];
+                fighter.Backpack.ManaDustEnabled = true;
                 var sourceCard = Card(scene, a, source);
                 var ctx = new APIContext { Caster = fighter, SourceCard = sourceCard, Scene = scene };
                 for (int index = 0; index < directions.Length; index++)

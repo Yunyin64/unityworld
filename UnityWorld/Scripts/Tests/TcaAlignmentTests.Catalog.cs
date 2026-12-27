@@ -22,6 +22,10 @@ public static partial class TcaAlignmentTests
         Check(keywords.All(word => KeywordMgr.Instance.GetKeyword(word.ID) != null),
             "内置关键词都已成功绑定行为表");
         var shield = keywords.Single(word => word.ID == "Shield");
+        var response = keywords.Single(word => word.ID == "Response");
+        Check(response is { IsMain: true, UsesEventTrigger: true, StartsContest: false } &&
+            KeywordMgr.Instance.CanUseOnEvent(response.ID) && !KeywordMgr.Instance.CanUseAtScan(response.ID),
+            "内置响应词的离线制卡说明与真实 Lua 入口一致");
         Check(shield.Script == "Equip_Shield.lua" && !shield.StartsContest,
             "装备盾关键词绑定装备脚本，不开放拼点");
 
@@ -54,13 +58,19 @@ public static partial class TcaAlignmentTests
         using var hasKeyword = lua.GetFunction("HasKeyword");
         var probe = new StageCard();
         var query = new APIContext();
+        foreach (string id in new[] { "cond_self_has_keyword", "cond_source_has_keyword" })
+            Check(conditions.Single(c => c.ID == id).ParamDefs.Single(p => p.Name == "Keyword").Value
+                .Any(v => v.GetString() == "Response"), id + " 提供响应主词");
+        Check(!triggerIds.Contains("OnScanEnd"), "真实末格不参与 TCA 触发抽取");
         foreach (var word in conditions.Single(c => c.ID == "cond_self_has_keyword").ParamDefs
             .Single(p => p.Name == "Keyword").Value.Select(value => value.GetString()!))
         {
-            probe.BaseData.Keywords.Add(word);
+            var system = CardMgr.Instance.KeywordSystem;
+            bool main = GameDataMgr.Instance.Keywords.Get(word).IsMain;
+            system.Initialize(probe, main ? [word] : ["Passive", word]);
             Check(KeywordMgr.Instance.GetKeyword(word) != null && (bool)hasKeyword.Call(query, probe, word)[0],
                 "关键词变体可检查已注册的 " + word);
-            probe.BaseData.Keywords.Remove(word);
+            system.Initialize(probe, [word == "Passive" ? "Active" : "Passive"]);
             Check(!(bool)hasKeyword.Call(query, probe, word)[0], "关键词变体读取本卡实际词表 " + word);
         }
         foreach (var action in actions)

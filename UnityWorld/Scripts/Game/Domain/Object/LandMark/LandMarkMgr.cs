@@ -2,6 +2,7 @@ using System.Collections;
 using System.Globalization;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain;
 
@@ -27,6 +28,7 @@ public class LandMarkMgr : IDomainMgrBase
     private Rng _rng = new();
     /// <summary>地图数据目录</summary>
     private MapCatalog _catalog;
+    private SaveModel.LandMarkRecord[] pendingLandMarks = [];
     /// <summary>管理器名称</summary>
     public string Name => "LandMarkMgr";
     /// <summary>地标管理器职责说明</summary>
@@ -102,6 +104,11 @@ public class LandMarkMgr : IDomainMgrBase
         var define = Resolve(landmark.DefineId) ?? throw new InvalidDataException($"未知地标 {landmark.DefineId}");
         if (_allLandMarks.ContainsKey(landmark.Id) || (define.IsSingleton && HasInstance(landmark.DefineId)))
             throw new InvalidOperationException($"地标 {landmark.DefineId} 发布冲突。");
+        Register(landmark, tile);
+    }
+
+    private void Register(LandMark landmark, Tile tile)
+    {
         _allLandMarks.Add(landmark.Id, landmark);
         _tiles.Add(landmark.Id, tile);
         if (tile.RegionId.HasValue) RegionMgr.Instance?.GetById(tile.RegionId.Value)?.AddLandMark(landmark.Id);
@@ -148,13 +155,42 @@ public class LandMarkMgr : IDomainMgrBase
     /// <summary>移除所有地标及关联数据，再释放当前管理器</summary>
     public void End()
     {
+        pendingLandMarks = [];
         foreach (var id in _allLandMarks.Keys.ToArray()) Remove(id);
         if (ReferenceEquals(Instance, this)) Instance = null;
     }
-    /// <summary>结束存档流程，当前无写入</summary>
-    public IEnumerator Save() { yield break; }
-    /// <summary>结束读档流程，当前无读取</summary>
-    public IEnumerator Load() { yield break; }
+    /// <summary>按地区原有关联顺序保存地标，格内顺序独立保存在地块上。</summary>
+    public IEnumerator Save()
+    {
+        var inRegions = PlaneMgr.Instance.GetAll().SelectMany(plane => RegionMgr.Instance.GetByPlane(plane.Id))
+            .SelectMany(region => region.LandMarkIds);
+        var records = inRegions.Concat(_allLandMarks.Keys).Distinct().Select(id =>
+        {
+            var mark = _allLandMarks[id];
+            return new SaveModel.LandMarkRecord(mark.Id, mark.DefineId, mark.IsActive);
+        }).ToArray();
+        SaveMgr.Write(Name, "LandMarks", records);
+        yield break;
+    }
+
+    /// <summary>先取回地标身份与启用状态，等待各位面地块齐备。</summary>
+    public IEnumerator Load()
+    {
+        pendingLandMarks = SaveMgr.Read<SaveModel.LandMarkRecord[]>(Name, "LandMarks");
+        yield break;
+    }
+
+    /// <summary>只接回位置与地区索引，原有的天然偏移和持续修正不再结算。</summary>
+    public void AfterLoad()
+    {
+        var positions = SaveMgr.LandMarkPositions(pendingLandMarks);
+        foreach (var row in pendingLandMarks)
+        {
+            var (planeId, tile) = positions[row.Id];
+            Register(new LandMark(row.Id, row.DefineId, tile.Id, planeId) { IsActive = row.IsActive }, tile);
+        }
+        pendingLandMarks = [];
+    }
     /// <summary>记录地标管理器状态和地标总数</summary>
     public void Log() => LogMgr.Instance.Dbg("[{0}] {1} | LandMarks={2}", Name, Desc, Count);
 }

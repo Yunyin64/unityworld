@@ -2,6 +2,7 @@
   {
     "ID": "All_ShieldGain_Changed",
     "DisplayName": "灵盾获得量提高",
+    "Desc": "获得的灵盾值 {SignedStacks}。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -10,6 +11,7 @@
   {
     "ID": "All_ShieldGain_Changed_Once",
     "DisplayName": "单次灵盾获得量提高",
+    "Desc": "下次获得的灵盾值 {SignedStacks}。\n生效后移除。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -18,6 +20,7 @@
   {
     "ID": "All_MpRecovery_Changed",
     "DisplayName": "MP 回复量提高",
+    "Desc": "直接回复的 MP {SignedStacks}。\n回收灵元不受影响。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -26,6 +29,7 @@
   {
     "ID": "All_MpRecovery_Changed_Once",
     "DisplayName": "单次MP 回复量提高",
+    "Desc": "下次直接回复的 MP {SignedStacks}。\n生效后移除。回收灵元不消耗此效果。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,

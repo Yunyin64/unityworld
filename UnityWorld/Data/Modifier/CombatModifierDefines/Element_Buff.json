@@ -2,6 +2,7 @@
   {
     "ID": "Element_Buff_Jin",
     "DisplayName": "锐意",
+    "Desc": "每轮基础补灵前，获得 {Stacks} 层五行增益，每层随机决定。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -11,6 +12,7 @@
   {
     "ID": "Element_Debuff_Jin",
     "DisplayName": "出血",
+    "Desc": "每轮基础补灵前，受到 {Stacks} 点伤害。\n每层 1 点，灵盾可抵挡。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -20,6 +22,7 @@
   {
     "ID": "Element_Buff_Mu",
     "DisplayName": "再生",
+    "Desc": "每轮基础补灵前，回复 {Stacks} 点气血。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -29,6 +32,7 @@
   {
     "ID": "Element_Debuff_Mu",
     "DisplayName": "中毒",
+    "Desc": "每轮基础补灵前，获得 {Stacks} 层五行减益，每层随机决定。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -38,6 +42,7 @@
   {
     "ID": "Element_Buff_Tu",
     "DisplayName": "载德",
+    "Desc": "每轮基础补灵前，随机移除自身最多 {Stacks} 层五行减益。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -47,6 +52,7 @@
   {
     "ID": "Element_Debuff_Tu",
     "DisplayName": "石化",
+    "Desc": "每轮基础补灵前，失去 {Stacks} 点 MP。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -56,6 +62,7 @@
   {
     "ID": "Element_Buff_Shui",
     "DisplayName": "浩瀚",
+    "Desc": "每轮基础补灵前，回复 {Stacks} 点 MP。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -65,6 +72,7 @@
   {
     "ID": "Element_Debuff_Shui",
     "DisplayName": "寒意",
+    "Desc": "每轮基础补灵前，背包扫描速度减半，持续 {Stacks} 秒。\n重复减速会延长时间。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -74,6 +82,7 @@
   {
     "ID": "Element_Buff_Huo",
     "DisplayName": "心火",
+    "Desc": "每轮基础补灵前，背包扫描速度翻倍，持续 {Stacks} 秒。\n重复加速会延长时间。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,
@@ -83,6 +92,7 @@
   {
     "ID": "Element_Debuff_Huo",
     "DisplayName": "灼烧",
+    "Desc": "每轮基础补灵前，随机移除自身最多 {Stacks} 层五行增益。",
     "Duration": -1,
     "MaxStack": 99,
     "RefreshOnStack": false,

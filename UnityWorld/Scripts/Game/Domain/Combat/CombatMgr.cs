@@ -1,5 +1,8 @@
+using System.Collections;
 using UnityWorld.Core;
 using UnityWorld.Game.Domain.Combat;
+using UnityWorld.Game.Save;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -40,6 +43,20 @@ namespace UnityWorld.Game.Domain
             foreach (var stage in combatScenes.Values.ToArray()) stage.Cleanup();
             combatScenes.Clear();
             Instance = null;
+        }
+
+        /// <summary>保存管理器灵魂的原身份和已生成值。</summary>
+        public IEnumerator Save()
+        {
+            SaveMgr.Write(nameof(CombatMgr), nameof(Soul), Soul);
+            yield break;
+        }
+
+        /// <summary>读取灵魂数据并使用本次读档的新随机源。</summary>
+        public IEnumerator Load()
+        {
+            Soul = SaveMgr.Read<SoulData>(nameof(CombatMgr), nameof(Soul));
+            yield break;
         }
 
         /// <summary>正式战斗沿用当前世界的时长配置，独立试战仍由战例指定。</summary>
@@ -104,6 +121,7 @@ namespace UnityWorld.Game.Domain
         internal (CombatResult? Result, string Issue) ResolveCombat(
             IReadOnlyList<(Npc npc, CombatTeam team)> participants, Action<CombatStage>? captureFrame)
         {
+            if (WorldMgr.IsSavingOrLoading) return (null, WorldMgr.SaveBusyMessage);
             if (participants.Count > 0 && combatScenes.ContainsKey(participants[0].npc.Id))
                 return (null, "这场战斗正在进行。");
             var stage = new CombatStage();

@@ -15,6 +15,7 @@ internal sealed class BackpackScanPreview
     private readonly IReadOnlyDictionary<BackpackCell, int> order;
     private readonly Dictionary<BackpackCell, (int Batch, int Step)> steps = new();
     private readonly Dictionary<BackpackCell, string> contestEnds = new();
+    private readonly HashSet<BackpackCell> eventEnds = new();
 
     internal BackpackScanPreview(NpcBackpackData layout, CultivationDefine main, int level)
     {
@@ -51,13 +52,16 @@ internal sealed class BackpackScanPreview
     internal void AddCard(string name, IEnumerable<BackpackCell> cells, IEnumerable<string> keywords,
         Func<string, KeywordDefine?> getKeyword)
     {
-        if (keywords.Any(id => getKeyword(id)?.StartsContest == true) && Last(cells) is { } last)
-            contestEnds[last] = name;
+        if (Last(cells) is not { } last) return;
+        if (keywords.Any(id => getKeyword(id)?.UsesEventTrigger == true)) eventEnds.Add(last);
+        else if (keywords.Any(id => getKeyword(id)?.StartsContest == true)) contestEnds[last] = name;
     }
 
     internal string Describe(BackpackCell last)
     {
         var (batch, step) = steps[last];
+        if (eventEnds.Contains(last))
+            return $"末格 {BackpackCoordinates.ToPosition(last)} · 第 {batch + 1} 批第 {step + 1} 格\n满灵后等指定事件，扫到末格不发动";
         var others = contestEnds.Where(p => p.Key != last && steps[p.Key].Batch == batch)
             .OrderBy(p => order[p.Key]).Select(p => $"{p.Value}{BackpackCoordinates.ToPosition(p.Key)}");
         var competition = contestEnds.ContainsKey(last) ? string.Join("、", others) : "";

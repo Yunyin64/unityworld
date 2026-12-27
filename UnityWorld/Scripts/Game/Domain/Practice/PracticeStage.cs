@@ -26,6 +26,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>局内已经完整度过的培养周数。</summary>
         public int CompletedWeeks { get; private set; }
 
+        /// <summary>本次闭关因场上卡牌的 SP 占用超过上限而停止。</summary>
+        public bool StoppedBySp { get; private set; }
+
         /// <summary>本次闭关的基础练功收益，不受灵根速度加成影响。</summary>
         public long BasePoints => (long)weeklyPoints * CompletedWeeks;
 
@@ -51,10 +54,30 @@ namespace UnityWorld.Game.Domain
         public (bool Success, List<string> Issues) Init(int guid, IEnumerable<Npc> participants, int maxTicks) =>
             InitializeStage(guid, participants.ToArray(), maxTicks, "准备闭关");
 
-        /// <summary>局内连续运转，只在跨过完整培养周时取本周增量。末 Tick 包括收尾效果。</summary>
+        // 同批进出场全部提交后再算 SP。超限后不再开启下一轮或消耗同一 Tick 的剩余充能。
+        protected override void FlushChanges()
+        {
+            base.FlushChanges();
+            if (!StoppedBySp)
+                StoppedBySp = OrderedParticipants.Any(npc => npc.GetSp() > npc.GetSpMax());
+        }
+
+        internal override bool CanAct(StageNpc npc) => !StoppedBySp;
+        protected override bool ShouldStopScanning => StoppedBySp;
+
+        protected override void BeginOpeningRounds()
+        {
+            base.BeginOpeningRounds();
+            // 开场补灵也可能因灵力不足新增伤口，开场帧即为末帧。
+            if (StoppedBySp) CheckEndConditions();
+        }
+
+        /// <summary>SP 超限或时长用尽时收功。行动照常耗时，只计入已完成整周的收益。</summary>
         public override void CheckEndConditions()
         {
-            base.CheckEndConditions();
+            if (IsFinished) return;
+            if (StoppedBySp) FinishStage();
+            else base.CheckEndConditions();
             if (ActionCard == null) return;
             int weeks = (int)((long)CurrentTick * DurationWeeks / MaxTicks);
             if (weeks == CompletedWeeks) return;

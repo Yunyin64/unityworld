@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
@@ -47,11 +48,27 @@ namespace UnityWorld.Game.Domain
             Instance = null;
         }
 
-        /// <summary>结束存档流程，当前无写入</summary>
-        public override IEnumerator Save() { yield break; }
+        /// <summary>保存管理器灵魂的原身份和已生成值。</summary>
+        public override IEnumerator Save()
+        {
+            SaveMgr.Write(nameof(ItemMgr), nameof(Soul), Soul);
+            var ids = SaveMgr.FormalCardIds(CardMgr.Instance);
+            SaveMgr.Write(nameof(ItemMgr), "Items", GetAll().Where(item => ids.Contains(item.Id))
+                .ToDictionary(item => item.Id, item => item.DefineId));
+            yield break;
+        }
 
-        /// <summary>结束读档流程，当前无读取</summary>
-        public override IEnumerator Load() { yield break; }
+        /// <summary>读取灵魂数据并使用本次读档的新随机源。</summary>
+        public override IEnumerator Load()
+        {
+            Soul = SaveMgr.Read<SoulData>(nameof(ItemMgr), nameof(Soul));
+            foreach (var (id, _, key) in SaveMgr.ReadAttachments<string>(nameof(ItemMgr), "Items"))
+            {
+                var define = SaveMgr.RequireDefinition(ItemDefineMgr.Instance.Get(key), id, key);
+                Add(id, Item.FromDefine(id, define));
+            }
+            yield break;
+        }
 
         /// <summary>
         /// 从 ItemDefine 创建运行时实例并注册
@@ -61,6 +78,21 @@ namespace UnityWorld.Game.Domain
             var item = Item.FromDefine(id, define);
             Add(item.Id, item);
             return item;
+        }
+
+        /// <summary>从来源持有的物品卡中等概率、不放回地抽取，每张按定义发一份。返回实际发放的定义 ID，不扣来源库存。</summary>
+        public IReadOnlyList<string> Drop(Npc source, Npc receiver, int count = 1)
+        {
+            var pool = source.InventoryData.GetAllItems();
+            var drops = new List<string>();
+            while (drops.Count < count && pool.Count > 0)
+            {
+                int index = Soul.Random(0, pool.Count);
+                // 补入已有堆时也只记录这次获得的一份。
+                drops.Add(receiver.GainCard(pool[index].DefineId).DefineId);
+                pool.RemoveAt(index);
+            }
+            return drops;
         }
 
         /// <summary>日志输出</summary>

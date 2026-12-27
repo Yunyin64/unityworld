@@ -9,8 +9,48 @@ namespace UnityWorld.Tests;
 /// <summary>验证消耗卡和普通物品的堆叠及消耗规则。</summary>
 public static partial class TcaAlignmentTests
 {
+    private static void VerifyResponseItem()
+    {
+        var a = BackpackModelTests.CreateNpc();
+        var b = BackpackModelTests.CreateNpc();
+        var world = BackpackModelTests.Place(a, "bp_focus", 1, 0);
+        world.AddKeyword("Consume");
+        world.AddKeyword("Flexible");
+        world.BaseData.StackMax = world.BaseData.Stack = 1;
+        var scene = new CombatStage();
+        scene.Init(7342, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 100);
+        scene.PreStart();
+        scene.Start();
+        var owner = scene.GetCombatants()[a.Id];
+        int sp = owner.GetSp();
+        var card = owner.GetField().Single(c => c.Id == world.Id);
+        CardMgr.Instance.KeywordSystem.Initialize(card, ["Response", "Consume", "Flexible"]);
+        ActivationMigrationTests.SetCardScript(card, """
+            return {ResponseTrigger="OnDamage",
+                ResponseCondition=function(self,e) return e.Caster == self.m_Owner end,
+                Apply=function(self,ctx)
+                    self.m_Owner:ChangeShield(2)
+                    self.m_Owner:ChangeShield(3)
+                end,
+                OnConsumed=function(self,e) self.paid=(self.paid or 0)+1 end,
+                OnExhausted=function(self,e) self.empty=(self.empty or 0)+1 end}
+            """);
+        card.TryChargeMana(ElementType.Jin);
+        scene.TriggerEvent("OnDamage", new APIContext { Caster = scene.GetCombatants()[b.Id] });
+        Check(card.ConsumeStack == 1 && card.LitCount == 1 && card.UseCount == 0, "主语不符保留份数和满灵");
+        scene.TriggerEvent("OnDamage", new APIContext { Caster = owner });
+        Check(card.ConsumeStack == 0 && card.ApplyCount == 1 && owner.ShieldValue == 5 &&
+            Convert.ToInt32(card.env["paid"]) == 1 && Convert.ToInt32(card.env["empty"]) == 1,
+            "一次付费结算两段，消耗与耗尽各通知一次");
+        owner.DealFieldChange();
+        Check(!owner.GetField().Contains(card) && owner.GetSp() == sp - 1 && world.GetStack() == 1,
+            "最后一份完成后灵活离场，试战未改世界份数");
+        scene.Cleanup();
+    }
+
     private static void VerifyConsumables(Lua lua)
     {
+        VerifyResponseItem();
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
         a.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tca-test"));

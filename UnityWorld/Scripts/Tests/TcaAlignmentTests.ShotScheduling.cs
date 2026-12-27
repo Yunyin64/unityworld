@@ -497,13 +497,13 @@ public static partial class TcaAlignmentTests
         first.PlaceBackpackCardInternal(longShot.Id, 1, 1);
         var otherForms = first.GetAllCards().Where(c => (c.ParentCardId == shortBow.Id || c.ParentCardId == longBow.Id) &&
             c.Id != shortShot.Id && c.Id != longShot.Id).ToArray();
+        var layout = first.GetBackpackSnapshot();
         foreach (var form in otherForms)
         {
             var occupied = first.GetBackpackPlacements().Values.SelectMany(cells => cells).ToHashSet();
-            var cell = (from row in Enumerable.Range(2, 3)
-                        from column in Enumerable.Range(0, 6)
-                        select new BackpackCell(column, row)).First(position => !occupied.Contains(position));
-            first.PlaceBackpackCardInternal(form.Id, cell.X, cell.Y);
+            var at = BackpackCoordinates.FindPlacements(layout.Cells, form.BaseData.Shape,
+                cell => cell.Y < 2 || occupied.Contains(cell), layout.MainOrigin).First();
+            first.PlaceBackpackCard(form.Id, at.X, at.Y);
         }
         var scene = StartContestScene(first, second);
         try
@@ -607,7 +607,7 @@ public static partial class TcaAlignmentTests
         var card = npc.GetField().Single(c => c.Id == fixture.Id);
         string action = type is ContestType.Parry or ContestType.Block or ContestType.Dodge
             ? $"Defend(ctx, '{type}', {value})" : $"Attack(ctx, 'Jin', '{type}', {value})";
-        if (type is ContestType.Parry or ContestType.Dodge) card.GetKeywords().Add(type.ToString());
+        if (type is ContestType.Parry or ContestType.Dodge) card.AddKeyword(type.ToString());
         card.env = (LuaTable)lua.DoString($"return {{ Contest = function(self, ctx) {action} end }}")[0];
         card.ScanLuaHooks();
         return card;

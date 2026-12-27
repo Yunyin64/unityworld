@@ -4,8 +4,7 @@
     "DisplayName": "煞炎诀",
     "Desc": "每轮开始时，对方获得1层灼烧。",
     "ScanMode": "Outward",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
+    "BackpackShape": "Rect5",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
@@ -28,8 +27,7 @@
     "DisplayName": "乘雷诀",
     "Desc": "每次对拼获胜，对方背包眩晕0.5秒。",
     "ScanMode": "LeftToRight",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
+    "BackpackShape": "Rect5",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
@@ -51,8 +49,7 @@
     "DisplayName": "聚元诀",
     "Desc": "每轮开始时，额外抽取2枚灵元。",
     "ScanMode": "TopDown",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
+    "BackpackShape": "Rect5",
     "PathType": "Ling",
     "RealmLevel": 1,
     "MaxPoint": 150,
@@ -72,13 +69,12 @@
   {
     "ID": "Ling_XuanYan",
     "DisplayName": "玄炎诀",
-    "Desc": "每轮开始时，获得1层心火。",
+    "Desc": "每轮开始时，获得1层心火。\n每使用一次火系法术，额外获得1点修为。",
     "ScanMode": "TopDown",
-    "BackpackWidth": 5,
-    "BackpackHeight": 5,
+    "BackpackShape": "Rect5",
     "PathType": "Ling",
     "RealmLevel": 1,
-    "MaxPoint": 150,
+    "MaxPoint": 600,
     "Completeness": 1,
     "Tags": [
       "灵修",
@@ -86,11 +82,16 @@
       "心火"
     ],
     "Points": [
-      {"Threshold": 30, "Type": "Card", "RefId": "card_basic_buff_huo"},
-      {"Threshold": 60, "Type": "Card", "RefId": "card_basic_hua_sha"},
-      {"Threshold": 90, "Type": "Card", "RefId": "card_basic_hua_yan_jie_sha"},
-      {"Threshold": 120, "Type": "Card", "RefId": "card_basic_po_huo"},
-      {"Threshold": 150, "Type": "Card", "RefId": "card_basic_ju_huo_wei_yang"}
+      {"Threshold": 100, "Type": "Card", "RefId": "card_basic_buff_huo"},
+      {"Threshold": 100, "Type": "Modifier", "StatModifiers": [{"StatId": "AffinityHuo", "Type": "Flat", "Value": 10}]},
+      {"Threshold": 200, "Type": "Card", "RefId": "card_ling_yu_qi_huo"},
+      {"Threshold": 200, "Type": "CardDraw", "RequiredTags": ["法术", "火"]},
+      {"Threshold": 300, "Type": "Card", "RefId": "card_ling_xuan_shield_huo"},
+      {"Threshold": 300, "Type": "CardDraw", "RequiredTags": ["法术", "火"]},
+      {"Threshold": 400, "Type": "Card", "RefId": "card_ling_hua_ling"},
+      {"Threshold": 400, "Type": "CardDraw", "RequiredTags": ["法术", "火"]},
+      {"Threshold": 500, "Type": "Card", "RefId": "card_ling_xuan_shot_huo"},
+      {"Threshold": 600, "Type": "Modifier", "StatModifiers": [{"StatId": "QiGan", "Type": "Flat", "Value": 1}]}
     ]
   }
 ]

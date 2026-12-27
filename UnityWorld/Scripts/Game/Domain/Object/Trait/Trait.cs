@@ -14,10 +14,10 @@ namespace UnityWorld.Game.Domain
         // ── 身份 ─────────────────────────────────────────
 
         /// <summary>对应的 TraitDefine.Id</summary>
-        public TraitId Id { get; }
+        public TraitId Id { get; private init; }
 
         /// <summary>持有此 Trait 的对象编号。</summary>
-        public int OwnerId { get; }
+        public int OwnerId { get; private init; }
 
         /// <summary>持有此特质的对象类型。</summary>
         public string OwnerType { get; init; } = "";

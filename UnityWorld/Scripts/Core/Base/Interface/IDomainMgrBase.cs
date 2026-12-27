@@ -49,6 +49,9 @@ using System.Collections;
         /// </summary>
         IEnumerator Load();
 
+        /// <summary>两组管理器全部读完基础数据后，恢复跨系统的实例关联。</summary>
+        void AfterLoad() { }
+
     }
 
 
@@ -81,6 +84,9 @@ public abstract class DomainMgrBase<T> : IDomainMgrBase where T:GameEntityBase
     public abstract void End();
     public abstract IEnumerator Save();
     public abstract IEnumerator Load();
+
+    /// <summary>对象管理器可在全部基础数据就绪后重新绑定外部实例。</summary>
+    public virtual void AfterLoad() { }
 
     public int Count => _allEntities.Count;
 

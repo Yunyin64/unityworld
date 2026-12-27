@@ -1,5 +1,20 @@
 [
   {
+    "ID": "OnBattleVictory",
+    "DisplayName": "本次遭遇战胜",
+    "Scopes": ["global", "npc"]
+  },
+  {
+    "ID": "OnBattleDefeat",
+    "DisplayName": "本次遭遇战败",
+    "Scopes": ["global", "npc"]
+  },
+  {
+    "ID": "OnBattleDraw",
+    "DisplayName": "本次遭遇未分胜负",
+    "Scopes": ["global", "npc"]
+  },
+  {
     "ID": "NpcMoved",
     "DisplayName": "NPC移动",
     "Scopes": ["global", "npc", "tile", "plane"]

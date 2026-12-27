@@ -62,13 +62,16 @@ public partial class CardTip : PanelContainer
         keywords.Hide();
         foreach (string keyword in data.Keywords)
         {
-            bool main = keyword is "Active" or "Passive" or "FaBao";
+            var definition = CardTipData.Keyword(keyword);
+            bool main = definition?.IsMain == true;
             var chip = new PanelContainer
             {
                 MouseFilter = MouseFilterEnum.Ignore,
                 ThemeTypeVariation = main ? "MainKeyword" : "CardKeyword"
             };
-            chip.AddChild(MakeLabel(KeywordNames.GetValueOrDefault(keyword, keyword),
+            string name = string.IsNullOrEmpty(definition?.DisplayName)
+                ? KeywordNames.GetValueOrDefault(keyword, keyword) : definition.DisplayName;
+            chip.AddChild(MakeLabel(name,
                 main ? UiPalette.Get("rank.common") : Ink, 14));
             heading.AddChild(chip);
         }
@@ -176,10 +179,20 @@ public partial class CardTip : PanelContainer
         BackpackLevelDefine? layout = null, int mainRow = 0)
     {
         ClearChildren(host);
-        var grid = BackpackHexGrid.FitCells(new Rect2(0, 0, 116, 98), cells, layout == null ? 18 : 16, mainRow);
-        var bounds = cells.Select(grid.Box).Aggregate((a, b) => a.Merge(b));
+        var extent = layout?.ScanCenter is { } pivot ? cells.Append(pivot) : cells;
+        var grid = BackpackHexGrid.FitCells(new Rect2(0, 0, 116, 98), extent, layout == null ? 18 : 16, mainRow);
+        var bounds = extent.Select(grid.Box).Aggregate((a, b) => a.Merge(b));
         host.CustomMinimumSize = bounds.Size.Ceil();
         var equipment = layout?.EquipmentCells.ToHashSet();
+        if (layout?.ScanCenter is { } center && !cells.Contains(center))
+        {
+            var icon = GameBootstrap.Assets.UiImage("scan.origin");
+            host.AddChild(new Sprite2D
+            {
+                Name = "Center", Texture = icon, SelfModulate = UiPalette.Get("detail.value"),
+                Position = grid.Center(center) - bounds.Position, Scale = Vector2.One * (grid.Width * .62f) / icon.GetSize()
+            });
+        }
         foreach (var cell in cells.OrderBy(c => c.Y).ThenBy(c => c.X))
         {
             var color = layout == null ? Grid : layout.MainCardCells.Contains(cell) ? Dantian :
@@ -225,6 +238,16 @@ public partial class CardTip : PanelContainer
 /// <summary>各入口为共享场景提供的标题、规则、格图和实例展示值。</summary>
 internal sealed record CardTipData(string Title, string Description, Texture2D? Art = null)
 {
+    // 独立回放没有运行中的世界，仍从同一份词表读名称与主词身份。
+    private static readonly Lazy<KeywordDefineMgr> OfflineKeywords = new(() =>
+    {
+        var words = new KeywordDefineMgr(System.IO.Path.Combine(GameBootstrap.ResolveDataRoot(), "Data", "KeywordDefines.json"));
+        words.Load();
+        return words;
+    });
+
+    internal static KeywordDefine? Keyword(string id) => (GameDataMgr.Instance?.Keywords ?? OfflineKeywords.Value).Get(id);
+
     internal IReadOnlyList<string> Keywords { get; init; } = [];
     internal IReadOnlyList<BackpackCell> Shape { get; init; } = [];
     internal IReadOnlyList<KeyValuePair<string, int>> Mana { get; init; } = [];
@@ -246,13 +269,13 @@ internal sealed record CardTipData(string Title, string Description, Texture2D? 
 
     internal static CardTipData Definition(CardDefine card, Texture2D? art, ObserverArtCatalog? assets,
         IReadOnlyList<BackpackCell> shape, CultivationDefine? method, Func<CultivationPointDefine, string> rewardName,
-        int level = 1, int? points = null)
+        int level = 1, int? points = null, Func<string, ShapeDefine?>? findShape = null)
     {
         BackpackLevelDefine? layout = null;
         if (method != null)
         {
             // 编辑器可预览尚未通过校验的功法，几何诊断仍由模板编辑入口处理。
-            try { layout = method.GetBackpackDefinition(level); }
+            try { layout = method.GetBackpackDefinition(level, card, findShape ?? ShapeDefineMgr.Instance.Get); }
             catch (InvalidOperationException) { }
         }
 

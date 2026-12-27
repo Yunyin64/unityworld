@@ -55,6 +55,17 @@ public class APIContext : ContextBase
         return copy;
     }
 
+    /// <summary>使用派发前的事件内容，保留本次实际派发的身份与路径。</summary>
+    internal APIContext CopyForActivation(APIContext current)
+    {
+        var copy = CopyForEvent();
+        copy.EventName = current.EventName;
+        copy.EventId = current.EventId;
+        copy.ChainId = current.ChainId;
+        copy.ActivationPath = current.ActivationPath;
+        return copy;
+    }
+
     /// <summary>比较事件的目标、触发参数及占格快照</summary>
     internal bool HasSameEventPayload(APIContext other)
     {

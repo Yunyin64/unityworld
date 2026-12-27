@@ -3,6 +3,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityWorld.Core;
+using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.World;
 using Xianxia.Client.Exploration;
@@ -124,10 +125,17 @@ internal static partial class PlayerLoadoutHostCheck
             await Capture(tree, "tutorial-combat-ready.png");
             var method = actor.GetMainGongFa()!;
             int progress = method.CurrentPoint, realm = actor.PracticeData.RealmProgress;
+            int ItemCount() => actor.InventoryData.GetAllItems().Sum(c => c.IsConsume ? c.GetStack() : 1);
+            int itemsBefore = ItemCount();
             Press(start);
             var stage = view.GetChildren().OfType<CombatReplayView>().Single();
             var run = stage.Replay ?? throw new InvalidOperationException("新游戏未取得正式回放");
             var opponent = run.Snapshot.Participants.Single(n => n.Id != actor.Id);
+            int itemsAfter = ItemCount();
+            Check(run.Outcome.Drops.Count == (run.Outcome.Winner == CombatTeam.TeamA ? 1 : 0) &&
+                itemsAfter == itemsBefore + run.Outcome.Drops.Count &&
+                run.Outcome.Drops.All(id => actor.InventoryData.GetAllItems().Any(c => c.DefineId == id)),
+                "播放首帧前已按胜负入库，掉落记录对应实际物品");
             Check(run.Snapshot.Tick == 0 && run.Snapshot.MainPlayerId == actor.Id && opponent.Name.Length > 0 &&
                 train.Opponent == null && opponent.Id == prepared!.Id &&
                 !NpcMgr.Instance.CardSystem.Contains(opponent.Id) && card.Card.UsageCount == 1 &&
@@ -151,6 +159,11 @@ internal static partial class PlayerLoadoutHostCheck
             }
             await Frames(tree, 2);
             var notice = view.GetNode<Control>("Hud").GetChildren().OfType<CombatNotice>().Single();
+            var drops = notice.GetNode<HFlowContainer>("Text/Drops");
+            Check(drops.Visible == (run.Outcome.Drops.Count > 0) &&
+                (!drops.Visible || drops.GetChildren().OfType<Label>().Select(label => label.Text).SequenceEqual(
+                    [opponent.Name + "掉落了", CardDefineMgr.Instance.Get(run.Outcome.Drops.Single()).DisplayName])),
+                "实际掉落紧随新伤，敌人名和物品名来自本场，没有掉落时整行隐藏");
             Check(notice.IsVisibleInTree() && notice.GetNode<Label>("Text/Story").Text.Contains(opponent.Name) &&
                 notice.GetNode<Control>("Text/Wounds").Visible == (run.Outcome.Wounds.Count > 0) &&
                 !view.GetChildren().OfType<CombatReplayView>().Any() && card.IsVisibleInTree() && !card.Disabled,
@@ -158,17 +171,41 @@ internal static partial class PlayerLoadoutHostCheck
             Check(run.Complete && run.Snapshot.Result != null && run.Snapshot.Result.TotalTicks == run.Snapshot.Tick &&
                 ReferenceEquals(NpcMgr.Instance.GetById(actor.Id), actor) && map.InCharacterCell == !skip &&
                 NpcMgr.Instance.PositionSystem.GetPosition(actor.Id)!.TileId == position &&
-                actor.GetAllCardIds().SequenceEqual(ids) && card.Card.UsageCount == 1 &&
+                actor.GetAllCardIds().SequenceEqual(ids) && ItemCount() == itemsAfter && card.Card.UsageCount == 1 &&
                 WorldTime.CurrentDate == world && SameTrain() &&
                 method.CurrentPoint == progress && actor.PracticeData.RealmProgress == realm,
-                "回放不重写消耗、伤势和使用次数，不改变原视角、地图位置、周历和修炼进度");
+                "回放不重复发奖或写入消耗、伤势和使用次数，不改变原视角、地图位置、周历和修炼进度");
             await Capture(tree, "tutorial-combat-return.png");
+            if (!skip) await CheckHealing(tree, view, group, actor, train, pending: false);
+            long beforeAdmission = train.ElapsedWeeks;
+            var previousBooks = actor.GetAllSlots().Select(b => b.Id).ToHashSet();
+            Click(tree.Root, card.GetGlobalRect().GetCenter());
+            await Frames(tree, 3);
+            var admission = view.GetChildren().OfType<StoryDialog>().Single();
+            var accept = admission.GetNode<VBoxContainer>("%Choices").GetChildren().OfType<Button>().Single();
+            var admissionPaper = admission.GetNode<PanelContainer>("%Paper");
+            Check(admission.GetGlobalRect().Encloses(admissionPaper.GetGlobalRect()) &&
+                admissionPaper.GetGlobalRect().Encloses(accept.GetGlobalRect()) &&
+                (admission.Size.X < 1088 || admission.Size.Y < 752 ||
+                    !admission.GetNode<ScrollContainer>("%Reading").GetVScrollBar().Visible),
+                "简章和收书按钮留在窗口内，能放下完整纸面时正文无需滚动");
+            Check(admission.GetNode<Label>("%StoryTitle").Text == "灵修招生简章" && accept.Text == "收下功法" &&
+                actor.GetAllSlots().Count == previousBooks.Count && card.Card.UsageCount == 2 &&
+                train.ElapsedWeeks == beforeAdmission + 4, "再次探索显示简章，确认前不授书");
+            Click(tree.Root, accept.GetGlobalRect().GetCenter());
+            await Frames(tree, 3);
+            var received = actor.GetAllSlots().Where(b => !previousBooks.Contains(b.Id)).ToArray();
+            Check(received.Length == 5 && received.All(b => b.CurrentPoint == 0) && actor.GetMainGongFa()?.Id == method.Id &&
+                !view.GetChildren().OfType<StoryDialog>().Any() && WorldTime.CurrentDate == world &&
+                map.InCharacterCell == !skip, "收下五本零进度功法，保留原视角、世界日期和主功法");
             Click(tree.Root, card.GetGlobalRect().GetCenter());
             await Frames(tree, 2);
             Check(!view.GetChildren().OfType<StoryDialog>().Any() && !view.GetChildren().OfType<CombatPreparation>().Any() &&
-                card.Card.UsageCount == 1 && SameTrain() &&
+                card.Card.UsageCount == 2 && ReferenceEquals(TrainMgr.Instance.GetByNpcId(actor.Id), train) &&
+                train.ElapsedWeeks == beforeAdmission + 4 &&
                 view.GetNode<Label>("%Diagnostic").Text.Contains("已无"), "新手池抽空后不自动补回或扣周");
-            await CheckLongStory(tree, view, date);
+            if (skip) await CheckHealing(tree, view, group, actor, train, pending: true);
+            await CheckLongStory(tree, view, train.CurrentDate);
             GD.Print($"TUTORIAL_COMBAT_OK skip={skip} ticks={run.Snapshot.Tick}");
             tree.Quit();
         }
@@ -179,7 +216,44 @@ internal static partial class PlayerLoadoutHostCheck
         }
     }
 
-    // 长文与多选只在视图夹具中提供，不向正式新手池补第二个事件。
+    private static async Task CheckHealing(SceneTree tree, ExplorationView view, BehaviorCardGroup group,
+        Npc actor, Train train, bool pending)
+    {
+        var heal = group.GetNode<Control>("%Row").GetChildren().OfType<BehaviorCardView>()
+            .Single(v => v.Card.DefineId == "Behavior_heal");
+        Check(heal.GetNode<Label>("%Title").Text == "闭关疗伤" && heal.GetNode<Label>("%Duration").Text == "4 周",
+            "疗伤入口显示本次行为和配置耗时");
+        // 两条视角路径各准备一张确定的目标，独立于狼妖战的随机伤势。
+        foreach (var injury in actor.GetAllCards().Where(c => c.IsWound).ToArray()) actor.RemoveCard(injury);
+        var wound = actor.GainCard("card_wound_stab");
+        if (pending) NpcMgr.Instance.BackpackSystem.GetData(actor.Id).PendingWounds.Add(wound.Id, null);
+        else
+        {
+            var occupied = actor.GetBackpackPlacements().Values.SelectMany(c => c).ToHashSet();
+            var at = actor.GetBackpackSnapshot().ValidCells.First(c => !occupied.Contains(c));
+            Check(actor.PlaceBackpackCardInternal(wound.Id, at.X, at.Y).Success, "近景夹具把流血放入空格");
+        }
+        long before = train.ElapsedWeeks;
+        var world = WorldTime.CurrentDate;
+        var method = actor.GetMainGongFa()!;
+        Click(tree.Root, heal.GetGlobalRect().GetCenter());
+        await Frames(tree, 2);
+        Check(view.HasNode("Healing") && !actor.GetAllCardIds().Contains(wound.Id) &&
+            train.ElapsedWeeks == before + 4 && heal.Card.UsageCount == 1, "显示消散动画前已提交本次治疗");
+        Click(tree.Root, heal.GetGlobalRect().GetCenter());
+        var timeout = Godot.Time.GetTicksMsec() + 6000;
+        while (view.HasNode("Healing") && Godot.Time.GetTicksMsec() < timeout) await Frames(tree, 1);
+        await Frames(tree, 2);
+        string Notice() => view.GetNode<Control>("Hud").GetChildren().OfType<CombatNotice>().Single().GetNode<Label>("Text/Story").Text;
+        Check(!view.HasNode("Healing") && Notice() == "流血已被治疗" && actor.GetMainGongFa()?.Id == method.Id &&
+            !actor.GetBackpackSnapshot().PendingWounds.ContainsKey(wound.Id), "原视角显示实际伤势名，保留构筑");
+        Click(tree.Root, heal.GetGlobalRect().GetCenter());
+        await Frames(tree, 2);
+        Check(!view.HasNode("Healing") && Notice().Contains("没有可治疗") && train.ElapsedWeeks == before + 4 &&
+            heal.Card.UsageCount == 1 && WorldTime.CurrentDate == world, "重复输入或无伤点击不扣周");
+    }
+
+    // 长文与多选只在视图夹具中提供，不往正式新手池写入测试事件。
     private static async Task CheckLongStory(SceneTree tree, ExplorationView view, WorldDate date)
     {
         var dialog = GD.Load<PackedScene>("res://scenes/exploration/StoryDialog.tscn").Instantiate<StoryDialog>();

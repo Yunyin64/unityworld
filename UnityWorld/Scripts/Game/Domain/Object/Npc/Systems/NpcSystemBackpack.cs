@@ -1,5 +1,6 @@
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -15,14 +16,12 @@ namespace UnityWorld.Game.Domain
         /// <summary>世界结束时释放装配。</summary>
         public void Clear() => _dataTable.Clear();
 
-        /// <summary>根据锚点和最终朝向生成排序后的实际占格。</summary>
+        /// <summary>根据中心和最终朝向生成排序后的实际占格。</summary>
         public static List<BackpackCell> CellsFromPosition(Card card, BackpackPosition position, BackpackRotation rotation = BackpackRotation.None,
             BackpackCell mainOrigin = default)
         {
             var body = BackpackCoordinates.Rotate(card.BaseData.Shape, card.BaseData.Shape, rotation);
-            // 本命物候选可伸到主包左上方，合成布局后才校验公开坐标。
-            var anchor = new BackpackCell(checked(position.X - 1), checked(position.Y - 1));
-            return BackpackCoordinates.GetCells(anchor, body, body, mainOrigin)
+            return BackpackCoordinates.GetCells(position, body, mainOrigin)
                 .OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ToList();
         }
 
@@ -87,9 +86,10 @@ namespace UnityWorld.Game.Domain
                             if (layout.GetPosition(form.Id).HasValue) continue;
                             var validation = NpcSystemCard.ValidateCard(form);
                             if (!validation.Success) return validation;
-                            var position = layout.Cells.Values.Select(BackpackCoordinates.ToPosition).FirstOrDefault(candidate =>
-                                CellsFromPosition(form, candidate, mainOrigin: layout.MainOrigin).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)));
-                            if (position == default) return (false, [$"没有空位摆放招式 {form.DisplayName}。"]);
+                            var candidates = BackpackCoordinates.FindPlacements(layout.Cells, form.BaseData.Shape,
+                                occupied.Contains, layout.MainOrigin);
+                            if (candidates.Select(p => (BackpackPosition?)p).FirstOrDefault() is not { } position)
+                                return (false, [$"没有空位摆放招式 {form.DisplayName}。"]);
                             occupied.UnionWith(CellsFromPosition(form, position, mainOrigin: layout.MainOrigin));
                             cards.Reserve.Remove(form.Id);
                             if (!cards.Field.Contains(form.Id)) cards.Field.Add(form.Id);
@@ -151,16 +151,15 @@ namespace UnityWorld.Game.Domain
             if (layout.PendingWounds.Count == 0 || !cards.MainGongFaCardId.HasValue) return false;
             var occupied = GetPlacements(layout, cards).Values.SelectMany(cells => cells).ToHashSet();
             var pending = cards.AllCards.Where(card => layout.PendingWounds.ContainsKey(card.Id)).ToArray();
-            bool Fits(Card card, BackpackPosition position) =>
-                position.X > 0 && position.Y > 0 &&
-                CellsFromPosition(card, position, mainOrigin: layout.MainOrigin).All(cell => layout.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell));
+            IEnumerable<BackpackPosition> Positions(Card card, BackpackPosition? at = null) =>
+                BackpackCoordinates.FindPlacements(layout.Cells, card.BaseData.Shape, occupied.Contains, layout.MainOrigin, at: at);
             void Place(Card card, BackpackPosition position)
             {
                 occupied.UnionWith(CellsFromPosition(card, position, mainOrigin: layout.MainOrigin));
                 layout.PendingWounds.Remove(card.Id);
                 cards.Reserve.Remove(card.Id);
                 if (!cards.Field.Contains(card.Id)) cards.Field.Add(card.Id);
-                // 和 Fits 使用同一初始卡形，行奇偶取自当前主包原点。
+                // 和找位使用同一初始卡形，行奇偶取自当前主包原点。
                 SetPosition(layout, card, position, BackpackRotation.None);
             }
 
@@ -169,15 +168,11 @@ namespace UnityWorld.Game.Domain
             {
                 if (layout.PendingWounds[card.Id] is not { } origin) continue;
                 var position = BackpackCoordinates.ToPosition(new(origin.X + layout.MainOrigin.X, origin.Y + layout.MainOrigin.Y));
-                if (Fits(card, position)) Place(card, position);
+                if (Positions(card, position).Any()) Place(card, position);
             }
             foreach (var card in pending.Where(card => layout.PendingWounds.ContainsKey(card.Id)))
             {
-                var positions = (from y in Enumerable.Range(1, layout.Height)
-                                 from x in Enumerable.Range(1, layout.Width)
-                                 let position = new BackpackPosition(x, y)
-                                 where Fits(card, position)
-                                 select position).ToArray();
+                var positions = Positions(card).ToArray();
                 if (positions.Length > 0)
                     Place(card, positions[positions.Length == 1 ? 0 : randomIndex(positions.Length)]);
             }
@@ -189,6 +184,7 @@ namespace UnityWorld.Game.Domain
             IEnumerable<(int Id, int ParentId, string DefineId)> newForms, bool replenishWounds = false,
             IReadOnlyDictionary<int, int>? splitSources = null)
         {
+            if (WorldMgr.IsSavingOrLoading) return (false, [WorldMgr.SaveBusyMessage]);
             var cardSystem = NpcMgr.Instance.CardSystem;
             var currentCards = cardSystem.GetWorldData(npc);
             splitSources ??= new Dictionary<int, int>();
@@ -212,12 +208,12 @@ namespace UnityWorld.Game.Domain
                 if (!source.CanSplitStack || source.GetStack() > source.GetStackMax() || remaining.GetStack() <= 0 ||
                     remaining.GetStack() + splits.Sum(card => (long)card.GetStack()) != source.GetStack() ||
                     splits.Any(card => card.Id >= 0 || card.GetStack() <= 0 || card.DefineId != source.DefineId ||
-                        !card.BaseData.MatchesStackDefinition(source.BaseData)))
+                        !card.GetKeywords().SequenceEqual(source.GetKeywords()) || !card.BaseData.MatchesStackDefinition(source.BaseData)))
                     return (false, [$"物品 {source.DisplayName} 的份数或状态已变化，请重新拆分。"]);
                 sourceStacks.Add((source, remaining.GetStack()));
             }
 
-            // 校验时只需要卡的基础数据，待保存通过才分配正式编号。
+            // 草稿独立持有基础数据和关键词，待保存通过才分配正式编号。
             var forms = new List<DraftFormCard>();
             var usedIds = cards.AllCardIds.ToHashSet();
             foreach (var (id, parentId, defineId) in newForms)
@@ -231,7 +227,7 @@ namespace UnityWorld.Game.Domain
                 cardSystem.GainCard(cards, form);
             }
             var validation = ValidationMgr.Instance!;
-            // 卡牌、锚点和朝向通过校验后才能按本命物重算空间。
+            // 卡牌、中心和朝向通过校验后才能按本命物重算空间。
             var result = validation.Validate("保存配装",
                 () => CheckFixedCards(cards, GetData(npc.Id), layout),
                 () => validation.Backpack.ValidateLoadout(npc, layout, cards, allowEmpty: true, replenishWounds: replenishWounds));
@@ -287,12 +283,14 @@ namespace UnityWorld.Game.Domain
         {
             public CardDefine Definition { get; }
             public override CardBaseData BaseData { get; }
+            public override CardKeywordData KeywordData { get; }
 
             public DraftFormCard(int id, int parentId, CardDefine definition)
             {
                 Id = id; ParentCardId = parentId; DefineId = definition.ID; DisplayName = definition.DisplayName;
                 Definition = definition;
                 BaseData = CardMgr.CreateBaseData(definition);
+                KeywordData = CardMgr.Instance.KeywordSystem.CreateData(definition);
             }
         }
 
@@ -313,13 +311,11 @@ namespace UnityWorld.Game.Domain
             BackpackLevelDefine main, BackpackCell origin, BackpackPosition position,
             IReadOnlyList<BackpackCell> bodyShape, IReadOnlyList<BackpackCell> expansionShape)
         {
-            bool InMain(long x, long y) => x >= origin.X && x < (long)origin.X + main.Width &&
-                y >= origin.Y && y < (long)origin.Y + main.Height;
-            var anchor = new BackpackCell(checked(position.X - 1), checked(position.Y - 1));
-            var expansion = BackpackCoordinates.GetCells(anchor, bodyShape, expansionShape, origin)
+            bool InMain(int x, int y) => main.ValidCells.Contains(new(x - origin.X, y - origin.Y));
+            var expansion = BackpackCoordinates.GetCells(position, expansionShape, origin)
                 .Where(cell => !InMain(cell.X, cell.Y)).ToList();
             if (expansion.Count == 0) return null;
-            var body = BackpackCoordinates.GetCells(anchor, bodyShape, bodyShape, origin);
+            var body = BackpackCoordinates.GetCells(position, bodyShape, origin);
             // 同一张本命物转到任意一侧，接边都以原主包的错行基准判断。
             foreach (var cell in body.Concat(expansion))
             {
@@ -370,6 +366,7 @@ namespace UnityWorld.Game.Domain
             layout.Width = checked(cells.Keys.Max(cell => cell.X) - minX + 1);
             layout.Height = checked(cells.Keys.Max(cell => cell.Y) - minY + 1);
             layout.MainOrigin = Normalize(origin);
+            layout.Center = Normalize(FromMain(main.Center));
             return new(checked(-minX), checked(-minY));
         }
 
@@ -383,7 +380,7 @@ namespace UnityWorld.Game.Domain
             => cells.Count > 0 && cells.All(cell => layout.Cells.TryGetValue((cell.X, cell.Y), out var tile) && tile.IsVitalCard);
 
         private static (bool Success, List<string> Issues) RebuildSpace(NpcBackpackData layout, NpcCardData cards, BackpackLevelDefine main,
-            IReadOnlySet<int> vitalIds, int? editedCardId = null)
+            IReadOnlySet<int> vitalIds, int? editedCardId = null, HashSet<int>? displaced = null)
         {
             var attachments = new List<(List<BackpackCell> Body, List<BackpackCell> Expansion)>();
             if (layout.Path == PracticePath.Hun)
@@ -393,12 +390,13 @@ namespace UnityWorld.Game.Domain
                     if ((!vitalIds.Contains(entry.CardId) && entry.CardId != editedCardId) ||
                         entry.CardId == cards.MainGongFaCardId || entry.Position is not { } position) continue;
                     var card = RequireCard(cards, entry.CardId);
-                    if (card.BaseData.ExpansionCells.Count == 0 || !CanBeVitalItem(card.BaseData.Keywords)) continue;
+                    if (card.BaseData.ExpansionCells.Count == 0 || !CanBeVitalItem(card.GetKeywords())) continue;
                     var body = card.BaseData.Shape;
                     var attachment = JoinVitalItem(main, layout.MainOrigin, position,
                         BackpackCoordinates.Rotate(body, body, entry.Rotation),
                         BackpackCoordinates.Rotate(body, card.BaseData.ExpansionCells, entry.Rotation));
                     if (attachment.HasValue) attachments.Add(attachment.Value);
+                    else if (displaced != null) displaced.Add(entry.CardId);
                     else if (entry.CardId != editedCardId)
                         return (false, [$"本命物 {card.DisplayName} 无法与原主包共边。"]);
                 }
@@ -418,21 +416,21 @@ namespace UnityWorld.Game.Domain
                 : [];
 
         // 玩家可以编辑摆放，不能改写主功法、本命物或装备格提供的空间。
-        private static bool MatchesSpace(Npc npc, NpcBackpackData layout, NpcCardData cards)
+        internal static bool MatchesSpace(Npc npc, NpcBackpackData layout, NpcCardData cards)
         {
             var method = GetMainDefinition(cards)!;
             var expected = layout.Clone();
             expected.Path = npc.GetNpcType() == NpcTypes.NpcType.Human ? method.PathType : PracticePath.None;
             if (!RebuildSpace(expected, cards, method.GetBackpackDefinition(cards.MainGongFaLevel), FindVitalItems(layout, cards)).Success)
                 return false;
-            return expected.Path == layout.Path && expected.MainOrigin == layout.MainOrigin &&
+            return expected.Path == layout.Path && expected.Center == layout.Center && expected.MainOrigin == layout.MainOrigin &&
                 expected.Width == layout.Width && expected.Height == layout.Height && expected.Cells.Count == layout.Cells.Count &&
                 expected.Cells.All(pair => layout.Cells.TryGetValue(pair.Key, out var cell) && cell == pair.Value &&
                     cell.IsMainCard == pair.Value.IsMainCard && cell.IsEquipCell == pair.Value.IsEquipCell &&
                     cell.IsVitalCard == pair.Value.IsVitalCard && cell.IsExpansionCell == pair.Value.IsExpansionCell);
         }
 
-        /// <summary>一起更新候选布局中的锚点、朝向和实际占格。</summary>
+        /// <summary>一起更新候选布局中的中心、朝向和实际占格。</summary>
         public static void SetPosition(NpcBackpackData layout, Card card, BackpackPosition position, BackpackRotation? rotation = null)
         {
             var entry = layout.PlacedCards.SingleOrDefault(item => item.CardId == card.Id);
@@ -466,8 +464,8 @@ namespace UnityWorld.Game.Domain
             return (true, []);
         }
 
-        internal static bool HasLevel(CultivationDefine method, int level) => method.BackpackLevels.Count == 0
-            ? level == 1 : method.BackpackLevels.Count(layout => layout.Level == level) == 1;
+        internal static bool HasLevel(CultivationDefine method, int level) =>
+            level == 1 || level > 1 && method.BackpackLevels.Any(layout => layout.Level == level);
 
         /// <summary>选择主功法，原子更新卡牌标记和固定摆放。</summary>
         public (bool Success, List<string> Issues) SelectMainGongFa(Npc npc, int cardId, int level, Action<NpcBackpackData>? beforeCommit = null)
@@ -491,7 +489,7 @@ namespace UnityWorld.Game.Domain
             cards.Reserve.Remove(cardId);
             if (!cards.Field.Contains(cardId)) cards.Field.Add(cardId);
             var fixedCells = layout.MainCardCells.ToHashSet();
-            var anchor = BackpackCoordinates.ToPosition(new(fixedCells.Min(cell => cell.X), fixedCells.Min(cell => cell.Y)));
+            var anchor = BackpackCoordinates.ToPosition(layout.Center);
             var mainCard = RequireCard(cards, cardId);
             var validation = NpcSystemCard.ValidateCard(mainCard);
             if (!validation.Success) return validation;
@@ -512,7 +510,7 @@ namespace UnityWorld.Game.Domain
             var card = cards.AllCards.SingleOrDefault(held => held.Id == cardId);
             if (card == null) return (false, [$"未持有卡 {cardId}。"]);
             if (position.X == int.MinValue || position.Y == int.MinValue || rotation.HasValue && !Enum.IsDefined(rotation.Value))
-                return (false, ["卡牌锚点或朝向无效。"]);
+                return (false, ["卡牌中心或朝向无效。"]);
             var validation = NpcSystemCard.ValidateCard(card);
             if (!validation.Success) return validation;
             if (layout.Path != PracticePath.None && card.IsZhaoShi &&
@@ -523,7 +521,7 @@ namespace UnityWorld.Game.Domain
             var vitalIds = FindVitalItems(layout, cards);
             SetPosition(layout, card, position, rotation);
             if (layout.Path == PracticePath.Hun &&
-                card.BaseData.ExpansionCells.Count > 0 && CanBeVitalItem(card.BaseData.Keywords))
+                card.BaseData.ExpansionCells.Count > 0 && CanBeVitalItem(card.GetKeywords()))
             {
                 var method = GetMainDefinition(cards);
                 if (method == null) return (false, ["请先选择有效的主功法。"]);
@@ -561,26 +559,78 @@ namespace UnityWorld.Game.Domain
             return (true, []);
         }
 
-        /// <summary>失去已装配的卡时清空整套配装，等待角色重新选择主功法。</summary>
-        internal bool ClearLoadoutIfEquipped(Npc npc, int cardId)
+        // 持卡消失不能像手动卸装那样拒绝操作。仅收回失去依赖的摆放，其余卡不动。
+        internal NpcCardData DetachLostCards(Npc npc, NpcCardData held, Card lost, HashSet<int> removed)
         {
-            var layout = GetData(npc.Id);
-            var held = NpcMgr.Instance.CardSystem.GetData(npc.Id);
-            layout.PendingWounds.Remove(cardId);
-            if (held.MainGongFaCardId != cardId && !held.Field.Contains(cardId) && !held.EquippedFaBao.Contains(cardId))
+            var current = GetData(npc.Id);
+            if (held.MainGongFaCardId != lost.Id && !held.Field.Any(removed.Contains) &&
+                !held.EquippedFaBao.Any(removed.Contains))
             {
-                layout.PlacedCards.RemoveAll(entry => entry.CardId == cardId);
-                return false;
+                held.Reserve.RemoveAll(removed.Contains);
+                current.PlacedCards.RemoveAll(entry => removed.Contains(entry.CardId));
+                foreach (int id in removed) current.PendingWounds.Remove(id);
+                return held;
             }
 
             var cards = held.CloneSelection();
-            cards.MainGongFaCardId = null;
-            cards.MainGongFaLevel = 1;
-            cards.Field.Clear();
-            cards.Reserve.Clear();
-            cards.EquippedFaBao.Clear();
-            Commit(npc, cards, new NpcBackpackData { PendingWounds = new(layout.PendingWounds) });
-            return true;
+            var layout = current.Clone();
+            foreach (int id in removed) layout.PendingWounds.Remove(id);
+            if (cards.MainGongFaCardId == lost.Id)
+            {
+                cards.MainGongFaCardId = null;
+                cards.MainGongFaLevel = 1;
+                cards.Field.Clear();
+                cards.Reserve.Clear();
+                cards.EquippedFaBao.Clear();
+                foreach (var wound in cards.AllCards.Where(c => c.IsWound && !removed.Contains(c.Id)))
+                    layout.PendingWounds.TryAdd(wound.Id, null);
+                Commit(npc, cards, new NpcBackpackData { PendingWounds = layout.PendingWounds });
+                return cards;
+            }
+
+            var detached = new HashSet<int>(removed);
+            // 单独失去上场招式时，父装备不再具备整套招式。收回装配，保留装备及其余招式实例。
+            if (lost.IsZhaoShi && lost.ParentCardId != lost.Id && cards.Field.Contains(lost.Id))
+            {
+                detached.Add(lost.ParentCardId);
+                foreach (var form in cards.AllCards.Where(c => c.IsZhaoShi && c.ParentCardId == lost.ParentCardId))
+                    detached.Add(form.Id);
+            }
+
+            var vitalIds = FindVitalItems(layout, cards);
+            if (vitalIds.Remove(lost.Id))
+                ShrinkAfterVitalLoss(layout, cards, vitalIds, detached);
+
+            layout.PlacedCards.RemoveAll(entry => detached.Contains(entry.CardId));
+            cards.Field.RemoveAll(detached.Contains);
+            cards.Reserve.RemoveAll(detached.Contains);
+            cards.EquippedFaBao.RemoveAll(detached.Contains);
+            PlacePendingWounds(cards, layout, count => npc.Soul.Random(0, count));
+            Commit(npc, cards, layout);
+            return cards;
+        }
+
+        private static void ShrinkAfterVitalLoss(NpcBackpackData layout, NpcCardData cards,
+            HashSet<int> vitalIds, HashSet<int> detached)
+        {
+            var main = GetMainDefinition(cards)!.GetBackpackDefinition(cards.MainGongFaLevel);
+            RebuildSpace(layout, cards, main, vitalIds, displaced: detached);
+            var valid = layout.ValidCells.ToHashSet();
+            foreach (var entry in layout.PlacedCards)
+            {
+                if (detached.Contains(entry.CardId) || entry.Position is not { } position) continue;
+                if (cards.Reserve.Contains(entry.CardId))
+                {
+                    if (!ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(valid, entry.OccupiedCells, layout.MainOrigin).Success)
+                        detached.Add(entry.CardId);
+                    continue;
+                }
+                if (entry.OccupiedCells.All(valid.Contains)) continue;
+                detached.Add(entry.CardId);
+                if (!RequireCard(cards, entry.CardId).IsWound) continue;
+                var center = BackpackCoordinates.ToCell(position);
+                layout.PendingWounds[entry.CardId] = new(center.X - layout.MainOrigin.X, center.Y - layout.MainOrigin.Y);
+            }
         }
     }
 }

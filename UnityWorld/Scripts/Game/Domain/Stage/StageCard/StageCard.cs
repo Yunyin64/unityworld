@@ -73,6 +73,7 @@ namespace UnityWorld.Game.Domain
             stageCard.DisplayName = card.DisplayName;
             stageCard.ParentCardId = card.ParentCardId;
             stageCard.stageBaseData = card.BaseData.Clone();
+            stageCard.stageKeywords = card.KeywordData.Clone();
             stageCard.InitialConsumeStack = stageCard.ConsumeStack;
             stageCard.Stats = card.Stats.Snapshot();
             stageCard.currentAmount = stageCard.GetAmountMax();
@@ -86,6 +87,7 @@ namespace UnityWorld.Game.Domain
         internal static StageCard CreateFromDefine(CardDefine define)
         {
             var data = CardMgr.CreateBaseData(define);
+            var keywords = CardMgr.Instance.KeywordSystem.CreateData(define);
             var id = CardMgr.Instance.Soul.NewId();
             var card = new StageCard
             {
@@ -94,7 +96,8 @@ namespace UnityWorld.Game.Domain
                 DisplayName = define.DisplayName,
                 ParentCardId = id,
                 Stats = new StatBlock(),
-                stageBaseData = data
+                stageBaseData = data,
+                stageKeywords = keywords
             };
             card.InitialConsumeStack = card.ConsumeStack;
             card.currentAmount = card.GetAmountMax();
@@ -133,21 +136,23 @@ namespace UnityWorld.Game.Domain
             if (Phase == StageCardPhase.Finished) SetPhase(ChargePhase);
         }
 
-        /// <summary>处理已提交的用卡并派发末格、耗灵和使用事件</summary>
-        private void Use(IReadOnlyList<ElementType> paidMana)
+        /// <summary>只有实际扫描才通知末格结果。两种入口均以发动卡作为本次效果来源。</summary>
+        private void Use(IReadOnlyList<ElementType> paidMana, APIContext trigger)
         {
             // 脚本可在广播真正分派前移动卡。使用事件的方位始终取提交发动时的布局。
-            var useContext = CreateCtx();
+            var useContext = trigger == null ? CreateCtx() : trigger.CreateContextFromCard(this, Scene);
             useContext.EventPlacements = Owner.Backpack.SnapshotPlacements();
-            DispatchManaUsed(paidMana);
-            CallMainKeyword("OnScanEnd", useContext, true);
+            DispatchManaUsed(paidMana, trigger);
+            if (trigger == null) CallMainKeyword("OnScanEnd", useContext, true);
             Scene.TriggerEvent("OnUse", useContext);
             if (Phase == StageCardPhase.InPending) return;
-            if (AwaitingApply) Apply();
+            if (AwaitingApply) ApplyEffect(trigger);
         }
 
         /// <summary>结算一次卡牌效果，入槽的卡在对拼或直击后从这里继续。</summary>
-        public void Apply()
+        public void Apply() => ApplyEffect(null);
+
+        private void ApplyEffect(APIContext trigger)
         {
             if (Phase is not (StageCardPhase.Active or StageCardPhase.InPending)) return;
             if (CallMainKeyword("ApplyEndPhase") is not StageCardPhase endPhase) return;
@@ -156,8 +161,8 @@ namespace UnityWorld.Game.Domain
             using var presentation = Scene.BeginPresentationEffect(this, "Apply", active: true);
             SetPhase(StageCardPhase.Applying);
             ApplyCount++;
-            CallLua("Apply");
-            Scene.TriggerEvent("OnApply", CreateCtx());
+            CallLua("Apply", trigger?.CreateContextFromCard(this, Scene));
+            Scene.TriggerEvent("OnApply", trigger == null ? CreateCtx() : trigger.CreateContextFromCard(this, Scene));
             if (Phase == StageCardPhase.Applying)
                 SetPhase(endPhase);
             presentation?.Complete();

@@ -2,6 +2,7 @@
 using System.Collections;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
@@ -278,15 +279,32 @@ namespace UnityWorld.Game.Domain
             if (ReferenceEquals(Instance, this)) Instance = null;
         }
 
-    /// <summary>结束存档流程，当前无写入</summary>
-    public IEnumerator Save()
+        /// <summary>保存所有位面的实际地图和下一个入位面序号。成员由角色位置接回。</summary>
+        public IEnumerator Save()
         {
+            var planes = _planes.Values.Select(plane => new SaveModel.PlaneRecord(plane.Id, plane.Name,
+                plane.Kind, plane.State, plane.Width, plane.Height, plane.TimeFlowRate, plane.PlaneAuraBonus,
+                plane.NpcData.NextBirthOrder, TileSystem.Export(plane.Id))).ToArray();
+            SaveMgr.Write(Name, "Planes", planes);
             yield break;
         }
 
-    /// <summary>结束读档流程，当前无读取</summary>
-    public IEnumerator Load()
+        /// <summary>按原编号装配位面和完整地块表，不走创世、地标投放或自然快照采集。</summary>
+        public IEnumerator Load()
         {
+            foreach (var record in SaveMgr.ReadPlanes())
+            {
+                var plane = new Plane(record.Id, new PlaneConfig
+                {
+                    Name = record.Name, Kind = record.Kind, Width = record.Width, Height = record.Height,
+                    TimeFlowRate = record.TimeFlowRate, AuraBonus = record.AuraBonus
+                });
+                if (record.State == PlaneTypes.PlaneState.Sealed) plane.Seal();
+                TileSystem.Restore(plane.Id, record.Tiles);
+                NpcSystem.Register(plane.Id, record.NextBirthOrder);
+                _planes.Add(plane.Id, plane);
+                if (plane.Kind == PlaneTypes.PlaneKind.MainPlane) MainPlane = plane;
+            }
             yield break;
         }
     }

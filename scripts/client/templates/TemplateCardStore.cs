@@ -11,7 +11,7 @@ using UnityWorld.Game.Data;
 
 namespace Xianxia.Client.Templates;
 
-internal static class TemplateCardStore
+internal static partial class TemplateCardStore
 {
     /// <summary>保存新卡及功法数据，或按原定义迁移、更新已有卡，返回实际保存路径。</summary>
     internal static string Save(TemplateCatalog catalog, CardDefine definition, CardDefine? original = null,
@@ -75,7 +75,7 @@ internal static class TemplateCardStore
             var records = sourceCards?.RootElement ?? existing.RootElement;
             int? sourceIndex = source?.Index - 1;
             var saved = sourceIndex is int index
-                ? ApplyEdits(records[index], original!, definition, "DisplayName", "desc", "rarity", "manaCost", "keywords")
+                ? ApplyEdits(records[index], original!, definition, "DisplayName", "SizeShape", "desc", "rarity", "manaCost", "keywords")
                 : SerializeNewCard(definition);
             definition = saved.Deserialize<CardDefine>(TemplateJson.Options)!;
             string? error = CardLibraryQuery.UnavailableReason(definition, current);
@@ -84,6 +84,8 @@ internal static class TemplateCardStore
             if (migrate || sourceIndex is not int oldCardRow || saved.GetRawText() != records[oldCardRow].GetRawText())
                 Stage(destination, existing.RootElement, migrate ? null : sourceIndex, saved);
             if (migrate) Stage(sourcePath!, records, sourceIndex, null);
+            if (cultivation == null && current.GetCultivation(definition.ID) != null && original?.SizeShape != definition.SizeShape)
+                throw new InvalidDataException("编辑已有功法须同时校验功法数据。");
             if (cultivation != null)
             {
                 var previous = current.GetCultivation(definition.ID);
@@ -151,8 +153,11 @@ internal static class TemplateCardStore
     {
         if (!Enum.IsDefined(edited.ScanMode))
             throw new InvalidDataException($"功法 {card.ID} 请选择扫描方式 ScanMode。");
-        if (edited.BackpackLevels.GroupBy(l => l.Level).Any(group => group.Count() > 1))
-            throw new InvalidDataException($"功法 {card.ID} 同一等级不能有多份布局或圆心。");
+        if (original != null && !original.BackpackLevels.Select(l => l.Level).SequenceEqual(edited.BackpackLevels.Select(l => l.Level)))
+            throw new InvalidDataException($"功法 {card.ID} 请保留已有等级，逐级修改形状引用。");
+        BuildCultivationLayout(card, edited, catalog);
+        foreach (var level in edited.BackpackLevels)
+            BuildCultivationLayout(card, edited, catalog, level.Level);
         if ((edited.PathType != original?.PathType && edited.PathType is not (PracticePath.Ling or PracticePath.Wu or PracticePath.Hun)) ||
             edited.RealmLevel < 0 || edited.MaxPoint < 1 || !float.IsFinite(edited.Completeness) || edited.Completeness is < 0 or > 1)
             throw new InvalidDataException("请检查功法道途、境界、修炼上限与完整度。");
@@ -178,8 +183,6 @@ internal static class TemplateCardStore
         prepared.ID = card.ID;
         prepared.DisplayName = card.DisplayName;
         prepared.Desc = card.Desc;
-        prepared.BackpackLevels = [BuildCultivationLayout(card, edited, catalog),
-            .. edited.BackpackLevels.Where(l => l.Level != 1).Select(l => BuildCultivationLayout(card, edited, catalog, level: l.Level))];
         return prepared;
     }
 
@@ -190,41 +193,21 @@ internal static class TemplateCardStore
             return JsonSerializer.SerializeToElement(PrepareNewCultivation(card, edited, catalog), TemplateJson.Options);
 
         ValidateCultivationDefinition(card, edited, original, catalog);
-        var layout = BuildCultivationLayout(card, edited, catalog, original);
         var saved = TemplateJson.Clone(edited);
-        var originalLayout = original.GetBackpackDefinition(1);
-        bool resized = layout.Width != originalLayout.Width || layout.Height != originalLayout.Height;
-        if (!resized)
-        {
-            // 显式等级布局的宽高可能与顶层旧字段不同，表单读取一级的真实尺寸。
-            saved.BackpackWidth = original.BackpackWidth;
-            saved.BackpackHeight = original.BackpackHeight;
-        }
         var updated = ApplyEdits(record, original, saved,
-            "PathType", "RealmLevel", "MaxPoint", "Completeness", "BackpackWidth", "BackpackHeight", "ScanMode");
+            "PathType", "RealmLevel", "MaxPoint", "Completeness", "BackpackShape", "ScanMode");
         var originalPoints = original.Points ?? [];
         var savedPoints = saved.Points ?? [];
         bool rewardsChanged = JsonSerializer.Serialize(originalPoints, TemplateJson.Options) !=
             JsonSerializer.Serialize(savedPoints, TemplateJson.Options);
-        // 按原等级顺序只更新变动的字段，尺寸不变时也允许单独换圆心。保留 Mod 数据。
         JsonObject? json = null;
         for (int i = 0; i < original.BackpackLevels.Count; i++)
         {
-            var before = original.BackpackLevels[i];
-            var after = before.Level == 1 ? layout : BuildCultivationLayout(card, edited, catalog, original, before.Level);
-            bool resizeLevel = resized && before.Level == 1;
-            if (!resizeLevel && before.ScanCenter == after.ScanCenter) continue;
+            var after = saved.BackpackLevels[i];
+            if (after.BackpackShape == original.BackpackLevels[i].BackpackShape) continue;
             json ??= ReadObject(updated);
             var level = json[FindProperty(json, "BackpackLevels")]![i]!.AsObject();
-            if (resizeLevel)
-            {
-                level[FindProperty(level, "Width")] = layout.Width;
-                level[FindProperty(level, "Height")] = layout.Height;
-                if (originalLayout.ValidCells.Count > 0) level[FindProperty(level, "ValidCells")] = new JsonArray();
-            }
-            string key = FindProperty(level, "ScanCenter");
-            if (after.ScanCenter is { } center) level[key] = JsonSerializer.SerializeToNode(center, TemplateJson.Options);
-            else level.Remove(key);
+            level[FindProperty(level, "BackpackShape")] = after.BackpackShape;
         }
         if (rewardsChanged)
         {
@@ -258,54 +241,12 @@ internal static class TemplateCardStore
         return json == null ? updated : JsonSerializer.SerializeToElement(json, TemplateJson.Options);
     }
 
-    /// <summary>新卡按落点行的真实宽度居中，旧卡保留固定格。预览允许尚未点选圆心。</summary>
+    /// <summary>制卡校验使用当前草稿卡与目录，逐级对齐原点。</summary>
     internal static BackpackLevelDefine BuildCultivationLayout(CardDefine card, CultivationDefine cultivation,
-        TemplateCatalog catalog, CultivationDefine? original = null, int level = 1, bool preview = false)
+        TemplateCatalog catalog, int level = 1)
     {
-        var shape = card.GetShape(catalog.GetShape);
-        var draft = cultivation.BackpackLevels.FirstOrDefault(l => l.Level == level);
-        var layout = original?.GetBackpackDefinition(level) ?? draft?.Clone() ?? new BackpackLevelDefine();
-        if (level == 1)
-        {
-            if (layout.Width != cultivation.BackpackWidth || layout.Height != cultivation.BackpackHeight)
-                layout.ValidCells.Clear();
-            layout.Width = cultivation.BackpackWidth;
-            layout.Height = cultivation.BackpackHeight;
-        }
-
-        if (original == null && level == 1)
-        {
-            int height = shape.Max(c => c.Y) + 1;
-            int y = Math.Max(0, (layout.Height - height) / 2);
-            var body = BackpackCoordinates.GetCells(new(1, y + 1), shape);
-            int width = body.Max(c => c.X) + 1;
-            if (width > layout.Width || height > layout.Height)
-                throw new InvalidDataException($"背包至少需要 {width}×{height} 格才能放下功法卡。");
-            int x = (layout.Width - width) / 2;
-            layout.MainCardCells = body.Select(c => new BackpackCell(c.X + x, c.Y)).ToList();
-        }
-        else
-        {
-            if (layout.MainCardCells.Count == 0)
-                throw new InvalidDataException($"功法 {card.ID} 第 {level} 级缺少固定格。");
-            if (layout.MainCardCells.Any(c => c.X < 0 || c.Y < 0 || c.X >= layout.Width || c.Y >= layout.Height))
-                throw new InvalidDataException($"功法 {card.ID} 第 {level} 级的固定格超出背包，请调整尺寸。");
-            var anchor = new BackpackPosition(layout.MainCardCells.Min(c => c.X) + 1, layout.MainCardCells.Min(c => c.Y) + 1);
-            if (!BackpackCoordinates.GetCells(anchor, shape).ToHashSet().SetEquals(layout.MainCardCells))
-                throw new InvalidDataException($"功法 {card.ID} 第 {level} 级的固定格与当前形状不符。");
-        }
-
-        // 只在没有点选时推断单格，换形后失效的旧圆心必须由作者确认。
-        layout.ScanCenter = cultivation.ScanMode != BackpackScanMode.Outward ? null
-            : draft?.ScanCenter ?? (layout.MainCardCells.Count == 1 ? layout.MainCardCells[0] : null);
-        if (preview) return layout;
-        // 复用读取功法时的校验。以独立布局和拟写入的扫法检查，避免污染原草稿。
-        try
-        {
-            return new CultivationDefine { ID = card.ID, ScanMode = cultivation.ScanMode, BackpackLevels = [layout] }
-                .GetBackpackDefinition(level);
-        }
-        catch (InvalidOperationException error) { throw new InvalidDataException(error.Message, error); }
+        try { return cultivation.GetBackpackDefinition(level, card, catalog.GetShape); }
+        catch (InvalidOperationException error) { throw new InvalidDataException($"功法 {card.ID} {error.Message}", error); }
     }
 
     private static JsonDocument ReadCards(string path)

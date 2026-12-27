@@ -31,7 +31,7 @@ namespace UnityWorld.Game.Domain
                     layout.PendingWounds.ContainsKey(card.Id) ||
                     card.IsEquipCard || card.IsGongFaCard || card.IsBehaviorCard || card.ParentCardId != card.Id ||
                     card.Stats.HasInstanceChanges || CardMgr.Instance.GetTraitDefinitions(card.Id).Count != 0 ||
-                    !card.BaseData.MatchesStackDefinition(template))
+                    !card.GetKeywords().SequenceEqual(define.Keywords) || !card.BaseData.MatchesStackDefinition(template))
                     continue;
                 int added = Math.Min(count, template.StackMax - card.GetStack());
                 filled.Add((card, added));

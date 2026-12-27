@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
@@ -32,10 +33,13 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>登记功法并为其创建独立的奖励记录。</summary>
         public override bool Add(int id, GongFa method)
+            => Register(id, method, new GongFaRewardData());
+
+        private bool Register(int id, GongFa method, GongFaRewardData rewards)
         {
             if (id != method.Id) return false;
             if (ReferenceEquals(GetById(id), method)) return true;
-            Rewards.Register(id);
+            Rewards.Register(id, rewards);
             return base.Add(id, method);
         }
 
@@ -71,11 +75,32 @@ namespace UnityWorld.Game.Domain
             Instance = null;
         }
 
-        /// <summary>结束存档流程，当前无写入</summary>
-        public override IEnumerator Save() { yield break; }
+        /// <summary>保存管理器灵魂的原身份和已生成值。</summary>
+        public override IEnumerator Save()
+        {
+            SaveMgr.Write(nameof(GongFaMgr), nameof(Soul), Soul);
+            var ids = SaveMgr.FormalCardIds(CardMgr.Instance);
+            var books = GetAll().Where(book => ids.Contains(book.Id)).ToDictionary(book => book.Id, book => book.Data);
+            SaveMgr.Write(nameof(GongFaMgr), "Books", books);
+            Rewards.Save(books.Keys);
+            yield break;
+        }
 
-        /// <summary>结束读档流程，当前无读取</summary>
-        public override IEnumerator Load() { yield break; }
+        /// <summary>读取灵魂数据并使用本次读档的新随机源。</summary>
+        public override IEnumerator Load()
+        {
+            Soul = SaveMgr.Read<SoulData>(nameof(GongFaMgr), nameof(Soul));
+            var books = SaveMgr.ReadAttachments<GongFaData>(nameof(GongFaMgr), "Books").ToArray();
+            var rewards = GongFaSystemReward.Load();
+            SaveMgr.RequireRows(books.Select(book => book.Id).ToHashSet(), rewards, "GongFaMgr.Rewards");
+            foreach (var (id, key, data) in books)
+            {
+                var define = SaveMgr.RequireDefinition(CultivationDefineMgr.Instance.Get(key), id, key);
+                SaveMgr.ValidateRewards(id, define, rewards[id]);
+                Register(id, new GongFa { Id = id, DefineId = key, DisplayName = define.DisplayName, Data = data }, rewards[id]);
+            }
+            yield break;
+        }
 
         /// <summary>按配置创建功法并使用指定编号注册实例</summary>
         public GongFa InstantiateFromDefine(int id,CultivationDefine define)

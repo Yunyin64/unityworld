@@ -5,7 +5,7 @@ namespace UnityWorld.Game.Domain
 {
     /// <summary>
     /// Card 运行时实例（轻量句柄）
-    /// 只持有身份信息 + BaseData/EffectData 委托访问
+    /// 持有身份信息，按卡号访问各系统的数据。
     /// </summary>
     public partial class Card : GameEntityBase, IFormDefine<CardDefine>
     {
@@ -34,6 +34,7 @@ namespace UnityWorld.Game.Domain
             LogMgr.Instance.Dbg("┌══ Card · {0} ══════════════════════════════", DisplayName);
             LogMgr.Instance.Dbg("│  DefineId: {0}", DefineId);
             BaseData.Log();
+            KeywordData.Log();
             LogMgr.Instance.Dbg("└═══════════════════════════════════════════");
         }
 

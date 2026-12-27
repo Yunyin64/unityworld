@@ -10,6 +10,8 @@ namespace UnityWorld.Game.Domain.Combat
     {
         /// <summary>伤害关联的回放来源</summary>
         internal PresentationOrigin PresentationOrigin { get; set; }
+        /// <summary>排队前的发动路径，关闭回放时同样保留。</summary>
+        internal (long ChainId, List<int> Path)? ActivationOrigin { get; set; }
         // ── 来源 / 目标 ──────────────────────────────────
         /// <summary>伤害来源角色</summary>
         public StageNpc SourceNpc { get; set; }

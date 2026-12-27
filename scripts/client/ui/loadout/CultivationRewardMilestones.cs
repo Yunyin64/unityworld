@@ -11,10 +11,10 @@ namespace Xianxia.Client.UI;
 /// <summary>在功法进度条下绘制节点，并将点击回传到对应的功法实例。</summary>
 public partial class CultivationRewardMilestones : Control
 {
-    private const float RowHeight = 40;
-    private const float CenterY = 13;
+    private const float RowHeight = 62;
+    private const float CenterY = 20;
     private int hovered = -1;
-    private const float MarkWidth = 34;
+    private float markWidth;
     private static readonly Color Ink = UiPalette.Get("text.primary");
     private static readonly Color Lit = UiPalette.Get("reward.pulse");
     private readonly List<(int Index, Vector2 Center)> marks = new();
@@ -68,12 +68,13 @@ public partial class CultivationRewardMilestones : Control
         marks.Clear();
         var rowEnds = new List<float>();
         // 首尾节点也要完整容纳数字，点击数字和菱形命中同一个节点。
-        float inset = Math.Min(MarkWidth / 2, Size.X / 2);
+        markWidth = Mathf.Clamp(Size.X / (groups.Length + 1), 44, 56);
+        float inset = Math.Min(markWidth / 2, Size.X / 2);
         for (int index = 0; index < groups.Length; index++)
         {
             float x = Mathf.Clamp(groups[index].Key / (float)maxPoint * Size.X, inset, Size.X - inset);
             // 相邻阈值距离太近时才错行，保证点击区域不重叠。
-            int row = rowEnds.FindIndex(end => x - end >= MarkWidth);
+            int row = rowEnds.FindIndex(end => x - end >= markWidth);
             if (row == -1)
             {
                 row = rowEnds.Count;
@@ -104,20 +105,23 @@ public partial class CultivationRewardMilestones : Control
                 DrawGem(center, glow, hovered == index);
             else
             {
-                string key = threshold <= currentPoint ? "reward.reached" : "reward.pending";
-                DrawTextureRect(GameBootstrap.Assets.UiImage(key), new Rect2(center - Vector2.One * 6, Vector2.One * 12), false);
+                var size = Vector2.One * (hovered == index ? 36 : 30);
+                DrawTextureRect(GameBootstrap.Assets.UiImage(IconKey(index)), new Rect2(center - size / 2, size), false);
             }
-            DrawString(font, new Vector2(center.X - MarkWidth / 2, center.Y + 23),
-                threshold.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center, MarkWidth, 12, Ink);
+            DrawString(font, new Vector2(center.X - markWidth / 2, center.Y + 35).Round(),
+                threshold.ToString(CultureInfo.InvariantCulture), HorizontalAlignment.Center, markWidth, 18, Ink);
         }
     }
 
+    private string IconKey(int index) => canClaim && pending.Contains(index) ? "reward.available"
+        : groups[index].Key <= currentPoint ? "reward.reached" : "reward.pending";
+
     private void DrawGem(Vector2 center, float glow, bool hot)
     {
-        float halo = 9 + 3 * glow + (hot ? 1 : 0);
+        float halo = 15 + 3 * glow + (hot ? 1 : 0);
         DrawCircle(center, halo, new Color(Lit, .2f + .48f * glow + (hot ? .2f : 0)), antialiased: true);
         DrawArc(center, halo, 0, Mathf.Tau, 40, new Color(UiPalette.Get("reward.halo"), .25f + .65f * glow), 1, true);
-        float radius = (hot ? 10 : 8) + glow;
+        float radius = (hot ? 18 : 15) + glow;
         var size = Vector2.One * radius * 2;
         DrawTextureRect(GameBootstrap.Assets.UiImage("reward.available"), new Rect2(center - size / 2, size),
             false, hot ? GetThemeColor("icon_hot", "TextureButton") : Colors.White);
@@ -126,7 +130,7 @@ public partial class CultivationRewardMilestones : Control
     private int HitMark(Vector2 position)
     {
         foreach (var (index, center) in marks)
-            if (new Rect2(center.X - MarkWidth / 2, center.Y - CenterY, MarkWidth, RowHeight).HasPoint(position)) return index;
+            if (new Rect2(center.X - markWidth / 2, center.Y - CenterY, markWidth, RowHeight).HasPoint(position)) return index;
         return -1;
     }
 
@@ -140,13 +144,18 @@ public partial class CultivationRewardMilestones : Control
         MouseDefaultCursorShape = canClaim && pending.Contains(index) ? CursorShape.PointingHand : CursorShape.Arrow;
         if (index < 0)
         {
-            TooltipText = "";
+            DetailTips.Hide(this);
             return;
         }
 
         var group = groups[index];
         bool multiple = group.Count() > 1;
-        TooltipText = $"{group.Key} 点 · " + string.Join("\n", group.Select(i => Describe(i, multiple)));
+        string caption = group.Key > currentPoint ? $"还需 {group.Key - currentPoint} 点"
+            : canClaim && pending.Contains(index) ? "点击领取" : "";
+        string content = string.Join("\n", group.Select(i => Describe(i, multiple)));
+        DetailTips.ShowInfo(this, $"{gongFaId}/{group.Key}", new InfoTipData(
+            $"{group.Key} 点奖励", content, caption, Accent: UiPalette.Get("text.gold"),
+            Art: GameBootstrap.Assets.UiImage(IconKey(index))));
     }
 
     private string Describe(int index, bool multiple)

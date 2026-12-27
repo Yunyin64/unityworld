@@ -232,7 +232,7 @@ public partial class PlayerLoadoutGrid : Control
     private IEnumerable<Vector2I> Cells(PlayerLoadoutCardView card, Vector2I anchor)
     {
         var body = card.Shape;
-        return body.Count == 0 ? [] : BackpackCoordinates.GetCells(new(anchor.X, anchor.Y), body, body, layout?.MainOrigin ?? default)
+        return body.Count == 0 ? [] : BackpackCoordinates.GetCells(new(anchor.X + 1, anchor.Y + 1), body, layout?.MainOrigin ?? default)
             .Select(cell => new Vector2I(cell.X, cell.Y));
     }
 
@@ -324,10 +324,7 @@ public partial class PlayerLoadoutGrid : Control
             anchor = Dantian;
             return true;
         }
-        var grab = payload["grab"].AsVector2I();
-        var shape = (card with { Rotation = BackpackDragPreview.RotationOf(data, card.Rotation) }).Shape;
-        if (!shape.Contains(new(grab.X, grab.Y))) return false;
-        anchor = Point(BackpackDragPreview.GrabAnchor(new(hit.X, hit.Y), shape, layout?.MainOrigin ?? default, data));
+        anchor = Point(BackpackDragPreview.GrabAnchor(new(hit.X, hit.Y), layout?.MainOrigin ?? default, data));
         return true;
     }
 
@@ -359,7 +356,7 @@ public partial class PlayerLoadoutGrid : Control
             if (attachment is { } joined)
                 expansionPreview = joined.Expansion.Select(cell => new Vector2I(cell.X, cell.Y)).ToArray();
             else if (layout?.CanPreviewVital(card) == true)
-                expansionPreview = BackpackCoordinates.GetCells(new(dropAnchor.X, dropAnchor.Y), card.Shape, card.ExpansionCells, layout.MainOrigin)
+                expansionPreview = BackpackCoordinates.GetCells(new(dropAnchor.X + 1, dropAnchor.Y + 1), card.ExpansionCells, layout.MainOrigin)
                     .Select(cell => new Vector2I(cell.X, cell.Y)).ToArray();
             // 拿掉旧本命再加上本次接合，普通上场和贴边备战都按候选格判断。
             bool fitsBoard = !IsBoard;

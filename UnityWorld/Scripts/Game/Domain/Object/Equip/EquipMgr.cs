@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
@@ -51,11 +52,32 @@ namespace UnityWorld.Game.Domain
             Instance = null;
         }
 
-        /// <summary>结束存档流程，当前无写入</summary>
-        public override IEnumerator Save() { yield break; }
+        /// <summary>保存管理器灵魂的原身份和已生成值。</summary>
+        public override IEnumerator Save()
+        {
+            SaveMgr.Write(nameof(EquipMgr), nameof(Soul), Soul);
+            var ids = SaveMgr.FormalCardIds(CardMgr.Instance);
+            SaveMgr.Write(nameof(EquipMgr), "Equipment", GetAll().Where(item => ids.Contains(item.Id))
+                .ToDictionary(item => item.Id, item => new SaveModel.EquipRecord(item.DefineId, item.DisplayName,
+                    item.Size, item.Attack, item.Defend, item.Speed, item.Amount, item.FormList)));
+            yield break;
+        }
 
-        /// <summary>结束读档流程，当前无读取</summary>
-        public override IEnumerator Load() { yield break; }
+        /// <summary>读取灵魂数据并使用本次读档的新随机源。</summary>
+        public override IEnumerator Load()
+        {
+            Soul = SaveMgr.Read<SoulData>(nameof(EquipMgr), nameof(Soul));
+            foreach (var (id, _, row) in SaveMgr.ReadAttachments<SaveModel.EquipRecord>(nameof(EquipMgr), "Equipment"))
+            {
+                SaveMgr.RequireDefinition(EquipDefineMgr.Instance.Get(row.DefineId), id, row.DefineId);
+                Add(id, new Equip
+                {
+                    Id = id, DefineId = row.DefineId, DisplayName = row.DisplayName, Size = row.Size,
+                    Attack = row.Attack, Defend = row.Defend, Speed = row.Speed, Amount = row.Amount, FormList = row.FormList
+                });
+            }
+            yield break;
+        }
 
         /// <summary>日志输出</summary>
         public void Log()

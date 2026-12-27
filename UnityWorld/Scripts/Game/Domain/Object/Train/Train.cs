@@ -1,5 +1,4 @@
 using UnityWorld.Core;
-using UnityWorld.Game.Data;
 using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
@@ -11,32 +10,32 @@ namespace UnityWorld.Game.Domain
         public int Id { get; }
 
         /// <summary>创建本轮所用的培养定义。</summary>
-        public string DefineId { get; }
+        public string DefineId => Data.DefineId;
 
         /// <summary>本轮绑定的修士编号。</summary>
-        public int NpcId => Actor.Id;
+        public int NpcId => Data.NpcId;
 
         /// <summary>培养起始日。</summary>
-        public WorldDate StartDate { get; }
+        public WorldDate StartDate => new(Data.StartWeek);
 
         /// <summary>最近一次成功提交行动后的培养日期。</summary>
-        public WorldDate CurrentDate { get; private set; }
+        public WorldDate CurrentDate => new(Data.CurrentWeek);
 
         /// <summary>累计耗周。结束后仍可从本轮结果读取。</summary>
-        public long ElapsedWeeks => CurrentDate.ElapsedWeeks - StartDate.ElapsedWeeks;
+        public long ElapsedWeeks => Data.CurrentWeek - Data.StartWeek;
 
+        internal TrainData Data { get; }
         internal Npc Actor { get; }
         internal bool IsActive => ReferenceEquals(TrainMgr.Instance?.GetById(Id), this);
 
-        internal Train(int id, TrainDefine define, Npc npc, WorldDate start)
+        internal Train(int id, TrainData data, Npc npc)
         {
             Id = id;
-            DefineId = define.ID;
+            Data = data;
             Actor = npc;
-            StartDate = CurrentDate = start;
         }
 
-        // 行动提交前先算出结束日期。闭关已经结算基础进度，行走、探索才逐周补日常练功。
+        // 只有修炼舞台已结算基础进度。行走、探索和闭关疗伤按实际耗周结算日常练功。
         internal void AdvanceTo(WorldDate after, bool practiceSettled = false)
         {
             if (!practiceSettled)
@@ -44,7 +43,7 @@ namespace UnityWorld.Game.Domain
                 for (long week = CurrentDate.ElapsedWeeks; week < after.ElapsedWeeks; week++)
                     CultivationMgr.Instance.SettleWeek(Actor);
             }
-            CurrentDate = after;
+            Data.CurrentWeek = after.ElapsedWeeks;
         }
 
         /// <summary>返回本轮培养和修士的编号。</summary>

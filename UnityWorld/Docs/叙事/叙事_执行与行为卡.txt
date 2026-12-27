@@ -7,16 +7,22 @@
 ```text
 直接触发或劫缘抽取 → Story.Conditions → 可选 CanTrigger
     ↓ 条件通过，抽取只在符合条件的条目中按权重选一条
-提交本次行为 → Story.Actions → 可选 Apply
-    ├─ 隐形 → 结束
-    └─ 显示 → 逐项检查 Conditions 和可选 CanChoose → 保存本次待答 → story.show
-                                    ↓ 玩家点选
-核对本人、待答对象和展示过的选项 → 重判选项条件 → Option.Actions → 可选 Apply
+提交本次行为 → 产生独立的 Story 实例
+    ├─ 隐形 → Story.Actions → 可选 Apply → 结束
+    └─ 显示 → 排到本人的 PendingStories 队尾
+               ↓ 本人空闲时取队首，成为 CurrentStory
+            Story.Actions → 可选 Apply → 筛选可选项 → story.show
+               ↓ 玩家点选
+            核对本人和本次待答 → 重判选项条件 → Option.Actions → 可选 Apply
+               ↓ 完成答复
+            处理下一条。战前准备期间等对手释放后再继续
 ```
 
 故事和选项共用一套执行顺序。条件逐个判断，遇到不满足的立即停止。动作按 JSON 数组顺序执行，随后调用同 ID Lua 的 Apply 补充复杂效果。选项按故事执行后的状态筛选。没有可用选项时报告具体故事和原因。条件改变时刷新同一次选择，重读不再触发故事。
 
-按钮提交携带当前修士、后端发出的 StoryPrompt 和选项 ID。StoryMgr 在动作前摘下这条待答，双击、同步重入和上局按钮都不能再次提交。选项可以用 TriggerStory 触发下一条显示事件，前一条结束不会误删新事件。
+每个修士同时处理一个显示故事。三位道友同时来访，三次各有独立编号。甲处理完后才执行乙的动作，判断乙的选项。来访的触发条件在发生时已通过，排队后不重判。
+
+按钮提交携带当前修士、后端发出的 StoryPrompt 和选项 ID。答复期间当前故事仍在，暂时收起按钮，防止双击和同步重入。动作中再用 TriggerStory 触发的显示故事也按顺序排队。
 
 ### 首遇狼妖
 
@@ -44,6 +50,30 @@
 ```
 
 「迎战」由 RequestBattle 找到本次修士所在的培养轮次，将模板 ID 交给 Train.PrepareCombat。拿到真实对手时完成答复，紫府整备往返沿用该对手。只有准备页的「开战」才调用 Train.StartCombat，由 CombatMgr 计算并提交结果。探索卡在探索时已校验和计次，战斗无需持有该卡。战前准备明确拒绝且没有其他动作时，显示原因并保留本次答复。任意脚本异常向外传，不自动重试或回滚一串动作。
+
+### Story 的 Triggers
+
+每条扳机指定一个事件名和一个后续故事 ID。只有当前故事监听本人作用域内的通知。首次匹配后，目标故事按自己的触发条件决定是否进入队尾。扳机本身不给奖励，也不复用原来的探索卡次数。排在前面的故事先处理，即使目标是隐形故事也要等轮到它。
+
+下面是[测试配置](../../Scripts/Tests/StoryOptionTests.Triggers.cs)的一条事件。正式狼妖沿用原来的胜负、伤势和掉落提示，没有这段配置。
+
+```json
+{
+    "Type": "Story",
+    "ID": "trial_wolf",
+    "IsHide": false,
+    "Title": "试炼",
+    "Text": "与狼妖交手。",
+    "OptionIds": ["tutorial_wolf_fight", "plain"],
+    "Triggers": [
+        { "Event": "OnBattleVictory", "StoryId": "trial_won" },
+        { "Event": "OnBattleDefeat", "StoryId": "trial_lost" },
+        { "Event": "OnBattleDraw", "StoryId": "trial_draw" }
+    ]
+}
+```
+
+「迎战」被接收时释放原选项，保留当前故事。后端正式结算并处理掉落后，向原修士发布本场战果，原故事据此选择后续。配装失败可继续整备，取消准备则结束本次故事，两者都不算战败。没有配置对应分支时照常处理队列里的下一件事。回放、跳过和重建界面都不再发出战果。
 
 ## 七、行为卡的使用时机
 
@@ -110,7 +140,11 @@ Scripts/Game/
 │       ├── StoryDefineMgr.Options.cs ← 选项索引与双向合并
 │       └── BehaviorCardDataMgr.cs     ← 加载
 └── Domain/
+    ├── Object/Npc/
+    │   ├── Data/NpcStoryData.cs        ← 个人池、当前和待处理故事
+    │   └── Systems/NpcSystemStory.cs   ← 登记、排队、切换和清理
     ├── Story/
+    │   ├── Story.cs                 ← 一次故事实例
     │   ├── StoryMgr.cs              ← 三池调度+统一触发入口
     │   ├── FatePool.cs              ← 天：宿命池
     │   ├── KarmaPool.cs             ← 地：劫缘池

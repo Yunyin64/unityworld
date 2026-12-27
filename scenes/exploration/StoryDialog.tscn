@@ -24,17 +24,17 @@ mouse_filter = 2
 
 [node name="Paper" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(696, 448)
+custom_minimum_size = Vector2(1040, 704)
 layout_mode = 2
 theme_type_variation = &"EditorPaper"
 mouse_force_pass_scroll_events = false
 
 [node name="Insets" type="MarginContainer" parent="Center/Paper"]
 layout_mode = 2
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 22
 
 [node name="Content" type="VBoxContainer" parent="Center/Paper/Insets"]
 layout_mode = 2

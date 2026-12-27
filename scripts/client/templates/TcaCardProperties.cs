@@ -15,16 +15,24 @@ internal static class TcaCardProperties
         template.Effects.Any(effect => effect.Slots.Count > 0 &&
             effect.Slots[0].Kind != APIType.Trigger && effect.Slots[^1].Kind == APIType.Action);
 
-    internal static void AddFieldAuraKeyword(CardDefine card, TcaTemplate template)
+    internal static bool UsesEventTrigger(CardDefine card, TemplateCatalog catalog) =>
+        card.Keywords.Any(id => catalog.GetKeyword(id) is { IsMain: true, UsesEventTrigger: true });
+
+    internal static void AddFieldAuraKeyword(CardDefine card, TcaTemplate template, TemplateCatalog catalog)
     {
-        if (card.Keywords.Contains("Active") && !card.Keywords.Contains("SubPassive") &&
+        if ((card.Keywords.Contains("Active") || UsesEventTrigger(card, catalog)) && !card.Keywords.Contains("SubPassive") &&
             template.Effects.Any(effect => effect.Slots.Any(slot => slot.Kind == APIType.Aura)))
             card.Keywords.Add("SubPassive");
     }
 
     internal static void Prepare(CardDefine card, TcaTemplate template, TemplateCatalog catalog)
     {
-        AddFieldAuraKeyword(card, template);
+        if (UsesEventTrigger(card, catalog) && TcaEffectMgr.EventActivationIssue(template) is { } issue)
+            throw new InvalidDataException(issue);
+        if (template.Effects.Any(e => e.Slots.Any(s => s.TemplateId == "cond_this_card_filled") &&
+            e.Slots[0].Parameters.TryGetValue("Subject", out var subject) && subject.GetString() != "Self"))
+            throw new InvalidDataException("本卡充满时的充入对象请选择自己。");
+        AddFieldAuraKeyword(card, template, catalog);
         if (card.Keywords.Contains("Passive") && HasUntriggeredAction(template))
             throw new InvalidDataException("被动卡的动作段需要选择触发，例如战斗开始时。");
         if (HasContest(template))

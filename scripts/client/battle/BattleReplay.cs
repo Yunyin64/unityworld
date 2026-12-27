@@ -6,9 +6,9 @@ using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.Battle;
 
-/// <summary>返回地图所需的事实。只保存名字、胜方和常驻新伤，不引用临时角色。</summary>
+/// <summary>返回地图所需的战果。掉落只记录本次发放的定义 ID，不引用临时角色或物品实例。</summary>
 internal sealed record BattleOutcome(string PlayerName, string OpponentName, CombatTeam Winner,
-    IReadOnlyList<StageWoundResult> Wounds);
+    IReadOnlyList<StageWoundResult> Wounds, IReadOnlyList<string> Drops);
 
 /// <summary>正式战斗先完整结算。回放只读取值快照，战报也只揭示到当前画面。</summary>
 internal sealed class BattleReplay
@@ -61,14 +61,14 @@ internal sealed class BattleReplay
 
         try
         {
-            var (result, issue) = train.StartCombat(opponent, Capture);
+            var (result, drops, issue) = train.StartCombat(opponent, Capture);
             if (result == null) return (null, issue);
 
             // 此时对手已经注销。姓名、卡面和外观全部以开场记录为准。
             var roster = frames[0].Snapshot.Participants;
             var self = result.Get<List<CombatantResult>>("Combatants").Single(npc => npc.NpcId == playerId);
             var outcome = new BattleOutcome(roster.Single(n => n.Id == playerId).Name,
-                roster.Single(n => n.Id == order[1]).Name, result.GetValue<CombatTeam>("WinnerTeam"), self.GainedWounds);
+                roster.Single(n => n.Id == order[1]).Name, result.GetValue<CombatTeam>("WinnerTeam"), self.GainedWounds, drops);
             return (new BattleReplay(outcome, frames.AsReadOnly(), log!.Records), "");
         }
         finally { log?.Dispose(); }

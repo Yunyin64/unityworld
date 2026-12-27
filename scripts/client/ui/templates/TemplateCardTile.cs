@@ -47,7 +47,7 @@ public partial class TemplateCardTile : Control
             shape = catalog == null ? card.GetShape() : card.GetShape(catalog.GetShape);
         occupiedSize = _unavailable ? card.GetSize(id => catalog?.GetShape(id)) : shape.Count;
         tip = CardTipData.Definition(card, texture, assets, shape, catalog?.GetCultivation(card.ID),
-            node => catalog?.GetCard(node.RefId)?.DisplayName ?? node.RefId);
+            node => catalog?.GetCard(node.RefId)?.DisplayName ?? node.RefId, findShape: id => catalog?.GetShape(id));
         TooltipText = unavailableReason ?? "";
         MouseDefaultCursorShape = canDrag ? CursorShape.PointingHand : CursorShape.Arrow;
         QueueRedraw();

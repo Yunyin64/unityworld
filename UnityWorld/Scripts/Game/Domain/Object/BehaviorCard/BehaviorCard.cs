@@ -16,12 +16,13 @@ namespace UnityWorld.Game.Domain
         public string DisplayName { get; set; }
 
         private int? ownerId;
+        internal BehaviorCardData Data { get; init; } = new();
 
         /// <summary>卡牌入库时绑定的持有者，实际持有关系以 NPC 的持卡数据为准。</summary>
         public int OwnerId => ownerId.Value;
 
         /// <summary>本张卡成功开始行为的次数。查看与整备不计次。</summary>
-        public int UsageCount { get; internal set; }
+        public int UsageCount { get => Data.UsageCount; internal set => Data.UsageCount = value; }
 
         internal BehaviorCard(int cardId, BehaviorCardDefine define)
         {

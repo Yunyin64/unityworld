@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityWorld.Game.Data;
 using UnityWorld.Core;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
@@ -11,6 +12,8 @@ namespace UnityWorld.Game.Domain
     {
         /// <summary>当前角色管理器</summary>
         public static NpcMgr Instance { get; private set; }
+        private readonly List<Npc> restoring = [];
+        private Dictionary<int, NpcTraitData> pendingTraits = [];
 
         // ── 子系统 ────────────────────────────────────────
         /// <summary>角色生理系统</summary>
@@ -22,14 +25,20 @@ namespace UnityWorld.Game.Domain
         /// <summary>角色持卡系统</summary>
         public NpcSystemCard CardSystem { get; } = new();
         /// <summary>角色物品栏系统。</summary>
+        [SaveTable(SaveTableMode.Derived)]
         public NpcSystemInventory InventorySystem { get; } = new();
         /// <summary>角色备战背包系统</summary>
         public NpcSystemBackpack BackpackSystem { get; } = new();
         /// <summary>角色位置系统</summary>
         public NpcSystemPosition PositionSystem { get; } = new();
         /// <summary>角色行为系统</summary>
+        [SaveTable(SaveTableMode.Manual)]
         public NpcSystemBehavior BehaviorSystem { get; } = new();
+        /// <summary>角色的个人故事池与当前、待处理故事。</summary>
+        [SaveTable(SaveTableMode.Manual)]
+        public NpcSystemStory StorySystem { get; } = new();
         /// <summary>角色特质系统</summary>
+        [SaveTable(SaveTableMode.Manual)]
         public NpcSystemTrait   TraitSystem { get; } = new();
         /// <summary>角色性格系统</summary>
         public NpcSystemPersonality   PersonalitySystem { get; } = new();
@@ -92,25 +101,85 @@ namespace UnityWorld.Game.Domain
             
         }
 
-        /// <summary>注销全部角色，清理位置、行为和背包数据</summary>
+        /// <summary>注销全部角色，同时清理未入世角色的位置、行为、叙事和背包数据。</summary>
         public override void End()
         {
             // 包括失败创建和未落地对象；新世界不继承旧位置或周移动。
             foreach (var id in _allEntities.Keys.ToArray()) RemoveCore(id);
+            restoring.Clear();
+            pendingTraits.Clear();
             PositionSystem.Clear(); BehaviorSystem.Clear();
+            StorySystem.Clear();
             BackpackSystem.Clear();
+            if (ReferenceEquals(Instance, this)) Instance = null;
         }
 
-    /// <summary>结束存档流程，当前无写入</summary>
-    public override IEnumerator Save()
+        /// <summary>只收集已正式接入的角色，按原号保存灵魂、独立系统和标准系统表。</summary>
+        public override IEnumerator Save()
         {
+            SaveMgr.Write(nameof(NpcMgr), nameof(Soul), Soul);
+            var souls = GetAll().ToDictionary(npc => npc.Id, npc => npc.Soul);
+            SaveMgr.Write(nameof(NpcMgr), "Souls", souls);
+            var ids = souls.Keys.ToArray();
+            SaveMgr.Write(nameof(NpcMgr), "Stats", ids.ToDictionary(id => id, id => GetById(id).Stats.SaveEntries()));
+            StorySystem.Save(ids);
+            SaveMgr.Write(nameof(NpcMgr), nameof(TraitSystem), ids.ToDictionary(id => id, TraitSystem.GetData));
+            BehaviorSystem.Save(ids);
+            SaveMgr.WriteAllTables(this);
             yield break;
         }
 
-    /// <summary>结束读档流程，当前无读取</summary>
-    public override IEnumerator Load()
+        /// <summary>先取回独立数据和每个角色的唯一属性块，不运行出生、模板试装或特质发放。</summary>
+        public override IEnumerator Load()
         {
+            Soul = SaveMgr.Read<SoulData>(nameof(NpcMgr), nameof(Soul));
+            var souls = SaveMgr.ReadNpcSouls();
+            var ids = souls.Keys.ToHashSet();
+            var stats = SaveMgr.ReadStats(nameof(NpcMgr), ids);
+            SaveMgr.ReadAllTables(this, ids);
+            StorySystem.Load(ids);
+            pendingTraits = SaveMgr.ReadTable<NpcTraitData>(nameof(NpcMgr), nameof(TraitSystem), ids);
+            BehaviorSystem.Load(ids);
+            foreach (var (id, soul) in souls)
+            {
+                var npc = new Npc(soul);
+                restoring.Add(npc);
+                npc.Stats.RestoreEntries(stats[id]);
+                BioSystem.Register(npc, BioSystem.PendingData[id]);
+                AppearanceSystem.Register(npc, AppearanceSystem.PendingData[id]);
+                PersonalitySystem.Register(npc, PersonalitySystem.PendingData[id]);
+                CultivationSystem.Register(npc, CultivationSystem.PendingData[id]);
+                StorySystem.RestorePools(npc);
+            }
             yield break;
+        }
+
+        /// <summary>所有基础记录齐备后，按原号接回每位修士，不重新占用出生时的招募份额。</summary>
+        public override void AfterLoad()
+        {
+            SaveMgr.ValidatePositions(PositionSystem.PendingData);
+            foreach (var npc in restoring)
+            {
+                int id = npc.Id;
+                var cards = CardSystem.PendingData[id];
+                var layout = BackpackSystem.PendingData[id];
+                cards.AllCards = cards.AllCardIds.Select(CardMgr.Instance.GetById).ToList();
+                SaveMgr.RestorePlacements(npc, cards, layout, CultivationSystem.GetData(id));
+                // 只提交已确定的摆位。重新走编辑流程会补招式、移动伤势或重选道途。
+                BackpackSystem.Commit(npc, cards, layout);
+                InventorySystem.Register(npc, new NpcInventoryData { NpcId = id });
+                SaveMgr.ValidateTraits(nameof(Npc), id, npc.Stats, pendingTraits[id].Traits);
+                SaveMgr.ValidateGrants(id, cards, pendingTraits[id]);
+                TraitSystem.Register(npc, pendingTraits[id]);
+                // 只恢复属性贡献，不能用 NpcSystemTrait.ReapplyAll 补发一张已经存在的卡。
+                TraitMgr.Instance.ReapplyAll(nameof(Npc), id);
+                var position = PositionSystem.PendingData[id];
+                PositionSystem.Restore(npc, position);
+                BehaviorSystem.Restore(npc, position);
+                base.Add(id, npc);
+            }
+            restoring.Clear();
+            pendingTraits.Clear();
         }
 
         /// <summary>
@@ -127,28 +196,20 @@ namespace UnityWorld.Game.Domain
             ctx.AssemblySource = NpcAssemblySource.Template;
             var npc = ctx.MainNpc = new Npc(Soul.NewId());
             var candidateCards = new NpcCardData();
-            bool assembled = false;
-            try
-            {
-                InitializeSystems(ctx);
-                AssembleTemplateBackpack(npc, define, candidateCards, templateSpace);
-                TraitSystem.OnEntityBorn(ctx);
-                if (!CultivationSystem.SyncPracticePath(npc, templateSpace.Path)) return null;
+            using var assembly = new NpcAssembly(this, npc, candidateCards);
+            InitializeSystems(ctx);
+            AssembleTemplateBackpack(npc, define, candidateCards, templateSpace);
+            TraitSystem.OnEntityBorn(ctx);
+            if (!CultivationSystem.SyncPracticePath(npc, templateSpace.Path)) return null;
 
-                // 初始持卡和特质授卡只加入持有列表，不改变模板的初始位置与上场顺序。
-                foreach (var card in CardSystem.GetData(npc.Id).AllCards)
-                    CardSystem.GainCard(candidateCards, card);
-                if (!ValidationMgr.Instance!.Backpack.ValidateLoadout(npc, templateSpace, candidateCards).Success) return null;
+            // 初始持卡和特质授卡只加入持有列表，不改变模板的初始位置与上场顺序。
+            foreach (var card in CardSystem.GetData(npc.Id).AllCards)
+                CardSystem.GainCard(candidateCards, card);
+            if (!ValidationMgr.Instance!.Backpack.ValidateLoadout(npc, templateSpace, candidateCards).Success) return null;
 
-                candidateCards.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, candidateCards);
-                BackpackSystem.Commit(npc, candidateCards, templateSpace);
-                assembled = true;
-                return npc;
-            }
-            finally
-            {
-                if (!assembled) CleanupFailedAssembly(npc, candidateCards);
-            }
+            candidateCards.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, candidateCards);
+            BackpackSystem.Commit(npc, candidateCards, templateSpace);
+            return assembly.Complete();
         }
 
         /// <summary>按玩家或生成来源装配临时角色。模板必须从 Assemble 入口装配。</summary>
@@ -158,18 +219,10 @@ namespace UnityWorld.Game.Domain
             var ctx = NpcDefineMgr.ToBirthContext(define);
             ctx.AssemblySource = source;
             ctx.MainNpc = new Npc(Soul.NewId());
-            bool assembled = false;
-            try
-            {
-                InitializeSystems(ctx);
-                TraitSystem.OnEntityBorn(ctx);
-                assembled = true;
-                return ctx.MainNpc;
-            }
-            finally
-            {
-                if (!assembled) CleanupFailedAssembly(ctx.MainNpc);
-            }
+            using var assembly = new NpcAssembly(this, ctx.MainNpc);
+            InitializeSystems(ctx);
+            TraitSystem.OnEntityBorn(ctx);
+            return assembly.Complete();
         }
 
         /// <summary>依次初始化角色的生理、位置及其余领域数据</summary>
@@ -183,13 +236,14 @@ namespace UnityWorld.Game.Domain
             CardSystem.OnEntityBorn(ctx);
             CultivationSystem.OnEntityBorn(ctx); PersonalitySystem.OnEntityBorn(ctx);
             BehaviorSystem.OnEntityBorn(ctx);
+            StorySystem.OnEntityBorn(ctx);
         }
 
         /// <summary>从模板条目重建有效格和本命物本体，供装配和编辑器使用。</summary>
         public static NpcBackpackData ResolveTemplateSpace(NpcDefine template, CultivationDefine cultivation,
             Func<string, CardDefine?> findCard, Func<string, ShapeDefine?> findShape)
         {
-            var main = cultivation.GetBackpackDefinition(1);
+            var main = cultivation.GetBackpackDefinition(1, findCard(cultivation.ID), findShape);
             var layout = new NpcBackpackData
             {
                 Path = template.NpcType == NpcTypes.NpcType.Human ? cultivation.PathType : PracticePath.None
@@ -253,16 +307,29 @@ namespace UnityWorld.Game.Domain
             data.MainGongFaLevel = 1;
         }
 
-        /// <summary>清理失败角色及未随候选配装提交的卡牌实例。</summary>
-        private void CleanupFailedAssembly(Npc npc, NpcCardData? candidateCards = null)
+        // 出生、临时装配都要成套登记系统数据。未完成时连同候选卡和叙事状态一起撤销。
+        private sealed class NpcAssembly(NpcMgr manager, Npc npc, NpcCardData? candidateCards = null) : IDisposable
         {
-            if (candidateCards != null)
+            private bool completed;
+
+            internal Npc Complete()
             {
-                var registered = CardSystem.Contains(npc.Id) ? CardSystem.GetData(npc.Id).AllCardIds : [];
-                foreach (int id in candidateCards.AllCardIds.Except(registered))
-                    CardMgr.Instance?.UnregisterCard(id);
+                completed = true;
+                return npc;
             }
-            RemoveCore(npc.Id, npc);
+
+            /// <summary>清理未提交的装配，保留创建过程中原有的报错。</summary>
+            public void Dispose()
+            {
+                if (completed) return;
+                if (candidateCards != null)
+                {
+                    var registered = manager.CardSystem.Contains(npc.Id) ? manager.CardSystem.GetData(npc.Id).AllCardIds : [];
+                    foreach (int id in candidateCards.AllCardIds.Except(registered))
+                        CardMgr.Instance?.UnregisterCard(id);
+                }
+                manager.CleanupFailedWorldBirth(npc);
+            }
         }
 
         /// <summary>清理世界角色出生失败留下的组件和索引</summary>
@@ -279,7 +346,7 @@ namespace UnityWorld.Game.Domain
             if (id != npc.Id) return false;
             if (GetById(id) is { } registered) return ReferenceEquals(registered, npc);
             // 已注销或尚未装配的角色缺少持有表，不能当作没有先天特质直接登记。
-            if (!BioSystem.Contains(id) || !TraitSystem.Contains(id)) return false;
+            if (!BioSystem.Contains(id) || !TraitSystem.Contains(id) || !StorySystem.Contains(id)) return false;
             var pool = TalentMgr.Instance;
             foreach (var trait in TraitSystem.ActiveDefinitions(id))
                 if (!pool.IsBonus(npc, trait) && !pool.CanGrant(trait)) return false;
@@ -296,8 +363,8 @@ namespace UnityWorld.Game.Domain
             var removed = knownNpc ?? GetById(id);
             bool hadData = removed != null || BioSystem.Contains(id) || PositionSystem.Contains(id);
             if (TrainMgr.Instance?.GetByNpcId(id) is { } train)
-                TrainMgr.Instance.Finish(train.Id);
-            StoryMgr.Instance?.RemoveSubject(id, removed);
+                TrainMgr.Instance.RemoveTrain(train.Id);
+            StorySystem.Unregister(id);
             if (CardSystem.Contains(id))
                 foreach (var card in CardSystem.GetData(id).AllCards)
                     CardMgr.Instance?.UnregisterCard(card.Id);
@@ -329,23 +396,14 @@ namespace UnityWorld.Game.Domain
         {
             if (ctx.AssemblySource == NpcAssemblySource.Template) return null;
             ctx.MainNpc = new Npc(Soul.NewId());
-            bool registered = false;
-            try
-            {
-                GlyphMgr.Instance.GeneratorNpc(ctx);
-                InitializeSystems(ctx);
+            using var assembly = new NpcAssembly(this, ctx.MainNpc);
+            GlyphMgr.Instance.GeneratorNpc(ctx);
+            InitializeSystems(ctx);
 
-                // 初始 Trait 可能发卡，等持卡、背包和修炼数据就绪后再授予。
-                TraitSystem.OnEntityBorn(ctx);
-                // 出生授予已逐项核对天道库存，随即登记。只有临时装配隔时入世才需要再次核对。
-                registered = base.Add(ctx.MainNpc.Id, ctx.MainNpc);
-                return ctx.MainNpc;
-            }
-            finally
-            {
-                // 直接出生也可能在发放初始持卡之后失败，须一并释放已创建的卡及绑定。
-                if (!registered) CleanupFailedWorldBirth(ctx.MainNpc);
-            }
+            // 初始 Trait 可能发卡，等持卡、背包和修炼数据就绪后再授予。
+            TraitSystem.OnEntityBorn(ctx);
+            // 出生授予已逐项核对天道库存，随即登记。只有临时装配隔时入世才需要再次核对。
+            return base.Add(ctx.MainNpc.Id, ctx.MainNpc) ? assembly.Complete() : null;
         }
     }
 }

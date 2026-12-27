@@ -18,14 +18,24 @@ internal sealed class ExplorationHud : IDisposable
     private readonly Action unbind;
     private bool disposed;
     internal BehaviorCardGroup? Cards { get; }
+    internal Button SaveGame { get; }
+    internal ConfirmationDialog SaveDialog { get; }
+    private OptionButton SaveTarget => SaveDialog.GetNode<OptionButton>("Form/Target");
+    private LineEdit SaveName => SaveDialog.GetNode<LineEdit>("Form/Name");
     private ExplorationSnapshot? _displayed;
 
     public ExplorationHud(Control page, ExplorationArt art, ExplorationMap map, Action<bool> setAutomatic, Action continueTrip)
     {
         _art = art;
         placePanel = page.GetNode<Control>("Hud/Place");
+        SaveGame = page.GetNode<Button>("%SaveGame");
+        SaveDialog = page.GetNode<ConfirmationDialog>("%SaveDialog");
         if (GameBootstrap.CurrentMode == ClientHostMode.NewGame)
+        {
             Cards = page.GetNode<BehaviorCardGroup>("%BehaviorCardGroup");
+            SaveGame.Show();
+            SaveTarget.ItemSelected += SelectSaveTarget;
+        }
         // 固定分区、字体和锚点来自 tscn，代码只写入真实状态并连接交互。
         Label LabelAt(string name) => page.GetNode<Label>("%" + name);
         _name = LabelAt("ActorName");
@@ -77,8 +87,41 @@ internal sealed class ExplorationHud : IDisposable
         if (disposed) return;
         disposed = true;
         unbind();
+        SaveGame.Hide();
+        if (Cards != null) SaveTarget.ItemSelected -= SelectSaveTarget;
         _displayed = null;
     }
+
+    internal void OpenSaveDialog(string[] slots, string? current)
+    {
+        var target = SaveTarget;
+        target.Clear();
+        target.AddItem("新建存档");
+        foreach (string slot in slots) target.AddItem(slot);
+        int selected = Array.IndexOf(slots, current) + 1;
+        target.Select(selected);
+        SaveName.Text = $"手动存档 {DateTime.Now:yyyy-MM-dd HH-mm-ss}";
+        SelectSaveTarget(selected);
+        SaveDialog.PopupCentered(new Vector2I(440, 236));
+        if (selected == 0) SaveName.GrabFocus();
+    }
+
+    private void SelectSaveTarget(long index)
+    {
+        SaveName.Visible = index == 0;
+        SaveDialog.OkButtonText = index == 0 ? "保存" : "确认覆盖";
+        ShowSaveMessage(index == 0 ? "下次可在首页按这个名字读取游戏。" : "将覆盖所选存档。要保留原档，请选择「新建存档」。");
+    }
+
+    internal void ShowSaveMessage(string text)
+    {
+        var message = SaveDialog.GetNode<Label>("Form/Message");
+        message.Text = text;
+        message.TooltipText = text;
+    }
+
+    internal string SelectedSlot => SaveTarget.Selected == 0 ? SaveName.Text.Trim() : SaveTarget.GetItemText(SaveTarget.Selected);
+    internal bool NewSlot => SaveTarget.Selected == 0;
 
     private Action BindResponsiveLayout(Control page)
     {
@@ -103,7 +146,8 @@ internal sealed class ExplorationHud : IDisposable
             var identity = portrait.GetRect().Merge(plate.GetRect()).Grow(6);
             float y = calendarY;
             if (top.Intersects(identity)) y = Mathf.Max(y, identity.End.Y);
-            if (top.Intersects(home.GetRect().Grow(6))) y = Mathf.Max(y, home.GetRect().End.Y + 6);
+            var actions = SaveGame.Visible ? home.GetRect().Merge(SaveGame.GetRect()) : home.GetRect();
+            if (top.Intersects(actions.Grow(6))) y = Mathf.Max(y, actions.End.Y + 6);
             _calendar.Position = new(_calendar.Position.X, y);
 
             // 地点面板居中靠左，内容过长时在面板内滚动，字号和控件尺寸保持当前倍率。
@@ -176,6 +220,7 @@ internal sealed class ExplorationHud : IDisposable
         bool showResult = !ReferenceEquals(_displayed, state) || !state.CommandsEnabled;
         _displayed = state;
         RefreshCards(state);
+        SaveGame.Disabled = !state.CommandsEnabled || !state.CanDrawActor;
         _name.Text = state.Name;
         _name.TooltipText = state.Name;
         _autoMode.SetPressedNoSignal(automatic);

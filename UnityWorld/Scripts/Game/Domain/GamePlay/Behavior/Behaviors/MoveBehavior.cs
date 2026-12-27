@@ -25,10 +25,12 @@ namespace UnityWorld.Game.Domain
         public long ProcessedWeeks { get; private set; }
 
         /// <summary>创建以当前地块为起点的周制移动行为</summary>
-        internal MoveBehavior(int planeId, TileId from, TileId target)
+        internal MoveBehavior(int planeId, TileId from, TileId target, double progress = 0, long processedWeeks = 0)
             : base(planeId, from)
         {
             TargetTile = target;
+            Progress = progress;
+            ProcessedWeeks = processedWeeks;
         }
 
         /// <summary>行为推进自己的周进度；到达时请求现有位置系统换格。</summary>

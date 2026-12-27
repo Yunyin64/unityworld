@@ -73,9 +73,8 @@ internal sealed class BattleSnapshotProjector
         CellSnapshot? center = null;
         if (batches[0].Mode == BackpackScanMode.Outward)
         {
-            var main = npc.GetField().Single(card => card.Id == pack.MainCardId);
-            var point = CultivationDefineMgr.Instance.Get(main.DefineId).GetBackpackDefinition(pack.MainGongFaLevel).ScanCenter!.Value;
-            center = new(point.X + pack.MainOrigin.X, point.Y + pack.MainOrigin.Y);
+            var point = pack.GetCardPosition(pack.MainCardId)!.Value;
+            center = new(point.X - 1, point.Y - 1);
         }
         return new(pack.Width, pack.Height, pack.Capacity, pack.MainCardId, 0, 1, 0, 0, 0, valid, [])
         {
@@ -115,6 +114,7 @@ internal sealed class BattleSnapshotProjector
                 ReadOnly(card.BaseData.ManaCost.OrderBy(p => p.Key.ToString(), StringComparer.Ordinal)
                     .Select(p => new ElementAmount(p.Key.ToString(), p.Value))))
             {
+                Center = pack.GetCardPosition(card.Id) is { } p ? new(p.X - 1, p.Y - 1) : null,
                 Rotation = (int)rotation,
                 Shape = ReadOnly(BackpackCoordinates.Rotate(card.BaseData.Shape, card.BaseData.Shape, rotation)),
                 IsEquipped = pack.IsEquipped(card.Id),
@@ -126,12 +126,7 @@ internal sealed class BattleSnapshotProjector
                 GongFaPoints = card.IsGongFaCard ? GongFaMgr.Instance?.GetById(card.Id)?.CurrentPoint : null
             };
         }));
-        var buffs = ReadOnly(npc.GetAllModifiers().OrderBy(m => m.Id, StringComparer.Ordinal)
-            .Select(m => new BuffSnapshot(m.Id, m.DefineId, m.DisplayName ?? m.DefineId, m.CurrentStack,
-                m.Duration, m.RemainingTime, m.ExpirePolicy.ToString())
-            {
-                RemainingRounds = m.RemainingRounds
-            }));
+        var buffs = ReadOnly(npc.GetAllModifiers().OrderBy(m => m.Id, StringComparer.Ordinal).Select(CopyBuff));
         _initialReferences.TryGetValue(npc.Id, out var reference);
         var pending = npc.PendingSlot;
         var snapshot = new NpcSnapshot(npc.Id, npc.GetName(), npc.Team.ToString(), npc.Status.ToString(), npc.GetHp(), npc.GetMp(),
@@ -163,6 +158,14 @@ internal sealed class BattleSnapshotProjector
 
     private static float? Existing(Dictionary<string, object> cache, string key) =>
         cache.TryGetValue(key, out var value) && value is float number && float.IsFinite(number) ? number : null;
+
+    internal static BuffSnapshot CopyBuff(StageNpcModifier buff) => new(buff.Id, buff.DefineId, buff.DisplayName,
+        buff.CurrentStack, buff.Duration, buff.RemainingTime, buff.ExpirePolicy.ToString())
+    {
+        Desc = buff.Desc,
+        RemainingRounds = buff.RemainingRounds
+    };
+
     private static IReadOnlyList<T> ReadOnly<T>(IEnumerable<T> values) => Array.AsReadOnly(values.ToArray());
     public static BattleResultSnapshot CopyResult(CombatResult result) => new(
         result.GetValue<CombatEndReason>("EndReason").ToString(), result.GetValue<CombatTeam>("WinnerTeam").ToString(),

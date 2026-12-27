@@ -21,9 +21,9 @@ internal static class AssetPipelineCheck
             Check(GameDataMgr.Instance == null, "资源验证启动时不应需要世界数据。");
             var assets = GameBootstrap.Assets.Catalog;
             Check(assets.Find("spine/wardrobe.json").FirstOrDefault()?.SourceId == "game", "未挂载随包资源。");
-            Check(ReferenceEquals(assets.Find("cards/jin_fa.png"), assets.Find("src/cards/jin_fa.png")), "src 别名没有命中同一目录。");
+            Check(ReferenceEquals(assets.Find("cards/Ling_XuanRui.png"), assets.Find("src/cards/Ling_XuanRui.png")), "src 别名没有命中同一目录。");
             string expected = ObserverSessionOutput.Argument("--expect-card-source=") ?? "local";
-            Check(assets.Find("cards/jin_fa.png").FirstOrDefault()?.SourceId == expected, $"卡图来源不是 {expected}。");
+            Check(assets.Find("cards/Ling_XuanRui.png").FirstOrDefault()?.SourceId == expected, $"卡图来源不是 {expected}。");
 
             using var mapping = JsonDocument.Parse(FileAccess.GetFileAsString("res://assets/presentation/card_visuals.json"));
             var catalog = new ObserverArtCatalog();
@@ -48,7 +48,7 @@ internal static class AssetPipelineCheck
             Check(ReferenceEquals(client.UiStyle("action").Texture, client.UiStyle("action_hover").Texture) &&
                 client.UiStyle("action").ModulateColor != client.UiStyle("action_hover").ModulateColor,
                 "常规按钮应当共用原件并保留不同的指向状态。");
-            string sampleHash = Convert.ToHexString(SHA256.HashData(assets.Find("cards/jin_fa.png")[0].Bytes.Span));
+            string sampleHash = Convert.ToHexString(SHA256.HashData(assets.Find("cards/Ling_XuanRui.png")[0].Bytes.Span));
             var wardrobe = GameBootstrap.Assets.Appearance(GameBootstrap.ResolveDataRoot());
             var initialLook = wardrobe.Resolve("male", new System.Collections.Generic.Dictionary<string, string>
             {

@@ -47,8 +47,8 @@
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes"], "Labels": ["法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡", "", "", "", "功法", "", "伤势", "", "盾"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes", "Response"], "Labels": ["法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡", "", "", "", "功法", "", "伤势", "", "盾", "Shoes", "响应卡"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "HasKeyword(ctx, self.m_Self, \"{Keyword}\")"
@@ -65,8 +65,8 @@
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes"], "Labels": ["法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡", "", "", "", "功法", "", "伤势", "", "盾"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes", "Response"], "Labels": ["法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡", "", "", "", "功法", "", "伤势", "", "盾", "Shoes", "响应卡"],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "ctx.EventSourceCard ~= nil and HasKeyword(ctx, ctx.EventSourceCard, \"{Keyword}\")"

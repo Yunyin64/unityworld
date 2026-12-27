@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityWorld.Game.Data;
 using Xianxia.Client.Battle;
@@ -7,13 +8,23 @@ using Xianxia.Client.Exploration;
 
 namespace Xianxia.Client.UI.Exploration;
 
-/// <summary>跟随人物的战后短句。仅新伤名称接受悬停，不阻断安排行动。</summary>
+/// <summary>跟随人物的行动短句。新伤和掉落可悬停读卡，不阻断安排行动。</summary>
 public partial class CombatNotice : PanelContainer
 {
     private ExplorationMap map = null!;
     private Control seat = null!;
     private double left = 7;
     private bool reading;
+
+    internal void Open(string message, ExplorationMap localMap, CharacterCell cell)
+    {
+        map = localMap;
+        seat = cell.GetNode<Control>("Seat");
+        GetNode<Label>("Text/Story").Text = message;
+        GetNode<Control>("Text/Wounds").Hide();
+        GetNode<Control>("Text/Drops").Hide();
+        FollowActor();
+    }
 
     internal void Open(BattleOutcome outcome, ExplorationMap localMap, CharacterCell cell)
     {
@@ -27,36 +38,44 @@ public partial class CombatNotice : PanelContainer
             _ => $"{actor}与{opponent}交手，未分胜负。"
         };
         var wounds = GetNode<HFlowContainer>("Text/Wounds");
+        var drops = GetNode<HFlowContainer>("Text/Drops");
         wounds.Visible = outcome.Wounds.Count > 0;
-        if (wounds.Visible)
+        drops.Visible = outcome.Drops.Count > 0;
+        if (wounds.Visible || drops.Visible)
         {
             var art = new ObserverArtCatalog();
-            wounds.AddChild(new Label { Text = "新伤", ThemeTypeVariation = "InverseBody", MouseFilter = MouseFilterEnum.Ignore });
-            foreach (var group in outcome.Wounds.GroupBy(w => w.DefineId))
-            {
-                var card = CardDefineMgr.Instance.Get(group.Key);
-                var tip = CardTipData.Definition(card, art.Card(card.ID), art, card.GetShape(), null, PlayerLoadoutAttributes.RewardName);
-                int count = group.Count();
-                var name = new Label
-                {
-                    Text = count == 1 ? tip.Title : $"{tip.Title} ×{count}",
-                    ThemeTypeVariation = "AccentReading", MouseFilter = MouseFilterEnum.Pass,
-                    MouseDefaultCursorShape = CursorShape.Help
-                };
-                name.MouseEntered += () =>
-                {
-                    reading = true;
-                    DetailTips.ShowCard(name, $"wound/{card.ID}", tip);
-                };
-                name.MouseExited += () =>
-                {
-                    reading = false;
-                    DetailTips.Hide(name);
-                };
-                wounds.AddChild(name);
-            }
+            if (wounds.Visible) ShowCards(wounds, "新增伤势", outcome.Wounds.Select(w => w.DefineId), art);
+            if (drops.Visible) ShowCards(drops, $"{opponent}掉落了", outcome.Drops, art);
         }
         FollowActor();
+    }
+
+    private void ShowCards(HFlowContainer row, string prefix, IEnumerable<string> ids, ObserverArtCatalog art)
+    {
+        row.AddChild(new Label { Text = prefix, ThemeTypeVariation = "InverseBody", MouseFilter = MouseFilterEnum.Ignore });
+        foreach (var group in ids.GroupBy(id => id))
+        {
+            var card = CardDefineMgr.Instance.Get(group.Key);
+            var tip = CardTipData.Definition(card, art.Card(card.ID), art, card.GetShape(), null, PlayerLoadoutAttributes.RewardName);
+            int count = group.Count();
+            var name = new Label
+            {
+                Text = count == 1 ? tip.Title : $"{tip.Title} ×{count}",
+                ThemeTypeVariation = "AccentReading", MouseFilter = MouseFilterEnum.Pass,
+                MouseDefaultCursorShape = CursorShape.Help
+            };
+            name.MouseEntered += () =>
+            {
+                reading = true;
+                DetailTips.ShowCard(name, $"combat/{card.ID}", tip);
+            };
+            name.MouseExited += () =>
+            {
+                reading = false;
+                DetailTips.Hide(name);
+            };
+            row.AddChild(name);
+        }
     }
 
     /// <summary>缩放地图时随人物重新定位，读卡时保留提示，打开下一项行动就让出画面。</summary>

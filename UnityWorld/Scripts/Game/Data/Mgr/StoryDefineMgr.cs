@@ -19,6 +19,13 @@ namespace UnityWorld.Game.Data
         {
             options.Clear();
             LoadPath<StoryBaseDefine>(path, Register, SearchOption.AllDirectories);
+            // 目标可在其他文件中。按事件总线的大小写规则建立映射，重复配置不能覆盖前一条。
+            foreach (var story in GetAll())
+                foreach (var trigger in story.Triggers)
+                {
+                    ArgumentException.ThrowIfNullOrWhiteSpace(trigger.Event, $"{story.ID}.Triggers.Event");
+                    story.TriggerTargets.Add(trigger.Event, GetRequired(trigger.StoryId));
+                }
             BuildMergedOptions();
         }
 

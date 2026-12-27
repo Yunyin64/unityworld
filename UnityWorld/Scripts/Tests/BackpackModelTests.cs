@@ -27,17 +27,16 @@ namespace UnityWorld.Tests
             BackpackScanMode mode = BackpackScanMode.TopDown, BackpackCell mainCell = default)
         {
             var npc = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "geometry-test", InitStat = new() { ["QiXue"] = 10, ["TiPo"] = 10, ["QiGan"] = 10, ["LingJi"] = 10, ["ShenShi"] = 10, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10 } });
-            var main = AddGongFa(npc, width, height, nextLevel);
+            var main = AddGongFa(npc, width, height, nextLevel, mainCell);
             var method = CultivationDefineMgr.Instance.Get(main.DefineId);
             method.ScanMode = mode;
-            method.BackpackLevels[0].MainCardCells = [mainCell];
             npc.SelectMainGongFa(main.Id);
             return npc;
         }
 
-        private static Card AddGongFa(Npc npc, int width, int height, BackpackLevelDefine? nextLevel = null)
+        private static Card AddGongFa(Npc npc, int width, int height, BackpackLevelDefine? nextLevel = null, BackpackCell mainCell = default)
         {
-            var firstLevel = new BackpackLevelDefine { Level = 1, Width = width, Height = height, MainCardCells = [new(0, 0)] };
+            var firstLevel = new BackpackLevelDefine { Level = 1, Width = width, Height = height, MainCardCells = [mainCell] };
             var gongFa = RegisterGongFa(PracticePath.None, nextLevel == null ? [firstLevel] : [firstLevel, nextLevel]);
             var instance = npc.GainCard(gongFa.ID);
             GongFaMgr.Instance.InstantiateFromDefine(instance.Id, gongFa);
@@ -47,19 +46,39 @@ namespace UnityWorld.Tests
         internal static CultivationDefine RegisterGongFa(PracticePath path, params BackpackLevelDefine[] levels) =>
             RegisterGongFa(path, "1", levels);
 
-        // 扫描样本自带形状。固定格和形状分开提供，装配时才能发现两者不符。
+        // 夹具用指定的盘面生成独立形状，正式逻辑仍从卡形推导固定格。
         internal static CultivationDefine RegisterGongFa(PracticePath path, string shapeId, params BackpackLevelDefine[] levels)
         {
             var id = $"backpack-test-gongfa-{++_gongFaSequence}";
             var layout = levels[0];
             var card = new CardDefine { ID = id, DisplayName = $"测试功法 {layout.Width}×{layout.Height}", SizeShape = shapeId, Keywords = ["Passive"] };
+            string RegisterShape(BackpackLevelDefine board)
+            {
+                var (q, r) = BackpackCoordinates.ToAxial(board.ScanCenter ?? board.MainCardCells[0]);
+                BackpackCell Offset(BackpackCell cell)
+                {
+                    var (x, y) = BackpackCoordinates.ToAxial(cell);
+                    return new(x - q, y - r);
+                }
+                var valid = board.ValidCells.Count > 0 ? board.ValidCells :
+                    Enumerable.Range(0, board.Height).SelectMany(y => Enumerable.Range(0, board.Width)
+                        .Select(x => new BackpackCell(x, y))).ToList();
+                var shape = new ShapeDefine { ID = $"{id}-{board.Level}", Type = ShapeType.Backpack,
+                    Cells = valid.Select(Offset).ToList() };
+                foreach (var cell in board.EquipmentCells.Select(Offset))
+                    shape.CellOverrides.Add(new() { X = cell.X, Y = cell.Y, IsEquipCell = true });
+                ShapeDefineMgr.Instance.AddDefine(shape, nameof(BackpackModelTests));
+                return shape.ID;
+            }
             var gongFa = new CultivationDefine
             {
                 ID = id,
                 DisplayName = card.DisplayName,
                 PathType = path,
                 ScanMode = BackpackScanMode.TopDown,
-                BackpackLevels = [.. levels]
+                BackpackShape = RegisterShape(layout),
+                BackpackLevels = levels.Skip(1).Select(l => new BackpackShapeLevel
+                    { Level = l.Level, BackpackShape = RegisterShape(l) }).ToList()
             };
 
             // 通过正式索引和装配入口建立引用，同时让夹具自己提供卡牌及功法定义。
@@ -86,6 +105,7 @@ namespace UnityWorld.Tests
         {
             _assertions = 0;
             HexCoordinates();
+            PlacementQueries();
             ScanDefinitions();
             ScanLoadouts();
             Layouts();
@@ -107,25 +127,42 @@ namespace UnityWorld.Tests
             method.ScanMode = (BackpackScanMode)99;
             Reject(() => method.GetBackpackDefinition(1), "未定义的扫法");
             method.ScanMode = BackpackScanMode.Outward;
-            Check(method.GetBackpackDefinition(1).ScanCenter == new BackpackCell(2, 2), "默认单格即圆心");
-            var first = new BackpackLevelDefine { Width = 6, Height = 4, MainCardCells = [new(1, 1), new(2, 1)] };
-            method.BackpackLevels = [first, new() { Level = 2, Width = 4, Height = 6,
-                MainCardCells = [new(1, 2), new(2, 2)], ScanCenter = new(1, 2) }];
-            Reject(() => method.GetBackpackDefinition(1), "多格本体必须选圆心");
-            first.ScanCenter = new(2, 1);
+            Reject(() => method.GetBackpackDefinition(1), "一级缺少形状");
+            method = RegisterGongFa(PracticePath.None, "2",
+                new() { Width = 6, Height = 4, MainCardCells = [new(2, 1)] },
+                new() { Level = 2, Width = 4, Height = 6, MainCardCells = [new(1, 2)] });
+            method.ScanMode = BackpackScanMode.Outward;
             var one = method.GetBackpackDefinition(1).Clone();
             var two = method.GetBackpackDefinition(2);
             Check(one.GetValidCells().Count == 24 && one.ScanCenter == new BackpackCell(2, 1) &&
-                two.ScanCenter == new BackpackCell(1, 2) && method.ScanMode == BackpackScanMode.Outward,
-                "等级只改变布局和圆心，两格可选右格");
-            first.MainCardCells = [new(2, 1), new(1, 2)];
-            first.ScanCenter = new(1, 1);
-            Reject(() => method.GetBackpackDefinition(1), "空角不能当圆心");
-            Check(one.MainCardCells[0] == new BackpackCell(1, 1) && one.ScanCenter == new BackpackCell(2, 1),
-                "修改原定义不影响已解析的布局");
+                two.ScanCenter == new BackpackCell(1, 2) && two.MainCardCells.SequenceEqual([new(1, 2), new(2, 2)]),
+                "各级共用扫法，双格卡按零点对齐");
+            Reject(() => method.GetBackpackDefinition(3), "未配置等级");
+            method.BackpackLevels.Add(new() { Level = 1, BackpackShape = method.BackpackShape });
+            Reject(() => method.GetBackpackDefinition(1), "重复一级");
+            method.BackpackLevels[1].Level = 2;
+            Reject(() => method.GetBackpackDefinition(2), "重复额外等级");
+            method.BackpackLevels.RemoveAt(1);
+            var level = method.BackpackLevels[0];
+            string saved = level.BackpackShape;
+            foreach (string bad in new[] { "missing", "1", "" })
+            {
+                level.BackpackShape = bad;
+                Reject(() => method.GetBackpackDefinition(2), "缺失或用途错误的二级形状");
+            }
+            level.BackpackShape = saved;
+            var shape = ShapeDefineMgr.Instance.Get(saved);
+            shape.CellOverrides.Add(new() { X = 1, Y = 0, IsEquipCell = true });
+            Reject(() => method.GetBackpackDefinition(2), "装备格压住主卡");
+            shape.CellOverrides.Clear();
+            shape.Cells.Remove(new(1, 0));
+            Reject(() => method.GetBackpackDefinition(2), "二级缺格");
+            Check(two.MainCardCells.Count == 2 && two.GetValidCells().Count == 24, "修改定义不影响已解析的布局");
+            shape.Cells.Add(new(1, 0));
 
             var rows = RegisterGongFa(PracticePath.Ling, new BackpackLevelDefine { Width = 5, Height = 5, MainCardCells = [new(2, 2)] });
-            var columns = RegisterGongFa(PracticePath.Ling, rows.BackpackLevels[0].Clone());
+            var columns = RegisterGongFa(PracticePath.Ling, rows.GetBackpackDefinition(1));
+            columns.BackpackShape = rows.BackpackShape;
             columns.ScanMode = BackpackScanMode.LeftToRight;
             Check(rows.DisplayName == columns.DisplayName && rows.ID != columns.ID &&
                 CultivationDefineMgr.Instance.Get(rows.ID).ScanMode == BackpackScanMode.TopDown &&
@@ -135,7 +172,8 @@ namespace UnityWorld.Tests
 
         private static void ScanLoadouts()
         {
-            var main = RegisterGongFa(PracticePath.None, "2", new BackpackLevelDefine
+            ShapeDefineMgr.Instance.AddDefine(new() { ID = "right-pivot", Type = ShapeType.Card, Cells = [new(-1, 0), new(0, 0)] }, nameof(BackpackModelTests));
+            var main = RegisterGongFa(PracticePath.None, "right-pivot", new BackpackLevelDefine
             {
                 Width = 6, Height = 4, MainCardCells = [new(1, 1), new(2, 1)], ScanCenter = new(2, 1)
             });
@@ -159,7 +197,7 @@ namespace UnityWorld.Tests
                 ID = "scan-loadout", MainGongFaId = main.ID,
                 InitStat = new() { ["ShenShi"] = 10, ["QiXue"] = 10, ["QiGan"] = 10, ["TiPo"] = 10 },
                 InitGongFa = [new() { DefineId = second.ID, PlacementIndex = 1 }, new() { DefineId = main.ID, PlacementIndex = 2 }],
-                InitCardPlacements = [new() { Key = second.ID, Value = new(1, 1) }, new() { Key = main.ID, Value = new(2, 2) }]
+                InitCardPlacements = [new() { Key = second.ID, Value = new(1, 1) }, new() { Key = main.ID, Value = new(3, 2) }]
             };
             foreach (var kind in new[] { NpcTypes.NpcType.Human, NpcTypes.NpcType.Monster })
             {
@@ -224,6 +262,44 @@ namespace UnityWorld.Tests
                 BackpackCoordinates.Distance(center, new(0, 0)) == 3, "首圈六格，同格零步，左上角三步");
         }
 
+        private static void PlacementQueries()
+        {
+            // 故意逆序建盘。第一行中间有卡，第二行中间是洞，每行最左的一对会压到资源。
+            var board = (from y in new[] { 1, 0 }
+                         from x in new[] { 4, 3, 2, 1, 0 }
+                         where x != 2 || y == 0
+                         select new BackpackCell(x, y)).ToDictionary(c => (c.X, c.Y));
+            bool Occupied(BackpackCell c) => c == new BackpackCell(2, 0);
+            var resources = new HashSet<BackpackCell> { new(0, 0), new(1, 1) };
+            BackpackCell[] pair = [new(0, 0), new(1, 0)];
+            IEnumerable<BackpackPosition> Pairs(BackpackPlacementRule rule) =>
+                BackpackCoordinates.FindPlacements(board, pair, Occupied, rule: rule, hasResource: resources.Contains);
+            BackpackPosition[] empty = [new(4, 1), new(4, 2)];
+            BackpackPosition[] all = [new(1, 1), new(4, 1), new(1, 2), new(4, 2)];
+            Check(Pairs(BackpackPlacementRule.EmptyOnly).SequenceEqual(empty) &&
+                Pairs(BackpackPlacementRule.PreferEmpty).SequenceEqual(empty) &&
+                Pairs(BackpackPlacementRule.AllowResources).SequenceEqual(all),
+                "整牌按中心行列找位，后遇到的纯空位也优先于覆盖资源，卡和空洞始终阻挡");
+            Check(BackpackCoordinates.FindPlacements(board, [new(0, 0)], Occupied, hasResource: resources.Contains)
+                .SequenceEqual([new(2, 1), new(4, 1), new(5, 1), new(1, 2), new(4, 2), new(5, 2)]),
+                "单格形状沿用补灵行列顺序，排除卡、灵元、灵尘和空洞");
+            resources.UnionWith([new(4, 0), new(3, 1)]);
+            Check(!Pairs(BackpackPlacementRule.EmptyOnly).Any() &&
+                Pairs(BackpackPlacementRule.PreferEmpty).SequenceEqual(all),
+                "没有完整纯空落点才返回全部允许覆盖资源的中心");
+
+            var sparse = new[] { new BackpackCell(0, 0), new(2, 0), new(1, 1) }.ToDictionary(c => (c.X, c.Y));
+            Check(BackpackCoordinates.FindPlacements(sparse, [new(-1, 0), new(1, 0)], _ => false)
+                .Single() == new BackpackPosition(2, 1), "空心形状的中心可以是洞");
+            Check(BackpackCoordinates.FindPlacements(sparse, [new(1, 0), new(3, 0)], _ => false)
+                .Single() == new BackpackPosition(0, 1), "不丢弃中心在包外的完整落点");
+            BackpackCell[] diagonal = [new(0, 1), new(0, 0)];
+            Check(BackpackCoordinates.FindPlacements(sparse, diagonal, _ => false, new(0, 1))
+                .Single() == new BackpackPosition(1, 1) &&
+                !BackpackCoordinates.FindPlacements(sparse, diagonal, _ => false, new(0, 1), at: new(3, 1)).Any(),
+                "向上扩包按主包原点算行奇偶，指定原位失败时不自动换位");
+        }
+
         private static void RotatedPlacements()
         {
             var card = new CardDefine { ID = "rotate-l3", SizeShape = "L3" };
@@ -231,18 +307,17 @@ namespace UnityWorld.Tests
             var body = initial;
             var extra = expansion;
             var pivot = new BackpackCell(2, 2);
-            var main = new BackpackLevelDefine { Width = 1, Height = 1 };
+            var main = new BackpackLevelDefine { Width = 1, Height = 1, ValidCells = [new(0, 0)], MainCardCells = [new(0, 0)] };
             BackpackCell[] tips = [new(3, 2), new(2, 3), new(1, 3), new(1, 2), new(1, 1), new(2, 1)];
             Check(Enum.GetValues<BackpackRotation>().Length == 6, "六档朝向");
             foreach (var rotation in Enum.GetValues<BackpackRotation>())
             {
                 var direct = BackpackCoordinates.RotateShape(card, ShapeDefineMgr.Instance.Get, rotation, out var directExtra);
                 Check(body.SequenceEqual(direct) && extra.SequenceEqual(directExtra), $"连续转动与指定 {rotation} 一致");
-                var grab = BackpackCoordinates.Rotate(initial, [initial[1]], rotation).Single();
-                var placed = BackpackCoordinates.GetCells(pivot, body, body, default, grab);
-                var extended = BackpackCoordinates.GetCells(pivot, body, extra, default, grab);
+                var placed = BackpackCoordinates.GetCells(BackpackCoordinates.ToPosition(pivot), body);
+                var extended = BackpackCoordinates.GetCells(BackpackCoordinates.ToPosition(pivot), extra);
                 Check(placed[1] == pivot && placed[2] == tips[(int)rotation] &&
-                    BackpackCoordinates.Distance(placed[0], extended[0]) == 1, "抓取点固定，折角末端和扩展同步转动");
+                    BackpackCoordinates.Distance(placed[0], extended[0]) == 1, "中心固定，折角末端和扩展同步转动");
                 var joined = NpcSystemBackpack.JoinVitalItem(main, pivot, new(3, 3), [new(0, 0)],
                     BackpackCoordinates.Rotate([new(0, 0)], [new(1, 0)], rotation));
                 Check(joined?.Expansion.Single() == tips[(int)rotation], "单格本体的扩展能从六侧接入");
@@ -256,19 +331,30 @@ namespace UnityWorld.Tests
             Check(new InitCardPlacement().Rotation == BackpackRotation.None, "模板缺省朝向为不旋转");
             Reject(() => BackpackCoordinates.Rotate(initial, initial, (BackpackRotation)6), "超过六档");
             Reject(() => BackpackCoordinates.Rotate(initial, initial, (BackpackRotation)(-1)), "负朝向");
-            Reject(() => BackpackCoordinates.GetCells(pivot, initial, initial, default, new(1, 0)), "抓取空角");
+            foreach (var position in new BackpackPosition[] { new(3, 3), new(3, 4), new(0, 0) })
+            foreach (var offsets in new BackpackCell[][] { [new(-1, 0), new(0, 0), new(1, 0)], [new(1, 0), new(2, 0)], [new(-1, 0), new(1, 0)] })
+            {
+                var turned = offsets.ToList();
+                for (int i = 0; i < 6; i++)
+                {
+                    var cells = BackpackCoordinates.GetCells(position, turned);
+                    Check(BackpackCoordinates.CenterAt(cells[0], turned[0]) == position, "奇偶行旋转中心不动");
+                    turned = BackpackCoordinates.Rotate(turned, turned, BackpackRotation.Clockwise60);
+                }
+                Check(turned.SequenceEqual(offsets), "偏心或空心旋转六次复原");
+            }
 
             var npc = CreateNpc();
             var horizontal = npc.GainCard("bp_charge");
             var diagonal = npc.GainCard("bp_charge");
-            npc.PlaceBackpackCard(horizontal.Id, 2, 2);
-            npc.PlaceBackpackCard(diagonal.Id, 5, 2, BackpackRotation.Clockwise60);
+            npc.PlaceBackpackCard(horizontal.Id, 3, 2);
+            npc.PlaceBackpackCard(diagonal.Id, 6, 3, BackpackRotation.Clockwise60);
             var layout = npc.GetBackpackSnapshot();
             var entryCopy = layout.PlacedCards.Single(entry => entry.CardId == diagonal.Id);
             Check(entryCopy.Rotation == BackpackRotation.Clockwise60 &&
                 entryCopy.OccupiedCells.SequenceEqual([new(4, 1), new(5, 2), new(5, 3)]), "奇数起行的右下三格");
             Check(layout.GetRotation(horizontal.Id) == BackpackRotation.None, "同定义横放与斜放互不影响");
-            Check(!npc.PlaceBackpackCard(diagonal.Id, 5, 2, BackpackRotation.None).Success, "转回横放越界");
+            Check(!npc.PlaceBackpackCard(diagonal.Id, 6, 3, BackpackRotation.None).Success, "转回横放越界");
             var battle = Snapshot(npc);
             Check(battle.Backpack.GetCardRotation(diagonal.Id) == BackpackRotation.Clockwise60 &&
                 battle.Backpack.GetCardCells(diagonal.Id).SequenceEqual(entryCopy.OccupiedCells), "战斗使用最终朝向和占格");
@@ -284,7 +370,7 @@ namespace UnityWorld.Tests
         {
             var world = CreateNpc();
             var source = world.GainCard("bp_charge");
-            world.PlaceBackpackCard(source.Id, 2, 2, BackpackRotation.Clockwise60);
+            world.PlaceBackpackCard(source.Id, 3, 3, BackpackRotation.Clockwise60);
             var blocker = Place(world, "bp_focus", 3, 1);
             var scene = new CombatStage();
             scene.Init(734, [(world, CombatTeam.TeamA), (CreateNpc(), CombatTeam.TeamB)], 100);
@@ -298,12 +384,12 @@ namespace UnityWorld.Tests
                 Check(combat.SlideStageCard(Find(combat, source), StageCardSlideType.Right), "旋转后的卡可以平移");
                 var layout = combat.Backpack.GetLayoutSnapshot();
                 var moved = layout.PlacedCards.Single(entry => entry.CardId == source.Id);
-                Check(moved.Rotation == BackpackRotation.Clockwise60 && moved.Position == new BackpackPosition(3, 2) &&
+                Check(moved.Rotation == BackpackRotation.Clockwise60 && moved.Position == new BackpackPosition(4, 3) &&
                     moved.OccupiedCells.SequenceEqual([new(2, 1), new(3, 2), new(3, 3)]),
                     "平移只改变本场实际格，朝向保持斜放");
                 Check(combat.Backpack.CardAt(new(1, 1)) == null && combat.Backpack.CardAt(new(2, 1)) == source.Id &&
                     combat.Backpack.CardAt(new(3, 1)) == blocker.Id &&
-                    world.GetBackpackCardPosition(source.Id) == new BackpackPosition(2, 2), "战中邻接与战前摆放各自使用实际格");
+                    world.GetBackpackCardPosition(source.Id) == new BackpackPosition(3, 3), "战中邻接与战前摆放各自使用实际格");
 
                 var auto = combat.Backpack.FindPlacement(source, true);
                 Check(auto.Count == 3 && auto.Select(cell => cell.Y).Distinct().Count() == 1, "自动寻位采用初始横条");
@@ -328,7 +414,7 @@ namespace UnityWorld.Tests
             Check(!a.UnassignCard(main).Success, "取消主功法");
             Check(a.GetFieldIds().Contains(main) && !a.GetReserveIds().Contains(main) &&
                 a.GetBackpackCardPosition(main).HasValue, "拒绝后主功法仍在原位，不能被写进候补");
-            var card = Place(a, "bp_charge", 2, 1);
+            var card = Place(a, "bp_charge", 3, 1);
             Check(a.GetFieldSize() == 4, "三格卡占三SP，主卡占一SP");
             Check(!a.PlaceBackpackCardInternal(card.Id, 0, 0).Success, "覆盖主功法");
             Check(!a.PlaceBackpackCardInternal(card.Id, 5, 4).Success, "越界");
@@ -363,8 +449,8 @@ namespace UnityWorld.Tests
             badDefinition.MainCardCells.Add(new(0, 0));
             Reject(() => badDefinition.GetValidCells(), "固定格重复");
             var badShape = StageCard.CreateFromData(card);
-            badShape.BaseData.Shape.RemoveAt(0);
-            Check(!NpcSystemCard.ValidateCard(badShape).Success, "实例的空形状或非归零形状非法");
+            badShape.BaseData.Shape.Clear();
+            Check(!NpcSystemCard.ValidateCard(badShape).Success, "实例的空形状非法");
             badShape = StageCard.CreateFromData(card);
             badShape.BaseData.ManaCost[ElementType.Jin] = 2;
             Check(NpcSystemCard.ValidateCard(badShape).Success, "修复卡形后可以通过校验");
@@ -391,9 +477,10 @@ namespace UnityWorld.Tests
         private static void IsolationAndCarry()
         {
             var world = CreateNpc();
-            var card = Place(world, "bp_charge", 2, 0, BackpackRotation.Clockwise60);
+            var card = Place(world, "bp_charge", 2, 1, BackpackRotation.Clockwise60);
             var a = Snapshot(world);
             var b = Snapshot(world);
+            a.Backpack.ManaDustEnabled = true;
             var ca = Find(a, card);
             var cb = Find(b, card);
             a.Backpack.PlaceMana(new(1, 0), ElementType.Jin);
@@ -420,12 +507,12 @@ namespace UnityWorld.Tests
             Check(!a.Backpack.PlaceMana(new(0, 0), ElementType.Jin), "灵元覆盖主卡");
             Check(!a.Backpack.PlaceMana(new(5, 4), ElementType.Jin), "灵元覆盖旧灵元");
             Check(!a.Backpack.IsCardCompleteAt(card.Id, new(2, 1)) && a.Backpack.IsCardCompleteAt(card.Id, new(3, 2)), "最后占格决定扫描完整");
-            ca.BaseData.Keywords.Add("test-only");
+            ca.AddKeyword("test-only");
             ca.BaseData.ManaCost[ElementType.Jin] = 1;
             ca.BaseData.Shape.Clear();
             Check(!card.GetKeywords().Contains("test-only") && !cb.GetKeywords().Contains("test-only") && card.GetManaCost()[ElementType.Jin] == 3 && cb.BaseData.Shape.Count == 3, "CardBaseData私有");
             var beforeInit = StageNpc.CreateStageNpc(world);
-            card.BaseData.Keywords.Add("world-later");
+            card.AddKeyword("world-later");
             world.AssignToReserve(card.Id);
             beforeInit.InitDeck();
             Check(Find(beforeInit, card).BaseData.Shape.Count == 3 && !Find(beforeInit, card).GetKeywords().Contains("world-later"), "创建时快照不受后续世界变更影响");
@@ -457,10 +544,11 @@ namespace UnityWorld.Tests
             Check(bag.AssignManaAt(unusedSource, combat.GetField()) == null && bag.Mana.ContainsKey(unusedSource), "无候选原地保留");
             Check(Find(combat, right).LitCount == 1, "重复扫描不复制资源");
             var other = Snapshot(world);
+            other.Backpack.ManaDustEnabled = true;
             other.Backpack.PlaceMana(source, ElementType.Huo);
             Check(other.Backpack.AssignManaAt(source, other.GetField()) == null, "缺灵但元素不匹配不接收");
             // 策略改由背包实例持有，查询和实际分配必须共用替换后的距离函数。
-            other.Backpack.ManaTargetDistance = (_, cells) => cells[0].X == 3 ? 0 : 10;
+            other.Backpack.ManaTargetDistance = (_, center) => center.X == 3 ? 0 : 10;
             Check(other.Backpack.SelectManaTarget(source, ElementType.Jin, other.GetField()).Id == right.Id, "距离策略可注入");
             Check(other.Backpack.Mana[source].Equals(ElementType.Huo) && Find(other, right).LitCount == 0, "只选目标不改变灵元或点亮");
             var injectedSource = other.Backpack.EmptyCells()[0];
@@ -484,6 +572,7 @@ namespace UnityWorld.Tests
             {
                 scene.PreStart(); scene.Start();
                 var npc = scene.GetCombatants()[world.Id];
+                npc.Backpack.ManaDustEnabled = true;
                 var card = Find(npc, source);
                 void Assign(ElementType element)
                 {
@@ -523,7 +612,7 @@ namespace UnityWorld.Tests
             {
                 var world = CreateNpc();
                 world.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "scan-test"));
-                var worldCard = Place(world, definition, 2, 0,
+                var worldCard = Place(world, definition, 2, definition == "bp_charge" ? 1 : 0,
                     definition == "bp_charge" ? BackpackRotation.Clockwise60 : BackpackRotation.None);
                 var scene = new CombatStage();
                 scene.Init(12345, [(world, CombatTeam.TeamA), (CreateNpc(8, 3), CombatTeam.TeamB)], 100);
@@ -580,7 +669,7 @@ namespace UnityWorld.Tests
                 var a = scene.GetCombatants().Values.First();
                 var b = scene.GetCombatants().Values.Last();
                 var hpA = a.GetHp(); var hpB = b.GetHp();
-                a.GetField()[0].GetKeywords().Add("Zhan");
+                a.GetField()[0].AddKeyword("Zhan");
                 a.ResolveContest(new ContestData { SourceCard = a.GetField()[0], ContestType = sample.Item1, ContestValue = sample.Item2 },
                     new ContestData { SourceCard = b.GetField()[0], ContestType = sample.Item3, ContestValue = sample.Item4 });
                 a.DealDamage(); b.DealDamage();

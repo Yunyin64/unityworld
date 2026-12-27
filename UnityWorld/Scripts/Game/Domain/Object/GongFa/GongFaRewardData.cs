@@ -30,6 +30,15 @@ namespace UnityWorld.Game.Domain
         /// <summary>读取领取当时的卡实例编号。待领时为空，卡牌离手后仍保留领取记录。</summary>
         public int? GetGrantedCardId(int node) => GrantedCardIds.TryGetValue(node, out int id) ? id : null;
 
+        // 已发卡号只证明当时领过。即使卡牌后来离手，也不能退回待领或要求它仍在持卡表里。
+        internal bool HasValidClaim(int node)
+        {
+            if (!Selected.TryGetValue(node, out var selected)) return !GrantedCardIds.ContainsKey(node);
+            if (Modifiers.ContainsKey(node)) return !GrantedCardIds.ContainsKey(node);
+            return Candidates.TryGetValue(node, out var ids) && ids.Contains(selected) &&
+                GrantedCardIds.TryGetValue(node, out int id) && id > 0;
+        }
+
         /// <summary>复制全部节点和候选数组。</summary>
         public GongFaRewardData Clone()
         {

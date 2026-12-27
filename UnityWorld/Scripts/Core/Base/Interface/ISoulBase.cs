@@ -19,6 +19,9 @@ public struct SoulData
     public DateTime BirthTime { get; set; }
     
     private Rng rng { get; }
+
+    // 存档会逐项填入已生成的数值。此处只接入将来使用的随机源，不能用 Guid 重抽灵魂。
+    internal SoulData(Rng random) => rng = random;
     public int NewId() => rng.NewId();
 
     public int Random(int min, int max) => rng.Range(min, max);

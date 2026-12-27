@@ -11,6 +11,13 @@ using UnityWorld.Game.World;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
+if (args.Contains("--world-save-tests"))
+{
+    if (args.Length != 1) throw new ArgumentException("--world-save-tests 必须单独使用。");
+    UnityWorld.Tests.WorldSaveTests.Run();
+    return;
+}
+
 if (args.Contains("--story-option-tests"))
 {
     if (args.Length != 1) throw new ArgumentException("--story-option-tests 必须单独使用。");

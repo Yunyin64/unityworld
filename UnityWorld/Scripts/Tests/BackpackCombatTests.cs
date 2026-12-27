@@ -24,11 +24,11 @@ namespace UnityWorld.Tests
             return npc;
         }
         private static Card Place(Npc npc, string def, int x, int y) => BackpackModelTests.Place(npc, def, x, y);
-        private static CombatStage Scene(Npc a, Npc b, int max = 200, bool reverse = false)
+        private static CombatStage Scene(Npc a, Npc b, int max = 200, bool reverse = false, int seed = 4567)
         {
             var scene = new CombatStage();
             var entries = new[] { (a, CombatTeam.TeamA), (b, CombatTeam.TeamB) };
-            scene.Init(4567, reverse ? entries.Reverse() : entries, max);
+            scene.Init(seed, reverse ? entries.Reverse() : entries, max);
             scene.PreStart(); scene.Start();
             return scene;
         }
@@ -52,11 +52,13 @@ namespace UnityWorld.Tests
         public static void Run()
         {
             _count = 0;
+            ResponseManaAndRecall();
             PassiveLifecycle();
             RowOrder();
             ColumnOrder();
             RingQuota();
             DrawAndCarry();
+            DustSupply(3, [3, 3, 3], enabled: false);
             DustSupply(3, [3, 0, 3]);
             DustSupply(4, [3, 1, 3]);
             DustSupply(6, [3, 3, 3]);
@@ -83,6 +85,41 @@ namespace UnityWorld.Tests
             Console.WriteLine($"BACKPACK_COMBAT_TESTS_OK assertions={_count}");
         }
 
+        private static void ResponseManaAndRecall()
+        {
+            var npc = Npc();
+            var first = Place(npc, "bp_focus", 1, 0);
+            var second = Place(npc, "bp_focus", 2, 0);
+            second.BaseData.ManaCost = new() { [ElementType.None] = 1 };
+            var scene = Scene(npc, Npc());
+            var card = Card(scene, npc, first);
+            var other = Card(scene, npc, second);
+            var owner = card.Owner;
+            owner.Backpack.ManaDustEnabled = true;
+            var position = owner.Backpack.GetCardPosition(card.Id)!.Value;
+            int sp = owner.GetSp();
+            // 只替换局内测试实例，复用凝神护体的真实 Lua 和普通装配入口。
+            CardMgr.Instance.KeywordSystem.Initialize(card, ["Response", "FaShu"]);
+            card.env["ResponseTrigger"] = "OnShieldExhausted";
+            card.CallMainKeyword("OnCardPreStart", new APIContext { SourceCard = card, Caster = owner, Scene = scene });
+            var source = new BackpackCell(3, 0);
+            Check(owner.Backpack.PlaceMana(source, ElementType.Jin) &&
+                owner.Backpack.AssignManaAt(source, owner.GetField()) == card && owner.Backpack.HasManaDust(source),
+                "响应指定金优先于近处通用，原格留下软尘");
+            Check(!card.TryChargeMana(ElementType.Jin) && other.LitCount == 0 && !card.HasScanOpportunity,
+                "满灵不能超收，不提供末格入口");
+            To(scene, 50);
+            Check(card.LitCount == 1 && card.UseCount == 0 && owner.GetSp() == sp, "换轮保留满灵与占格");
+            Check(card.StripAssignedMana(1, ElementType.Jin) == 1 && !card.HasActivationResources() &&
+                card.TryChargeMana(ElementType.Jin), "剥离恢复真实缺口");
+            Check(owner.TryRecall(card) && card.LitCount == 0 && owner.GetSp() == sp - 1, "召回清空待命并归还 SP");
+            owner.ChangeShield(1);
+            owner.ChangeShield(-1);
+            Check(owner.TryDeploy(card, position) && card.LitCount == 0 && card.UseCount == 0 && owner.GetSp() == sp,
+                "候补不响应，部署不带入旧蓄灵");
+            scene.Cleanup();
+        }
+
         private static void PassiveLifecycle()
         {
             var a = Npc(); var b = Npc(8, 3); var scene = Scene(a, b);
@@ -99,7 +136,7 @@ namespace UnityWorld.Tests
             card.ScanLuaHooks();
             var keyword = (NLua.LuaTable)lua.DoString("return {OnTick=function(card,ctx) card.env.keywordTicks=(card.env.keywordTicks or 0)+1 end}")[0];
             KeywordMgr.Instance.RegisterKeyword(new() { ID = "BackpackPassiveTest", Script = "BackpackCombatTests.cs" }, keyword);
-            card.BaseData.Keywords.Add("BackpackPassiveTest");
+            card.AddKeyword("BackpackPassiveTest");
             owner.AddModifier("Affinity_Jin_Up");
             var modifier = owner.GetAllModifiers().Single(mod => mod.DefineId == "Affinity_Jin_Up");
             modifier.env = (NLua.LuaTable)lua.DoString("return {OnTick=function(self,ctx) self.ticks=(self.ticks or 0)+1 end}")[0];
@@ -141,7 +178,11 @@ namespace UnityWorld.Tests
             Check(npc.ShieldValue == 2, "无拼点一次Apply");
             scene.Cleanup();
 
-            // A 缺灵、B/C 满：B 使用，C 仍保持点亮。
+            // 只有拼点卡竞争同批机会。A 缺灵、B/C 满，B 使用，C 保持点亮。
+            a = Npc();
+            ca = Place(a, "bp_attack", 1, 0);
+            cb = Place(a, "bp_attack", 2, 0);
+            cc = Place(a, "bp_attack", 3, 0);
             scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             Light(npc, Card(scene, a, cb)); Light(npc, Card(scene, a, cc));
             To(scene, 10);
@@ -151,6 +192,7 @@ namespace UnityWorld.Tests
             // 左灵元先点亮右卡；本行机会用完仍继续扫描右灵元。
             a = Npc(); b = Npc(8, 3); ca = Place(a, "bp_focus", 2, 0); cb = Place(a, "bp_focus", 4, 0);
             scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
+            npc.Backpack.ManaDustEnabled = true;
             npc.Backpack.PlaceMana(new(1, 0), ElementType.Jin);
             npc.Backpack.PlaceMana(new(5, 0), ElementType.Jin);
             To(scene, 10);
@@ -161,7 +203,7 @@ namespace UnityWorld.Tests
             scene.Cleanup();
 
             // 跨行卡最后一格才可用；旧关键词/Ready/CD 不能提前发动。
-            a = Npc(); b = Npc(8, 3); ca = BackpackModelTests.Place(a, "bp_charge", 2, 0, BackpackRotation.Clockwise60);
+            a = Npc(); b = Npc(8, 3); ca = BackpackModelTests.Place(a, "bp_charge", 2, 1, BackpackRotation.Clockwise60);
             scene = Scene(a, b); npc = scene.GetCombatants()[a.Id]; var active = Card(scene, a, ca);
             Light(npc, active);
             To(scene, 29); Check(active.UseCount == 0 && npc.PendingSlot == null, "点亮后等待扫描最后一格才发动");
@@ -193,6 +235,7 @@ namespace UnityWorld.Tests
                 try
                 {
                     var owner = scene.GetCombatants()[a.Id];
+                    owner.Backpack.ManaDustEnabled = true;
                     var source = new BackpackCell(1, earlier ? 1 : 3);
                     owner.Backpack.PlaceMana(source, ElementType.Jin);
                     To(scene, 20);
@@ -245,12 +288,13 @@ namespace UnityWorld.Tests
             KeywordMgr.Instance.RegisterKeyword(keyword, hooks);
             var a = Npc(5, 5, mode: BackpackScanMode.Outward, mainCell: new(2, 2));
             var first = Place(a, "bp_focus", 1, 1);
-            first.BaseData.Keywords = [keyword.ID];
+            CardMgr.Instance.KeywordSystem.Initialize(first, [keyword.ID]);
             var second = Place(a, "bp_focus", 2, 1);
-            second.BaseData.Keywords = ["FaBao"];
+            CardMgr.Instance.KeywordSystem.Initialize(second, ["FaBao"]);
             var last = Place(a, "bp_focus", 1, 2);
             var scene = Scene(a, Npc());
             var probe = Card(scene, a, first);
+            Check(probe.HasScanOpportunity && probe.HasActiveAbility, "自定义主词按实际末格入口蓄灵");
             var artifact = Card(scene, a, second);
             var frozen = Card(scene, a, last);
             var events = new List<string>();
@@ -287,7 +331,7 @@ namespace UnityWorld.Tests
             }
         }
 
-        private static void DustSupply(int free, int[] expected)
+        private static void DustSupply(int free, int[] expected, bool enabled = true)
         {
             var a = Npc(draw: 3);
             a.Stats.AddModifier("SpMax", StatModifier.Override(29, "软尘布局验收"));
@@ -297,6 +341,7 @@ namespace UnityWorld.Tests
             try
             {
                 var owner = scene.GetCombatants()[a.Id];
+                owner.Backpack.ManaDustEnabled = enabled;
                 var actual = new List<int> { owner.Backpack.Mana.Count };
                 int mp = owner.GetMp();
                 for (int round = 2; round <= 3; round++)
@@ -308,7 +353,7 @@ namespace UnityWorld.Tests
                         "当轮只为实际落格扣 MP，软尘占满时没有耗灵伤");
                 }
                 Check(actual.SequenceEqual(expected), $"留 {free} 格，前三轮实补 {string.Join("、", actual)}");
-                Console.WriteLine($"DUST_SUPPLY free={free} draws={string.Join(",", actual)}");
+                Console.WriteLine($"DUST_SUPPLY free={free} draws={string.Join(",", actual)} enabled={enabled}");
             }
             finally { scene.Cleanup(); }
         }
@@ -317,11 +362,12 @@ namespace UnityWorld.Tests
         {
             var a = Npc();
             var moving = Place(a, "bp_focus", 1, 1);
-            var receiver = BackpackModelTests.Place(a, "bp_charge", 4, 2, BackpackRotation.Clockwise60);
+            var receiver = BackpackModelTests.Place(a, "bp_charge", 4, 3, BackpackRotation.Clockwise60);
             var scene = Scene(a, Npc());
             try
             {
                 var owner = scene.GetCombatants()[a.Id];
+                owner.Backpack.ManaDustEnabled = true;
                 var card = Card(scene, a, moving);
                 var cells = new BackpackCell[] { new(1, 0), new(3, 1), new(5, 1) };
                 foreach (var cell in cells)
@@ -331,9 +377,10 @@ namespace UnityWorld.Tests
                 }
                 Check(owner.SlideStageCard(card, StageCardSlideType.Right) && owner.Backpack.CardAt(cells[2]) == card.Id,
                     "卡滑过尘格，可停在带尘的终点");
+                var empty = owner.Backpack.EmptyCells();
                 var wound = owner.AddWound("bp_wound_small");
                 owner.DealFieldChange();
-                Check(owner.Backpack.GetCardCells(wound.Id).SequenceEqual([new BackpackCell(2, 0)]) &&
+                Check(empty.Contains(owner.Backpack.GetCardCells(wound.Id).Single()) &&
                     cells.All(owner.Backpack.HasManaDust), "伤口优先落在无资源的空格，原有软尘保留");
                 card.TryChargeMana(ElementType.Jin);
                 To(scene, 20);
@@ -365,7 +412,7 @@ namespace UnityWorld.Tests
             var replay = Scene(a, b, reverse: true); To(replay, 50);
             Check(trace.SequenceEqual(replay.TraceLog), "相同种子布局可重放且交换注册顺序结果不变"); replay.Cleanup();
 
-            a = Npc(); b = Npc(8, 3); var c = BackpackModelTests.Place(a, "bp_charge", 2, 0, BackpackRotation.Clockwise60); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
+            a = Npc(); b = Npc(8, 3); var c = BackpackModelTests.Place(a, "bp_charge", 2, 1, BackpackRotation.Clockwise60); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             var card = Card(scene, a, c); Light(npc, card, 2);
             npc.Backpack.PlaceMana(new(3, 4), ElementType.Huo);
             To(scene, 50); Check(card.LitCount == 2 && npc.Backpack.Mana.ContainsKey(new(3, 4)) && card.UseCount == 0, "2/3与无目标灵元跨轮保留");
@@ -431,16 +478,62 @@ namespace UnityWorld.Tests
             scene.Cleanup();
         }
 
+        private static void RandomWoundPlacement()
+        {
+            // 首行是 功法 □ □ 挡 □ □，下一行只留散格。横向重伤只有两个完整落点。
+            var a = Npc(6, 2);
+            Place(a, "bp_focus", 3, 0);
+            foreach (int column in new[] { 1, 3, 5 }) Place(a, "bp_focus", column, 1);
+            var b = Npc();
+            var seen = new HashSet<int>();
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                var random = new SoulData(seed);
+                int x = random.Random(0, 2) == 0 ? 1 : 4;
+                int next = random.Random(0, 100000);
+                foreach (bool covered in new[] { false, true })
+                foreach (bool record in new[] { false, true })
+                {
+                    var scene = Scene(a, b, seed: seed);
+                    try
+                    {
+                        scene.EnablePresentationRecording(record);
+                        var owner = scene.GetCombatants()[a.Id];
+                        var bag = owner.Backpack;
+                        if (covered)
+                        {
+                            bag.ManaDustEnabled = true;
+                            bag.PlaceMana(new(1, 0), ElementType.Jin);
+                            bag.PlaceMana(new(4, 0), ElementType.Dust);
+                        }
+                        var wound = owner.AddWound("bp_wound_wide");
+                        owner.DealFieldChange();
+                        var cells = bag.GetCardCells(wound.Id);
+                        seen.Add(cells[0].X);
+                        Check(cells.SequenceEqual([new BackpackCell(x, 0), new BackpackCell(x + 1, 0)]) &&
+                            scene.RandomIndex(100000) == next, "每个完整位置一票，开关录像都只抽一次");
+                        if (covered)
+                            Check(bag.Mana.Count == 1 && bag.Mana.ContainsKey(new(x == 1 ? 4 : 1, 0)),
+                                "灵元与软尘同池随机，只移除落点上的资源");
+                    }
+                    finally { scene.Cleanup(); }
+                }
+            }
+            Check(seen.SetEquals([1, 4]), "不同种子覆盖左右两个落点");
+        }
+
         private static void Wounds()
         {
+            RandomWoundPlacement();
             var a = Npc(); var b = Npc(8, 3); var scene = Scene(a, b); var npc = scene.GetCombatants()[a.Id];
-            var dust = new BackpackCell(1, 0);
-            foreach (var cell in npc.Backpack.EmptyCells())
-                npc.Backpack.PlaceMana(cell, cell == dust ? ElementType.Dust : ElementType.Jin);
+            npc.Backpack.ManaDustEnabled = true;
+            var open = npc.Backpack.EmptyCells();
+            var dust = open[new SoulData(4567).Random(0, open.Count)];
+            foreach (var cell in open) npc.Backpack.PlaceMana(cell, cell == dust ? ElementType.Dust : ElementType.Jin);
             var before = npc.Backpack.Mana.Count; var wound = npc.AddWound("bp_wound_small"); npc.DealFieldChange();
             Check(npc.Backpack.Mana.Count == before - 1 && npc.GetSp() == 2 &&
                 npc.Backpack.GetCardCells(wound.Id).SequenceEqual([dust]) && !npc.Backpack.Mana.ContainsKey(dust),
-                "没有纯空格时，伤口落在第一个可让位的格上并清除软尘");
+                "没有纯空格时，单格伤口按本场种子抽中软尘并清除");
             Check(wound.env != null && wound.Phase == StageCardPhase.Active && wound.ApplyCount == 0 && wound.Ticks.ContainsKey("Main"), "空被动伤口初始化并占格，无开场Apply");
             Check(npc.Backpack.GetCardPosition(wound.Id) == BackpackCoordinates.ToPosition(npc.Backpack.Placements[wound.Id][0]), "动态伤口位置归本场布局");
             var wide = npc.AddWound("bp_wound_wide"); npc.DealFieldChange(); var cells = npc.Backpack.Placements[wide.Id];
@@ -450,10 +543,14 @@ namespace UnityWorld.Tests
             a = Npc(); b = Npc(8, 3); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
             npc.Backpack.PlaceMana(new(1, 0), ElementType.Jin);
             wide = npc.AddWound("bp_wound_wide"); npc.DealFieldChange();
-            Check(npc.Backpack.Placements[wide.Id].SequenceEqual(new BackpackCell[] { new(2, 0), new(3, 0) }) && npc.Backpack.Mana.ContainsKey(new(1, 0)), "优先完整纯空位，保留更靠左的灵元"); scene.Cleanup();
+            cells = npc.Backpack.Placements[wide.Id];
+            Check(cells.Count == 2 && cells[0].Y == cells[1].Y && cells[1].X == cells[0].X + 1 &&
+                npc.Backpack.Mana.ContainsKey(new(1, 0)), "优先完整纯空位，保留更靠左的灵元"); scene.Cleanup();
 
-            a = Npc(); b = Npc(8, 3); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
-            foreach (var cell in npc.Backpack.EmptyCells().Where(c => c != new BackpackCell(1, 0))) npc.Backpack.PlaceMana(cell, ElementType.Jin);
+            a = Npc(3, 4);
+            for (int y = 1; y < 4; y++) Place(a, "bp_focus", 1, y);
+            b = Npc(8, 3); scene = Scene(a, b); npc = scene.GetCombatants()[a.Id];
+            npc.Backpack.PlaceMana(new(2, 0), ElementType.Jin);
             before = npc.Backpack.Mana.Count; wide = npc.AddWound("bp_wound_wide"); npc.DealFieldChange();
             Check(npc.Backpack.Placements[wide.Id].SequenceEqual(new BackpackCell[] { new(1, 0), new(2, 0) }) && npc.Backpack.Mana.Count == before - 1, "一空格加一灵元可放完整两格伤口，仅替代一个灵元"); scene.Cleanup();
 

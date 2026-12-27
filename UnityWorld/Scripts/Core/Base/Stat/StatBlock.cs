@@ -16,6 +16,23 @@ namespace UnityWorld.Core
         public static readonly StatBlock Empty = new();
         private readonly Dictionary<string, StatEntry> _stats = new();
 
+        // 只保留底数和独立来源。特质由本局的持有表还原，公式、观察值和最终值缓存都重新计算。
+        internal sealed record SavedEntry(float AddValue, StatModifier[] Modifiers);
+
+        internal Dictionary<string, SavedEntry> SaveEntries() => _stats.ToDictionary(pair => pair.Key, pair =>
+            new SavedEntry(pair.Value.AddValue, pair.Value.GetModifiers()
+                .Where(mod => mod.SourceId?.StartsWith("trait:", StringComparison.Ordinal) != true).ToArray()));
+
+        internal void RestoreEntries(Dictionary<string, SavedEntry> entries)
+        {
+            foreach (var (id, saved) in entries)
+            {
+                var entry = GetOrCreateEntry(id);
+                entry.SetAdd(saved.AddValue);
+                foreach (var modifier in saved.Modifiers) entry.AddModifier(modifier);
+            }
+        }
+
         /// <summary>是否含有需要随实例保留的账本值或属性修正。</summary>
         internal bool HasInstanceChanges => _stats.Values.Any(entry => entry.AddValue != 0 || entry.GetModifiers().Count != 0);
         private readonly IReadOnlyDictionary<string, StatDefine> _definitions;

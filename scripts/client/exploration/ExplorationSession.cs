@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Godot;
 using UnityWorld.Game.Data;
@@ -21,6 +22,7 @@ public sealed class ExplorationSession : IDisposable
 
     // 准备页和回放只向创建当前会话时绑定的培养实例提交。
     internal Train? Training => train;
+    internal string? SaveSlot { get; private set; }
 
     // 培养日期只属于开局时绑定的那一轮。普通地图与收徒观察仍读世界周历。
     private WorldDate DisplayDate => train != null && train.NpcId == _npcId ? train.CurrentDate : WorldTime.CurrentDate;
@@ -64,7 +66,54 @@ public sealed class ExplorationSession : IDisposable
         }
     }
 
-    // 重开时可能复用同一编号。只有本局创建、当前仍登记在所显示位置的本人可以打开窗口。
+    // Load 已经启动了世界。只接回原修士和原培养，不再出生、开池或推进日期。
+    internal static ExplorationSession Load(string slot)
+    {
+        string dataRoot = GameBootstrap.ResolveDataRoot();
+        var world = WorldMgr.Load(GameBootstrap.SaveDirectory, slot, dataRoot,
+            GameBootstrap.Assets.Catalog, GameBootstrap.Assets.Appearance(dataRoot));
+        var session = new ExplorationSession(world.RandomSeed)
+        {
+            _ownsWorld = true,
+            _npcId = world.PlayerId,
+            SaveSlot = slot
+        };
+        try
+        {
+            session.player = NpcMgr.Instance.GetById(world.PlayerId)
+                ?? throw new InvalidDataException($"找不到存档中的修士 {world.PlayerId}。");
+            session.train = TrainMgr.Instance.GetById(world.TrainId)
+                ?? throw new InvalidDataException($"找不到修士 {world.PlayerId} 的培养 {world.TrainId}。");
+            if (session.train.NpcId != world.PlayerId || WorldTime.CurrentDate.ElapsedWeeks != world.ElapsedWeeks)
+                throw new InvalidDataException($"修士 {world.PlayerId} 的培养归属或世界日期不符。");
+
+            session.Snapshot = session.ReadSnapshot("");
+            if (session.CurrentPlayer() == null || session.Snapshot.Date != session.train.CurrentDate ||
+                !session.Snapshot.CommandsEnabled || !session.Snapshot.Tiles.ContainsKey(session.Snapshot.Position))
+                throw new InvalidDataException($"修士 {world.PlayerId} 的状态、培养日期或所在格无法恢复。");
+            return session;
+        }
+        catch
+        {
+            session.Dispose();
+            throw;
+        }
+    }
+
+    internal bool CanSave(ExplorationSnapshot expected) =>
+        ReferenceEquals(expected, Snapshot) && expected.CommandsEnabled && !WorldMgr.IsSavingOrLoading &&
+        train is { Opponent: null } && train.CurrentDate == expected.Date &&
+        CurrentPlayer() is { CurrentStory: null, PendingStories.Count: 0 } actor &&
+        NpcMgr.Instance.BehaviorSystem.GetAction(actor.Id) == expected.Action;
+
+    internal void Save(ExplorationSnapshot expected, string slot, bool overwrite)
+    {
+        if (!CanSave(expected)) throw new InvalidOperationException("修士状态或行程已变化，请回到探索界面后重试。");
+        WorldMgr.Save(GameBootstrap.SaveDirectory, slot, _npcId, train!.Id, overwrite);
+        SaveSlot = slot;
+    }
+
+    // 重开时可能复用同一编号。只有本局绑定、当前仍登记在所显示位置的本人可以打开窗口。
     internal Npc? CurrentPlayer()
     {
         if (!_ownsWorld || player == null || train == null || !Snapshot.CanDrawActor || Snapshot.NpcId != _npcId ||
@@ -83,6 +132,16 @@ public sealed class ExplorationSession : IDisposable
     {
         if (CurrentPlayer()?.Id != result.Stage.NpcId) return;
         Refresh($"闭关 {result.DurationWeeks} 周，功法进度 +{result.MethodGain}，修为 +{result.RealmGain}。");
+    }
+
+    internal (int? WoundId, string Issue) Heal(ExplorationSnapshot expected, BehaviorCard card)
+    {
+        if (!ReferenceEquals(expected, Snapshot) || !expected.CommandsEnabled || train == null || CurrentPlayer() is not { } actor ||
+            !ReferenceEquals(BehaviorMgr.Instance.GetCard(actor.Id, card.Id), card))
+            return (null, "当前修士或闭关疗伤卡已变化，请重新选择。");
+        var result = train.Heal(card.Id, expected.Date);
+        if (result.WoundId.HasValue) Refresh($"闭关疗伤经过 {DisplayDate.ElapsedWeeks - expected.Date.ElapsedWeeks} 周。");
+        return result;
     }
 
     /// <summary>仅提交本局本人看到的探索卡与日期。耗时与日常练功由培养玩法一次结算。</summary>
@@ -137,7 +196,7 @@ public sealed class ExplorationSession : IDisposable
         // 结算后拒绝基于旧快照的命令，确保一次地图点击只处理一周。
         if (!ReferenceEquals(expected, Snapshot)) return Snapshot;
         // 在启动行程前核对原培养实例，结束或换人后的旧指令不能推进大世界。
-        if (player != null && (CurrentPlayer() is not { } actor || StoryMgr.Instance!.GetPending(actor) != null))
+        if (player != null && (CurrentPlayer() is not { } actor || actor.CurrentStory != null))
             return Refresh("角色或行程已经变化，请重新确认。");
         try
         {

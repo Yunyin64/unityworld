@@ -454,6 +454,12 @@
   "buffs/default.png": [
     "战斗 · 通用状态"
   ],
+  "cards/Ling_XuanRui.png": [
+    "卡牌 · 玄锐诀"
+  ],
+  "cards/Ling_XuanYan.png": [
+    "卡牌 · 玄炎诀"
+  ],
   "cards/bp_wound_small.png": [
     "卡牌 · 伤口"
   ],
@@ -478,15 +484,9 @@
   "cards/card_tu_slow.png": [
     "卡牌 · 土缚"
   ],
-  "cards/huo_fa.png": [
-    "卡牌 · 火法"
-  ],
   "cards/jade_sword.png": [
     "战斗 · 战斗编辑预览",
     "卡牌 · 长剑"
-  ],
-  "cards/jin_fa.png": [
-    "卡牌 · 玄锐诀"
   ],
   "landmarks/alchemy_pavilion.png": [
     "地标 · 炼丹房"

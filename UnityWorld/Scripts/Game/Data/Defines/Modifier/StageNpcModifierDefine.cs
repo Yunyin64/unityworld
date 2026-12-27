@@ -13,6 +13,10 @@ namespace UnityWorld.Game.Data
     /// </summary>
     public class StageNpcModifierDefine : DefineBase
     {
+        /// <summary>玩家看到的效果说明。{Stacks} 显示当前层数，{SignedStacks} 保留增减方向。</summary>
+        [JsonPropertyName("Desc")]
+        public string Desc { get; set; } = "";
+
         // ── A. 生命周期 ──────────────────────────────────────
 
         /// <summary>

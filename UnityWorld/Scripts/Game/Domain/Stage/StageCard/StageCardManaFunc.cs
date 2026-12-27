@@ -22,7 +22,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>检查当前元素能否填入指定或通用费用。</summary>
         public bool CanAcceptMana(ElementType element)
         {
-            if (!HasScanOpportunity || CheckPhase(StageCardPhase.InPending) || (HasConsume && ConsumeStack <= 0)
+            if (!HasActiveAbility || CheckPhase(StageCardPhase.InPending) || (HasConsume && ConsumeStack <= 0)
                 || element.Kind == BaseElementType.None || element.Equals(ElementType.Dust)) return false;
             if (NeedsSpecificMana(element)) return true;
             var costs = GetManaCost();
@@ -40,7 +40,7 @@ namespace UnityWorld.Game.Domain
         public bool HasActivationResources()
         {
             var costs = GetManaCost();
-            return HasScanOpportunity && LitCount > 0 && LitCount == costs.Values.Sum(n => (long)n)
+            return HasActiveAbility && LitCount > 0 && LitCount == costs.Values.Sum(n => (long)n)
                 && costs.All(cost => cost.Key.Kind == BaseElementType.None
                     || assignedMana.Count(e => e.Equals(cost.Key)) >= cost.Value);
         }
@@ -61,6 +61,8 @@ namespace UnityWorld.Game.Domain
         {
             if (!CanAcceptMana(element)) return false;
             assignedMana.Add(element);
+            // 最后一枚触发的新事件尚未编号，恰好在本次待命范围内。
+            if (HasEventOpportunity) readyAfterEvent = Scene.LastEventId;
             RefreshChargePhase();
             return true;
         }
@@ -102,7 +104,7 @@ namespace UnityWorld.Game.Domain
             return removed;
         }
 
-        // 格上灵元转移时，先提交卡上蓄灵和原格软尘，再通知监听者。
+        // 格上灵元转移时，先提交卡上蓄灵和原格状态，再通知监听者。
         /// <summary>派发充灵事件，附本次元素、总量及充满状态</summary>
         internal void DispatchManaCharged(ElementType element)
         {
@@ -122,14 +124,14 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>按实付总量和元素分组派发耗灵事件</summary>
-        private void DispatchManaUsed(IReadOnlyList<ElementType> paidMana)
+        private void DispatchManaUsed(IReadOnlyList<ElementType> paidMana, APIContext trigger)
         {
             if (paidMana.Count == 0) return;
 
             // 记录提交前的实付。Lua 监听不依赖表现录制，也不从已清空的卡读账。
             var paid = paidMana.GroupBy(element => element.Kind.ToString())
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-            var payment = CreateCtx();
+            var payment = trigger == null ? CreateCtx() : trigger.CreateContextFromCard(this, Scene);
             payment.Set("Total", paidMana.Count);
             payment.Set("Kinds", paid.Count);
             foreach (var pair in paid) payment.Set("Paid" + pair.Key, pair.Value);

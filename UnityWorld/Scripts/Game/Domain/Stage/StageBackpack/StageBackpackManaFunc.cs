@@ -7,8 +7,11 @@ namespace UnityWorld.Game.Domain
     public sealed partial class StageBackpack
     {
         // 背包只保存格上灵元并协调转移；接收资格与已蓄灵状态由卡自身负责。
-        /// <summary>默认取源格到最近本体格的六边格距，可按局内实例替换。</summary>
-        public Func<BackpackCell, IReadOnlyList<BackpackCell>, int> ManaTargetDistance { get; set; }
+        /// <summary>默认取源格到卡牌中心的六边格距，可按局内实例替换。</summary>
+        public Func<BackpackCell, BackpackCell, int> ManaTargetDistance { get; set; }
+
+        /// <summary>战斗和闭关建盘时读取同一个全局灵尘开关。</summary>
+        internal bool ManaDustEnabled { get; set; } = GlobalSettingMgr.Instance!.GetBool("ManaDustEnabled");
 
         /// <summary>
         /// 只选择可接收灵元的卡，不转移资源。距离与平局规则均独立于格序。
@@ -18,11 +21,11 @@ namespace UnityWorld.Game.Domain
         {
             return cards.Where(c => ReferenceEquals(c.Owner?.Backpack, this) && Placements.ContainsKey(c.Id))
                 .Where(c => c.CanAcceptMana(element))
-                .OrderByDescending(c => c.NeedsSpecificMana(element))
-                .ThenBy(c => ManaTargetDistance(source, Placements[c.Id]))
-                .ThenByDescending(c => Placements[c.Id].Max(p => p.Y))
-                .ThenBy(c => Placements[c.Id].Min(p => p.X))
-                .ThenBy(c => c.Id).FirstOrDefault();
+                .Select(c => (Card: c, Center: BackpackCoordinates.ToCell(GetCardPosition(c.Id)!.Value)))
+                .OrderByDescending(p => p.Card.NeedsSpecificMana(element))
+                .ThenBy(p => ManaTargetDistance(source, p.Center))
+                .ThenByDescending(p => p.Center.Y).ThenBy(p => p.Center.X)
+                .ThenBy(p => p.Card.Id).Select(p => p.Card).FirstOrDefault();
         }
 
         /// <summary>选择目标并转移源格灵元；没有可接收卡时留在原格，再次处理已释放的格不会重复分配。</summary>
@@ -36,13 +39,14 @@ namespace UnityWorld.Game.Domain
         /// <summary>生成/测试布置统一入口，不允许覆盖卡或已存在的灵元。</summary>
         public bool PlaceMana(BackpackCell cell, ElementType element)
         {
-            if (!CanPlaceMana(cell) || element.Equals(ElementType.None)) return false;
+            if (!CanPlaceMana(cell) || element.Equals(ElementType.None) ||
+                (!ManaDustEnabled && element.Equals(ElementType.Dust))) return false;
             manaByCell.Add(cell, element);
             Owner?.Scene?.MarkPresentationEffect();
             return true;
         }
 
-        /// <summary>将源格灵元充入卡牌，并在原格留下软尘。</summary>
+        /// <summary>将源格灵元充入卡牌。开启灵尘时原格留尘，关闭时立即腾空。</summary>
         public bool TryAssign(BackpackCell cell, StageCard card)
         {
             // 同源本场可能复用卡 Id，必须确认接收卡属于当前背包实例。
@@ -51,16 +55,18 @@ namespace UnityWorld.Game.Domain
             var scene = card.Scene;
             var before = scene?.PresentationRecordingEnabled == true
                 ? Stage.PresentationCopy(card.AssignedElements.Select(e => e.ToString())) : null;
-            // 任一监听者开始补灵前，蓄灵、移除和落尘都已经提交。
             if (!card.TryReceiveMana(element)) return false;
-            manaByCell[cell] = ElementType.Dust;
+            // 充灵回调可能立刻补回原格。灵元飞入卡牌只播一次，腾格时不另播消散。
+            bool leaveDust = ManaDustEnabled;
+            if (leaveDust) manaByCell[cell] = ElementType.Dust;
+            else manaByCell.Remove(cell);
             var owner = card.Owner;
             if (before != null)
                 scene.RecordPresentation(StagePresentationKind.ManaAssigned, card.Owner, card,
                     mana: new ManaAssignedPresentation(new PresentationCell(cell.X, cell.Y), element.ToString(), before,
                         Stage.PresentationCopy(card.AssignedElements.Select(e => e.ToString()))));
             card.DispatchManaCharged(element);
-            if (scene != null)
+            if (leaveDust && scene != null)
             {
                 var ctx = new APIContext { Caster = owner, SourceCard = card, Scene = scene };
                 ctx.Set("CellX", cell.X);
@@ -80,7 +86,7 @@ namespace UnityWorld.Game.Domain
             return true;
         }
 
-        // 按格提交实际移除，记录原图标的位置。充能直接替换为尘，单独播放飞行。
+        // 按格提交实际移除，记录原图标的位置。充能单独播放飞行。
         private void RemoveManaAt(BackpackCell cell)
         {
             if (!manaByCell.Remove(cell, out var element)) return;

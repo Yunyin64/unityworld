@@ -6,10 +6,10 @@ namespace UnityWorld.Game.Domain
     public sealed class StoryContext : ContextBase
     {
         /// <summary>实际触发主体。</summary>
-        public object Subject { get; }
+        public Npc Subject { get; }
 
         /// <summary>主体是修士时，供世界 API 使用的实例编号。</summary>
-        public string SubjectId => ((Npc)Subject).Id.ToString();
+        public string SubjectId => Subject.Id.ToString();
 
         /// <summary>触发来源。</summary>
         public StoryPoolSource SourcePool { get; }
@@ -36,8 +36,8 @@ namespace UnityWorld.Game.Domain
         internal int ActionCount { get; private set; }
         internal (Npc? Opponent, string Issue)? Battle { get; set; }
 
-        internal StoryContext(object subject, StoryPoolSource source, float time, Rng? rng,
-            string storyId, long encounterId, int? cardId = null, string? optionId = null)
+        internal StoryContext(Npc subject, StoryPoolSource source, float time, Rng? rng,
+            string storyId, long encounterId, int? cardId = null, string? optionId = null, int actionCount = 0)
         {
             Subject = subject;
             SourcePool = source;
@@ -47,7 +47,11 @@ namespace UnityWorld.Game.Domain
             EncounterId = encounterId;
             CardId = cardId;
             OptionId = optionId;
+            ActionCount = actionCount;
         }
+
+        internal StoryContext ForStory(string id) =>
+            new(Subject, SourcePool, CurrentTime, Rng, id, EncounterId, CardId);
 
         internal StoryContext ForOption(string id) =>
             new(Subject, SourcePool, CurrentTime, Rng, StoryId, EncounterId, CardId, id);

@@ -1,114 +1,163 @@
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
     public partial class StoryMgr
     {
-        private readonly Dictionary<object, StoryPrompt> pending = new(ReferenceEqualityComparer.Instance);
-        private readonly HashSet<object> presenting = new(ReferenceEqualityComparer.Instance);
-        private long nextEncounter;
-
         internal Func<Train, string, (Npc? Opponent, string Issue)>? BattleReceiver { get; set; } =
             (train, template) => train.PrepareCombat(template);
 
-        /// <summary>读取当前遭遇，重建窗口不会执行脚本。</summary>
-        public StoryPrompt? GetPending(Npc npc) => pending.GetValueOrDefault(npc);
+        /// <summary>只读当前能答复的故事。排队中、执行中和已离开的修士都没有可用按钮。</summary>
+        public StoryPrompt? GetPending(Npc npc) =>
+            NpcMgr.Instance.GetById(npc.Id) == npc ? npc.CurrentStory?.Prompt : null;
 
-        /// <summary>宿命、行为或脚本直接触发，条件通过后只执行一次。</summary>
-        public bool TriggerStory(string storyId, object subject, StoryPoolSource source = StoryPoolSource.Fate, Rng? rng = null)
+        /// <summary>宿命、行为和脚本触发事件。返回成功表示已执行或已进入本人的处理队列。</summary>
+        public bool TriggerStory(string storyId, Npc subject, StoryPoolSource source = StoryPoolSource.Fate, Rng? rng = null)
         {
-            var story = StoryDefineMgr.Instance.Get(storyId);
-            if (story == null)
+            if (subject == null || NpcMgr.Instance.GetById(subject.Id) != subject) return false;
+            if (!StoryDefineMgr.Instance.Contains(storyId))
             {
                 LogMgr.Instance.Warn("[StoryMgr] 找不到故事 {0}", storyId);
                 return false;
             }
-            if (subject == null || !CanPresent(story, subject)) return false;
 
-            var context = new StoryContext(subject, source, currentTime, rng ?? random, storyId, ++nextEncounter);
-            using var script = new StoryEffectEntry(story);
-            if (!script.CanRun(context)) return false;
-            return TriggerStory(script, context).Length == 0;
+            var story = CreateStory(storyId, subject, source, rng ?? random);
+            return story != null && Dispatch(story).Length == 0;
         }
 
-        private bool CanPresent(StoryDefine story, object subject) =>
-            story.IsHide || (!pending.ContainsKey(subject) && !presenting.Contains(subject));
-
-        // 已在出发时检查过 CanTrigger。结算耗时后不能按新属性再筛一次。
-        private string TriggerStory(StoryEffectEntry script, StoryContext context)
+        private Story? CreateStory(string storyId, Npc subject, StoryPoolSource source, Rng rng)
         {
-            var story = (StoryDefine)script.Define;
-            if (story.IsHide)
+            var origin = new StoryContext(subject, source, schedule.CurrentTime, rng, storyId, ++schedule.LastEncounter);
+            using var candidates = new StoryCandidates(origin);
+            return candidates.CanTrigger(storyId) ? candidates.Take(storyId) : null;
+        }
+
+        // 后续故事有独立编号，沿用原主体、来源和随机序列，不再消费探索卡。
+        // 即便目标是隐形故事，也须等排在前面的来访处理完再执行动作。
+        private void EnqueueFollowUp(Story story)
+        {
+            if (story.NextStoryId is not { } target) return;
+            var npc = story.Context.Subject;
+            var next = CreateStory(target, npc, story.SourcePool, story.Context.Rng!);
+            if (next != null) NpcMgr.Instance.StorySystem.Enqueue(npc.Id, next);
+        }
+
+        internal void CompleteTriggeredStory(Story story)
+        {
+            var npc = story.Context.Subject;
+            if (NpcMgr.Instance.GetById(npc.Id) != npc || npc.CurrentStory != story) return;
+            var previous = story.Prompt;
+            NpcMgr.Instance.StorySystem.FinishStory(story);
+            EnqueueFollowUp(story);
+            // 外部通知可结束尚在显示的故事。即使后续没有弹窗，也要撤下原来的按钮。
+            if (previous != null) EventMgr.Instance.TriggerEvent("story.closed", previous);
+            ProcessNext(npc);
+        }
+
+        private string Dispatch(Story story)
+        {
+            if (story.Define.IsHide)
             {
-                script.Apply(context);
+                story.Apply();
                 return "";
             }
 
-            var prompt = new StoryPrompt(story, context);
-            presenting.Add(context.Subject);
-            try
-            {
-                script.Apply(context);
-                foreach (var id in story.MergedOptionIds)
-                    prompt.Scripts.Add(id, new StoryEffectEntry(StoryDefineMgr.Instance.GetOption(id)!));
-                prompt.Refresh();
-                if (prompt.Options.Count == 0) return prompt.EmptyReason;
-                pending.Add(context.Subject, prompt);
-            }
-            finally
-            {
-                presenting.Remove(context.Subject);
-                if (!ReferenceEquals(pending.GetValueOrDefault(context.Subject), prompt)) prompt.Release();
-            }
-
-            EventMgr.Instance.TriggerEvent("story.show", prompt);
-            return "";
+            var npc = story.Context.Subject;
+            NpcMgr.Instance.StorySystem.Enqueue(npc.Id, story);
+            return ProcessNext(npc);
         }
 
-        /// <summary>只接受本人仍在等待的选项。返回战前准备已接收的对手或本次拒绝原因。</summary>
+        // 已发生的故事不重判触发条件。轮到它才执行动作，随后用最新的角色状态筛选选项。
+        internal string ProcessNext(Npc npc)
+        {
+            if (TrainMgr.Instance.GetByNpcId(npc.Id)?.Opponent != null) return "";
+            var system = NpcMgr.Instance.StorySystem;
+            string issue = "";
+            while (system.StartNext(npc.Id) is { } story)
+            {
+                using var step = new NpcSystemStory.StoryStep(npc.StoryData);
+                story.Apply();
+                if (NpcMgr.Instance.GetById(npc.Id) != npc || npc.CurrentStory != story) break;
+                if (story.NextStoryId != null || story.Define.IsHide)
+                {
+                    EnqueueFollowUp(story);
+                    continue;
+                }
+                var prompt = step.Prompt;
+                BindOptions(story, prompt);
+                prompt.Refresh();
+                if (prompt.Options.Count == 0)
+                {
+                    issue = prompt.EmptyReason;
+                    LogMgr.Instance.Warn("[Story] {0}", issue);
+                    continue;
+                }
+                if (step.WaitForChoice()) EventMgr.Instance.TriggerEvent("story.show", prompt);
+                break;
+            }
+            return issue;
+        }
+
+        private static void BindOptions(Story story, StoryPrompt prompt)
+        {
+            foreach (var id in story.Define.MergedOptionIds)
+                prompt.Scripts.Add(id, new StoryEffectEntry(StoryDefineMgr.Instance.GetOption(id)!));
+        }
+
+        // 不调用 Dispatch、ProcessNext 或 Refresh。原动作、触发条件和战果均不能重放。
+        internal static void RestoreChoice(Story story, string[] visible)
+        {
+            var prompt = new StoryPrompt(story.Define, story.Context);
+            story.Prompt = prompt;
+            BindOptions(story, prompt);
+            prompt.RestoreOptions(visible);
+            story.Listen();
+        }
+
+        /// <summary>只接受本人的当前选择。处理完本次答复后才允许下一条故事执行。</summary>
         public (bool Accepted, Npc? Opponent, string Issue) TryChooseOption(Npc npc, StoryPrompt prompt, string optionId)
         {
-            if (!ReferenceEquals(npc, NpcMgr.Instance.GetById(npc.Id)) ||
-                !pending.TryGetValue(npc, out var current) || !ReferenceEquals(current, prompt))
+            if (WorldMgr.IsSavingOrLoading) return (false, null, WorldMgr.SaveBusyMessage);
+            if (prompt == null || GetPending(npc) != prompt)
                 return (false, null, "这次遭遇已失效。");
             if (!prompt.Options.Any(option => option.Id == optionId))
                 return (false, null, "这次遭遇没有此选项。");
 
+            var result = ApplyOption(npc, prompt, optionId);
+            if (NpcMgr.Instance.GetById(npc.Id) == npc && npc.CurrentStory == null)
+            {
+                var issue = ProcessNext(npc);
+                if (result.Issue.Length == 0) result.Issue = issue;
+            }
+            return result;
+        }
+
+        private (bool Accepted, Npc? Opponent, string Issue) ApplyOption(Npc npc, StoryPrompt prompt, string optionId)
+        {
+            var data = npc.StoryData;
+            using var step = new NpcSystemStory.StoryStep(data);
             var script = prompt.Scripts[optionId];
             var context = prompt.Context.ForOption(optionId);
             if (!script.CanRun(context))
             {
                 prompt.Refresh();
-                if (prompt.Options.Count == 0)
-                {
-                    var reason = prompt.EmptyReason;
-                    pending.Remove(npc);
-                    prompt.Release();
-                    return (false, null, reason);
-                }
-                EventMgr.Instance.TriggerEvent("story.show", prompt);
+                if (prompt.Options.Count == 0) return (false, null, prompt.EmptyReason);
+                if (step.WaitForChoice()) EventMgr.Instance.TriggerEvent("story.show", prompt);
                 return (false, null, "该选项的条件已改变，请重新选择。");
             }
 
-            // 执行动作前摘下原记录。同步重入取不到它，链式触发却能正常发布下一条。
-            pending.Remove(npc);
-            try
+            script.Apply(context);
+            if (context.Battle is { Opponent: null } refused)
             {
-                script.Apply(context);
-                if (context.Battle is { Opponent: null } refused)
-                {
-                    // 仅允许明确未接收且没有其他动作的单次交接重试。
-                    if (context.ActionCount == 1 && ReferenceEquals(npc, NpcMgr.Instance.GetById(npc.Id)))
-                        pending.Add(npc, prompt);
-                    return (false, null, refused.Issue);
-                }
-                return (true, context.Battle?.Opponent, "");
+                // 只有唯一的交接动作被明确拒绝时才能原样重试。
+                if (context.ActionCount == 1) step.WaitForChoice();
+                return (false, null, refused.Issue);
             }
-            finally
-            {
-                if (!ReferenceEquals(GetPending(npc), prompt)) prompt.Release();
-            }
+            if (data.CurrentStory is { NextStoryId: not null } story) EnqueueFollowUp(story);
+            else if (context.Battle?.Opponent is { } opponent) step.WaitForBattle(opponent);
+            return (true, context.Battle?.Opponent, "");
         }
     }
 }

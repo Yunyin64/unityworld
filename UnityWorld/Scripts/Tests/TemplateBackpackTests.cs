@@ -21,10 +21,10 @@ namespace UnityWorld.Tests
         private static NpcDefine Copy(NpcDefine definition) => JsonSerializer.Deserialize<NpcDefine>(JsonSerializer.Serialize(definition, JsonOptions), JsonOptions)!;
         private static NpcDefine Basic() => new()
         {
-            ID = "template-contract", MainGongFaId = "jin_fa",
+            ID = "template-contract", MainGongFaId = "Ling_XuanRui",
             InitStat = new() { ["ShenShi"] = 12, ["QiXue"] = 10, ["QiGan"] = 20, ["TiPo"] = 10 },
-            InitGongFa = [new() { DefineId = "jin_fa", CurrentPoint = 100, PlacementIndex = 1 }],
-            InitCardPlacements = [new() { Key = "jin_fa", Value = new(3, 3) }, new() { Key = "card_jin_slash", Value = new(1, 1) }, new() { Key = "card_jin_slash", Value = new(1, 2) }]
+            InitGongFa = [new() { DefineId = "Ling_XuanRui", CurrentPoint = 100, PlacementIndex = 1 }],
+            InitCardPlacements = [new() { Key = "Ling_XuanRui", Value = new(3, 3) }, new() { Key = "card_jin_slash", Value = new(1, 1) }, new() { Key = "card_jin_slash", Value = new(1, 2) }]
         };
 
         public static void Run()
@@ -38,11 +38,16 @@ namespace UnityWorld.Tests
             InstanceAndSnapshotIsolation();
             GeneratedAndPlayerCardSources();
             OpeningBehaviorCards();
+            PracticeSpLimit();
             TutorialCombat();
+            TutorialDrops();
+            TrainingHeal();
+            HealingCardsInStage();
             GlobalInitialTraitCounts();
             PersonalityTraitsPreserveOriginalValues();
             TraitAppearanceUsesBaseLook();
             TraitCardUsesNormalRemoval();
+            RemoveWoundAndItem();
             RejectAndRollback();
             PracticeSelection();
             FormalTemplates();
@@ -51,6 +56,40 @@ namespace UnityWorld.Tests
             VitalItemLayouts();
             CultivationRewardTests.Run();
             Console.WriteLine($"TEMPLATE_BACKPACK_TESTS_OK assertions={_assertions}");
+        }
+
+        private static void RemoveWoundAndItem()
+        {
+            var manager = NpcMgr.Instance;
+            var npc = manager.Assemble(Basic());
+            try
+            {
+                int sp = npc.GetFieldSize();
+                var wound = npc.GainCard("card_wound_stab");
+                var item = npc.GainCard("card_monster_meat");
+                Check(npc.PlaceBackpackCard(wound.Id, 2, 1).Success && npc.PlaceBackpackCard(item.Id, 2, 2).Success,
+                    "伤势和物品放入已选主功法的构筑");
+                var waiting = npc.GainCard("card_wound_stab");
+                manager.BackpackSystem.GetData(npc.Id).PendingWounds.Add(waiting.Id, null);
+                npc.RemoveCard(waiting);
+                Check(!npc.GetBackpackSnapshot().PendingWounds.ContainsKey(waiting.Id) &&
+                    npc.GetBackpackCardPosition(wound.Id) == new BackpackPosition(2, 1), "移除待腾位伤势不影响同名场上伤势");
+                npc.RemoveCard(wound);
+                Check(npc.GetFieldSize() == sp + 1 && npc.GetBackpackSnapshot().GetPosition(wound.Id) == null &&
+                    CardMgr.Instance.GetById(wound.Id) == null && npc.GetBackpackCardPosition(item.Id) == new BackpackPosition(2, 2) &&
+                    npc.ValidateBackpackLayout().Success, "失去已落位伤势仅释放自身占格和 SP");
+
+                var pending = npc.GainCard("card_wound_slash");
+                manager.BackpackSystem.GetData(npc.Id).PendingWounds.Add(pending.Id, new BackpackCell(1, 1));
+                npc.RemoveCard(item);
+                Check(ItemMgr.Instance.GetById(item.Id) == null && npc.GetBackpackCardPosition(pending.Id) == new BackpackPosition(2, 2) &&
+                    npc.GetBackpackSnapshot().PendingWounds.Count == 0 && npc.ValidateBackpackLayout().Success,
+                    "移除物品会注销物品实例，等待中的伤势自动补回腾出的格子");
+                npc.RemoveCard(npc.GetAllCards().Single(c => c.Id == npc.GetMainGongFa()!.Id));
+                Check(npc.GetMainGongFa() == null && !npc.HasTrait("PracticePath_Ling") && npc.GetFieldIds().Count == 0 &&
+                    npc.GetBackpackSnapshot().PendingWounds.ContainsKey(pending.Id), "失去主功法才清空构筑，伤势仍待重新安置");
+            }
+            finally { manager.Remove(npc.Id); }
         }
 
         private static void OpeningBehaviorCards()
@@ -87,7 +126,7 @@ namespace UnityWorld.Tests
                 try
                 {
                     Check(rounding.Init(726, player, 2).Success, "连续两段的独立闭关夹具");
-                    rounding.BindAction(practice, 2, 5, 1.5m);
+                    rounding.BindAction(practice, null, 2, 5, 1.5m);
                     rounding.PreStart();
                     rounding.Start();
                     var actor = rounding.GetParticipants()[player.Id];
@@ -176,7 +215,7 @@ namespace UnityWorld.Tests
             try
             {
                 Check(stage.Init(727, player, 2).Success, "生成与修为动作使用独立闭关场景");
-                stage.BindAction(practice, 1, 5, 2m);
+                stage.BindAction(practice, null, 1, 5, 2m);
                 stage.EnablePresentationRecording(true);
                 stage.PreStart();
                 stage.Start();
@@ -227,6 +266,53 @@ namespace UnityWorld.Tests
         }
 
         // 同构筑、同种子，切换录制开关不能改变运转结果。玩家跳过回放由客户端用例覆盖。
+        private static void PracticeSpLimit()
+        {
+            var player = PlaneMgr.Instance.MainPlane.SpawnPlayer();
+            var train = TrainMgr.Instance.Create(player)!;
+            var stage = new PracticeStage();
+            try
+            {
+                var action = BehaviorMgr.Instance.GetCards(player.Id).Single(c => c.DefineId == "Behavior_practice");
+                Check(player.SelectMainGongFa(player.GetAllSlots().Single().Id).Success &&
+                    stage.Init(729, player, 480).Success, "准备 24 周闭关，每 20 Tick 结算一周");
+                stage.BindAction(action, train, 24, 5, 1m);
+                var actor = stage.GetParticipants()[player.Id];
+                actor.Stats.AddModifier("SpMax", StatModifier.Override(10, "闭关上限"));
+                actor.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "暂停补灵"));
+                stage.PreStart();
+                stage.Start();
+                int free = 10 - actor.GetSp();
+                for (int i = 0; i < free; i++) actor.AddWound(StageNpc.ManaExhaustionWoundId);
+                actor.GainCultivation(2);
+                for (int i = 0; i < 200; i++) stage.Tick();
+                Check(!stage.IsFinished && actor.GetSp() == actor.GetSpMax() && stage.CompletedWeeks == 10,
+                    "SP 正好达到上限仍能完成第十周");
+
+                // 一次充能足够扫多轮。首轮补灵不足产生第十一格，后面的批次必须停止。
+                actor.GainCultivation(9);
+                actor.ReduceMP(actor.GetMp());
+                actor.Stats.RemoveModifiersBySource("暂停补灵");
+                int round = actor.Backpack.Round;
+                actor.Backpack.Charge(200);
+                stage.Tick();
+                stage.Tick();
+                Check(stage.IsFinished && stage.StoppedBySp && stage.CurrentTick == 201 &&
+                    actor.GetSp() == 11 && actor.Backpack.Round == round + 1 && actor.Backpack.ScanProgress >= stage.TicksPerRow,
+                    "SP 超限立即收功，不继续使用同一 Tick 的剩余充能");
+                var result = CultivationMgr.Instance.SettlePractice(stage).Result!;
+                Check(stage.CompletedWeeks == 10 && result.BasePoints == 50 && result.OperationPoints == 2 &&
+                    result.DurationWeeks == 24 && train.ElapsedWeeks == 24 && action.UsageCount == 1,
+                    "第十一周中途超限仍耗时 24 周，未完成周的基础和额外收益均不计入");
+            }
+            finally
+            {
+                stage.Cleanup();
+                TrainMgr.Instance.Finish(train.Id);
+                NpcMgr.Instance.Remove(player.Id);
+            }
+        }
+
         private static void PracticeSettlement(Npc player, BehaviorCard selected, BehaviorCard other)
         {
             var cultivation = CultivationMgr.Instance;
@@ -293,16 +379,16 @@ namespace UnityWorld.Tests
         {
             var manager = NpcMgr.Instance;
             var template = Basic();
-            template.InitCardPlacements.Insert(0, new() { Key = "mu_fa", Value = new(2, 1) });
-            template.InitGongFa[0] = new() { DefineId = "jin_fa", CurrentPoint = 100, PlacementIndex = 2 };
+            template.InitCardPlacements.Insert(0, new() { Key = "Ling_XuanSheng", Value = new(2, 1) });
+            template.InitGongFa[0] = new() { DefineId = "Ling_XuanRui", CurrentPoint = 100, PlacementIndex = 2 };
             var npc = manager.Assemble(template);
             try
             {
-                Check(npc.GetMainGongFa()?.DefineId == "jin_fa" && npc.GetAllCards().Count ==
+                Check(npc.GetMainGongFa()?.DefineId == "Ling_XuanRui" && npc.GetAllCards().Count ==
                     template.InitCardPlacements.Count + GlobalSettingMgr.Instance!.GetList("InitialCardIds").GetArrayLength(),
                     "模板按显式主功法练功，与功法列表顺序无关，初始卡不重复发放");
                 var gold = npc.GetMainGongFa()!;
-                var wood = npc.GetAllSlots().Single(method => method.DefineId == "mu_fa");
+                var wood = npc.GetAllSlots().Single(method => method.DefineId == "Ling_XuanSheng");
                 Check(npc.TrySetPracticeGongFa(null), "清空修炼选择");
                 ExpectRejected(npc.SelectMainGongFa(int.MaxValue), "无效主功法无法设置");
                 Check(npc.GetNowGongFaData() == null, "正式换装失败保留空选择");
@@ -317,14 +403,17 @@ namespace UnityWorld.Tests
 
         private static void ConfiguredShapes()
         {
-            var defaultLayout = new CultivationDefine { ID = "default-layout", ScanMode = BackpackScanMode.TopDown }.GetBackpackDefinition(1);
-            Check(defaultLayout.GetValidCells().Count == 25 && defaultLayout.MainCardCells.SequenceEqual([new(2, 2)]), "功法默认 5×5");
-            var second = new BackpackLevelDefine { Level = 2, Width = 6, Height = 4, MainCardCells = [new(1, 1)] };
-            var cultivation = new CultivationDefine { ID = "rectangle-layout", ScanMode = BackpackScanMode.LeftToRight, BackpackLevels = [defaultLayout, second] };
-            var layout = cultivation.GetBackpackDefinition(2);
-            Check(layout.GetValidCells().Count == 24 && layout.MainCardCells.SequenceEqual([new(1, 1)]), "指定等级提供矩形与固定格");
-            second.ValidCells = second.GetValidCells().Where(cell => cell != new BackpackCell(0, 0)).ToList();
-            ExpectInvalid(() => cultivation.GetBackpackDefinition(2), "正式矩形拒绝缺口", "rectangle-layout", "2");
+            var method = BackpackModelTests.RegisterGongFa(PracticePath.Ling,
+                new BackpackLevelDefine { Width = 5, Height = 5, MainCardCells = [new(2, 2)] },
+                new() { Level = 2, Width = 6, Height = 4, MainCardCells = [new(1, 1)] });
+            Check(method.GetBackpackDefinition(1).GetValidCells().Count == 25, "显式方盘");
+            var second = ShapeDefineMgr.Instance.Get(method.BackpackLevels.Single().BackpackShape);
+            second.Cells.Remove(new(-1, -1));
+            var layout = method.GetBackpackDefinition(2);
+            Check(layout.GetValidCells().Count == 23 && !layout.ValidCells.Contains(new(0, 0)) &&
+                layout.MainCardCells.SequenceEqual([new(1, 1)]), "二级缺角保持原点对齐");
+            var wrong = JsonSerializer.Deserialize<CultivationDefine>("""{"ID":"bad","BackpackShape":"Rect5","ScanMode":"TopDown","ScanCenter":{"X":0,"Y":0}}""", JsonOptions)!;
+            ExpectInvalid(() => wrong.GetBackpackDefinition(1), "禁止另填圆心", "ScanCenter");
 
             foreach (var (id, size) in new[] { ("L3", 3), ("Square4", 4), ("L5", 5) })
             {
@@ -341,7 +430,7 @@ namespace UnityWorld.Tests
                     copy.BaseData.ExpansionCells.Add(new(0, 0));
                     ExpectRejected(NpcSystemCard.ValidateCard(copy), "快照中扩展不得覆盖本体", "L3", "扩展格");
                     copy.BaseData.Shape.Clear();
-                    Check(instance.BaseData.ExpansionCells.Count == 3 && instance.BaseData.ExpansionCells.Contains(new(0, -1))
+                    Check(instance.BaseData.ExpansionCells.Count == 3 && instance.BaseData.ExpansionCells.Contains(new(0, -2))
                         && instance.GetSize() == 3, "负偏移保留，快照的本体和扩展均与实例隔离");
                 }
                 instance.BaseData.Shape.Clear();
@@ -355,14 +444,16 @@ namespace UnityWorld.Tests
             ExpectInvalid(() => invalid.GetShape(), "没有配置形状引用被拒绝", "invalid-shape", "SizeShape");
             invalid.SizeShape = "missing-shape";
             ExpectInvalid(() => invalid.GetShape(), "未知形状被拒绝", "invalid-shape", "missing-shape");
-            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Cells = [] }),
+            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Type = ShapeType.Card, Cells = [] }),
                 "空形状被拒绝", "missing-shape", "本体格");
-            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Cells = [new(0, 0), new(0, 0), new(1, 0)] }),
+            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Type = ShapeType.Card, Cells = [new(0, 0), new(0, 0), new(1, 0)] }),
                 "重复格子被拒绝", "missing-shape");
-            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Cells = [new(1, 0)] }),
-                "未归零的形状被拒绝", "missing-shape", "归零");
+            Check(invalid.GetShape(id => new ShapeDefine { ID = id, Type = ShapeType.Card, Cells = [new(-2, 0)] })
+                .Single() == new BackpackCell(-2, 0), "全在一侧且中心为空合法");
+            ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine { ID = id, Type = ShapeType.Backpack, Cells = [new(0, 0)] }),
+                "背包不能作为卡形", "SizeShape");
             ExpectInvalid(() => invalid.GetShape(id => new ShapeDefine
-                { ID = id, Cells = [new(0, 0)], ExpansionCells = [new(0, -1), new(0, -1)] }),
+                { ID = id, Type = ShapeType.Card, Cells = [new(0, 0)], ExpansionCells = [new(0, -1), new(0, -1)] }),
                 "重复扩展格被拒绝", "missing-shape", "扩展格");
 
             var file = Path.GetTempFileName();
@@ -370,13 +461,17 @@ namespace UnityWorld.Tests
             {
                 File.WriteAllText(file, """[{"ID":"duplicate"},{"ID":"duplicate"}]""");
                 ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "重复形状 ID 被拒绝", "duplicate");
-                File.WriteAllText(file, """[{"ID":"empty","Cells":[]}]""");
+                File.WriteAllText(file, """[{"ID":"untyped","Cells":[{"X":0,"Y":0}]}]""");
+                ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "缺少用途", "untyped", "Type");
+                File.WriteAllText(file, """[{"ID":"bad","Type":"Backpack","Cells":[{"X":0,"Y":0}],"CellOverrides":[{"X":1,"Y":0,"IsEquipCell":true}]}]""");
+                ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "标记落在缺格", "bad", "CellOverrides");
+                File.WriteAllText(file, """[{"ID":"empty","Type":"Card","Cells":[]}]""");
                 ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "加载拒绝空本体", "empty", "本体格");
-                File.WriteAllText(file, """[{"ID":"repeat","Cells":[{"X":0,"Y":0},{"X":0,"Y":0}]}]""");
+                File.WriteAllText(file, """[{"ID":"repeat","Type":"Card","Cells":[{"X":0,"Y":0},{"X":0,"Y":0}]}]""");
                 ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "加载拒绝重复本体", "repeat", "重复");
-                File.WriteAllText(file, """[{"ID":"overlap","Cells":[{"X":0,"Y":0}],"ExpansionCells":[{"X":0,"Y":0}]}]""");
+                File.WriteAllText(file, """[{"ID":"overlap","Type":"Card","Cells":[{"X":0,"Y":0}],"ExpansionCells":[{"X":0,"Y":0}]}]""");
                 ExpectInvalid(() => ShapeDefineMgr.Instance.Load(file), "加载拒绝本体与扩展重叠", "overlap", "扩展格");
-                File.WriteAllText(file, """[{"ID":"corner","Cells":[{"X":1,"Y":0},{"X":0,"Y":1}],"ExpansionCells":[{"X":0,"Y":-1}]}]""");
+                File.WriteAllText(file, """[{"ID":"corner","Type":"Card","Cells":[{"X":1,"Y":0},{"X":0,"Y":1}],"ExpansionCells":[{"X":0,"Y":-1}]}]""");
                 ShapeDefineMgr.Instance.Load(file);
                 var corner = new CardDefine { ID = "corner-test", SizeShape = "corner" };
                 Check(corner.GetShape(out var expansion).SequenceEqual([new(1, 0), new(0, 1)]) &&
@@ -394,7 +489,7 @@ namespace UnityWorld.Tests
             var card = CardDefineMgr.Instance.Get("card_jin_slash");
             var old = (card.SizeShape, card.ManaCost);
             var template = Basic();
-            template.InitCardPlacements = [new() { Key = "jin_fa", Value = new(3, 3) }, new() { Key = card.ID, Value = new(2, 1) }];
+            template.InitCardPlacements = [new() { Key = "Ling_XuanRui", Value = new(3, 3) }, new() { Key = card.ID, Value = new(2, 1) }];
             try
             {
                 card.ManaCost = new() { ["Jin"] = 3 };
@@ -403,9 +498,9 @@ namespace UnityWorld.Tests
                 card.SizeShape = "L3";
                 template.InitCardPlacements[1].Value = new(5, 1);
                 Check(NpcMgr.Instance.Assemble(template) == null, "模板装配拒绝异形越界");
-                template.InitCardPlacements[1].Value = new(2, 2);
+                template.InitCardPlacements[1].Value = new(3, 3);
                 Check(NpcMgr.Instance.Assemble(template) == null, "模板装配拒绝异形覆盖主功法");
-                template.InitCardPlacements[1].Value = new(2, 1);
+                template.InitCardPlacements[1].Value = new(2, 2);
                 var npc = NpcMgr.Instance.Assemble(template);
                 var opponent = BackpackModelTests.CreateNpc();
                 var scene = new CombatStage();
@@ -457,13 +552,13 @@ namespace UnityWorld.Tests
             var npc = NpcMgr.Instance.Assemble(Basic());
             var horizontal = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "size-three-geometry", SizeShape = "3", Keywords = ["Passive"] });
             npc.GainCard(horizontal);
-            npc.PlaceBackpackCard(horizontal.Id, 2, 4);
-            Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4), "装配保存公开坐标");
-            Check(horizontal.BaseData.Shape.SequenceEqual(new[] { new BackpackCell(0, 0), new(1, 0), new(2, 0) }), "三格横条定义");
+            npc.PlaceBackpackCard(horizontal.Id, 3, 4);
+            Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(3, 4), "装配保存公开坐标");
+            Check(horizontal.BaseData.Shape.SequenceEqual(new[] { new BackpackCell(-1, 0), new(0, 0), new(1, 0) }), "三格横条定义");
             Check(npc.GetBackpackPlacements()[horizontal.Id].SequenceEqual(new[] { new BackpackCell(1, 3), new(2, 3), new(3, 3) }), "横条派生占格");
             var before = npc.GetBackpackPlacements()[horizontal.Id].ToList();
-            ExpectRejected(npc.PlaceBackpackCard(horizontal.Id, 4, 2), "越界");
-            Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4) && npc.GetBackpackPlacements()[horizontal.Id].SequenceEqual(before), "失败不修改装配与派生索引");
+            ExpectRejected(npc.PlaceBackpackCard(horizontal.Id, 5, 2), "越界");
+            Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(3, 4) && npc.GetBackpackPlacements()[horizontal.Id].SequenceEqual(before), "失败不修改装配与派生索引");
             ExpectRejected(npc.PlaceBackpackCard(horizontal.Id, 0, 4), "公开零坐标");
             ExpectRejected(npc.PlaceBackpackCard(horizontal.Id, 2, 3), "覆盖主功法");
             var one = npc.GainCard("card_jin_slash");
@@ -472,13 +567,15 @@ namespace UnityWorld.Tests
             var corrupt = npc.GetBackpackSnapshot();
             corrupt.PlacedCards.Single(entry => entry.CardId == horizontal.Id).Position = new(4, 4);
             Check(!ValidationMgr.Instance!.Backpack.ValidatePlacements(corrupt, npc.GetStageCardSnapshot()).Success, "非法候选位置");
-            Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(2, 4), "布局候选位置独立");
+            Check(npc.GetBackpackCardPosition(horizontal.Id) == new BackpackPosition(3, 4), "布局候选位置独立");
             int registered = CardMgr.Instance.Count;
             ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "no-shape", Keywords = ["Passive"] }),
                 "无形状引用的卡不能登记", "no-shape", "SizeShape");
             Check(CardMgr.Instance.Count == registered, "形状校验发生在实例登记之前");
-            var missingMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "missing-main", SizeShape = "1", Keywords = ["Fixed"] });
-            ExpectRejected(NpcSystemCard.ValidateCard(missingMain), "装配时拒绝零 Main", "missing-main", "缺少 Main");
+            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine
+            {
+                ID = "missing-main", SizeShape = "1", Keywords = ["Fixed"]
+            }), "登记前拒绝零 Main", "missing-main", "缺少 Main");
             int cardCount = CardMgr.Instance.Count;
             int itemCount = ItemMgr.Instance.Count;
             ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine
@@ -486,11 +583,14 @@ namespace UnityWorld.Tests
                 ID = "missing-item-define", SizeShape = "1", DisplayName = "缺定义的物品", Keywords = ["Passive", "Item"]
             }), "创建物品前必须有同 ID 的定义", "缺定义的物品", "missing-item-define", "ItemDefine");
             Check(CardMgr.Instance.Count == cardCount && ItemMgr.Instance.Count == itemCount, "缺定义时不会登记卡或物品");
-            var twoMain = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "two-main", SizeShape = "1", Keywords = ["Active", "FaBao"] });
-            ExpectRejected(NpcSystemCard.ValidateCard(twoMain), "装配时拒绝多 Main", "two-main", "Active", "FaBao");
+            ExpectInvalid(() => CardMgr.Instance.InstantiateFromDefine(new CardDefine
+            {
+                ID = "two-main", SizeShape = "1", Keywords = ["Active", "FaBao"]
+            }), "登记前拒绝多 Main", "two-main", "Active", "FaBao");
+            Check(CardMgr.Instance.Count == registered, "主词缺失或冲突的卡不会登记");
             var passive = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "passive-size-three", SizeShape = "3", Keywords = ["Passive"] });
             Check(NpcSystemCard.ValidateCard(passive).Success, $"合法卡 {passive.DefineId} 通过校验");
-            Check(!passive.BaseData.HasActiveAbility && passive.GetManaCost().Count == 0, "纯被动不强制主动费用");
+            Check(!passive.HasActiveAbility && passive.GetManaCost().Count == 0, "纯被动不强制主动费用");
             var eventOnly = CardMgr.Instance.InstantiateFromDefine(new CardDefine { ID = "event-fee", SizeShape = "2", Keywords = ["FaBao"], ManaCost = new() { ["Jin"] = 1 } });
             Check(NpcSystemCard.ValidateCard(eventOnly).Success, $"合法卡 {eventOnly.DefineId} 通过校验");
             eventOnly.GetManaCost().Clear();
@@ -530,16 +630,16 @@ namespace UnityWorld.Tests
 
         private static void GeneratedAndPlayerCardSources()
         {
-            var generated = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "generated-no-template", InitGongFa = [new() { DefineId = "jin_fa", CurrentPoint = 25 }] });
-            Check(generated.GetAllCards().Count(c => c.DefineId == "jin_fa") == 1 && generated.GetAllCards().Any(c => c.DefineId == "card_jin_slash"), "非模板功法解锁发牌保留");
+            var generated = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "generated-no-template", InitGongFa = [new() { DefineId = "Ling_XuanRui", CurrentPoint = 100 }] });
+            Check(generated.GetAllCards().Count(c => c.DefineId == "Ling_XuanRui") == 1 && generated.GetAllCards().Any(c => c.DefineId == "card_basic_buff_jin"), "非模板功法解锁发牌保留");
             var player = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "player-no-template" }, NpcAssemblySource.Player);
-            CultivationMgr.Instance.AddCultivation(player, "jin_fa", 25);
-            var book = player.GetAllSlots().Single(s => s.DefineId == "jin_fa");
+            CultivationMgr.Instance.AddCultivation(player, "Ling_XuanRui", 100);
+            var book = player.GetAllSlots().Single(s => s.DefineId == "Ling_XuanRui");
             var rewards = book.GetRewards()!;
-            Check(rewards.GetCandidates(0).SequenceEqual(["card_jin_slash"]) && rewards.GetSelected(0) == null &&
-                !player.GetAllCards().Any(c => c.DefineId == "card_jin_slash"), "玩家获得功法时保留固定奖励待领");
-            Check(book.TryClaimReward(player, 0, "card_jin_slash") &&
-                player.GetAllCards().Count(c => c.DefineId == "card_jin_slash") == 1, "玩家领取后获得一张固定卡");
+            Check(rewards.GetCandidates(0).SequenceEqual(["card_basic_buff_jin"]) && rewards.IsPending(0) && rewards.IsPending(1) &&
+                !player.GetAllCards().Any(c => c.DefineId == "card_basic_buff_jin"), "玄锐诀入门时固定卡和亲和均待领");
+            Check(book.TryClaimReward(player, 0, "card_basic_buff_jin") && book.TryClaimModifier(player, 1) &&
+                player.GetAllCards().Count(c => c.DefineId == "card_basic_buff_jin") == 1, "领取入门奖励后只得到一张锐意术");
             var equipped = generated.GainEquip("card_fabao_jian", "long_sword"); generated.EquipFaBao(equipped.Id); generated.AssignAllToField();
             generated.EquipFaBao(equipped.Id);
             Check(generated.GetAllCards().Count(c => c.Id != equipped.Id && c.ParentCardId == equipped.Id) == equipped.GetEquip().FormList.Count,
@@ -552,7 +652,7 @@ namespace UnityWorld.Tests
             {
                 ("缺主功法", d => d.MainGongFaId = ""),
                 ("主功法无实例", d => d.MainGongFaId = "Ling_XuanYan"),
-                ("主功法多实例", d => d.InitCardPlacements.Add(new() { Key = "jin_fa", Value = new(5, 5) })),
+                ("主功法多实例", d => d.InitCardPlacements.Add(new() { Key = "Ling_XuanRui", Value = new(5, 5) })),
                 ("主功法错位", d => d.InitCardPlacements[0].Value = new(1, 5)),
                 ("缺坐标", d => d.InitCardPlacements[1].Value = null),
                 ("缺定义", d => d.InitCardPlacements[1].Key = "does-not-exist"),
@@ -617,8 +717,8 @@ namespace UnityWorld.Tests
                     Check(forms.Select(c => c.DefineId).OrderBy(id => id, StringComparer.Ordinal)
                         .SequenceEqual(requiredForms.OrderBy(id => id, StringComparer.Ordinal)), "示例武修的长剑招式全部绑定到同一装备实例");
                 }
-                var free = combat.Backpack.EmptyCells().ToHashSet();
-                Check(free.Any(c => free.Contains(new(c.X + 1, c.Y))), definition.ID + "保留完整两格伤口位置");
+                Check(combat.Backpack.FindPlacements(BackpackCoordinates.HorizontalShape(2)).Any(),
+                    definition.ID + "保留完整两格伤口位置");
                 Console.WriteLine($"TEMPLATE_LAYOUT_OK id={definition.ID} cards={combat.GetField().Count} sp={npc.GetFieldSize()}/{npc.GetSpMax()} cells={layout.GetValidCells().Count}");
             }
         }

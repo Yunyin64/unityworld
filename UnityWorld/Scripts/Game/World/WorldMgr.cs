@@ -1,5 +1,7 @@
+using System.Collections;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.Save;
 using UnityWorld.Core;
 
 namespace UnityWorld.Game.World
@@ -13,6 +15,113 @@ namespace UnityWorld.Game.World
         public static List<IGameplayMgrBase> _gameplays = new();  // 统一gameplay列表，方便统一Tick
 
         private static bool _weeklyReady;
+        private static bool ticking;
+        private static int savingOrLoading;
+
+        /// <summary>存读期间暂停世界时步，并拒绝新行动，直到两组管理器都处理完毕。</summary>
+        public static bool IsSavingOrLoading => Volatile.Read(ref savingOrLoading) != 0;
+
+        internal const string SaveBusyMessage = "正在保存或读取世界，请稍后再操作。";
+
+        private static void BeginSaveOrLoad()
+        {
+            if (ticking || WorldTime.Calendar.IsAdvancing)
+                throw new InvalidOperationException("本次世界更新尚未结束，不能存读档。");
+            if (Interlocked.CompareExchange(ref savingOrLoading, 1, 0) != 0)
+                throw new InvalidOperationException(SaveBusyMessage);
+        }
+
+        // 管理器可以分批提交；这里同步跑完，不能把下一批交给下一帧。
+        private static void RunToEnd(IEnumerator steps)
+        {
+            using var cleanup = steps as IDisposable;
+            while (steps.MoveNext()) { }
+        }
+
+        /// <summary>保存当前世界和受控修士的培养。新建档时传入 overwrite: false，拒绝覆盖同名档。</summary>
+        public static void Save(string directory, string slot, int playerId, int trainId, bool overwrite = true)
+        {
+            BeginSaveOrLoad();
+            try
+            {
+                var model = new SaveModel
+                {
+                    World = new SaveModel.WorldRecord
+                    {
+                        RandomSeed = WorldTime.RandomSeed,
+                        IssuedIds = Rng.IssuedIds(),
+                        LastPlaneId = PlaneIdGenerator.LastIssued,
+                        ElapsedWeeks = WorldTime.Calendar.ElapsedWeeks,
+                        CurrentTick = WorldTime.CurrentTick,
+                        DeltaTime = WorldTime.DeltaTime,
+                        TotalTime = WorldTime.TotalTime,
+                        PlayerId = playerId,
+                        TrainId = trainId
+                    }
+                };
+                SaveMgr.WithRecords(model, true, () =>
+                {
+                    foreach (var mgr in _domains) RunToEnd(mgr.Save());
+                    foreach (var mgr in _gameplays) RunToEnd(mgr.Save());
+                });
+                SaveMgr.WriteFile(directory, slot, model, overwrite);
+            }
+            finally { Volatile.Write(ref savingOrLoading, 0); }
+        }
+
+        /// <summary>从手动档建立世界。调用前需结束旧世界，成功后管理器已经启动。</summary>
+        public static SaveModel.WorldRecord Load(string directory, string slot, string baseDir = null,
+            AssetMgr? preparedAssets = null, NpcAppearanceCatalog? preparedAppearance = null)
+        {
+            RequireEmptyWorld();
+            BeginSaveOrLoad();
+            Action? restorePreviousTime = null;
+            try
+            {
+                var model = SaveMgr.ReadFile(directory, slot);
+                var future = new Rng();
+                Assemble(model.World.RandomSeed, baseDir, preparedAssets, preparedAppearance, future);
+                SaveMgr.WithRecords(model, false, () =>
+                {
+                    restorePreviousTime = WorldTime.Restore(model.World, future);
+                    Rng.ResetIds(model.World.IssuedIds);
+                    PlaneIdGenerator.Restore(model.World.LastPlaneId);
+                    ReadManagers();
+                });
+                Start();
+                _weeklyReady = true;
+                return model.World;
+            }
+            catch
+            {
+                End();
+                restorePreviousTime?.Invoke();
+                throw;
+            }
+            finally { Volatile.Write(ref savingOrLoading, 0); }
+        }
+
+        // 隔离的管理器用例只驱动已装配的两组回调，不创建或替换正式世界。
+        internal static SaveModel.WorldRecord LoadRecords(string directory, string slot)
+        {
+            BeginSaveOrLoad();
+            try
+            {
+                var model = SaveMgr.ReadFile(directory, slot);
+                SaveMgr.WithRecords(model, false, ReadManagers);
+                return model.World;
+            }
+            finally { Volatile.Write(ref savingOrLoading, 0); }
+        }
+
+        private static void ReadManagers()
+        {
+            foreach (var mgr in _domains) RunToEnd(mgr.Load());
+            foreach (var mgr in _gameplays) RunToEnd(mgr.Load());
+
+            foreach (var mgr in _domains) mgr.AfterLoad();
+            foreach (var mgr in _gameplays) mgr.AfterLoad();
+        }
 
         /// <summary>最近一次完整结算的世界周。</summary>
         public static WorldWeekResult LastWeekResult { get; private set; }
@@ -23,6 +132,7 @@ namespace UnityWorld.Game.World
         /// <summary>同步推进一周。角色的行动结果逐人记录，结算异常直接交给调用方。</summary>
         public static WorldWeekResult AdvanceWeek()
         {
+            if (IsSavingOrLoading) throw new InvalidOperationException(SaveBusyMessage);
             if (!_weeklyReady) throw new InvalidOperationException("世界尚未初始化。");
             NpcSystemPosition.ValidateExplorationDefinitions();
 
@@ -88,68 +198,11 @@ namespace UnityWorld.Game.World
         public static void Initialize(int seed = 12345, string baseDir = null, string mapProfileId = "china-inspired-v1",
             AssetMgr? preparedAssets = null, NpcAppearanceCatalog? preparedAppearance = null)
         {
-            if (_domains.Count != 0 || _gameplays.Count != 0)
-                throw new InvalidOperationException("世界已经初始化，请先调用 WorldMgr.End()。");
-
-            baseDir ??= AppContext.BaseDirectory;
-            if (!Directory.Exists(Path.Combine(baseDir, "Data")))
-                throw new DirectoryNotFoundException($"找不到核心数据目录：{Path.Combine(baseDir, "Data")}");
-
+            RequireEmptyWorld();
             try
             {
-                _domains.Add(new LogMgr(seed));
-                _domains.Add(new ValidationMgr());
-                _domains.Add(new GlobalSettingMgr(baseDir));
-                _domains.Add(new LuaMgr(baseDir));
-                _domains.Add(new KeywordMgr(baseDir));
-                _domains.Add(new APIMgr());
-                _domains.Add(new EventMgr());
-
-                var assets = preparedAssets == null ? new AssetMgr() : new AssetMgr(preparedAssets);
-                _domains.Add(assets);
-                if (preparedAssets == null)
-                    assets.Preload([AssetMgr.FromDirectory("local", Path.Combine(baseDir, "src"))], [".png", ".json", ".atlas"]);
-                assets.Init();
-                GameDataMgr.Initialize(baseDir, preparedAppearance);
-                _gameplays.Add(new GlyphMgr(seed, baseDir));
-                _gameplays.Add(new EraMgr());
-                _gameplays.Add(new TalentMgr(seed));
-                AuraDaoMgr = new AuraDaoMgr(seed);
-                _gameplays.Add(AuraDaoMgr);
-                _gameplays.Add(new CombatMgr(seed));
-                _gameplays.Add(new CultivationMgr(seed));
-            _gameplays.Add(new TrainMgr(seed));
-                // 行为卡经由此工厂创建按秒运行的实例，与世界周行为共享类型。
-                _gameplays.Add(new BehaviorMgr());
-                _gameplays.Add(new FateMgr());
-                _gameplays.Add(new TcaEffectMgr(baseDir));
-            
-            
-            
-                _domains.Add(new StatMgr(seed));
-                _domains.Add(new TraitMgr());
-                _domains.Add(new NpcMgr(seed));
-                _domains.Add(new TileMgr());
-                _domains.Add(new RegionMgr());
-                var landMarks = new LandMarkMgr();
-                landMarks.SetCatalog(GameDataMgr.Instance.MapCatalog);
-                landMarks.SetRng(new Rng(seed));
-                _domains.Add(landMarks);
-                _domains.Add(new PlaneMgr());
-
-                // ── 叙事系统 ──────────────────────────────────────
-                _domains.Add(new StoryMgr(seed));
-                _domains.Add(new BehaviorCardMgr());
-                _domains.Add(new CardMgr(seed));
-                _domains.Add(new GongFaMgr(seed));
-                _domains.Add(new EquipMgr());
-                _domains.Add(new ItemMgr(seed));
-
-                foreach (var mgr in _domains)
-                    if (!ReferenceEquals(mgr, assets)) mgr.Init(); // 资源已在定义前注册。
-                foreach (var mgr in _gameplays) mgr.Init();
+                Assemble(seed, baseDir, preparedAssets, preparedAppearance);
                 PlaneMgr.Instance.CreateMainPlane(seed, mapProfileId);
-                // 所有可能失败的加载与地图发布成功之后才建立新世界时间。
                 WorldTime.Initialize(seed);
                 _weeklyReady = true;
             }
@@ -158,6 +211,73 @@ namespace UnityWorld.Game.World
                 End();
                 throw;
             }
+        }
+
+        private static void RequireEmptyWorld()
+        {
+            if (_domains.Count != 0 || _gameplays.Count != 0)
+                throw new InvalidOperationException("世界已经初始化，请先调用 WorldMgr.End()。");
+        }
+
+        // 两条入口共用服务、定义和空管理器。这里不能生成地图、推进时钟或开首榜。
+        private static void Assemble(int seed, string baseDir, AssetMgr? preparedAssets,
+            NpcAppearanceCatalog? preparedAppearance, Rng? future = null)
+        {
+            baseDir ??= AppContext.BaseDirectory;
+            if (!Directory.Exists(Path.Combine(baseDir, "Data")))
+                throw new DirectoryNotFoundException($"找不到核心数据目录：{Path.Combine(baseDir, "Data")}");
+
+            Rng.ResetIds([]);
+            PlaneIdGenerator.Reset();
+            _domains.Add(new LogMgr(seed));
+            _domains.Add(new ValidationMgr());
+            _domains.Add(new GlobalSettingMgr(baseDir));
+            _domains.Add(new LuaMgr(baseDir));
+            _domains.Add(new KeywordMgr(baseDir));
+            _domains.Add(new APIMgr());
+            _domains.Add(new EventMgr());
+
+            var assets = preparedAssets == null ? new AssetMgr() : new AssetMgr(preparedAssets);
+            _domains.Add(assets);
+            if (preparedAssets == null)
+                assets.Preload([AssetMgr.FromDirectory("local", Path.Combine(baseDir, "src"))], [".png", ".json", ".atlas"]);
+            assets.Init();
+            GameDataMgr.Initialize(baseDir, preparedAppearance);
+            _gameplays.Add(new GlyphMgr(seed, baseDir));
+            _gameplays.Add(new EraMgr());
+            _gameplays.Add(new TalentMgr(seed));
+            AuraDaoMgr = new AuraDaoMgr(seed);
+            _gameplays.Add(AuraDaoMgr);
+            _gameplays.Add(new CombatMgr(seed));
+            _gameplays.Add(new CultivationMgr(seed));
+            _gameplays.Add(new TrainMgr(seed));
+            // 行为卡经由此工厂创建按秒运行的实例，与世界周行为共享类型。
+            _gameplays.Add(new BehaviorMgr());
+            _gameplays.Add(new FateMgr());
+            _gameplays.Add(new TcaEffectMgr(baseDir));
+
+            _domains.Add(new StatMgr(seed));
+            _domains.Add(new TraitMgr());
+            _domains.Add(new NpcMgr(seed));
+            _domains.Add(new TileMgr());
+            _domains.Add(new RegionMgr());
+            var landMarks = new LandMarkMgr();
+            landMarks.SetCatalog(GameDataMgr.Instance.MapCatalog);
+            landMarks.SetRng(new Rng(future?.Range(1, int.MaxValue) ?? seed));
+            _domains.Add(landMarks);
+            _domains.Add(new PlaneMgr());
+
+            // ── 叙事系统 ──────────────────────────────────────
+            _domains.Add(new StoryMgr(future?.Range(1, int.MaxValue) ?? seed));
+            _domains.Add(new BehaviorCardMgr());
+            _domains.Add(new CardMgr(seed));
+            _domains.Add(new GongFaMgr(seed));
+            _domains.Add(new EquipMgr());
+            _domains.Add(new ItemMgr(seed));
+
+            foreach (var mgr in _domains)
+                if (!ReferenceEquals(mgr, assets)) mgr.Init(); // 资源已在定义前注册。
+            foreach (var mgr in _gameplays) mgr.Init();
         }
 
         public static void Start()
@@ -181,6 +301,10 @@ namespace UnityWorld.Game.World
                 _domains[i].End();
             _gameplays.Clear();
             _domains.Clear();
+            AuraDaoMgr = null;
+            WorldTime.ReleaseRandom();
+            Rng.ResetIds([]);
+            PlaneIdGenerator.Reset();
         }
 
         /// <summary>
@@ -189,19 +313,22 @@ namespace UnityWorld.Game.World
         /// </summary>
         public static void Tick(float deltaTime)
         {
-            // ① 推进世界物理时间
-            WorldTime.Advance(deltaTime);
-
-            foreach (var mgr in _domains) mgr.Tick(deltaTime);  // 统一驱动所有注册的子系统
-            foreach (var mgr in _gameplays) mgr.Tick(deltaTime);
-
-            // ② 元气系统：先累积 Modifier 到 CurrentAura，再让天道感知最新状态
-            var planeMgr = PlaneMgr.Instance;
-            if (planeMgr?.MainPlane != null)
+            if (IsSavingOrLoading) return;
+            ticking = true;
+            try
             {
-                TileSystemAura.Tick(planeMgr.MainPlane, deltaTime);
+                WorldTime.Advance(deltaTime);
+
+                foreach (var mgr in _domains) mgr.Tick(deltaTime);
+                foreach (var mgr in _gameplays) mgr.Tick(deltaTime);
+
+                // 先累积 Modifier 到 CurrentAura，再让天道感知最新状态。
+                var planeMgr = PlaneMgr.Instance;
+                if (planeMgr?.MainPlane != null)
+                    TileSystemAura.Tick(planeMgr.MainPlane, deltaTime);
+                AuraDaoMgr.OnTick(deltaTime);
             }
-            AuraDaoMgr.OnTick(deltaTime);
+            finally { ticking = false; }
         }
     }
 }

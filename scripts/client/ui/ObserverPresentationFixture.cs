@@ -186,6 +186,7 @@ internal sealed class ObserverPresentationFixture
             Check(defeated >= 0 && _layout.Stage.PoseAt(defeated) == "Departed" && _layout.Stage.AlphaAt(defeated) <= .01f,
                 "终招收尾后败者保持离场");
 
+            await CheckInstantUse();
             await CheckTeamStage();
             Finish();
         }
@@ -228,8 +229,8 @@ internal sealed class ObserverPresentationFixture
         for (int y = 0; y < layout.Height; y++)
         for (int x = 0; x < layout.Width; x++)
             layout.Cells[(x, y)] = new(x, y) { IsMainCard = BackpackCoordinates.Distance(center, new(x, y)) <= 1 };
-        var method = new CultivationDefine { ScanMode = BackpackScanMode.Outward, BackpackLevels =
-            [new() { Width = layout.Width, Height = layout.Height, MainCardCells = layout.MainCardCells, ScanCenter = center }] };
+        layout.Center = center;
+        var method = new CultivationDefine { ScanMode = BackpackScanMode.Outward };
         var circle = new BackpackSnapshot(layout.Width, layout.Height, layout.Cells.Count, 304, 0, 1, 5, 0, 0,
             layout.ValidCells.Select(c => new CellSnapshot(c.X, c.Y)).ToArray(), [new(5, 1, "Shui"), new(5, 3, "Huo")])
         {
@@ -270,16 +271,22 @@ internal sealed class ObserverPresentationFixture
     {
         var pack = _layout.Packs[0];
         var body = ShapeDefineMgr.Instance.Get("L3").Cells;
+        var hollow = MakeCard(108, "card_fabao_jian", "环", [new(0, 1), new(2, 1)], [new("Shui", 1)]) with
+            { Center = new(1, 1), Shape = [new(-1, 0), new(1, 0)] };
+        var projected = BattlePresentationState.Copy(Copy(hollow), 0);
+        Check(projected.Center == new CellSnapshot(1, 1) && !projected.Cells.Contains(projected.Center) &&
+            pack.Grid.Hit(pack.CellCenter(projected.Center.X, projected.Center.Y)) == new BackpackCell(1, 1),
+            "空心动画落点沿用事件中心，实际点亮区域不含中心");
         var main = Card(104);
         var source = new CellSnapshot(0, 1);
         foreach (var angle in Enum.GetValues<BackpackRotation>())
         {
             var shape = BackpackCoordinates.Rotate(body, body, angle);
-            var occupied = BackpackCoordinates.GetCells(new(1, 1), shape, shape, default);
-            var notch = BackpackCoordinates.GetCells(new(1, 1), shape,
-                BackpackCoordinates.Rotate(body, [new(1, 0)], angle), default).Single();
+            var occupied = BackpackCoordinates.GetCells(new(2, 2), shape);
+            var notch = BackpackCoordinates.GetCells(new(2, 2),
+                BackpackCoordinates.Rotate(body, [new(1, -1)], angle)).Single();
             var sword = MakeCard(105, "card_fabao_jian", "折锋", occupied.Select(c => new CellSnapshot(c.X, c.Y)).ToArray(),
-                [new("Shui", 2)]) with { Rotation = (int)angle, Shape = shape, AssignedElements = ["Shui"] };
+                [new("Shui", 2)]) with { Center = new(1, 1), Rotation = (int)angle, Shape = shape, AssignedElements = ["Shui"] };
             var neighbor = MakeCard(106, "card_huo_shot", "邻牌", [new(notch.X, notch.Y)], [new("Huo", 1)]);
             Advance(Change(_snapshot, 1, n => n with
             {
@@ -294,7 +301,8 @@ internal sealed class ObserverPresentationFixture
             float whole = boxes.Sum(box => Area(BackpackHexGrid.Corners(box)));
             Check(Math.Abs(lit / whole - .5f) < .0001f && ObserverCardSurface.Outline(sword.Cells, boxes, pack.Grid.MainRow).Count() == 14,
                 "三格两费按有效面积点亮且只描外沿");
-            var anchor = ObserverCardSurface.Anchor(pack.Grid, Copy(sword).Cells);
+            var pivot = Copy(sword).Center!;
+            var anchor = pack.CellCenter(pivot.X, pivot.Y);
             Check(occupied.Contains(pack.Grid.Hit(anchor)) && !occupied.Contains(notch) && pack.Grid.Hit(pack.Grid.Center(notch)) == notch,
                 "缺角归邻牌，灵元落点在真实本体");
         }
@@ -317,7 +325,7 @@ internal sealed class ObserverPresentationFixture
 
         // 末态无此牌，仍要以入包当时的朝向和位置完成短动画。
         var insert = MakeCard(107, "card_fabao_jian", "飞剑", [new(1, 0), new(2, 0)], [new("Jin", 2)]) with
-            { Rotation = 3, Shape = [new(1, 0), new(0, 0)] };
+            { Center = new(2, 0), Rotation = 3, Shape = [new(0, 0), new(-1, 0)] };
         Advance(_snapshot, Fact(StagePresentationKind.CardAddedToBackpack, 1, insert, added: new([])));
         await Capture("hex-insert", 45, teamStage: true, verifyFrame: () =>
         {
@@ -333,6 +341,28 @@ internal sealed class ObserverPresentationFixture
                 sum += polygon[i].Cross(polygon[(i + 1) % polygon.Length]);
             return Math.Abs(sum) / 2;
         }
+    }
+
+    private async Task CheckInstantUse()
+    {
+        _player.Reset();
+        sessionId += "-instant";
+        _tick = 0;
+        _sequence = 0;
+        _snapshot = Initial();
+        var waiting = Card(101) with { Keywords = ["Response", "FaShu"], AssignedElements = ["Shui"], Name = "瞬发样例" };
+        _snapshot = WithCard(waiting);
+        _player.Submit(new(BattlePresentationFrame.CurrentSchemaVersion, sessionId, 0, true, _snapshot, [], 0, 0));
+        var charged = waiting with { AssignedElements = ["Shui", "Shui"], Phase = "Fulling" };
+        var spent = waiting with { AssignedElements = [], UseCount = 1, ApplyCount = 1 };
+        Advance(WithCard(spent),
+            Fact(StagePresentationKind.ManaAssigned, 1, charged, mana: new(new(0, 0), "Shui", ["Shui"], ["Shui", "Shui"])),
+            Fact(StagePresentationKind.CardUsed, 1, spent, action: 990, used: new(["Shui", "Shui"], [])),
+            Fact(StagePresentationKind.CardApplied, 1, spent, action: 990, effectId: 2990, applied: new("Apply", false)));
+        await Capture("instant-cast", 90);
+        var shown = _player.DisplaySnapshot.Participants[0].Cards.Single(c => c.Id == spent.Id);
+        Check(shown.UseCount == 1 && shown.ApplyCount == 1 && shown.AssignedElements.Count == 0,
+            "瞬发结算一次，回放终态不残留灵元");
     }
 
     private async Task CheckTeamStage()
@@ -666,15 +696,15 @@ internal sealed class ObserverPresentationFixture
     private static BattleSnapshot Change(BattleSnapshot source, int id, Func<NpcSnapshot, NpcSnapshot> change) =>
         source with { Participants = source.Participants.Select(n => n.Id == id ? change(n) : n).ToArray() };
     private static StagePresentationCard Copy(CardSnapshot card) => new(card.Id, card.DefineId, card.Name, card.Size,
-        card.IsWound ? new[] { "Wound" } : Array.Empty<string>(), card.RequiredElements.Select(e => new PresentationManaCost(e.Element, e.Amount)).ToArray(),
+        card.Keywords ?? (card.IsWound ? new[] { "Wound" } : Array.Empty<string>()), card.RequiredElements.Select(e => new PresentationManaCost(e.Element, e.Amount)).ToArray(),
         card.AssignedElements, card.Cells.Select(c => new PresentationCell(c.X, c.Y)).ToArray(), card.Shape.Select(c => new PresentationCell(c.X, c.Y)).ToArray())
-        { Rotation = (BackpackRotation)card.Rotation };
+        { Center = card.Center is { } p ? new(p.X, p.Y) : null, Rotation = (BackpackRotation)card.Rotation };
     private static CardSnapshot MakeCard(int id, string define, string name, CellSnapshot[] cells, ElementAmount[] need, bool frozen = false, bool wound = false)
     {
         var axial = cells.Select(c => BackpackCoordinates.ToAxial(new(c.X, c.Y))).ToArray();
-        int q = axial.Min(c => c.Q), r = axial.Min(c => c.R);
+        var (q, r) = axial[0];
         return new(id, define, name, cells.Length, "Waiting", frozen, 0, 0, false, wound, cells, [], need)
-        { Shape = axial.Select(c => new BackpackCell(c.Q - q, c.R - r)).ToArray() };
+        { Center = cells[0], Shape = axial.Select(c => new BackpackCell(c.Q - q, c.R - r)).ToArray() };
     }
 
     private static BattleSnapshot Initial()
@@ -690,7 +720,7 @@ internal sealed class ObserverPresentationFixture
         var mixed = MakeCard(102, "card_tu_slow", "混色冻结", new[] { new CellSnapshot(2, 1), new CellSnapshot(3, 1), new CellSnapshot(2, 2) },
             new[] { new ElementAmount("Jin", 1), new ElementAmount("Mu", 1), new ElementAmount("Shui", 1) }, frozen: true);
         var three = MakeCard(103, "card_shui_freeze", "三格水卡", new[] { new CellSnapshot(0, 3), new CellSnapshot(1, 3), new CellSnapshot(2, 3) }, new[] { new ElementAmount("Shui", 3) }) with { AssignedElements = new[] { "Shui" } };
-        var main = MakeCard(104, "jin_fa", "无蓄灵", new[] { new CellSnapshot(4, 4) }, Array.Empty<ElementAmount>()) with { IsMain = true };
+        var main = MakeCard(104, "Ling_XuanRui", "无蓄灵", new[] { new CellSnapshot(4, 4) }, Array.Empty<ElementAmount>()) with { IsMain = true };
         var left = new NpcSnapshot(1, "测试甲", "TeamA", "Active", 80, 24, 7, 18, null, null, null, pack, new[] { water, mixed, three, main }, Array.Empty<BuffSnapshot>(), null)
             { HpMax = 100, MpMax = 30, SpMax = 12 };
         var enemy = MakeCard(201, "card_jin_slash", "金刃", new[] { new CellSnapshot(0, 1) }, new[] { new ElementAmount("Jin", 1) });

@@ -55,6 +55,17 @@ Story 和 Option 的 JSON 定义 SHALL 用首字段 `Type` 声明类型，支持
 
 ## ADDED Requirements
 
+### Requirement: Story 按通知指定后续故事
+故事定义 SHALL 允许省略 `Triggers`，或配置由 `Event` 和 `StoryId` 组成的数组。每个事件名在同一故事内只指定一个目标，按事件总线规则忽略大小写。目标必须是已加载的故事，允许跨文件引用。扳机只指定后续故事，动作在目标故事中配置。
+
+#### Scenario: 跨文件声明战果分支
+- **WHEN** 原故事将 `OnBattleVictory` 和 `OnBattleDefeat` 分别指向其他文件中的故事
+- **THEN** 全部定义加载完毕后可以解析两个目标，迎战选项无需写入分支或奖励
+
+#### Scenario: 无效分支配置
+- **WHEN** 条目缺少必填字段、包含额外动作、目标故事不存在或同一事件重复声明
+- **THEN** 配置加载失败，不用后一条覆盖前一条
+
 ### Requirement: 按剧情目录统一加载故事和选项
 系统 SHALL 只注册一个叙事加载器 `StoryDefineMgr`，递归读取 `Data/Story` 下的 `.json` 数组。按每条定义的 `Type` 将 `Story` 与 `Option` 分别登记，文件全部加载后再处理关联。用 `Get` 查询故事，`GetOption` 查询选项。正式定义缺失或字段错误时给出可定位的诊断。
 

@@ -7,7 +7,7 @@
 | 类型 | 数量 | 定义与说明 |
 |---|---:|---|
 | 法术 | 59 | [法术表](../../Data/Card/BasicSpells.json)含双色射击、五行状态与位置相关法术。冰锥术保留刺击 |
-| 功法 | 40 | [新增 34 门](../../Data/Card/BasicGongFa.json)，[4 个原配装卡位](../../Data/Card/GongFaBase.json)及[聚元诀和吐纳诀](../../Data/Card/GongFaBaseLing.json)沿用已有 ID。修炼记录分在[通用表](../../Data/Practice/GongFa/BasicGongFa.json)和[五行表](../../Data/Practice/GongFa) |
+| 功法 | 40 | [新增 34 门](../../Data/Card/BasicGongFa.json)，另有[玄锐诀、玄生诀、临阵磨枪、后继有人](../../Data/Card/GongFaBase.json)及[聚元诀和吐纳诀](../../Data/Card/GongFaBaseLing.json)。修炼记录分在[通用表](../../Data/Practice/GongFa/BasicGongFa.json)和[五行表](../../Data/Practice/GongFa) |
 | 物品 | 46 | [卡牌表](../../Data/Card/BasicItems.json)与[物品表](../../Data/Item/BasicItems.json)同 ID，含 5 种符箓、6 种基础丹药和 15 种读取时生效的属性光环 |
 | 法宝 | 8 | [效果表](../../Data/Card/BasicArtifacts.json)中 xx 代表器型，法宝激活期间响应胜负 |
 
@@ -15,16 +15,18 @@
 
 ### 配装与修炼样本
 
-| 样本 | 原 ID | 当前功法 |
+| 样本 | 功法 ID | 当前功法 |
 |---|---|---|
-| 灰狼与金系装配样本 | `jin_fa` | 原位改为玄锐诀，逐行，25、50、80 点依次解锁金锋斩、金针、破甲 |
-| 木系装配样本 | `mu_fa` | 原位改为玄生诀 |
-| 测试灵修 | `huo_fa` | 玄炎诀 `Ling_XuanYan` |
+| 金系装配样本 | `Ling_XuanRui` | 玄锐诀，逐行，入门后获得锐意术和金亲和 |
+| 木系装配样本 | `Ling_XuanSheng` | 玄生诀 |
+| 水系灵修 | `Ling_XuanHai` | 玄海诀 |
+| 火系灵修 | `Ling_XuanYan` | 玄炎诀 |
+| 土系灵修 | `Ling_XuanDe` | 玄德诀 |
 | 测试武修 | `wu_stone_body` | 原位改为临阵磨枪，公开坐标 (4,1) 为装备格 |
 | 本命物装配样本 | `hun_frost_mind` | 原位改为后继有人 |
 | 陆青岚、沈归云、顾长风 | `Ling_ZeYuan`、`Ling_GuiYuan`、`Ling_YuQi` | 聚元诀、吐纳诀、御风诀，依次保留逐行、扩圈、逐列。三人原来没有脚本的烈焰斩换成一格一火的灼烧术 |
 
-五行目录共 20 个位置，每门 5 个奖励节点，沿用 30、60、90、120、150 点。原表的旧名和当前功法按表内行序一一对应。下列归组用于安排教学奖励，各招费用看卡面。
+五本玄字诀的[六个奖励节点](../角色/战外修炼.md#五本玄字诀的奖励)共用一套结构。其余功法各自配置节点。下表按五行列出修炼定义，各招费用看卡面。
 
 | 修炼表 | 原占位名称 | 当前功法 |
 |---|---|---|
@@ -34,7 +36,7 @@
 | [火](../../Data/Practice/GongFa/LingHuo.json) | 炎攻诀、火御诀、火元诀、火煞诀 | 煞炎诀、乘雷诀、聚元诀、玄炎诀 |
 | [土](../../Data/Practice/GongFa/LingTu.json) | 厚重诀、地载诀、土元诀、土灵诀 | 煞德诀、乘罡诀、乘势诀、玄德诀 |
 
-另 20 门见[通用修炼表](../../Data/Practice/GongFa/BasicGongFa.json)。40 门功法的节点合计覆盖本批 59 张法术。道途、扫法和奖励组合供首轮实战评估。
+其余功法见[通用修炼表](../../Data/Practice/GongFa/BasicGongFa.json)。道途、扫法和奖励组合供首轮实战评估。
 
 ## 历史卡表
 

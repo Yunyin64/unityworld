@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityWorld.Core;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain;
 
@@ -14,6 +15,7 @@ public sealed class RegionMgr : IDomainMgrBase
     private readonly Dictionary<(int Plane, TileId Tile), int> _positions = new();
     /// <summary>地区实例编号计数器</summary>
     private int _nextId;
+    private SaveModel.RegionRecord[] pendingRegions = [];
     /// <summary>管理器名称</summary>
     public string Name => "RegionMgr";
     /// <summary>地区管理器职责说明</summary>
@@ -66,10 +68,39 @@ public sealed class RegionMgr : IDomainMgrBase
     public void End()
     {
         _regions.Clear(); _positions.Clear();
+        pendingRegions = [];
         if (ReferenceEquals(Instance, this)) Instance = null;
     }
-    /// <summary>结束存档流程，当前无写入</summary>
-    public IEnumerator Save() { yield break; }
-    /// <summary>结束读档流程，当前无读取</summary>
-    public IEnumerator Load() { yield break; }
+    /// <summary>保留已分配的最后一个地区编号，已销毁位面的编号也不回退。</summary>
+    public IEnumerator Save()
+    {
+        SaveMgr.Write(Name, "LastRegionId", _nextId);
+        SaveMgr.Write(Name, "Regions", _regions.Values.Select(region => new SaveModel.RegionRecord(
+            region.Id, region.PlaneId, region.DefineId, region.GenerationIndex, region.Anchor, region.IsFixed,
+            region.OwnedTiles.ToArray())).ToArray());
+        yield break;
+    }
+
+    /// <summary>由本局计数继续发号。</summary>
+    public IEnumerator Load()
+    {
+        _nextId = SaveMgr.Read<int>(Name, "LastRegionId");
+        pendingRegions = SaveMgr.Read<SaveModel.RegionRecord[]>(Name, "Regions");
+        yield break;
+    }
+
+    /// <summary>位面就绪后按实际占地登记地区、坐标反查和地块归属，不再叠加初始元气。</summary>
+    public void AfterLoad()
+    {
+        SaveMgr.ValidateRegions(pendingRegions, _nextId);
+        foreach (var row in pendingRegions)
+        {
+            var region = new Region(row.Id, row.PlaneId, row.DefineId, row.GenerationIndex,
+                row.Anchor, row.OwnedTiles, row.IsFixed);
+            Publish(region);
+            var plane = PlaneMgr.Instance.GetPlaneById(region.PlaneId);
+            foreach (var tile in region.OwnedTiles) plane.GetTile(tile).RegionId = region.Id;
+        }
+        pendingRegions = [];
+    }
 }

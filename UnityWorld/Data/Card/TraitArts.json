@@ -91,7 +91,7 @@
         "ManaCost": {
             "Huo": 1
         },
-        "Tags": ["先天秘传"]
+        "Tags": ["先天秘传", "火"]
     },
     {
         "ID": "card_jin_gift_forge",
@@ -104,7 +104,7 @@
             "Jin": 1,
             "None": 1
         },
-        "Tags": ["先天秘传"]
+        "Tags": ["先天秘传", "金"]
     },
     {
         "ID": "card_mu_gift_dew",

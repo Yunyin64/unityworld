@@ -254,6 +254,8 @@ public partial class ObserverBackpackView : Control
         var costs = ObserverCardPainter.Costs(card);
         if (costs.Length > 0 && costs.All(c => c.Current >= 0))
             state.Add($"点亮 {costs.Sum(c => c.Current)}/{costs.Sum(c => c.Required)}");
+        if (card.Phase == "Fulling" && (card.Keywords ?? tip.Keywords).Any(id => CardTipData.Keyword(id)?.UsesEventTrigger == true))
+            state.Add(card.IsFrozen ? "满灵，冻结期间错过事件" : "满灵待命，等待新事件");
         if (card.Phase == "Active") state.Add("已激活");
         if (card.IsFrozen) state.Add("冻结");
         if (card.UseCount > 0) state.Add($"已使用 {card.UseCount} 次");

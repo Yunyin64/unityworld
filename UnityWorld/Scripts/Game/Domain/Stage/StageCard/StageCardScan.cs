@@ -15,9 +15,12 @@ namespace UnityWorld.Game.Domain
             // 充能可以在同一 Tick 扫多批。上次已结算的卡按实际蓄灵进入下一次扫描。
             ReLoad();
             var wasFrozen = IsFrozen;
-            if (!wasFrozen && !(StartsContest && contestUsed) && CanUseAtScanEnd())
+            if (!wasFrozen && !(StartsContest && contestUsed) && HasScanOpportunity && CanUseNow()
+                && CallMainKeyword("CanCommitScan", CreateCtx()) is true)
             {
-                CommitScanUse(ref contestUsed);
+                // 只有扫描出招占用机会，事件发动既不读取也不改动本批标记。
+                if (StartsContest) contestUsed = true;
+                CommitUse(null);
                 return;
             }
 
@@ -26,22 +29,26 @@ namespace UnityWorld.Game.Domain
             if (wasFrozen) ConsumeFreezeAtScanEnd();
         }
 
-        /// <summary>检查场景、蓄灵和主词是否允许末格发动。</summary>
-        private bool CanUseAtScanEnd()
+        private bool CanUseNow() => !Scene.IsFinished && Owner.IsActive && HasFieldPlacement &&
+            !Scene.IsActivating(this) && HasActivationResources();
+
+        // 入队时已错过的事件，不能因为排队期间解冻或重新蓄满而获得资格。
+        private long readyAfterEvent;
+
+        private void TryUseOnEvent(APIContext original, APIContext current)
         {
-            if (Scene.IsFinished || !Owner.IsActive || Scene.IsActivating(this) || !HasActivationResources()) return false;
-            return CallMainKeyword("CanCommitScan", CreateCtx()) is true;
+            if (current.EventId <= readyAfterEvent || IsFrozen || current.ActivationPath.Contains(Id) || !CanUseNow()) return;
+            var trigger = original.CopyForActivation(current);
+            if (CallMainKeyword("CanCommitEvent", trigger) is true) CommitUse(trigger);
         }
 
-        /// <summary>支付灵元并提交用卡，只有拼点牌占用本批拼点机会。</summary>
-        private void CommitScanUse(ref bool contestUsed)
+        /// <summary>扫描和事件共用的支付、回放和一次用卡提交。</summary>
+        private void CommitUse(APIContext trigger)
         {
             Scene.ThrowIfEventAborted();
             var paidMana = AssignedElements.ToArray();
             var resourcesBefore = Scene.PresentationRecordingEnabled
                 ? Stage.PresentationCopy(paidMana.Select(e => e.ToString())) : null;
-            // 资格通过后、回调前占用机会。后续非拼点牌发动时不能清掉已占用的机会。
-            if (StartsContest) contestUsed = true;
             ClearAssignedMana();
             UseCount++;
             var parentOrigin = Scene.CapturePresentationOrigin();
@@ -50,13 +57,13 @@ namespace UnityWorld.Game.Domain
             using var presentationOrigin = Scene.EnterPresentationOrigin(new PresentationOrigin(PresentationActionId,
                 parentOrigin?.ActionId, parentOrigin?.ContestId, null));
             using var activation = Scene.BeginActivation(this);
-            CallMainKeyword("OnScanCommitted");
-            Log("末格扫描提交发动");
+            CallMainKeyword(trigger == null ? "OnScanCommitted" : "OnEventCommitted", trigger);
+            Log(trigger == null ? "末格扫描提交发动" : $"事件 {trigger.EventName} #{trigger.EventId} 触发用卡");
             if (resourcesBefore != null)
                 Scene.RecordPresentation(StagePresentationKind.CardUsed, Owner, this,
                     origin: new PresentationOrigin(PresentationActionId, parentOrigin?.ActionId, parentOrigin?.ContestId, null),
                     used: new CardUsedPresentation(resourcesBefore, Array.AsReadOnly(Array.Empty<string>())));
-            Use(paidMana);
+            Use(paidMana, trigger);
         }
     }
 }

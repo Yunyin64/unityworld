@@ -429,43 +429,23 @@ namespace UnityWorld.Core
             Instance = null;
         }
 
-        public IEnumerator Save()
-        {
-            // 持久化最近日志到存档
-            var recent = _ringBuffer.GetRecent(Math.Min(512, _ringCount));
-            var sb = new StringBuilder();
-            foreach (var e in recent)
-                sb.AppendLine(e.ToString());
+        /// <summary>诊断日志独立导出，保存世界时不产生额外文件。</summary>
+        public IEnumerator Save() { yield break; }
 
-            string savePath = "Logs/save_log.txt";
-            try
-            {
-                string dir = Path.GetDirectoryName(savePath);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                    Directory.CreateDirectory(dir);
-                File.WriteAllText(savePath, sb.ToString(), Encoding.UTF8);
-                Dbg("[LogMgr] Save 完成，写出 {0} 条日志", recent.Count);
-            }
-            catch (Exception ex)
-            {
-                Err("[LogMgr] Save 失败: {0}", ex.Message);
-            }
-            yield break;
-        }
-
-        public IEnumerator Load()
-        {
-            string savePath = "Logs/save_log.txt";
-            if (File.Exists(savePath))
-            {
-                Dbg("[LogMgr] Load 发现存档日志文件: {0}", savePath);
-            }
-            yield break;
-        }
+        /// <summary>读取世界时不读取上次的日志。</summary>
+        public IEnumerator Load() { yield break; }
 
         // ================================================================
         //  便捷工具
         // ================================================================
+
+        /// <summary>按调用方指定的路径导出最近 512 条诊断日志。</summary>
+        public static void ExportRecentLog(string path)
+        {
+            string directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            File.WriteAllText(path, DumpHistory(512), Encoding.UTF8);
+        }
 
         /// <summary>
         /// 导出环形缓冲中所有日志为纯文本（用于 Debug 面板或复制粘贴）

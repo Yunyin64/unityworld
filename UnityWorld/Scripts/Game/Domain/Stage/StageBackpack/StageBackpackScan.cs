@@ -14,7 +14,7 @@ namespace UnityWorld.Game.Domain
         {
             var mode = main.ScanMode;
             var origin = layout.MainOrigin;
-            var center = mode == BackpackScanMode.Outward ? layout.ToLevelDefinition(level, main).ScanCenter.Value : default;
+            var center = layout.Center;
             var batches = new List<BackpackScanBatch>();
             var indices = new Dictionary<BackpackCell, int>(layout.Cells.Count);
 

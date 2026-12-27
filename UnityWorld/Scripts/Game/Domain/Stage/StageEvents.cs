@@ -17,6 +17,8 @@ namespace UnityWorld.Game.Domain
         private APIContext? currentEvent;
         /// <summary>事件编号计数器</summary>
         private long nextEventId;
+        /// <summary>已提交的最后一个事件编号，包含仍在排队的通知。</summary>
+        internal long LastEventId => nextEventId;
         /// <summary>事件链编号计数器</summary>
         private long nextChainId;
 
@@ -52,25 +54,34 @@ namespace UnityWorld.Game.Domain
             TriggerEvent("OnCardEnter", new APIContext { Caster = card.Owner, SourceCard = card });
         }
 
+        // 伤害和场上增删可能在原卡出栈后才结算，仍须阻止其后续事件再次发动原卡。
+        private (long ChainId, List<int> Path)? deferredActivation;
+
+        internal (long ChainId, List<int> Path)? CaptureActivation()
+        {
+            if (activationFrames.TryPeek(out var frame) && ReferenceEquals(frame.TriggerEvent, currentEvent))
+                return (frame.ChainId, frame.Path);
+            if (currentEvent != null) return (currentEvent.ChainId, currentEvent.ActivationPath);
+            return deferredActivation;
+        }
+
+        internal IDisposable? EnterDeferredActivation((long ChainId, List<int> Path)? origin)
+        {
+            if (!origin.HasValue) return null;
+            var previous = deferredActivation;
+            deferredActivation = origin;
+            return new RestoreScope(() => deferredActivation = previous);
+        }
+
         /// <summary>继承发动或触发事件的链路，或开启新链</summary>
         private void AssignEventChain(APIContext ctx)
         {
-            if (activationFrames.TryPeek(out var frame) && ReferenceEquals(frame.TriggerEvent, currentEvent))
+            if (CaptureActivation() is { } origin)
             {
-                // 发动卡自己的 Lua 正在运行，这张卡已在发动路径里。
-                ctx.ChainId = frame.ChainId;
-                ctx.ActivationPath = [.. frame.Path];
+                ctx.ChainId = origin.ChainId;
+                ctx.ActivationPath = [.. origin.Path];
             }
-            else if (currentEvent != null)
-            {
-                // 来自监听者的后续事件，沿用正在派发的事件链和发动路径。
-                ctx.ChainId = currentEvent.ChainId;
-                ctx.ActivationPath = [.. currentEvent.ActivationPath];
-            }
-            else
-            {
-                ctx.ChainId = ++nextChainId;
-            }
+            else ctx.ChainId = ++nextChainId;
         }
 
         /// <summary>按队列顺序派发事件并检查每条链的上限</summary>
@@ -94,9 +105,9 @@ namespace UnityWorld.Game.Domain
                         chains.Add(ctx.ChainId, chain);
                     }
                     RecordDispatchedEvent(ctx, ++chain.Count);
-                    var respondedCards = chain.GetRespondedCards(ctx);
+                    var (original, respondedCards) = chain.GetResponses(ctx);
 
-                    DispatchToLua(ctx, respondedCards);
+                    DispatchToLua(ctx, original, respondedCards);
                     DispatchToEventMgr(ctx);
                     ThrowIfEventAborted();
                 }
@@ -113,7 +124,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>按场上顺序派发事件给卡牌和角色状态的 Lua 钩子</summary>
-        private void DispatchToLua(APIContext ctx, HashSet<int> respondedCards)
+        private void DispatchToLua(APIContext ctx, APIContext original, HashSet<int> respondedCards)
         {
             var hookName = ctx.EventName;
             bool isSceneTick = hookName == "OnTick";
@@ -127,7 +138,7 @@ namespace UnityWorld.Game.Domain
                     .ThenBy(card => card.Id).ToArray();
                 foreach (var card in cards)
                 {
-                    card.DispatchStageEvent(hookName, ctx, respondedCards);
+                    card.DispatchStageEvent(hookName, ctx, original, respondedCards);
                     ThrowIfEventAborted();
                 }
 
@@ -161,7 +172,7 @@ namespace UnityWorld.Game.Domain
                 List<(APIContext Original, HashSet<int> Cards)>> responsesBySource = new();
 
             /// <summary>取得这条链中，对同一来源和原始内容已响应的卡牌 Id。</summary>
-            public HashSet<int> GetRespondedCards(APIContext ctx)
+            public (APIContext Original, HashSet<int> Cards) GetResponses(APIContext ctx)
             {
                 var key = (ctx.EventName, ctx.Caster, ctx.SourceCard, ctx.SourceBuff);
                 if (!responsesBySource.TryGetValue(key, out var responses))
@@ -171,13 +182,13 @@ namespace UnityWorld.Game.Domain
                 }
                 foreach (var response in responses)
                 {
-                    if (ctx.HasSameEventPayload(response.Original)) return response.Cards;
+                    if (ctx.HasSameEventPayload(response.Original)) return response;
                 }
 
                 // 以派发前的目标、参数和占格为准。后续 Lua 对 ctx 的写入不能改变去重依据。
-                var cards = new HashSet<int>();
-                responses.Add((ctx.CopyForEvent(), cards));
-                return cards;
+                var first = (ctx.CopyForEvent(), new HashSet<int>());
+                responses.Add(first);
+                return first;
             }
         }
 

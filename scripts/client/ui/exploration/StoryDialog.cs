@@ -9,6 +9,8 @@ namespace Xianxia.Client.UI.Exploration;
 /// <summary>显示当前修士的一次遭遇，只向上层提交所点选项的身份。</summary>
 public partial class StoryDialog : Control
 {
+    private PanelContainer paper = null!;
+    private Vector2 paperSize;
     internal StoryPrompt? Prompt { get; private set; }
     internal event Action<StoryPrompt, string>? Chosen;
     internal event Action? PrepareRequested;
@@ -16,6 +18,8 @@ public partial class StoryDialog : Control
     /// <summary>滚动正文和按钮各自占用窗口内的空间。</summary>
     public override void _Ready()
     {
+        paper = GetNode<PanelContainer>("%Paper");
+        paperSize = paper.CustomMinimumSize;
         Resized += FitPaper;
         GetNode<Button>("%Prepare").Pressed += Prepare;
         FitPaper();
@@ -23,8 +27,8 @@ public partial class StoryDialog : Control
 
     private void FitPaper()
     {
-        GetNode<PanelContainer>("%Paper").CustomMinimumSize = new Vector2(
-            Mathf.Clamp(Size.X - 48f, 0f, 696f), Mathf.Clamp(Size.Y - 48f, 0f, 448f));
+        // 设计尺寸由场景决定。窄窗口保留四周留白，正文和选项仍各自滚动。
+        paper.CustomMinimumSize = (Size - Vector2.One * 48).Clamp(Vector2.Zero, paperSize);
     }
 
     internal void Open(StoryPrompt prompt, WorldDate date)

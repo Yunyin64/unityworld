@@ -1,5 +1,6 @@
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -76,7 +77,8 @@ namespace UnityWorld.Game.Domain
             var system = NpcMgr.Instance.BehaviorSystem;
             if (!system.Contains(npcId) || (define.BehaviorIsPrimary && !system.IsIdle(npcId))) return false;
             var behaviorId = string.IsNullOrEmpty(define.BehaviorId) ? "None" : define.BehaviorId;
-            var behavior = Create(behaviorId, define.BehaviorDuration, rng: rng ?? new Rng(npcId + card.UsageCount));
+            var behavior = Create(behaviorId, define.BehaviorDuration,
+                rng: rng ?? new Rng(WorldTime.FutureSeed(npcId + card.UsageCount)));
             SetStoryEntries(behavior, define);
             if (define.BehaviorIsPrimary)
             {

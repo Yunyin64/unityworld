@@ -59,7 +59,7 @@ public static class BasicCombatCardTests
     private static void VerifyCatalog()
     {
         // 这六张在原功法卡表中就地补全，其余定义按批次文件读取。
-        var ids = new HashSet<string> { "Ling_TuNa", "Ling_JuLing", "jin_fa", "mu_fa", "wu_stone_body", "hun_frost_mind" };
+        var ids = new HashSet<string> { "Ling_TuNa", "Ling_JuLing", "Ling_XuanRui", "Ling_XuanSheng", "wu_stone_body", "hun_frost_mind" };
         foreach (var file in new[] { "BasicSpells", "BasicItems", "BasicArtifacts", "BasicGongFa" })
         {
             using var data = JsonDocument.Parse(File.ReadAllText(Path.Combine(CardDefineMgr.Instance.DataDir, file + ".json")));

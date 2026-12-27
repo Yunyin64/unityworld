@@ -15,7 +15,7 @@ public static partial class PresentationPlayerChecks
     private static StagePresentationCard Card(int id) => new(id, "WaterCard", "水卡", 2, Array.Empty<string>(),
         new[] { new PresentationManaCost("Shui", 2) }, Array.Empty<string>(),
         new[] { new PresentationCell(0, 0), new PresentationCell(1, 0) },
-        new[] { new PresentationCell(0, 0), new PresentationCell(1, 0) }) { Rotation = BackpackRotation.None };
+        new[] { new PresentationCell(0, 0), new PresentationCell(1, 0) }) { Center = new(0, 0), Rotation = BackpackRotation.None };
     private static NpcSnapshot Npc(int id, int card) => new(id, "角色" + id, id == 10 ? "left" : "right", "Alive", 100, 30, 2, 0,
         100, 30, 25, new(5, 5, 25, 0, 0, 1, 0, 0, 0,
             Array.Empty<CellSnapshot>(), new[] { new ManaSnapshot(3, 0, "Shui"), new ManaSnapshot(4, 0, "Shui") })

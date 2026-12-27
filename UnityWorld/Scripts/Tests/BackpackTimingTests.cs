@@ -62,13 +62,12 @@ namespace UnityWorld.Tests
         // 手写格序独立于核心算法，逐批对照预览和战斗共用的结果。
         private static void ScanFixtures()
         {
-            ShapeDefineMgr.Instance.AddDefine(new() { ID = "scan-single", Cells = [new(0, 0)] }, nameof(BackpackTimingTests));
-            ShapeDefineMgr.Instance.AddDefine(new() { ID = "scan-bar", Cells = [new(0, 0), new(1, 0), new(2, 0)] }, nameof(BackpackTimingTests));
+            ShapeDefineMgr.Instance.AddDefine(new() { Type = ShapeType.Card, ID = "scan-single", Cells = [new(0, 0)] }, nameof(BackpackTimingTests));
+            ShapeDefineMgr.Instance.AddDefine(new() { Type = ShapeType.Card, ID = "scan-bar", Cells = [new(-1, 0), new(0, 0), new(1, 0)] }, nameof(BackpackTimingTests));
             ShapeDefineMgr.Instance.AddDefine(new()
             {
-                ID = "scan-seven",
-                // 局部两轴向右和右下，落到原包第 1 行时形成圆心及六邻。
-                Cells = [new(1, 0), new(2, 0), new(0, 1), new(1, 1), new(2, 1), new(0, 2), new(1, 2)]
+                Type = ShapeType.Card, ID = "scan-seven",
+                Cells = [new(0, -1), new(1, -1), new(-1, 0), new(0, 0), new(1, 0), new(-1, 1), new(0, 1)]
             }, nameof(BackpackTimingTests));
 
             // 本体相对形状、主包固定格、期望扫描格序分别给出，均不读取正式功法或 NPC 模板。
@@ -132,21 +131,50 @@ namespace UnityWorld.Tests
             BackpackCell[] third = [new(0, 0), new(4, 0), new(4, 1), new(4, 3), new(4, 4), new(0, 4)];
             CheckBatches(single, BackpackScanMode.Outward, "单格扩圈", [[new(2, 2)],
                 [new(1, 1), new(2, 1), new(3, 2), new(2, 3), new(1, 3), new(1, 2)], second, third]);
-            var bar = Board("scan-bar", new(2, 3), new() { Width = 5, Height = 5,
+            var bar = Board("scan-bar", new(3, 3), new() { Width = 5, Height = 5,
                 MainCardCells = [new(1, 2), new(2, 2), new(3, 2)], ScanCenter = new(2, 2) });
             CheckBatches(bar, BackpackScanMode.Outward, "横三格扩圈", [[new(1, 2), new(2, 2), new(3, 2)],
                 [new(1, 1), new(2, 1), new(2, 3), new(1, 3)], second, third]);
-            var seven = Board("scan-seven", new(2, 2), new() { Width = 5, Height = 5,
+            var seven = Board("scan-seven", new(3, 3), new() { Width = 5, Height = 5,
                 MainCardCells = [new(1, 1), new(2, 1), new(1, 2), new(2, 2), new(3, 2), new(1, 3), new(2, 3)],
                 ScanCenter = new(2, 2) });
             CheckBatches(seven, BackpackScanMode.Outward, "七格跳圈", [
                 [new(1, 1), new(1, 2), new(2, 1), new(1, 3), new(2, 2), new(2, 3), new(3, 2)], second, third]);
             Check(StageBackpack.BuildScanBatches(seven.Layout, seven.Main, 1, out _)[1].Number == 2,
                 "第二批保留实际圈号 2，空的第一圈没有时间或额度");
-            var only = Board("scan-bar", new(1, 1), new() { Width = 3, Height = 1,
+            var only = Board("scan-bar", new(2, 1), new() { Width = 3, Height = 1,
                 MainCardCells = [new(0, 0), new(1, 0), new(2, 0)], ScanCenter = new(1, 0) });
             CheckBatches(only, BackpackScanMode.Outward, "仅有功法", [[new(0, 0), new(1, 0), new(2, 0)]]);
 
+            foreach (bool blade in new[] { false, true })
+            {
+                var method = BackpackModelTests.RegisterGongFa(PracticePath.None, "scan-single", square);
+                var shape = ShapeDefineMgr.Instance.Get(method.BackpackShape);
+                shape.Cells = (from x in Enumerable.Range(-2, 5) from y in Enumerable.Range(-2, 5)
+                               where Math.Abs(x + y) <= 2 select new BackpackCell(x, y)).ToList();
+                shape.Cells.AddRange(blade ? new BackpackCell[] { new(-5, 0), new(-4, 0), new(-3, 0), new(3, 0), new(4, 0), new(5, 0) }
+                    : [new(-3, 0), new(-3, 3), new(0, 3), new(3, 0), new(3, -3), new(0, -3)]);
+                var layout = new NpcBackpackData();
+                NpcSystemBackpack.ComposeSpace(layout, method.GetBackpackDefinition(1), []);
+                foreach (var mode in new[] { BackpackScanMode.TopDown, BackpackScanMode.LeftToRight, BackpackScanMode.Outward })
+                {
+                    method.ScanMode = mode;
+                    var batches = StageBackpack.BuildScanBatches(layout, method, 1, out var order);
+                    var sequence = batches.SelectMany(b => b.Cells).ToList();
+                    Check(order.Count == 25 && layout.ValidCells.ToHashSet().SetEquals(sequence) &&
+                        sequence.Select(c => order[c]).SequenceEqual(Enumerable.Range(0, 25)), "异形盘逐格唯一，末格可追溯");
+                    if (mode == BackpackScanMode.Outward)
+                        Check(batches.Select(b => b.Cells.Count).SequenceEqual(blade ? [1, 6, 12, 2, 2, 2] : [1, 6, 12, 6]),
+                            "双锋剑和六瓣莲扩圈");
+                    else
+                    {
+                        bool rows = mode == BackpackScanMode.TopDown;
+                        Check(batches.Count == (blade ? rows ? 5 : 11 : 7) &&
+                            sequence.SequenceEqual(layout.ValidCells.OrderBy(c => rows ? c.Y : c.X).ThenBy(c => rows ? c.X : c.Y)),
+                            "异形盘按实际行列顺序扫描");
+                    }
+                }
+            }
             var rectangle = Board("scan-single", new(2, 2), new() { Width = 6, Height = 4, MainCardCells = [new(1, 1)] });
             CheckBatches(rectangle, BackpackScanMode.TopDown, "非方盘逐行", [
                 [new(0, 0), new(1, 0), new(2, 0), new(3, 0), new(4, 0), new(5, 0)],
@@ -196,6 +224,7 @@ namespace UnityWorld.Tests
             try
             {
                 var a = scene.GetCombatants()[ring.Id];
+                a.Backpack.ManaDustEnabled = true;
                 var b = scene.GetCombatants()[columns.Id];
                 var card = a.GetField().Single(c => c.Id == across.Id);
                 Check(!a.Backpack.IsCardCompleteAt(across.Id, new(1, 1)) &&
@@ -234,8 +263,8 @@ namespace UnityWorld.Tests
             var b = NewNpc(BackpackScanMode.LeftToRight, 5, 5, new(2, 2));
             foreach (var owner in new[] { a, b })
             {
-                BackpackModelTests.Place(owner, "bp_focus", 1, 2);
-                BackpackModelTests.Place(owner, "bp_focus", 2, 1);
+                BackpackModelTests.Place(owner, "bp_attack", 1, 2);
+                BackpackModelTests.Place(owner, "bp_attack", 2, 1);
             }
             var scene = Scene(a, b);
             var events = new List<(int Tick, int Id, int Round, string Name)>();
@@ -253,7 +282,7 @@ namespace UnityWorld.Tests
                 var rings = outward.Backpack;
                 var columns = vertical.Backpack;
                 foreach (var owner in new[] { outward, vertical })
-                    foreach (var card in owner.GetField().Where(c => c.DefineId == "bp_focus")) Light(owner, card);
+                    foreach (var card in owner.GetField().Where(c => c.DefineId == "bp_attack")) Light(owner, card);
                 for (int i = 0; i < 9; i++) scene.Tick();
                 Check(rings.BatchIndex == 0 && rings.ScanProgress == 9 && rings.ScannedIndex == -1, "9 点未扫");
                 scene.Tick();
@@ -299,6 +328,7 @@ namespace UnityWorld.Tests
             try
             {
                 var owner = scene.GetCombatants()[a.Id];
+                owner.Backpack.ManaDustEnabled = true;
                 var card = owner.GetField().Single(c => c.Id == probe.Id);
                 var cell = new BackpackCell(1, 0);
                 owner.Backpack.PlaceMana(cell, ElementType.Jin);

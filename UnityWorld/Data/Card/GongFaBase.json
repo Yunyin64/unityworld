@@ -68,9 +68,9 @@
     ]
   },
   {
-    "ID": "jin_fa",
+    "ID": "Ling_XuanRui",
     "DisplayName": "玄锐诀",
-    "Desc": "每轮开始时，获得1层锐意。",
+    "Desc": "每轮开始时，获得1层锐意。\n每使用一次金系法术，额外获得1点修为。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -85,9 +85,9 @@
     ]
   },
   {
-    "ID": "mu_fa",
+    "ID": "Ling_XuanSheng",
     "DisplayName": "玄生诀",
-    "Desc": "每轮开始时，获得1层再生。",
+    "Desc": "每轮开始时，获得1层再生。\n每使用一次木系法术，额外获得1点修为。",
     "Rarity": 0,
     "SizeShape": "1",
     "Keywords": [
@@ -99,57 +99,6 @@
       "灵修",
       "木",
       "再生"
-    ]
-  },
-  {
-    "ID": "shui_fa",
-    "DisplayName": "水法",
-    "Desc": "以水行之力修炼的基础功法，水气柔韧，善防御。",
-    "Rarity": 0,
-    "SizeShape": "1",
-    "Keywords": [
-      "GongFa",
-      "Passive"
-    ],
-    "ManaCost": {},
-    "Tags": [
-      "水",
-      "五行",
-      "基础"
-    ]
-  },
-  {
-    "ID": "huo_fa",
-    "DisplayName": "火法",
-    "Desc": "以火行之力修炼的基础功法，火气暴烈，善爆发。",
-    "Rarity": 0,
-    "SizeShape": "1",
-    "Keywords": [
-      "GongFa",
-      "Passive"
-    ],
-    "ManaCost": {},
-    "Tags": [
-      "火",
-      "五行",
-      "基础"
-    ]
-  },
-  {
-    "ID": "tu_fa",
-    "DisplayName": "土法",
-    "Desc": "以土行之力修炼的基础功法，土气厚重，善承受。",
-    "Rarity": 0,
-    "SizeShape": "1",
-    "Keywords": [
-      "GongFa",
-      "Passive"
-    ],
-    "ManaCost": {},
-    "Tags": [
-      "土",
-      "五行",
-      "基础"
     ]
   },
   {

@@ -117,9 +117,7 @@ public static class TemplateEditorValidator
             string field = $"InitCardPlacements[{i}]";
             var entry = placements[i];
             if (entry == null) { completeSizes = false; Error("placement.null", "位置条目为空。", field, index); continue; }
-            bool validPosition = entry.Value is { X: >= 1, Y: >= 1 };
             if (entry.Value == null) Error("placement.missing-position", "卡牌尚未放置。", field + ".Value", index);
-            else if (!validPosition) Error("placement.coordinate", "公开坐标必须从 (1,1) 起。", field + ".Value", index, [entry.Value.Value]);
             var card = string.IsNullOrWhiteSpace(entry.Key) ? null : definitions.GetCard(entry.Key);
             cards[i] = card;
             if (card == null) { completeSizes = false; Error("card.missing", $"卡牌定义不存在：{entry.Key}。", field + ".Key", index); continue; }
@@ -145,7 +143,7 @@ public static class TemplateEditorValidator
                 Error("placement.rotation", "旋转后的形状坐标超出范围。", field + ".Rotation", index);
                 continue;
             }
-            if (!validPosition || entry.Value is not BackpackPosition position) continue;
+            if (entry.Value is not BackpackPosition position) continue;
             List<BackpackCell> cells;
             try { cells = BackpackCoordinates.GetCells(position, shape, space?.MainOrigin ?? default); }
             catch (OverflowException)
@@ -157,14 +155,15 @@ public static class TemplateEditorValidator
             if (validCells != null)
             {
                 var outside = cells.Where(cell => !validCells.Contains(cell)).ToList();
-                if (outside.Count > 0) Error("placement.outside", $"卡 {entry.Key} 越出背包有效空间。", field + ".Value", index, outside.Select(BackpackCoordinates.ToPosition));
+                if (outside.Count > 0) Error("placement.outside", $"卡 {entry.Key} 在 {BackpackCoordinates.ToPosition(outside[0])} 越出背包有效空间。", field + ".Value", index, outside.Select(BackpackCoordinates.ToPosition));
             }
             var overlap = cells.Where(occupiedBy.ContainsKey).Distinct().ToList();
             if (overlap.Count > 0) Error("placement.overlap", $"卡 {entry.Key} 与其他条目重叠。", field + ".Value", index, overlap.Select(BackpackCoordinates.ToPosition));
             foreach (var cell in cells) occupiedBy.TryAdd(cell, index);
         }
         if (mainIndices.Count == 1 && layout != null && cellsByEntry.TryGetValue(mainIndices[0], out var mainCells) &&
-            !mainCells.ToHashSet().SetEquals(layout.MainCardCells))
+            (placements[mainIndices[0]].Value != BackpackCoordinates.ToPosition(layout.Center) ||
+             !mainCells.ToHashSet().SetEquals(layout.MainCardCells)))
             Error("main.position", "主功法必须完整占用功法定义的固定格，不能移动。", $"InitCardPlacements[{mainIndices[0]}].Value", mainIndices[0] + 1,
                 layout.MainCardCells.Select(BackpackCoordinates.ToPosition));
 
@@ -288,13 +287,15 @@ public static class TemplateEditorValidator
         foreach (var keyword in keywords.Distinct(StringComparer.Ordinal))
             if (string.IsNullOrWhiteSpace(keyword) || definitions.GetKeyword(keyword) == null)
                 Add("card.keyword", $"卡 {card.ID} 引用了未定义的关键词 '{keyword}'。", "Keywords");
-        bool validMain = CardKeywordRoles.TryGetMain(keywords, definitions.GetKeyword, out var main, out var mainError);
+        bool validMain = CardSystemKeyword.TryGetMain(keywords, definitions.GetKeyword, out var main, out var mainError);
         if (!validMain) Add("card.main", $"卡 {card.ID} 的 {mainError}", "Keywords");
         foreach (var key in mana.Keys)
             if (!ElementType.IsKnownCostKey(key, definitions.HasExtraElement))
                 Add("card.mana-key", $"卡 {card.ID} 的费用键 {key} 未注册。", "ManaCost");
         if (validMain && main != "Passive" && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
-            Add("card.mana-cost", "主动卡至少需要一份灵元，且各项需求须为正数。", "ManaCost");
+            Add("card.mana-cost", "付费卡至少需要一份灵元，且各项需求须为正数。", "ManaCost");
+        if (validMain && definitions.GetKeyword(main)!.UsesEventTrigger && keywords.Any(id => definitions.GetKeyword(id)?.StartsContest == true))
+            Add("card.main", $"卡 {card.ID} 的事件发动主词不能发起拼点。", "Keywords");
         bool isForm = keywords.Contains("ZhaoShi");
         if (isForm && validMain && main != "Active")
             Add("card.main", $"招式 {card.ID} 必须使用 Active 主词。", "Keywords");

@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using UnityWorld.Game.Save;
 
 namespace UnityWorld.Game.Domain
 {
@@ -20,6 +22,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>原初值以位面和坐标复合定位，内部值从不向查询方直接暴露。</summary>
         private readonly Dictionary<(PlaneId Plane, TileId Tile), TileAura> _originSnapshot = new();
+        private Dictionary<PlaneId, Dictionary<TileId, TileAura>> pendingOrigins = [];
 
         // ── 已注册位面 ────────────────────────────────────
 
@@ -62,11 +65,16 @@ namespace UnityWorld.Game.Domain
         {
             if (HasSnapshot(plane.Id) || values.Count != plane.TileCount || values.Keys.Any(id => !plane.HasTile(id)))
                 return false;
+            InstallSnapshot(plane, values);
+            return true;
+        }
+
+        private void InstallSnapshot(Plane plane, IReadOnlyDictionary<TileId, TileAura> values)
+        {
             var prepared = values.ToDictionary(pair => pair.Key, pair => Copy(pair.Value));
             foreach (var pair in prepared) _originSnapshot.Add((plane.Id, pair.Key), pair.Value);
             _registeredPlanes.Add(plane);
             _cacheValid = false;
-            return true;
         }
 
         /// <summary>是否已登记该位面，包括明确允许的空位面。</summary>
@@ -202,11 +210,38 @@ namespace UnityWorld.Game.Domain
         /// <summary>清空位面、原初值和失衡数据，并释放当前实例</summary>
         public void End()
         {
+            pendingOrigins.Clear();
             _originSnapshot.Clear();
             _registeredPlanes.Clear();
             _imbalanceWeightCache.Clear();
             _cacheValid = false;
             if (ReferenceEquals(Instance, this)) Instance = null;
+        }
+
+        /// <summary>按位面和坐标保存创世时的自然值，空位面也保留空表。</summary>
+        public IEnumerator Save()
+        {
+            var origins = _registeredPlanes.ToDictionary(plane => plane.Id, _ => new Dictionary<TileId, TileAura>());
+            foreach (var (key, value) in _originSnapshot) origins[key.Plane].Add(key.Tile, value);
+            SaveMgr.ValidateOrigins(origins);
+            SaveMgr.Write(Name, "Origins", origins);
+            yield break;
+        }
+
+        /// <summary>先读取原初快照，不使用当前浓度拍摄新快照。</summary>
+        public IEnumerator Load()
+        {
+            pendingOrigins = SaveMgr.Read<Dictionary<PlaneId, Dictionary<TileId, TileAura>>>(Name, "Origins");
+            yield break;
+        }
+
+        /// <summary>位面齐备后重接快照和天道观察对象，失衡权重在首次查询时计算。</summary>
+        public void AfterLoad()
+        {
+            SaveMgr.ValidateOrigins(pendingOrigins);
+            foreach (var (id, values) in pendingOrigins)
+                InstallSnapshot(PlaneMgr.Instance.GetPlaneById(id), values);
+            pendingOrigins.Clear();
         }
 
         /// <summary>保留灵气管理日志入口</summary>

@@ -15,6 +15,8 @@ namespace UnityWorld.Game.Domain
         public string DefineId { get  ; set  ; }
         /// <summary>状态显示名</summary>
         public string DisplayName { get ; set  ; }
+        /// <summary>保留状态的说明模板，由界面按回放时的层数填值。</summary>
+        public string Desc { get; private set; } = "";
         /// <summary>状态施加来源编号</summary>
         public string SourceId { get  ; set  ; }
         /// <summary>配置的时步持续量</summary>
@@ -83,6 +85,7 @@ namespace UnityWorld.Game.Domain
             {
                 DefineId = source.ID,
                 DisplayName = source.DisplayName,
+                Desc = source.Desc,
                 Duration = source.Duration,
                 MaxStack = source.MaxStack,
                 CurrentStack = 1,

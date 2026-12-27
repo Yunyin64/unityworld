@@ -120,13 +120,13 @@ internal static partial class PlayerLoadoutHostCheck
         var birth = NpcDefineMgr.ToBirthContext(new NpcDefine
         {
             ID = "test_week_main", InitRealmId = "ling_qi_refining",
-            InitGongFa = [new() { DefineId = "jin_fa", CurrentPoint = 45 }]
+            InitGongFa = [new() { DefineId = "Ling_XuanRui", CurrentPoint = 95 }]
         });
         birth.AssemblySource = NpcAssemblySource.Player;
         var student = NpcMgr.Instance.Birth(birth);
         try
         {
-            Check(student.SelectMainGongFa(student.GetAllSlots().Single().Id).Success, "装上 45 点金法");
+            Check(student.SelectMainGongFa(student.GetAllSlots().Single().Id).Success, "装上 95 点玄锐诀");
             overlay.Open(student);
             await CheckCultivationWeek(overlay, student);
         }

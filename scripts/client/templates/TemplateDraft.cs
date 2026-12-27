@@ -128,7 +128,6 @@ public sealed class TemplateDraft
             return false;
         }
 
-        if (entryId == MainEntryId && Entries.Any(entry => entry.EntryId == entryId && entry.Position.HasValue)) return true;
         foreach (var fixedEntry in Entries.Where(entry => entry.Position.HasValue &&
                      catalog.GetCard(entry.CardDefineId)?.Keywords.Contains("Fixed") == true))
         {
@@ -164,14 +163,9 @@ public sealed class TemplateDraft
         error = CardLibraryQuery.UnavailableReason(card, catalog) ?? "";
         if (error.Length != 0) return false;
         BackpackLevelDefine layout;
-        try { layout = cultivation.GetBackpackDefinition(1); layout.GetValidCells(); }
+        try { layout = cultivation.GetBackpackDefinition(1, card, catalog.GetShape); }
         catch (Exception ex) { error = ex.Message; return false; }
-        if (layout.MainCardCells.Count == 0) { error = "功法缺少固定占格。"; return false; }
-        var origin = new BackpackCell(layout.MainCardCells.Min(c => c.X), layout.MainCardCells.Min(c => c.Y));
-        // 此时新主包还没接上本命物，不沿用上一门功法的原点。
-        var shape = BackpackCoordinates.GetCells(BackpackCoordinates.ToPosition(origin), card.GetShape(catalog.GetShape)).ToHashSet();
-        if (!shape.SetEquals(layout.MainCardCells)) { error = "主功法形状与固定占格不符。"; return false; }
-        if (entryId == MainEntryId && entry.Position.HasValue) return true;
+        var origin = layout.Center;
         var previous = Entries.FirstOrDefault(e => e.EntryId == MainEntryId);
         if (previous != null && previous != entry) Entries.Remove(previous);
         MainEntryId = entry.EntryId;
@@ -182,7 +176,7 @@ public sealed class TemplateDraft
         // 换主功法时按原主包的坐标重新整理，失去落点的卡留在未放置列表。
         var original = MainBackpackOrigin is { X: >= 1, Y: >= 1 } ? BackpackCoordinates.ToCell(MainBackpackOrigin) : default;
         MainBackpackOrigin = new(1, 1);
-        var occupied = new HashSet<BackpackCell>(shape);
+        var occupied = layout.MainCardCells.ToHashSet();
         var space = new NpcBackpackData { Path = NpcFields.NpcType == NpcTypes.NpcType.Human ? cultivation.PathType : PracticePath.None };
         var attachments = new List<(List<BackpackCell> Body, List<BackpackCell> Expansion)>();
         foreach (var other in Entries.Where(e => e != entry && e.Position.HasValue))
@@ -213,13 +207,17 @@ public sealed class TemplateDraft
         {
             var at = Shift(other.Position!.Value);
             if (other.IsVital) { other.Position = at; continue; }
-            if (catalog.GetCard(other.CardDefineId) is { } definition && at.X >= 1 && at.Y >= 1)
+            if (catalog.GetCard(other.CardDefineId) is { } definition)
             {
                 try
                 {
-                    var cells = Cells(catalog, definition, at, other.Rotation);
-                    if (cells.All(cell => space.Cells.ContainsKey((cell.X, cell.Y)) && !occupied.Contains(cell)))
-                    { other.Position = at; occupied.UnionWith(cells); continue; }
+                    var shape = BackpackCoordinates.RotateShape(definition, catalog.GetShape, other.Rotation, out _);
+                    if (BackpackCoordinates.FindPlacements(space.Cells, shape, occupied.Contains, space.MainOrigin, at: at).Any())
+                    {
+                        other.Position = at;
+                        occupied.UnionWith(BackpackCoordinates.GetCells(at, shape, space.MainOrigin));
+                        continue;
+                    }
                 }
                 catch (InvalidOperationException) { /* 配置有误的卡继续在条目列表中显示。 */ }
             }
@@ -244,7 +242,7 @@ public sealed class TemplateDraft
         if (NpcFields.NpcType != NpcTypes.NpcType.Human || GetCultivation(catalog) is not { PathType: PracticePath.Hun } cultivation ||
             !NpcSystemBackpack.CanBeVitalItem(card.Keywords)) return null;
         var shape = BackpackCoordinates.RotateShape(card, catalog.GetShape, rotation ?? BackpackRotation.None, out var expansion);
-        return NpcSystemBackpack.JoinVitalItem(cultivation.GetBackpackDefinition(1),
+        return NpcSystemBackpack.JoinVitalItem(cultivation.GetBackpackDefinition(1, catalog.GetCard(cultivation.ID), catalog.GetShape),
             BackpackCoordinates.ToCell(MainBackpackOrigin), position, shape, expansion);
     }
 
@@ -277,11 +275,11 @@ public sealed class TemplateDraft
                 attachments.Add(existing);
             }
 
-            var shift = NpcSystemBackpack.ComposeSpace(layout, cultivation.GetBackpackDefinition(1), attachments);
+            var shift = NpcSystemBackpack.ComposeSpace(layout, cultivation.GetBackpackDefinition(1, catalog.GetCard(cultivation.ID), catalog.GetShape), attachments);
             bool InLayout(BackpackCell cell) => layout.Cells.ContainsKey((cell.X + shift.X, cell.Y + shift.Y));
             BackpackPosition Shift(BackpackPosition p) => new(p.X + shift.X, p.Y + shift.Y);
             if (body.Any(cell => !InLayout(cell)))
-                throw new InvalidOperationException("卡牌超出背包有效范围。本命物需要与原主包共边。");
+                throw new InvalidOperationException($"卡牌在 {BackpackCoordinates.ToPosition(body.First(cell => !InLayout(cell)))} 超出背包有效范围。本命物需要与原主包共边。");
 
             int occupied = body.Count;
             foreach (var other in Entries.Where(other => other != entry && other.Position.HasValue))

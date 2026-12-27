@@ -151,12 +151,15 @@ namespace UnityWorld.Tests
                     "失去未装配的 Trait 卡时保留配装");
                 Check(manager.TraitSystem.AddTrait(npc, trait.ID), "Trait 赋予同定义的独立卡实例");
                 int granted = manager.TraitSystem.GetGrantedCardIds(npc.Id, trait.ID).Single();
-                npc.PlaceBackpackCard(granted, 2, 1);
+                var main = npc.GetMainGongFa();
+                Check(npc.PlaceBackpackCard(granted, 2, 1).Success, "附带卡已实际入场");
                 Check(manager.TraitSystem.RemoveTrait(npc, trait.ID) &&
                     !npc.GetAllCardIds().Contains(granted) && CardMgr.Instance.GetById(granted) == null &&
-                    npc.GetAllCardIds().Contains(owned.Id) && npc.GetBackpackPlacements().Count == 0 &&
-                    !npc.HasTrait("PracticePath_Ling"), "普通上场卡消失时清空配装、撤销道途并保留同名自有卡");
-                Check(StageNpc.CreateStageNpc(npc) == null, "清空配装后拒绝进战");
+                    npc.GetBackpackCardPosition(owned.Id) == new BackpackPosition(1, 1) &&
+                    npc.GetBackpackSnapshot().GetPosition(granted) == null && !npc.GetFieldIds().Contains(granted) &&
+                    main != null && npc.GetMainGongFa()?.Id == main.Id && npc.HasTrait("PracticePath_Ling"),
+                    "只收回特质授予的上场实例，同名卡位置、主功法和道途保留");
+                Check(npc.ValidateBackpackLayout().Success && StageNpc.CreateStageNpc(npc) != null, "特质到期后仍可直接进战");
             }
             finally
             {

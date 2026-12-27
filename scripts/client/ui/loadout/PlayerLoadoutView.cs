@@ -27,9 +27,7 @@ internal sealed record PlayerLoadoutView(
 {
     private const int InitialBoardRadius = 5;
 
-    internal static BackpackCell MainAnchor(NpcBackpackData layout) => layout.MainCardCells.Count == 0
-        ? new(0, 0)
-        : new(layout.MainCardCells.Min(cell => cell.X), layout.MainCardCells.Min(cell => cell.Y));
+    internal static BackpackCell MainAnchor(NpcBackpackData layout) => layout.Center;
 
     internal static BackpackCell GetBoardRadius(NpcBackpackData layout, BackpackCell mainAnchor) => new(
         Math.Max(InitialBoardRadius, Math.Max(mainAnchor.X, layout.Width - 1 - mainAnchor.X)),
@@ -44,7 +42,7 @@ internal sealed record PlayerLoadoutView(
         {
             // 合法的条形卡可能只用一端贴边，给实际卡形留出拖放空间。
             int reach = held.AllCards.Where(card => !card.IsZhaoShi)
-                .SelectMany(card => card.BaseData.Shape).Select(cell => Math.Max(cell.X, cell.Y) + 1)
+                .SelectMany(card => card.BaseData.Shape).Select(cell => Math.Max(Math.Abs(cell.X), Math.Abs(cell.Y)) + 1)
                 .DefaultIfEmpty(0).Max();
             radius = new(
                 Math.Max(radius.X, Math.Max(main.X, layout.Width - 1 - main.X) + reach),
@@ -194,7 +192,7 @@ internal sealed record PlayerLoadoutView(
     }
 
     internal bool CanPreviewVital(PlayerLoadoutCardView card) => SoulMain != null && card.Card is { } instance &&
-        card.ExpansionCells.Count > 0 && NpcSystemBackpack.CanBeVitalItem(instance.BaseData.Keywords);
+        card.ExpansionCells.Count > 0 && NpcSystemBackpack.CanBeVitalItem(instance.GetKeywords());
 
     // 预览直接在窗口坐标下使用与实际摆放相同的共边规则。
     internal (List<BackpackCell> Body, List<BackpackCell> Expansion)? GetVitalPreview(
@@ -268,8 +266,11 @@ internal sealed record PlayerLoadoutView(
     {
         // 错行六边格：只在奇偶两种起始行都放不下时才加列。
         var shape = (card with { Rotation = card.ShelfRotation }).Shape;
-        int Width(int row) => BackpackCoordinates.GetCells(new BackpackPosition(1, row), shape)
-            .Select(cell => cell.X + 1).DefaultIfEmpty(0).Max();
+        int Width(int row)
+        {
+            var cells = BackpackCoordinates.GetCells(new(1, row), shape);
+            return cells.Count == 0 ? 0 : cells.Max(c => c.X) - cells.Min(c => c.X) + 1;
+        }
         return Math.Min(Width(1), Width(2));
     }
 
@@ -292,27 +293,31 @@ internal sealed record PlayerLoadoutView(
 
         foreach (var card in unplaced)
         {
-            if (FitShelf(card, new(1, 1)) == null && FitShelf(card, new(1, 2)) == null) continue;
+            var shape = card.Shape;
+            if (shape.Count == 0) continue;
+            // 货架可以向下延伸，仍按最上方本体格逐行试放，额外检查另一种行奇偶。
+            var top = shape.MinBy(cell => (cell.Y, cell.X));
             int lastRow = occupied.Count == 0 ? 1 : occupied.Max(cell => cell.Y) + 2;
-            for (int row = 1; row <= lastRow + 1 && !positions.ContainsKey(card.Id); row++)
-            for (int column = 1; column <= card.ShelfColumns; column++)
-            {
-                var position = new BackpackPosition(column, row);
-                var cells = FitShelf(card, position);
-                if (cells == null || cells.Any(occupied.Contains)) continue;
-                positions[card.Id] = position;
-                occupied.UnionWith(cells);
-                break;
-            }
+            var centers = from row in Enumerable.Range(0, lastRow + 1)
+                          from column in Enumerable.Range(0, card.ShelfColumns)
+                          select BackpackCoordinates.CenterAt(new(column, row), top);
+            var fits = BackpackCoordinates.FindPlacements(centers, shape,
+                cell => !OnShelf(card, cell) || occupied.Contains(cell));
+            if (fits.Select(p => (BackpackPosition?)p).FirstOrDefault() is not { } at) continue;
+            positions[card.Id] = at;
+            occupied.UnionWith(BackpackCoordinates.GetCells(at, shape));
         }
     }
 
+    private static bool OnShelf(PlayerLoadoutCardView card, BackpackCell cell) =>
+        cell.X >= 0 && cell.X < card.ShelfColumns && cell.Y >= 0;
+
     internal static IReadOnlyList<BackpackCell>? FitShelf(PlayerLoadoutCardView card, BackpackPosition position)
     {
-        if (position.X < 1 || position.Y < 1 || card.Shape.Count == 0) return null;
+        if (card.Shape.Count == 0) return null;
         // 错行投影可能比局部形状多占一列，摆架和拖动都检查真实占格。
         var cells = BackpackCoordinates.GetCells(position, card.Shape);
-        return cells.All(c => c.X >= 0 && c.X < card.ShelfColumns && c.Y >= 0) ? cells : null;
+        return cells.All(cell => OnShelf(card, cell)) ? cells : null;
     }
 }
 

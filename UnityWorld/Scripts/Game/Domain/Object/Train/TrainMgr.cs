@@ -1,5 +1,7 @@
+using System.Collections;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Save;
 using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
@@ -9,6 +11,7 @@ namespace UnityWorld.Game.Domain
     {
         private readonly Dictionary<int, Train> byId = [];
         private readonly Dictionary<int, Train> byNpcId = [];
+        private Dictionary<int, TrainData> pending = [];
 
         /// <summary>当前世界的培养管理器。</summary>
         public static TrainMgr Instance { get; private set; }
@@ -20,7 +23,7 @@ namespace UnityWorld.Game.Domain
         public string Desc => "修士培养过程与独立日期";
 
         /// <summary>为每轮培养分配实例编号。</summary>
-        public SoulData Soul { get; }
+        public SoulData Soul { get; private set; }
 
         internal TrainMgr(int seed)
         {
@@ -37,10 +40,19 @@ namespace UnityWorld.Game.Domain
 
             var define = TrainDefineMgr.Instance.Get(defineId);
             start ??= define.StartWeek is long week ? new WorldDate(week) : WorldTime.CurrentDate;
-            var train = new Train(Soul.NewId(), define, npc, start);
-            byId.Add(train.Id, train);
+            var train = Register(Soul.NewId(), npc, new TrainData
+            {
+                DefineId = define.ID, NpcId = npc.Id, StartWeek = start.ElapsedWeeks, CurrentWeek = start.ElapsedWeeks
+            });
+            if (define.OpeningStoryId is { } storyId) npc.StoryData.KarmaPool.BeginTraining(storyId);
+            return train;
+        }
+
+        private Train Register(int id, Npc npc, TrainData data)
+        {
+            var train = new Train(id, data, npc);
+            byId.Add(id, train);
             byNpcId.Add(npc.Id, train);
-            if (define.OpeningStoryId is { } storyId) StoryMgr.Instance.StartFinitePool(npc.Id, storyId);
             return train;
         }
 
@@ -56,12 +68,20 @@ namespace UnityWorld.Game.Domain
         /// <summary>只结束指定轮次，返回本轮记录。修士保留已得成长，不补跑世界周。</summary>
         public Train? Finish(int trainId)
         {
+            var train = RemoveTrain(trainId);
+            if (train != null) StoryMgr.Instance.ProcessNext(train.Actor);
+            return train;
+        }
+
+        // 注销修士或结束世界时只清理当前培养，不再执行排队故事的动作。
+        internal Train? RemoveTrain(int trainId)
+        {
             if (!byId.Remove(trainId, out var train)) return null;
             byNpcId.Remove(train.NpcId);
             var actions = NpcMgr.Instance.BehaviorSystem;
             if (actions.GetPrimary(train.NpcId) is MoveBehavior) actions.StopWeeklyAction(train.NpcId);
             if (train.Opponent is { } opponent) train.CloseCombat(opponent);
-            StoryMgr.Instance.EndTraining(train.Actor);
+            NpcMgr.Instance.StorySystem.EndTraining(train.NpcId);
             return train;
         }
 
@@ -79,8 +99,36 @@ namespace UnityWorld.Game.Domain
         /// <summary>在战斗和叙事管理器释放前结束全部培养。</summary>
         public void End()
         {
-            foreach (int id in byId.Keys.ToArray()) Finish(id);
+            foreach (int id in byId.Keys.ToArray()) RemoveTrain(id);
+            pending.Clear();
             Instance = null;
+        }
+
+        /// <summary>按培养号记录全部已提交的个人日期。</summary>
+        public IEnumerator Save()
+        {
+            SaveMgr.Write(nameof(TrainMgr), nameof(Soul), Soul);
+            var rows = byId.ToDictionary(pair => pair.Key, pair => pair.Value.Data);
+            SaveMgr.ValidateTraining(rows);
+            SaveMgr.Write(Name, "Trains", rows);
+            yield break;
+        }
+
+        /// <summary>读取灵魂数据并使用本次读档的新随机源。</summary>
+        public IEnumerator Load()
+        {
+            Soul = SaveMgr.Read<SoulData>(nameof(TrainMgr), nameof(Soul));
+            pending = SaveMgr.ReadTable<TrainData>(Name, "Trains");
+            yield break;
+        }
+
+        /// <summary>等待原修士接入，再恢复两个索引。不开新池，也不补结算已过的周。</summary>
+        public void AfterLoad()
+        {
+            SaveMgr.ValidateTraining(pending);
+            foreach (var (id, data) in pending)
+                Register(id, NpcMgr.Instance.GetById(data.NpcId), data);
+            pending.Clear();
         }
 
         /// <summary>记录正在培养的修士和耗时。</summary>

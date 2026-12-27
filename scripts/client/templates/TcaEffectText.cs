@@ -41,10 +41,11 @@ internal static class TcaEffectText
         if (start < pattern.Length) yield return (pattern[start..], null);
     }
 
-    internal static (string Description, string[] OutcomeTexts) Describe(TcaEffectResult result)
+    internal static (string Description, string[] OutcomeTexts) Describe(TcaEffectResult result, bool eventActivation = false)
     {
         var descriptions = new List<string>();
         var outcomes = new List<string>();
+        string? timing = null;
         for (int index = 0; index < result.SlotResults.Length; index++)
         {
             var row = result.SlotResults[index];
@@ -58,8 +59,20 @@ internal static class TcaEffectText
                 phrases.Add(phrase.Length > 0 ? phrase : $"〔待填 {row[column].Kind}〕");
                 if (column == row.Length - 1) outcomes.Add(phrase);
             }
-            descriptions.Add(string.Join("，", phrases) + "。");
+            if (eventActivation && slots[0].Kind == APIType.Trigger)
+            {
+                // 触发段即使排在第二条，也先说明整张牌何时支付，动作仍按原段序显示。
+                bool gated = slots.Count > 1 && slots[1].Kind == APIType.Condition;
+                timing = gated && slots[1].TemplateId == "cond_this_card_filled" &&
+                    slots[0].Parameters.TryGetValue("Subject", out var subject) && subject.GetString() == "Self"
+                    ? "本卡刚充满时发动。错过后须重新充满。"
+                    : gated ? $"{phrases[0]}，{phrases[1]}才发动。" : $"{phrases[0]}发动。";
+                phrases.RemoveRange(0, gated ? 2 : 1);
+            }
+            string prefix = eventActivation && slots[^1].Kind == APIType.Aura ? "在场时，" : "";
+            descriptions.Add(prefix + string.Join("，", phrases) + "。");
         }
+        if (timing != null) descriptions.Insert(0, timing);
         if (result.StructureIssue is { } issue) descriptions.Add(issue);
         return (string.Join("\n", descriptions), outcomes.ToArray());
     }

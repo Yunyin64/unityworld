@@ -24,8 +24,8 @@ internal static partial class PlayerLoadoutHostCheck
         var bag = overlay.GetNode<PlayerLoadoutGrid>("%BagGrid");
         var original = ReadView(overlay);
         PlayerLoadoutCardView Card(string id) => original.Cards.Single(card => card.DefineId == id);
-        var gold = Card("jin_fa");
-        var wood = Card("mu_fa");
+        var gold = Card("Ling_XuanRui");
+        var wood = Card("Ling_XuanSheng");
         var sword = Card("card_fabao_jian");
         var slash = original.Cards.First(card => card.DefineId == "card_jin_slash");
         Vector2 Position(PlayerLoadoutGrid grid, BackpackPosition? spot) =>
@@ -39,11 +39,11 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(tree, 3);
         var layer = tree.Root.GetNodeOrNull<DetailTips>("ClientDetailTips");
         Check(layer?.GetChildren().OfType<Control>().Any(panel => panel.GetNodeOrNull<Label>("%Title")?.Text == wood.Name) == true,
-            $"悬停木法未显示真实卡详情。窗口 {tree.Root.GetVisibleRect()}。卡格 {library.GetGlobalRect()}。目标 {Position(library, wood.ShelfPosition)}。实际命中 {tree.Root.GuiGetHoveredControl()?.GetPath()}。");
+            $"悬停玄生诀未显示真实卡详情。窗口 {tree.Root.GetVisibleRect()}。卡格 {library.GetGlobalRect()}。目标 {Position(library, wood.ShelfPosition)}。实际命中 {tree.Root.GuiGetHoveredControl()?.GetPath()}。");
         Click(tree.Root, Position(library, wood.ShelfPosition));
         Click(tree.Root, Position(bag, sword.ShelfPosition));
         await Frames(tree, 2);
-        Check(layer!.GetChildren().OfType<Control>().Count(panel => panel.IsVisibleInTree()) == 2, "未同时固定木法与长剑详情。");
+        Check(layer!.GetChildren().OfType<Control>().Count(panel => panel.IsVisibleInTree()) == 2, "未同时固定玄生诀与长剑详情。");
         await Capture(tree, "pinned-cards.png");
         DetailTips.ClearPinnedCards(overlay);
         await Frames(tree, 1);
@@ -59,7 +59,7 @@ internal static partial class PlayerLoadoutHostCheck
         await CheckAttributes(overlay, actor);
         await Drag(tree, Position(library, wood.ShelfPosition), Position(board, new BackpackPosition(5, 5)));
         Check(ReadView(overlay).Cards.Single(card => card.Id == wood.Id).IsField && actor.GetFieldIds().Count == 0,
-            "木法应该只摆进草稿。");
+            "玄生诀应该只摆进草稿。");
         var outside = new BackpackPosition(4, 3);
         var isolated = new BackpackPosition(4, 2);
         await Drag(tree, Position(bag, sword.ShelfPosition), Position(board, isolated));
@@ -67,22 +67,23 @@ internal static partial class PlayerLoadoutHostCheck
             overlay.GetNode<Label>("%Notice").Text.Contains("共边"), "与真实背包隔一格的长剑不能备战。");
         await Drag(tree, Position(bag, sword.ShelfPosition), Position(board, outside));
         SaveLoadout(overlay);
-        Check(actor.GetFieldSize() == 2, "保存后，应只有金法和木法上场。");
+        Check(actor.GetFieldSize() == 2, "保存后，应只有玄锐诀和玄生诀上场。");
         Check(actor.GetMainGongFa()?.Id == gold.Id && actor.GetNowGongFaData() == null,
             "保存后练已装的主功法，不写独立选择记录。");
         await CheckPracticeSelection(overlay, actor, gold, wood);
         var swordTip = new BackpackPosition(5, 3);
         var verticalTip = new BackpackPosition(6, 3);
-        await Drag(tree, Position(board, swordTip), Position(board, verticalTip), rotations: 1, afterTurn: _ =>
+        var pointer = new BackpackPosition(7, 2);
+        await Drag(tree, Position(board, swordTip), Position(board, pointer), rotations: 1, afterTurn: _ =>
             Check(LoadoutPreview(board).SequenceEqual([new Vector2I(5, 1), new(5, 2)]), "鼠标静止时立即刷新斜放长剑的预览。"));
         var turned = ReadView(overlay).Cards.Single(card => card.Id == sword.Id);
         Check(turned.Rotation == BackpackRotation.Clockwise60 && turned.BoardPosition == new BackpackPosition(6, 2) &&
-            turned.Shape.SequenceEqual([new(0, 0), new(0, 1)]), "抓住剑尖右击后，剑尖继续贴着鼠标。");
+            turned.Shape.SequenceEqual([new(0, 0), new(0, 1)]), "抓住剑尖右击后，剑柄固定，剑尖转离鼠标。");
         SaveLoadout(overlay);
         var prepared = actor.GetBackpackSnapshot().PlacedCards.Single(entry => entry.CardId == sword.Id);
         Check(actor.GetReserveIds().Contains(sword.Id) && prepared.Rotation == BackpackRotation.Clockwise60 &&
             prepared.OccupiedCells.Count == 2, "保存备战剑的分组、朝向和占格。");
-        await Drag(tree, Position(board, verticalTip), Position(board, swordTip), rotations: 5);
+        await Drag(tree, Position(board, verticalTip), Position(board, new BackpackPosition(4, 4)), rotations: 5);
         Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id) is { Rotation: BackpackRotation.None } restored &&
             restored.BoardPosition == outside, "六次旋转后恢复横剑。");
         SaveLoadout(overlay);

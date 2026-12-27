@@ -44,4 +44,13 @@ using System.Collections;
         /// </summary>
         void Log();
 
+        /// <summary>提交本玩法的独立状态。没有独立数据的玩法无需写入。</summary>
+        IEnumerator Save() { yield break; }
+
+        /// <summary>取回本玩法的基础记录，保留尚未关联的实例编号。</summary>
+        IEnumerator Load() { yield break; }
+
+        /// <summary>两组管理器全部读取后再建立跨系统的关联。</summary>
+        void AfterLoad() { }
+
     }

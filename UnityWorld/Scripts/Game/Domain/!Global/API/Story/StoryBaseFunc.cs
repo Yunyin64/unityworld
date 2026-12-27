@@ -11,7 +11,7 @@ namespace UnityWorld.Game.Domain
         [APIFunc("NpcStatAbove", APIType.Condition, "修士属性高于指定值", Scope.Npc, "StatId:String", "Threshold:Float", "Result:Bool")]
         public static void NpcStatAbove(StoryContext ctx)
         {
-            var npc = (Npc)ctx.Subject;
+            var npc = ctx.Subject;
             ctx.Set("Result", npc.GetStat(ctx.GetValue("StatId")) > ctx.GetValue<float>("Threshold"));
         }
 
@@ -19,7 +19,7 @@ namespace UnityWorld.Game.Domain
         [APIFunc("NpcHasTrait", APIType.Condition, "修士拥有指定特质", Scope.Npc, "TraitId:String", "Result:Bool")]
         public static void NpcHasTrait(StoryContext ctx)
         {
-            var npc = (Npc)ctx.Subject;
+            var npc = ctx.Subject;
             ctx.Set("Result", npc.HasTrait(new TraitId(ctx.GetValue("TraitId"))));
         }
 
@@ -151,7 +151,7 @@ namespace UnityWorld.Game.Domain
         {
             // 同一选项的 JSON 和 Lua 共用一次交接，后续调用只读取首次结果。
             ctx.Battle ??= ctx.OptionId == null || ctx.CardId == null ||
-                TrainMgr.Instance.GetByNpcId(((Npc)ctx.Subject).Id) is not { } train
+                TrainMgr.Instance.GetByNpcId(ctx.Subject.Id) is not { } train
                 ? (null, "只能从本次探索选项进入战前准备。")
                 : StoryMgr.Instance.BattleReceiver?.Invoke(train, ctx.GetValue("OpponentDefineId"))
                     ?? (null, "战前准备尚未就绪。");
@@ -162,9 +162,14 @@ namespace UnityWorld.Game.Domain
         [APIFunc("AddGongFaProgress", APIType.Action, "增加主功法进度", Scope.Npc, "Amount:Int", "Result:Int")]
         public static void AddGongFaProgress(StoryContext ctx)
         {
-            int gained = CultivationMgr.Instance.AddProgress((Npc)ctx.Subject, ctx.GetValue<int>("Amount"));
+            int gained = CultivationMgr.Instance.AddProgress(ctx.Subject, ctx.GetValue<int>("Amount"));
             ctx.Set("Result", gained);
         }
+
+        /// <summary>给当前修士一本未修炼的功法，保留原主功法和装配。</summary>
+        [APIFunc("GiveGongFa", APIType.Action, "授予一本零进度功法", Scope.Npc, "GongFaId:String")]
+        public static void GiveGongFa(StoryContext ctx) =>
+            CultivationMgr.Instance.AddCultivation(ctx.Subject, ctx.GetValue("GongFaId"), currentPoint: 0);
 
         // ── 事件广播 ─────────────────────────────────────────
 
@@ -178,7 +183,11 @@ namespace UnityWorld.Game.Domain
                 LogMgr.Instance.Warn("[StoryBaseFunc] TriggerEvent 参数 EventName 为空");
                 return;
             }
-            EventMgr.Instance?.TriggerEvent(eventName, "");
+            // 带上修士作用域后，事件总线仍会同时通知原有的全局监听者。
+            if (ctx is StoryContext story)
+                EventMgr.Instance.TriggerEvent(eventName, "", (Scope.Npc, story.SubjectId));
+            else
+                EventMgr.Instance.TriggerEvent(eventName, "");
             LogMgr.Instance.Dbg("[StoryBaseFunc] TriggerEvent {0}", eventName);
         }
     }

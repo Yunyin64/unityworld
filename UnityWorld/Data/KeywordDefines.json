@@ -21,6 +21,7 @@
   {"ID": "Passive", "Script": "Passive.lua", "IsMain": true},
   {"ID": "Pill", "Script": "Identity.lua"},
   {"ID": "Resident", "Script": "Resident.lua"},
+  {"ID": "Response", "Script": "Response.lua", "DisplayName": "响应", "IsMain": true, "UsesEventTrigger": true},
   {"ID": "SheJi", "Script": "Contest_SheJi.lua", "StartsContest": true},
   {"ID": "Shield", "Script": "Equip_Shield.lua"},
   {"ID": "Shoes", "Script": "Equip_Shoes.lua"},

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using UnityWorld.Core;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain
 {
@@ -15,7 +16,11 @@ namespace UnityWorld.Game.Domain
         protected override Dictionary<int, NpcBehaviorData> _dataTable { get; set; } = new();
 
         /// <summary>清空全体角色的行为数据</summary>
-        public void Clear() => _dataTable.Clear();
+        public void Clear()
+        {
+            _dataTable.Clear();
+            pendingBehaviors.Clear();
+        }
 
 
         /// <summary>
@@ -73,7 +78,7 @@ namespace UnityWorld.Game.Domain
         public bool AddPrimary(int npcId, BehaviorBase behavior)
         {
             // 周实例已绑定特定位置，不能由旧行为卡入口挂到别的角色。
-            if (behavior.IsWeeklyManaged) return false;
+            if (WorldMgr.IsSavingOrLoading || behavior.IsWeeklyManaged) return false;
             if (behavior is PracticeBehavior && NpcMgr.Instance.TraitSystem.HasFlag(npcId, "no_seclusion")) return false;
             if (!_dataTable.TryGetValue(npcId, out var data))
             {
@@ -99,6 +104,7 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public bool InterruptPrimary(int npcId)
         {
+            if (WorldMgr.IsSavingOrLoading) return false;
             if (!_dataTable.TryGetValue(npcId, out var data) ||
                 data.PrimaryBehavior == null || data.PrimaryBehavior.IsWeeklyManaged) return false;
 
@@ -149,6 +155,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>添加次要行为</summary>
         public bool AddSecondary(int npcId, BehaviorBase behavior)
         {
+            if (WorldMgr.IsSavingOrLoading) return false;
             if (behavior.IsWeeklyManaged || !_dataTable.TryGetValue(npcId, out var data)) return false;
             
             behavior.Ownerint = npcId;
@@ -160,6 +167,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>移除次要行为</summary>
         public void RemoveSecondary(int npcId, string behaviorId)
         {
+            if (WorldMgr.IsSavingOrLoading) return;
             if (!_dataTable.TryGetValue(npcId, out var data)) return;
 
             for (int i = data.SecondaryBehaviors.Count - 1; i >= 0; i--)

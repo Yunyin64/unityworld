@@ -73,7 +73,7 @@ internal static partial class PlayerLoadoutHostCheck
             Vector2 NodeAt(float ratio) => marks.GetGlobalTransformWithCanvas() * new Vector2(marks.Size.X * ratio, 6);
             async Task OpenNode(float ratio)
             {
-                await HoverUntil(tree, () => NodeAt(ratio), () => marks.TooltipText.Contains("2 选 1"));
+                await HoverUntil(tree, () => NodeAt(ratio), () => RewardTipText(marks).Contains("2 选 1"));
                 Click(tree.Root, NodeAt(ratio));
                 await Frames(tree, 3);
                 choices = picker.GetNode<HBoxContainer>("%Choices").GetChildren().OfType<CardTip>().ToArray();
@@ -229,8 +229,8 @@ internal static partial class PlayerLoadoutHostCheck
             await tree.ToSignal(tree.CreateTimer(.90), SceneTreeTimer.SignalName.Timeout);
             await Capture(tree, "reward-week-02-pulse.png");
         }
-        await HoverUntil(tree, () => NodeAt(.80f), () => marks.TooltipText == "80 点 · 抽取卡牌（2 选 1）");
-        Check(marks.TooltipText == "80 点 · 抽取卡牌（2 选 1）", "80 点节点悬停显示双选奖励。");
+        await HoverUntil(tree, () => NodeAt(.80f), () => RewardTipText(marks) == "80 点奖励 · 抽取卡牌（2 选 1）");
+        Check(RewardTipText(marks) == "80 点奖励 · 抽取卡牌（2 选 1）", "80 点节点悬停显示双选奖励。");
         Click(tree.Root, NodeAt(.80f));
         await Frames(tree, 3);
         Check(picker.Visible && actor.GetAllCards().Count == held, "打开 80 点候选后持卡仍未增加。");
@@ -247,8 +247,8 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(tree, 2);
         Check(ReadView(overlay).MainCardId == book.Id && actor.GetAllCards().Count == held + 1,
             "重开背包仍是原册，并保留已领的卡。");
-        await HoverUntil(tree, () => NodeAt(.50f), () => marks.TooltipText == "50 点 · 金针");
-        Check(marks.TooltipText == "50 点 · 金针", "50 点固定奖励在重开后仍可单独领取。");
+        await HoverUntil(tree, () => NodeAt(.50f), () => RewardTipText(marks) == "50 点奖励 · 金针");
+        Check(RewardTipText(marks) == "50 点奖励 · 金针", "50 点固定奖励在重开后仍可单独领取。");
         Click(tree.Root, NodeAt(.50f));
         Click(tree.Root, NodeAt(.50f));
         var complete = book.GetRewards()!;
@@ -279,8 +279,8 @@ internal static partial class PlayerLoadoutHostCheck
         Vector2 At(int i) => marks.GetGlobalTransformWithCanvas() *
             new Vector2(marks.Size.X * method.Points[i].Threshold / method.MaxPoint, 6);
         int held = actor.GetAllCards().Count;
-        await HoverUntil(tree, () => At(2), () => marks.TooltipText.Contains("灵盾术"));
-        Check(marks.TooltipText.Contains("已领取") && marks.TooltipText.Contains("待领取"), "部分已领仍有同一入口");
+        await HoverUntil(tree, () => At(2), () => RewardTipText(marks).Contains("灵盾术"));
+        Check(RewardTipText(marks).Contains("已领取") && RewardTipText(marks).Contains("待领取"), "部分已领仍有同一入口");
         Click(tree.Root, At(2));
         Click(tree.Root, At(2));
         var after = book.GetRewards()!;
@@ -288,8 +288,8 @@ internal static partial class PlayerLoadoutHostCheck
             after.GetGrantedCardId(3) is int id && overlay.FindCard(id)?.ShelfPosition != null &&
             actor.GetAllCards().Count == held + 1, "只补入缺少的灵盾术并定位到真实卡牌");
         int draw = actor.GetBaseManaDraw();
-        await HoverUntil(tree, () => At(1), () => marks.TooltipText.Contains("灵元抽取数 +1"));
-        Check(marks.TooltipText.Contains("待领取"), "属性节点按配置生成名称和增量");
+        await HoverUntil(tree, () => At(1), () => RewardTipText(marks).Contains("灵元抽取数 +1"));
+        Check(RewardTipText(marks).Contains("待领取"), "属性节点按配置生成名称和增量");
         Check(PlayerLoadoutAttributes.RewardName(new CultivationPointDefine
         {
             Type = CultivationPointType.Modifier,
@@ -368,15 +368,15 @@ internal static partial class PlayerLoadoutHostCheck
         File.WriteAllText(Path.Combine(data, "Practice", "GongFa", "reward-picker-fixture.json"), """
             [
               {"ID":"test_client_reward_picker","DisplayName":"试炼功法","PathType":"Ling","RealmLevel":1,
-               "ScanMode":"TopDown","BackpackWidth":5,"BackpackHeight":5,"MaxPoint":100,"Points":[
+               "ScanMode":"TopDown","BackpackShape":"Rect5","MaxPoint":100,"Points":[
                 {"Threshold":25,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]},
                 {"Threshold":50,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]},
                 {"Threshold":75,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]}
               ]},
               {"ID":"test_reward_many","DisplayName":"悟性选牌","PathType":"Ling","RealmLevel":1,
-               "ScanMode":"TopDown","MaxPoint":100,"Points":[{"Threshold":50,"Type":"CardDraw","RequiredTags":["多张候选验收"]}]},
+               "ScanMode":"TopDown","BackpackShape":"Rect5","MaxPoint":100,"Points":[{"Threshold":50,"Type":"CardDraw","RequiredTags":["多张候选验收"]}]},
               {"ID":"test_client_reward_week","DisplayName":"周修试炼","PathType":"Ling","RealmLevel":1,
-               "ScanMode":"TopDown","BackpackWidth":5,"BackpackHeight":5,"MaxPoint":100,"Points":[
+               "ScanMode":"TopDown","BackpackShape":"Rect5","MaxPoint":100,"Points":[
                 {"Threshold":50,"Type":"Card","RefId":"card_jin_needle"},
                 {"Threshold":80,"Type":"CardDraw","RequiredTags":["客户端选牌验收"]}
               ]}

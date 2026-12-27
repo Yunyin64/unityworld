@@ -94,10 +94,10 @@ public partial class ObserverPresentationLayer : Control
         var pack = layout.Packs[side];
         var stage = layout.Stage;
         var toLayer = GetGlobalTransform().AffineInverse();
-        if (cue.Event.Card is not { Cells.Count: > 0 } source) return;
+        if (cue.Event.Card is not { Cells.Count: > 0, Center: { } pivot } source) return;
         var packToLayer = toLayer * pack.GetGlobalTransform();
         var from = packToLayer * pack.CardBounds(source.Cells.Select(cell => new CellSnapshot(cell.X, cell.Y)).ToArray());
-        var origin = packToLayer * ObserverCardSurface.Anchor(pack.Grid, source.Cells);
+        var origin = packToLayer * pack.CellCenter(pivot.X, pivot.Y);
         var to = (toLayer * stage.GetGlobalTransform()) * stage.ReadyCardBounds(side);
         float progress = Ease(cue.Progress);
         var center = origin.Lerp(to.GetCenter(), progress);
@@ -111,10 +111,10 @@ public partial class ObserverPresentationLayer : Control
         var fact = cue.Event;
         var mana = fact.ManaAssigned!;
         var pack = Pack(fact.NpcId);
-        if (pack == null || fact.Card is not { Cells.Count: > 0 } card) return;
+        if (pack == null || fact.Card is not { Cells.Count: > 0, Center: { } pivot } card) return;
         float p = (float)cue.Progress;
         var start = From(pack, pack.CellCenter(mana.SourceCell.X, mana.SourceCell.Y));
-        var end = From(pack, ObserverCardSurface.Anchor(pack.Grid, card.Cells));
+        var end = From(pack, pack.CellCenter(pivot.X, pivot.Y));
         float t = Ease(Mathf.Clamp((p - 0.12f) / 0.78f, 0, 1));
         var at = start.Lerp(end, t) + new Vector2(0, -MathF.Sin(t * MathF.PI) * Math.Min(36, start.DistanceTo(end) * 0.2f));
         var color = art.ManaColor(mana.Element);
@@ -131,10 +131,10 @@ public partial class ObserverPresentationLayer : Control
     private void DrawCultivationGain(ObserverBackpackView pack, PresentationCue cue)
     {
         var fact = cue.Event;
-        if (pack.NpcId != fact.NpcId || fact.Card is not { Cells.Count: > 0 } card) return;
+        if (pack.NpcId != fact.NpcId || fact.Card is not { Cells.Count: > 0, Center: { } pivot } card) return;
 
-        // 取发动时的占格。卡牌随后滑动、被召回，飘字仍从原位升起。
-        var at = From(pack, ObserverCardSurface.Anchor(pack.Grid, card.Cells));
+        // 取发动时的中心。卡牌随后滑动、被召回，飘字仍从原位升起。
+        var at = From(pack, pack.CellCenter(pivot.X, pivot.Y));
         float p = cue.Progress;
         int lane = _textLanes[(cue.Generation, fact.Sequence)];
         float size = Mathf.Clamp(pack.Grid.Width * .32f, 21, 28);
@@ -149,10 +149,10 @@ public partial class ObserverPresentationLayer : Control
         var fact = cue.Event;
         var pack = Pack(fact.NpcId);
         int side = _layout!.Stage.IndexOf(fact.NpcId);
-        if (pack == null || cue.AddedCard is not { } card || side < 0) return;
+        if (pack == null || cue.AddedCard is not { Center: { } pivot } card || side < 0) return;
         var packToLayer = GetGlobalTransform().AffineInverse() * pack.GetGlobalTransform();
         var targetBounds = packToLayer * pack.CardBounds(card.Cells);
-        var targetCenter = targetBounds.GetCenter();
+        var targetCenter = packToLayer * pack.CellCenter(pivot.X, pivot.Y);
         var stage = _layout!.Stage;
         // 入包反馈从靠近储物阵的下方离开，命中数字留在人身边。
         float lane = ((int)(fact.Sequence % 3) - 1) * 31;
@@ -165,7 +165,7 @@ public partial class ObserverPresentationLayer : Control
         var center = start.Lerp(targetCenter, travel) + new Vector2(0, -MathF.Sin(travel * MathF.PI) * (fromStage ? 10 : 55));
         float scale = Mathf.Lerp(fromStage ? .69f : 1.45f, 1, travel);
         float alpha = Mathf.Clamp(p / 0.12f, 0, 1) * opacity;
-        var bounds = new Rect2(center - targetBounds.Size * scale / 2, targetBounds.Size * scale);
+        var bounds = new Rect2(center + (targetBounds.Position - targetCenter) * scale, targetBounds.Size * scale);
         // 入包时也换算实际格子的大小；设计者缩放整块背包后，飞行卡与最终卡面连续衔接。
         var cells = pack.CardCells(card.Cells).Select(c => packToLayer * c)
             .Select(c => new Rect2(center + (c.Position - targetCenter) * scale, c.Size * scale)).ToArray();
