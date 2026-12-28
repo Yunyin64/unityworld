@@ -63,5 +63,19 @@
       { "Name": "Stacks", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 1.8, 2.3] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"Target\", \"All_HealIn_Changed_Once\", -{Stacks}, -1, 0)"
+  },
+  {
+    "ID": "action_heal_scaled",
+    "Tca": { "APIType": "Action", "Weight": 1, "ScaleParam": "HealValue" },
+    "DisplayName": "治疗（可缩放）",
+    "Desc": "{Domain}恢复{HealValue}❤️",
+    "Explain": "恢复{Domain}至多{HealValue}点 HP，受最大 HP 限制",
+    "Tags": ["治疗"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "HealValue", "Type": "Int", "Value": [1, 2], "Score": [1, 2] }
+    ],
+    "LuaTemplate": "Heal(ctx, \"{Domain}\", {HealValue})"
   }
 ]

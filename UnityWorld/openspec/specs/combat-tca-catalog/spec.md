@@ -22,9 +22,9 @@
 | OnAmmoExhausted | 弹药从正数扣到零时 |
 | OnConsumed | 实际扣除物品份数后 |
 | OnFlexible | 灵活促成本次实际离场后 |
-| OnUse | 满足末格资格且提交资源和批次额度后 |
+| OnUse | 扫描或响应支付成功后通知一次。本次提交拼点时提供 `ContestType` 和 `IsAttack`，可在配对前响应 |
 | OnApply | 卡牌的结算及对应词条调用后 |
-| OnStraight | 对有效目标，待发因合法占槽后招或本方轮末进入单方结算，含旧防御收招 |
+| OnStraight | 攻击对有效目标未正式配对，含射击，无论灵盾能否全挡。防御收招不触发 |
 | OnAttack | 非平局正式对拼的攻击侧（含被防招接下的箭）、攻击待发直击、未配对射击，各一次 |
 | OnDefend | 非平局正式对拼的防御侧，含格、挡、闪接箭 |
 | OnPreContest | 尝试拼点时。双方候选已知、尚未认领或取槽，每次尝试公开广播一次。监听者可通过事件上下文取消本对 |
@@ -73,7 +73,7 @@
 
 #### Scenario: 无人接箭时射击走攻击广播
 - **WHEN** 一张 5 点火射击没有任何配对候选，打在有效目标的 6 点灵盾上
-- **THEN** 该牌有一次成功使用、一次生效、一次 `OnAttack`。没有 `OnStraight`、配对、溢出或胜负广播。灵盾实际吸收 5，HP 未变，因而没有 `OnDamage`
+- **THEN** 该牌有一次成功使用、一次生效、一次 `OnAttack` 和一次 `OnStraight`。没有配对、溢出或胜负广播。灵盾实际吸收 5，HP 未变，因而没有 `OnDamage`
 
 #### Scenario: 接箭派发正式对拼广播
 - **WHEN** 7 点格接 5 点箭，防守方有卸力 3 和一个监听正式对拼胜利的效果，无其他修正
@@ -85,11 +85,11 @@
 
 #### Scenario: 已取消的候选只留下尝试
 - **WHEN** 监听者在 `OnPreContest` 取消箭与防招，随后另一监听者允许，本批再无其他候选
-- **THEN** 本次尝试可见，取消仍有效。该对不产生 `OnContest`、`OnContestOverflow` 或 `OnDefend`。防招与卸力保留，箭单独结算一次 `OnAttack`，没有 `OnStraight`
+- **THEN** 本次尝试可见，取消仍有效。该对不产生 `OnContest`、`OnContestOverflow` 或 `OnDefend`。防招与卸力保留，箭结算一次 `OnAttack` 和一次 `OnStraight`
 
-#### Scenario: 出旧招才能触发待发直击广播
+#### Scenario: 旧攻击无人接招触发直击，旧防御只收招
 - **WHEN** 6 点斩被合格后招催出，且普通批次内没有敌方待发接招，随后后招留在槽中
-- **THEN** 旧斩以自身为来源各发一次 `OnStraight` 和 `OnAttack`，新招入槽不会重复触发。相同场景换成旧防御收招，只发既有的 `OnStraight`，不发攻击或防御胜利
+- **THEN** 旧斩以自身为来源各发一次 `OnStraight` 和 `OnAttack`，新招入槽不会重复触发。相同场景换成旧防御收招，不发 `OnStraight`、攻击或防御胜利
 
 #### Scenario: 上下滑移的事件主语
 - **WHEN** A 让 B 的一张牌沿下方窄带连续前进三层

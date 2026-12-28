@@ -1,12 +1,16 @@
 using Godot;
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Xianxia.Client.Battle;
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using Xianxia.Client.UI.Templates;
+using FileAccess = Godot.FileAccess;
 
 namespace Xianxia.Client.UI;
 
@@ -19,28 +23,35 @@ internal static class AssetPipelineCheck
         {
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             Check(GameDataMgr.Instance == null, "资源验证启动时不应需要世界数据。");
-            var assets = GameBootstrap.Assets.Catalog;
-            Check(assets.Find("spine/wardrobe.json").FirstOrDefault()?.SourceId == "game", "未挂载随包资源。");
+            var client = GameBootstrap.Assets;
+            Check(client.Catalog.Find("spine/wardrobe.json").FirstOrDefault()?.SourceId == "game", "未挂载随包资源。");
+            CheckSharedCards(client);
+
+            using var fixture = new CardArtworkFixture();
+            var assets = fixture.Local.Catalog;
             Check(ReferenceEquals(assets.Find("cards/Ling_XuanRui.png"), assets.Find("src/cards/Ling_XuanRui.png")), "src 别名没有命中同一目录。");
             string expected = ObserverSessionOutput.Argument("--expect-card-source=") ?? "local";
             Check(assets.Find("cards/Ling_XuanRui.png").FirstOrDefault()?.SourceId == expected, $"卡图来源不是 {expected}。");
 
-            using var mapping = JsonDocument.Parse(FileAccess.GetFileAsString("res://assets/presentation/card_visuals.json"));
-            var catalog = new ObserverArtCatalog();
-            var other = new ObserverArtCatalog();
-            int count = 0;
+            using var mapping = JsonDocument.Parse(File.ReadAllBytes(fixture.Manifest));
+            var catalog = fixture.Open();
+            var other = fixture.Open();
+            var pictures = new Dictionary<string, Texture2D>();
             foreach (var card in mapping.RootElement.GetProperty("cards").EnumerateObject())
             {
                 var texture = catalog.Card(card.Name);
                 Check(texture != null && ReferenceEquals(texture, other.Card(card.Name)), $"卡图缺失或未共享：{card.Name}");
-                count++;
+                pictures.Add(card.Name, texture!);
             }
-            Check(count == 11 && catalog.Card("no-such-card") == null, "正式卡图数量或缺图回退异常。");
+            int count = pictures.Count;
+            Check(count == 11 && pictures.Values.Distinct().Count() == 11 && catalog.Card("no-such-card") == null,
+                "独立卡图数量、纹理区分或缺图回退异常。");
             // 同图不同入口只解码一次。有意共用卡面与未登记的未知 ID 要能区分。
-            var client = GameBootstrap.Assets;
             Check(client.UsesSharedCardFace("Behavior_practice") && catalog.Card("Behavior_practice") == null &&
                 !client.UsesSharedCardFace("no-such-card"), "共用卡面与未知定义混淆。");
-            Check(ReferenceEquals(catalog.Card("card_fabao_jian"), client.UiImage("preview_sword")),
+            Check(catalog.Card("card_fabao_jian") is AtlasTexture sword &&
+                sword.Region == new Rect2(845, 0, 192, 621) && ReferenceEquals(sword.Atlas, client.Texture("battle/relics.png")) &&
+                ReferenceEquals(sword, client.UiImage("preview_sword")),
                 "静态预览和长剑卡没有共用同一张剑图与裁切。");
             Check(client.UiImage("menu_info") != client.UiImage("menu_zifu") &&
                 ReferenceEquals(client.UiImage("menu_zifu"), client.Texture("art/exploration/character_cell/zifu.png")),
@@ -187,6 +198,9 @@ internal static class AssetPipelineCheck
             await Navigate(tree, ClientHostMode.TestHome);
             await Navigate(tree, ClientHostMode.TemplateEditor);
             Check(originalTiles.ToHashSet().SetEquals(Tiles(tree)), "重进卡库没有复用同一批控件。");
+            var reopened = fixture.Open();
+            foreach (var (id, texture) in pictures)
+                Check(ReferenceEquals(texture, reopened.Card(id)), $"切换场景后卡图未复用：{id}");
 
             GD.Print($"ASSET_PIPELINE_OK cards={count} source={expected} sampleHash={sampleHash} reusedAcrossScenes={originalTiles.Length} retained=12");
             tree.Quit();
@@ -195,6 +209,60 @@ internal static class AssetPipelineCheck
         {
             GD.PushError("[AssetPipelineCheck] " + error);
             tree.Quit(1);
+        }
+    }
+
+    private static void CheckSharedCards(ClientAssets client)
+    {
+        using var mapping = JsonDocument.Parse(FileAccess.GetFileAsString("res://assets/presentation/card_visuals.json"));
+        var casts = mapping.RootElement.GetProperty("cards").EnumerateObject().ToArray();
+        Check(casts.Length == 5 && casts.All(c => !c.Value.TryGetProperty("texture", out _)) &&
+            casts.Select(c => c.Value.GetProperty("castElement").GetString()).ToHashSet().SetEquals(["Jin", "Mu", "Shui", "Huo", "Tu"]),
+            "本轮正式映射只登记五行施法表现。");
+        using var index = JsonDocument.Parse(FileAccess.GetFileAsString("res://assets/presentation/art_shared.json"));
+        var shared = index.RootElement.EnumerateObject().Where(c => c.Name.StartsWith("card.", StringComparison.Ordinal)).ToArray();
+        var catalog = new ObserverArtCatalog();
+        Check(shared.Length == 384 && shared.All(c => client.UsesSharedCardFace(c.Name[5..]) && catalog.Card(c.Name[5..]) == null) &&
+            casts.All(c => client.UsesSharedCardFace(c.Name)), "正式卡牌应按名称和占格共用卡面，施法表现不要求专图。");
+    }
+
+    // 临时 src 只挂到本次验证的独立目录，真实预览长剑仍通过游戏纹理缓存裁切。
+    private sealed class CardArtworkFixture : IDisposable
+    {
+        private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("UnityWorld-card-art-");
+        internal ClientAssets Local { get; } = new();
+        internal string Manifest => Path.Combine(root.FullName, "cards.json");
+
+        internal CardArtworkFixture()
+        {
+            string[] names = ["Ling_XuanRui", "Ling_XuanDe", "Ling_XuanHai", "Ling_XuanSheng", "Ling_ShaRui",
+                "Ling_ShaHai", "Ling_ShaDe", "Ling_ShaYan", "Ling_ShaSheng", "Ling_ShengXi"];
+            string src = root.CreateSubdirectory("src").FullName;
+            Directory.CreateDirectory(Path.Combine(src, "cards"));
+            var cards = new Dictionary<string, object>();
+            for (int i = 0; i < names.Length; i++)
+            {
+                string texture = $"cards/{names[i]}.png";
+                using var image = Image.CreateEmpty(32 + i, 48, false, Image.Format.Rgba8);
+                image.Fill(Color.FromHsv(i / 10f, .65f, .9f));
+                File.WriteAllBytes(Path.Combine(src, texture), image.SavePngToBuffer());
+                cards.Add(names[i], new { texture });
+            }
+            cards.Add("card_fabao_jian", new { texture = "battle/relics.png", region = new[] { 845, 0, 192, 621 } });
+            File.WriteAllBytes(Manifest, JsonSerializer.SerializeToUtf8Bytes(new { cards }));
+            var sources = new List<AssetMgr.Source> { AssetMgr.FromDirectory("local", src) };
+            foreach (var mod in GameBootstrap.Assets.EnabledMods)
+                sources.Add(AssetMgr.FromDirectory(mod.Id, Path.Combine(mod.Root, "src")));
+            Local.Catalog.Preload(sources, [".png"]);
+        }
+
+        internal ObserverArtCatalog Open() => new(Manifest, (address, crop, size) =>
+            (address.StartsWith("cards/", StringComparison.Ordinal) ? Local : GameBootstrap.Assets).Texture(address, crop, size));
+
+        public void Dispose()
+        {
+            Local.End();
+            root.Delete(true);
         }
     }
 

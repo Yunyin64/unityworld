@@ -217,7 +217,7 @@ public static partial class TcaAlignmentTests
         var response = GameDataMgr.Instance.Keywords.Get("Response");
         Check(manager.Draw(8, new Rng(17), 8, response).All(r => r.Complete && r.Score <= 8 &&
             r.Template.Effects.Count(e => e.Slots[0].Kind == APIType.Trigger) == 1 &&
-            r.Template.Effects.All(e => e.Slots[^1].Kind != APIType.Contest)), "响应抽取只含一个发动时机，符合预算且没有拼点");
+            r.Template.Effects.Count(e => e.Slots[^1].Kind == APIType.Contest) <= 1), "响应抽取只有一个发动时机，符合预算且最多一段拼点");
         Reject(() => manager.Draw(1, new Rng(17), -1_000_000, response), "预算");
         Console.WriteLine($"TCA_BUDGET_OK draws=80 ms={clock.ElapsedMilliseconds}");
     }

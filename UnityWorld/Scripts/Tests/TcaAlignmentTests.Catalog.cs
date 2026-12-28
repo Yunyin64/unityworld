@@ -4,6 +4,7 @@ using NLua;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Tests;
 
@@ -59,8 +60,11 @@ public static partial class TcaAlignmentTests
         var probe = new StageCard();
         var query = new APIContext();
         foreach (string id in new[] { "cond_self_has_keyword", "cond_source_has_keyword" })
-            Check(conditions.Single(c => c.ID == id).ParamDefs.Single(p => p.Name == "Keyword").Value
-                .Any(v => v.GetString() == "Response"), id + " 提供响应主词");
+        {
+            var options = conditions.Single(c => c.ID == id).ParamDefs.Single(p => p.Name == "Keyword").Value;
+            Check(options.Any(v => v.GetString() == "Response") && options.Any(v => v.GetString() == "LianJi"),
+                id + " 提供响应主词和连击附加词");
+        }
         Check(triggerIds.Contains("OnCardScanned") && !triggerIds.Contains("OnScanEnd"),
             "扫描到卡牌使用独立公开事件，主关键词内部的末格回调仍不参与 TCA 抽取");
         foreach (var word in conditions.Single(c => c.ID == "cond_self_has_keyword").ParamDefs
@@ -91,7 +95,8 @@ public static partial class TcaAlignmentTests
             lua["API"] = APIMgr.Instance;
             foreach (string file in Directory.GetFiles(directory, "*.lua")) lua.DoString(File.ReadAllText(file));
             foreach (string name in new[] { "CheckContestOutcome", "SelectDirectionalCards", "CountDirectionalCards", "HasDirectionalCard",
-                "WasCardUsedOnSide", "WasCardMovedIntoSide", "GrantFreezeImmunityAura", "SelectNpcs", "SlideCard", "Deploy", "Recall" })
+                "WasCardUsedOnSide", "WasCardMovedIntoSide", "GrantFreezeImmunityAura", "SelectNpcs", "SlideCard", "Deploy", "Recall",
+                "ReadStageResource", "ConsumeElementStacks" })
             {
                 var inputs = APIMgr.Instance.Get(name).ParamsList.Where(p => p.Name != "Result").Select(p => p.Name);
                 string expected = $"{name} = function(ctx, {string.Join(", ", inputs)})";
@@ -333,9 +338,23 @@ public static partial class TcaAlignmentTests
         if (action.Tca.APIType == APIType.Aura && action.Tca.Hook.StartsWith("OnModifierStat", StringComparison.Ordinal))
         {
             // 与战斗中的装备属性查询相同，模板从上下文读取持有者、父卡和原始装备定义。
-            const string equipmentQuery = "local caller = {GetObject=function(_,key) if key=='EquipmentDefine' then return {Tags={Contains=function() return true end}} elseif key=='ParentCardId' then return 1 end end}\n";
+            ctx.Caster = (StageNpc)lua["templateNpc"];
+            const string equipmentQuery = "local caller = {GetObject=function(_,key) if key=='EquipmentDefine' then return {Tags={Contains=function() return true end}} elseif key=='ParentCardId' then return 1 elseif key=='Owner' then return templateNpc end end}\n";
             var result = lua.DoString(setup + equipmentQuery + "return " + template, id);
             Check(result is [double or long], id + " 光环 Lua 返回数值");
+        }
+        else if (action.Tca.APIType == APIType.Aura && action.Tca.Hook == "ModifyDamageOut")
+        {
+            var hit = new DamageInfo { Damage = 5, ElementType = ElementType.Jin };
+            ctx.Set("DamageInfo", hit);
+            using var elements = (LuaTable)lua.DoString("return {}")[0];
+            foreach (var kind in Enum.GetValues<BaseElementType>()) elements[kind.ToString()] = kind;
+            lua["BaseElementType"] = elements;
+            lua.DoString(setup + template, id);
+            Check(hit.Damage == 6, id + " 在输出伤害阶段对金系命中增加一点");
+            hit.ElementType = ElementType.Huo;
+            lua.DoString(setup + template, id);
+            Check(hit.Damage == 6, id + " 不修改其他五行伤害");
         }
         else
         {

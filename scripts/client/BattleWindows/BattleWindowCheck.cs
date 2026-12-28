@@ -21,6 +21,7 @@ public partial class BattleWindowCheck : Control
         if (what == NotificationWMCloseRequest && IsVisibleInTree()) _closeReceived = true;
     }
     private string _results = "";
+    private static string DataRoot => ObserverSessionOutput.Argument("--observer-data-root=") ?? GameBootstrap.ResolveDataRoot();
     private BattleObserverView View => GetParent().GetNode<BattleObserverView>("EmbeddedBattle");
     private BattleCase _case = null!;
 
@@ -42,7 +43,7 @@ public partial class BattleWindowCheck : Control
                 CombatSeed = 7324, MaxTicks = 16
             } : BattleCaseCatalog.Load(catalog, caseId);
             if (checkSpeed && _case.MaxTicks < 100) _case = _case with { MaxTicks = 100 };
-            _case = BattleCaseFactory.VerifyVersion(_case, BattleCaseFactory.Fingerprint(GameBootstrap.ResolveDataRoot()).Sha256);
+            _case = BattleCaseFactory.VerifyVersion(_case, BattleCaseFactory.Fingerprint(DataRoot).Sha256);
             File.WriteAllText(Path.Combine(_results, "case.json"), _case.ToJson());
             var caller = GetNode<Button>("Caller");
             caller.ProcessMode = ProcessModeEnum.Always;
@@ -100,6 +101,7 @@ public partial class BattleWindowCheck : Control
             Check(first.CurrentTargetId is int targetId && first.Participants.Any(actor =>
                 actor.Id == targetId && actor.Status == "Active" && actor.Team != _case.Participants[playerIndex].Team),
                 "后台快照缺少玩家的真实开场目标。");
+            Check(View.Layout!.Log.VisibleRecords.All(r => r.Tick == 0), "开场只能读到当场的初始记录。");
             var initial = BattleJson.SerializeSnapshot(first);
             var callerCount = _callerUpdates;
             await ToSignal(GetTree().CreateTimer(0.22), SceneTreeTimer.SignalName.Timeout);
@@ -114,6 +116,7 @@ public partial class BattleWindowCheck : Control
                 int oldPid = View.WorkerPid;
                 ObserverVerificationDriver.Click(View.Layout!.Restart);
                 await Wait(() => View.WorkerPid != oldPid && View.DisplayedSession?.CurrentSnapshot.Tick == 0);
+                Check(View.Layout!.Log.VisibleRecords.All(r => r.Tick == 0), "重开保留了上一场战报。");
                 Check(BattleJson.SerializeSnapshot(View.DisplayedSession!.CurrentSnapshot) == initial, "重开后的 Tick 0 有差异。");
                 await Wait(() => !IsRunning(oldPid));
             }
@@ -157,7 +160,7 @@ public partial class BattleWindowCheck : Control
 
     private void Open(BattleCase input)
     {
-        BattleLauncher.OpenBattle(input, BattleWindowMode.CurrentWindow);
+        BattleLauncher.Open(input, BattleWindowMode.CurrentWindow, DataRoot, true);
         Check(!Visible && ProcessMode == ProcessModeEnum.Disabled && GetTree().CurrentScene == this,
             "同窗调用未保留来源现场。");
     }
@@ -182,6 +185,8 @@ public partial class BattleWindowCheck : Control
             else await Wait(() => View.DisplayedSession!.CurrentSnapshot.IsFinished, true,
                 Math.Max(40, _case.MaxTicks / BattleObserverSession.TicksPerSecond + 15));
         }
+        await Wait(() => View.Layout!.Log.VisibleRecords.Count == View.DisplayedSession!.Records.Count, true);
+        Check(View.Layout!.Log.VisibleRecords.SequenceEqual(View.DisplayedSession!.Records), "同窗收尾后战报有遗漏或乱序。");
     }
 
     private async Task ReturnToCaller()
@@ -197,7 +202,7 @@ public partial class BattleWindowCheck : Control
     {
         string target = Path.Combine(_results, label);
         Directory.CreateDirectory(target);
-        foreach (string file in new[] { "presentation-v2.jsonl", "records.jsonl", "input.json" })
+        foreach (string file in new[] { "presentation-v3.jsonl", "records.jsonl", "input.json" })
             File.Copy(Path.Combine(View.WorkerLogPath!, file), Path.Combine(target, file), true);
         File.WriteAllText(Path.Combine(target, "mode.txt"), "CurrentWindow");
     }
@@ -206,7 +211,7 @@ public partial class BattleWindowCheck : Control
     {
         // 改动验收目录里的副本，仓库数据和第一次成功装配的冻结输入均保留。
         string root = Path.Combine(_results, "data-" + Guid.NewGuid().ToString("N"));
-        string source = Path.Combine(GameBootstrap.ResolveDataRoot(), "Data");
+        string source = Path.Combine(DataRoot, "Data");
         foreach (var path in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             string target = Path.Combine(root, "Data", Path.GetRelativePath(source, path));
@@ -227,7 +232,7 @@ public partial class BattleWindowCheck : Control
 
     private async Task CheckSeparateWindow()
     {
-        var result = BattleLauncher.OpenBattle(_case, BattleWindowMode.NewWindow);
+        var result = BattleLauncher.Open(_case, BattleWindowMode.NewWindow, DataRoot, true);
         using var child = Process.GetProcessById(result.ProcessId);
         string? directory = null;
         try
@@ -250,8 +255,8 @@ public partial class BattleWindowCheck : Control
             if (!child.HasExited && !child.CloseMainWindow()) child.Kill();
             await Wait(() => child.HasExited);
         }
-        var first = JsonNode.Parse(File.ReadLines(Path.Combine(directory!, "presentation-v2.jsonl")).First())!;
-        var other = JsonNode.Parse(File.ReadLines(Path.Combine(_results, "current-step", "presentation-v2.jsonl")).First())!;
+        var first = JsonNode.Parse(File.ReadLines(Path.Combine(directory!, "presentation-v3.jsonl")).First())!;
+        var other = JsonNode.Parse(File.ReadLines(Path.Combine(_results, "current-step", "presentation-v3.jsonl")).First())!;
         first.AsObject().Remove("sessionId");
         other.AsObject().Remove("sessionId");
         Check(JsonNode.DeepEquals(first, other), "两种窗口模式初始状态不同。");
@@ -276,8 +281,8 @@ public partial class BattleWindowCheck : Control
 
     private static void CompareRuns(string left, string right)
     {
-        var lines = File.ReadAllLines(Path.Combine(left, "presentation-v2.jsonl"));
-        var other = File.ReadAllLines(Path.Combine(right, "presentation-v2.jsonl"));
+        var lines = File.ReadAllLines(Path.Combine(left, "presentation-v3.jsonl"));
+        var other = File.ReadAllLines(Path.Combine(right, "presentation-v3.jsonl"));
         Check(lines.Length == other.Length, "两次模拟帧数不同。");
         for (int i = 0; i < lines.Length; i++)
         {

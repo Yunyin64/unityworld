@@ -3,11 +3,7 @@
 [ext_resource type="Script" path="res://scripts/client/ui/SavePicker.cs" id="Picker"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/panel.tres" id="Panel"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/input.tres" id="Inset"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/selected.tres" id="Selected"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/selected_hover.tres" id="SelectedHover"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/action_hover.tres" id="Hover"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/focus.tres" id="Focus"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/empty_save.tres" id="Seal"]
 
 [node name="SavePicker" type="Panel"]
 anchor_right = 1.0
@@ -58,20 +54,7 @@ hide_root = true
 hide_folding = true
 select_mode = 1
 column_titles_visible = true
-theme_override_font_sizes/font_size = 18
-theme_override_font_sizes/title_button_font_size = 16
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 5
-theme_override_styles/panel = ExtResource("Inset")
-theme_override_styles/focus = ExtResource("Focus")
-theme_override_styles/selected = ExtResource("Selected")
-theme_override_styles/selected_focus = ExtResource("Selected")
-theme_override_styles/hovered = ExtResource("Hover")
-theme_override_styles/hovered_selected = ExtResource("SelectedHover")
-theme_override_styles/hovered_selected_focus = ExtResource("SelectedHover")
-theme_override_styles/title_button_normal = ExtResource("Inset")
-theme_override_styles/title_button_hover = ExtResource("Inset")
-theme_override_styles/title_button_pressed = ExtResource("Inset")
+theme_type_variation = &"SaveSlots"
 
 [node name="Empty" type="VBoxContainer" parent="Paper/Padding/Body"]
 unique_name_in_owner = true
@@ -79,6 +62,13 @@ visible = false
 size_flags_vertical = 3
 alignment = 1
 theme_override_constants/separation = 10
+
+[node name="Seal" type="TextureRect" parent="Paper/Padding/Body/Empty"]
+custom_minimum_size = Vector2(0, 128)
+texture = ExtResource("Seal")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 
 [node name="Title" type="Label" parent="Paper/Padding/Body/Empty"]
 theme_type_variation = &"AccentHeading"
@@ -105,8 +95,7 @@ theme_override_constants/separation = 12
 
 [node name="DeleteSlot" type="Button" parent="Paper/Padding/Body/Actions"]
 unique_name_in_owner = true
-theme_type_variation = &"ActionReading"
-theme_override_colors/font_color = Color(1, 0.619608, 0.54902, 1)
+theme_type_variation = &"DeleteAction"
 custom_minimum_size = Vector2(120, 0)
 text = "删除存档"
 disabled = true

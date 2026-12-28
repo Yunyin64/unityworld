@@ -15,11 +15,16 @@ public sealed class ObserverArtCatalog
     private readonly Dictionary<string, string> _casts = new();
     private readonly HashSet<string> _missing = new();
     private readonly HashSet<string> _transposed = new();
+    private readonly Func<string, Rect2?, Vector2?, Texture2D?> cardTexture;
 
     /// <summary>加载客户端映射，错误只影响图片，不影响模拟。</summary>
-    public ObserverArtCatalog()
+    public ObserverArtCatalog() : this("res://assets/presentation/card_visuals.json", GameBootstrap.Assets.Texture) { }
+
+    // 卡图目录可以独立装配。映射解析、裁切最小尺寸及缺图规则与正式卡库共用。
+    internal ObserverArtCatalog(string cardManifest, Func<string, Rect2?, Vector2?, Texture2D?> readCard)
     {
-        Load("res://assets/presentation/card_visuals.json", "cards",
+        cardTexture = readCard;
+        Load(cardManifest, "cards",
             (id, address, crop) => _cards.Add(id, (address, crop)), _transposed, _casts);
         Load("res://assets/presentation/mana_visuals.json", "elements", (id, address, crop) =>
         {
@@ -39,12 +44,11 @@ public sealed class ObserverArtCatalog
     /// <summary>共用卡面按名称和玩法信息显示。专用图缺失时仍输出来源并保留名称回退。</summary>
     public Texture2D? Card(string id)
     {
-        var assets = GameBootstrap.Assets;
         if (_cards.TryGetValue(id, out var card))
         {
-            if (assets.Texture(card.Path, card.Crop, card.Crop?.End) is { } texture) return texture;
+            if (cardTexture(card.Path, card.Crop, card.Crop?.End) is { } texture) return texture;
         }
-        else if (assets.UsesSharedCardFace(id)) return null;
+        else if (GameBootstrap.Assets.UsesSharedCardFace(id)) return null;
         if (_missing.Add("card:" + id)) GD.Print($"[ObserverArt] 缺图，使用名称回退：card/{id} ({card.Path})");
         return null;
     }
@@ -53,10 +57,10 @@ public sealed class ObserverArtCatalog
     public bool CardTranspose(string id) => _transposed.Contains(id);
 
     /// <summary>按状态定义读取图标，缺图时使用通用状态图。</summary>
-    internal static Texture2D? Buff(string? defineId)
+    internal static Texture2D? Buff(string? defineId, ClientAssets? icons = null)
     {
         var assets = GameBootstrap.Assets;
-        return (string.IsNullOrWhiteSpace(defineId) ? null : assets.Texture($"buffs/{defineId}.png"))
+        return (string.IsNullOrWhiteSpace(defineId) ? null : (icons ?? assets).Texture($"buffs/{defineId}.png"))
             ?? assets.Texture("buffs/default.png");
     }
 

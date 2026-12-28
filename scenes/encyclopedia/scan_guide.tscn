@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/encyclopedia/EncyclopediaScanGuide.cs" id="Guide"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Game"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Editor"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/cell.tres" id="Cell"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/primary.tres" id="Lit"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/primary_hover.tres" id="Hot"]
+
+[node name="ScanGuide" type="PanelContainer"]
+theme = ExtResource("Game")
+script = ExtResource("Guide")
+
+[node name="Margin" type="MarginContainer" parent="."]
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_right = 6
+
+[node name="Body" type="VBoxContainer" parent="Margin"]
+theme_override_constants/separation = 10
+
+[node name="Modes" type="HFlowContainer" parent="Margin/Body"]
+unique_name_in_owner = true
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="Title" type="Label" parent="Margin/Body/Modes"]
+theme_type_variation = &"AccentValue"
+text = "扫法图解  "
+
+[node name="Mode" type="Button" parent="Margin/Body/Modes"]
+unique_name_in_owner = true
+visible = false
+theme = ExtResource("Editor")
+theme_type_variation = &"EditorTool"
+toggle_mode = true
+custom_minimum_size = Vector2(78, 36)
+text = "六角盘扩圈"
+
+[node name="Preview" type="HFlowContainer" parent="Margin/Body"]
+theme_override_constants/h_separation = 22
+theme_override_constants/v_separation = 8
+
+[node name="Grid" type="VBoxContainer" parent="Margin/Body/Preview"]
+unique_name_in_owner = true
+theme_override_constants/separation = 4
+size_flags_vertical = 4
+
+[node name="Row" type="HBoxContainer" parent="Margin/Body/Preview/Grid"]
+unique_name_in_owner = true
+visible = false
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="Indent" type="Control" parent="Margin/Body/Preview/Grid/Row"]
+custom_minimum_size = Vector2(19, 0)
+mouse_filter = 2
+
+[node name="Number" type="Button" parent="Margin/Body/Preview/Grid/Row"]
+custom_minimum_size = Vector2(42, 35)
+focus_mode = 0
+toggle_mode = true
+theme_override_styles/normal = ExtResource("Cell")
+theme_override_styles/pressed = ExtResource("Lit")
+theme_override_styles/hover_pressed = ExtResource("Hot")
+text = "25"
+
+[node name="Explanation" type="VBoxContainer" parent="Margin/Body/Preview"]
+custom_minimum_size = Vector2(218, 0)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 10
+
+[node name="Method" type="Label" parent="Margin/Body/Preview/Explanation"]
+unique_name_in_owner = true
+theme_type_variation = &"AccentValue"
+text = "《五行轮转功》"
+
+[node name="Step" type="Label" parent="Margin/Body/Preview/Explanation"]
+unique_name_in_owner = true
+theme_type_variation = &"InverseReading"
+text = "第 2 / 3 批　共 6 格"
+
+[node name="Note" type="Label" parent="Margin/Body/Preview/Explanation"]
+unique_name_in_owner = true
+theme_type_variation = &"InverseSecondaryBody"
+custom_maximum_size = Vector2(360, -1)
+autowrap_mode = 3
+text = "先扫功法本体，再由内向外逐圈扫描。"
+
+[node name="Controls" type="HBoxContainer" parent="Margin/Body/Preview/Explanation"]
+theme_override_constants/separation = 10
+
+[node name="PreviousBatch" type="Button" parent="Margin/Body/Preview/Explanation/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 36)
+text = "上一批"
+
+[node name="NextBatch" type="Button" parent="Margin/Body/Preview/Explanation/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 36)
+text = "下一批"
+
+[node name="Tip" type="Label" parent="Margin/Body"]
+theme_type_variation = &"InverseSecondaryBody"
+custom_maximum_size = Vector2(550, -1)
+autowrap_mode = 3
+text = "数字表示整轮扫描顺序。点一个数字，查看与它同批的格子。"

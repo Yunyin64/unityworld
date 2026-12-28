@@ -1,8 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/battle/moon_gate_stage_matte.png" id="stage_matte"]
-[ext_resource type="Shader" path="res://assets/presentation/observer_arena_stage_alpha.gdshader" id="stage_shader"]
+[ext_resource type="Shader" path="res://assets/presentation/materials/arena/stage.gdshader" id="Stone"]
 
 [resource]
-shader = ExtResource("stage_shader")
-shader_parameter/stage_matte = ExtResource("stage_matte")
+shader = ExtResource("Stone")

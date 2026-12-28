@@ -30,6 +30,9 @@ internal sealed class ExplorationHud : IDisposable
         placePanel = page.GetNode<Control>("Hud/Place");
         SaveGame = page.GetNode<Button>("%SaveGame");
         SaveDialog = page.GetNode<ConfirmationDialog>("%SaveDialog");
+        SaveDialog.GetOkButton().ThemeTypeVariation = "PrimaryActionValue";
+        SaveDialog.GetCancelButton().ThemeTypeVariation = "ActionReading";
+        SaveDialog.GetOkButton().CustomMinimumSize = SaveDialog.GetCancelButton().CustomMinimumSize = new Vector2(128, 44);
         if (GameBootstrap.CurrentMode == ClientHostMode.NewGame)
         {
             Cards = page.GetNode<BehaviorCardGroup>("%BehaviorCardGroup");

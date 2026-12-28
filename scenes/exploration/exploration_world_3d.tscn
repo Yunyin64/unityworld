@@ -15,9 +15,7 @@
 [ext_resource type="StandardMaterial3D" path="res://assets/presentation/materials/world/rim_material.tres" id="VisualRimMaterial"]
 [ext_resource type="StandardMaterial3D" path="res://assets/presentation/materials/world/grid_material.tres" id="VisualGridMaterial"]
 [ext_resource type="StandardMaterial3D" path="res://assets/presentation/materials/world/selection_material.tres" id="VisualSelectionMaterial"]
-[ext_resource type="CylinderMesh" path="res://assets/presentation/materials/world/actor_base.tres" id="VisualActorBase"]
-[ext_resource type="CylinderMesh" path="res://assets/presentation/materials/world/actor_robe.tres" id="VisualActorRobe"]
-[ext_resource type="CylinderMesh" path="res://assets/presentation/materials/world/actor_hat.tres" id="VisualActorHat"]
+[ext_resource type="PackedScene" path="res://assets/art/exploration/terrain3d/wanderer.glb" id="VisualActor"]
 
 [node name="ExplorationWorld3D" type="Node3D"]
 script = ExtResource("1")
@@ -26,7 +24,7 @@ script = ExtResource("1")
 environment = ExtResource("VisualEnvironment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-49, -32, 0)
+rotation_degrees = Vector3(-49, 145, 0)
 light_energy = 1.16
 light_angular_distance = 1.1
 shadow_enabled = true
@@ -88,17 +86,7 @@ cast_shadow = 0
 [node name="Actor" type="Node3D" parent="."]
 visible = false
 
-[node name="Base" type="MeshInstance3D" parent="Actor"]
-position = Vector3(0, 0.04, 0)
-mesh = ExtResource("VisualActorBase")
-
-[node name="Robe" type="MeshInstance3D" parent="Actor"]
-position = Vector3(0, 0.23, 0)
-mesh = ExtResource("VisualActorRobe")
-
-[node name="Hat" type="MeshInstance3D" parent="Actor"]
-position = Vector3(0, 0.425, 0)
-mesh = ExtResource("VisualActorHat")
+[node name="Wayfarer" parent="Actor" instance=ExtResource("VisualActor")]
 
 [node name="WeekTimer" type="Timer" parent="."]
 wait_time = 1.15

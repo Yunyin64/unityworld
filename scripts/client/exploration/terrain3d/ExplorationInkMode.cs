@@ -9,7 +9,7 @@ internal sealed class ExplorationInkMode
 {
     private const string SurfaceShader = "res://assets/presentation/exploration_ink_surface_3d.gdshader";
     private const string FoliageShader = "res://assets/presentation/exploration_foliage_3d.gdshader";
-    private const string CliffBrush = "res://assets/art/exploration/terrain3d/tideborn/chapter-cliff-ink-c76.webp";
+    private const string CliffBrush = "res://assets/art/exploration/terrain3d/shale.webp";
     private static readonly Color Paper = UiPalette.Get("terrain.paper");
 
     private readonly WorldEnvironment _world;

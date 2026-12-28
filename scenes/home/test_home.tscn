@@ -4,6 +4,9 @@
 [ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="2"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/home/save_picker.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/encyclopedia/encyclopedia.tscn" id="5"]
+
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/inscription.tres" id="Title"]
 
 [node name="TestHome" type="Control"]
 anchor_right = 1.0
@@ -26,12 +29,13 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Menu" type="PanelContainer" parent="."]
-anchor_left = 0.16
-anchor_right = 0.16
+theme_type_variation = &"HomeFrame"
+anchor_left = 0.062
+anchor_right = 0.062
 anchor_top = 0.5
 anchor_bottom = 0.5
 offset_top = -342
-offset_right = 340
+offset_right = 412
 offset_bottom = 342
 grow_vertical = 2
 
@@ -49,14 +53,17 @@ follow_focus = true
 size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 1
-theme_override_constants/separation = 4
+theme_override_constants/separation = 9
 
-[node name="Title" type="Label" parent="Menu/Margin/Scroll/Entries"]
-theme_type_variation = &"AccentTitle"
-text = "测试首页"
+[node name="Title" type="TextureRect" parent="Menu/Margin/Scroll/Entries"]
+custom_minimum_size = Vector2(0, 166)
+texture = ExtResource("Title")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
 
 [node name="NewGame" type="Button" parent="Menu/Margin/Scroll/Entries"]
-theme_type_variation = &"PrimaryActionValue"
+theme_type_variation = &"DisplayPrimaryActionHeading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 text = "开始新游戏"
@@ -69,53 +76,78 @@ text = "继续游戏"
 
 [node name="Rule" type="HSeparator" parent="Menu/Margin/Scroll/Entries"]
 
-[node name="Recruitment" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="Tools" type="GridContainer" parent="Menu/Margin/Scroll/Entries"]
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="Recruitment" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "山门收徒"
 
-[node name="Map3D" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="Map3D" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "3D 世界探索"
 
-[node name="MapTest" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="MapTest" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "2D 地图测试"
 
-[node name="BattleTest" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="BattleTest" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 tooltip_text = "用默认双方进入完整战斗。自选双方请到角色模板编辑器进入试战。"
 text = "战斗测试"
 
-[node name="TemplateEditor" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="TemplateEditor" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "角色模板编辑器"
 
-[node name="TcaEditor" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="TcaEditor" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "TCA 制卡工作台"
 
-[node name="AnimationEditor" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="AnimationEditor" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "动画编辑器"
 
-[node name="ArtLibrary" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="ArtLibrary" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "素材库"
 
-[node name="MapEditor" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="MapEditor" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "地图编辑器"
 
-[node name="CardLoadout" type="Button" parent="Menu/Margin/Scroll/Entries"]
+[node name="CardLoadout" type="Button" parent="Menu/Margin/Scroll/Entries/Tools"]
+size_flags_horizontal = 3
+theme_type_variation = &"HomeTool"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 text = "功法背包"
@@ -130,6 +162,8 @@ theme_type_variation = &"InverseErrorReading"
 unique_name_in_owner = true
 visible = false
 autowrap_mode = 2
+
+[node name="ScaleRule" type="HSeparator" parent="Menu/Margin/Scroll/Entries"]
 
 [node name="ScaleSetting" type="HBoxContainer" parent="Menu/Margin/Scroll/Entries"]
 theme_override_constants/separation = 10
@@ -155,6 +189,23 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 0)
 horizontal_alignment = 2
 text = "100%"
+
+[node name="OpenEncyclopedia" type="Button" parent="."]
+unique_name_in_owner = true
+theme_type_variation = &"DisplayActionHeading"
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -188
+offset_top = 24
+offset_right = -28
+offset_bottom = 78
+grow_horizontal = 0
+tooltip_text = "查阅修炼、配装和战斗术语"
+text = "修行百科"
+
+[node name="Encyclopedia" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true
+visible = false
 
 [node name="SavePicker" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true

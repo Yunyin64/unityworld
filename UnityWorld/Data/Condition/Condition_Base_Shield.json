@@ -1,7 +1,7 @@
 [
   {
     "ID": "cond_check_shield_exhaustion",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnShieldExhausted"], "Multiplier": 0.75 },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedHooks": ["OnShieldExhausted"], "Multiplier": 0.75 },
     "DisplayName": "灵盾耗尽原因",
     "Desc": "若灵盾因{Cause}耗尽",
     "Explain": "灵盾以{Cause}方式耗尽。进阶内容，有调整可能",

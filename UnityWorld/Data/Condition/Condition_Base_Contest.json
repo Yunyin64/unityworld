@@ -1,7 +1,7 @@
 [
   {
     "ID": "cond_check_contest_outcome",
-    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnContestOverflow"], "Multiplier": 0.5 },
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedHooks": ["OnContestOverflow"], "Multiplier": 0.5 },
     "DisplayName": "本方对拼结果",
     "Desc": "若{Outcome}",
     "Explain": "根据本卡主人在实际对拼中的胜、负或平局判定",
@@ -11,5 +11,16 @@
       { "Name": "Outcome", "Type": "String", "Value": ["Win", "Lose", "Draw"], "Labels": ["己方赢得对拼", "己方输掉对拼", "对拼打平"], "Score": [0, 0, 0] }
     ],
     "LuaTemplate": "CheckContestOutcome(ctx, self.m_Owner, \"{Outcome}\")"
+  },
+  {
+    "ID": "cond_use_attack",
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedHooks": ["OnUse"], "Multiplier": 0.75 },
+    "DisplayName": "本次使用发起攻击",
+    "Desc": "若本次发起了攻击",
+    "Explain": "只认本次实际提交的斩、刺、打或射击。防招和没有提交攻击的卡不满足。",
+    "ParamDefs": [
+
+    ],
+    "LuaTemplate": "ctx.EventName == \"OnUse\" and ctx:GetObject(\"IsAttack\") == true"
   }
 ]

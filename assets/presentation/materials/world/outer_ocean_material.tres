@@ -1,7 +1,9 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://assets/presentation/exploration_water_3d.gdshader" id="4"]
+[ext_resource type="Shader" path="res://assets/presentation/exploration_water_3d.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/brook.webp" id="2"]
 
 [resource]
-shader = ExtResource("4")
-shader_parameter/outer_ocean = true
+shader = ExtResource("1")
+shader_parameter/ripples = ExtResource("2")
+shader_parameter/ocean = true

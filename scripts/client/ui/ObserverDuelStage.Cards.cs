@@ -7,6 +7,8 @@ namespace Xianxia.Client.UI;
 
 public partial class ObserverDuelStage
 {
+    private StyleBoxTexture? pendingSkin;
+
     internal Rect2 ReadyCardBounds(int side)
     {
         int index = _layout?.Packs[side].NpcId is int id ? IndexOf(id) : -1;
@@ -48,7 +50,9 @@ public partial class ObserverDuelStage
         var font = surface.GetThemeDefaultFont();
         float width = bounds.Size.X - 6;
         // 飞行和待发共用同一张底图，位置、淡入淡出和内容仍取本次出牌。
-        surface.DrawTextureRect(GameBootstrap.Assets.UiStyle("pending").Texture, bounds, false, new Color(Colors.White, alpha));
+        pendingSkin ??= (StyleBoxTexture)GameBootstrap.Assets.UiStyle("pending").Duplicate();
+        pendingSkin.ModulateColor = new Color(Colors.White, alpha);
+        surface.DrawStyleBox(pendingSkin, bounds);
         // 同一张待发牌随飞行缩放。只有能容纳两行时才分出“待发·五行”栏，不借用释放光效。
         bool hasHeader = bounds.Size.Y >= 51 && width >= 31;
         int tagSize = Math.Clamp((int)(width / 3.5f), 10, 12);

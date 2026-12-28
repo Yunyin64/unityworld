@@ -82,7 +82,7 @@ internal sealed class BattleRecordCollector : IDisposable
                 + (fields.TryGetValue("sourceName", out var source) ? " · " + source : "");
             _records.Add(new(++_sequence, _scene!.CurrentTick, "event", eventName, text,
                 ctx.EventId, ctx.ChainId, ctx.Caster?.Id, ctx.SourceCard?.Id,
-                new ReadOnlyDictionary<string, string>(fields)));
+                new ReadOnlyDictionary<string, string>(fields)) { PresentationSequence = _scene.PresentationCause });
         }
         catch (Exception ex) { Error ??= "观察事件复制失败：" + ex; }
     }

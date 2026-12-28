@@ -1,7 +1,7 @@
 [gd_resource type="CanvasTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/battle/moon_gate_sky_plate.png" id="Source"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/clouds.png" id="Source"]
 
 [resource]
-resource_name = "art/battle/moon_gate_sky_plate.png"
+resource_name = "battle/clouds.png"
 diffuse_texture = ExtResource("Source")

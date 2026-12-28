@@ -1,15 +1,15 @@
 [gd_resource type="StyleBoxTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/ui/common/selected.svg" id="Image"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/lacquer/selected.svg" id="Image"]
 
 [resource]
-resource_name = "art/ui/common/selected.png"
-content_margin_left = 9
-content_margin_top = 5
-content_margin_right = 9
-content_margin_bottom = 5
-texture_margin_left = 10
-texture_margin_top = 10
-texture_margin_right = 10
-texture_margin_bottom = 10
+resource_name = "art/ui/lacquer/selected.png"
+content_margin_left = 8
+content_margin_top = 4
+content_margin_right = 8
+content_margin_bottom = 4
+texture_margin_left = 28
+texture_margin_top = 12
+texture_margin_right = 28
+texture_margin_bottom = 12
 texture = ExtResource("Image")

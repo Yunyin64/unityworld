@@ -1,270 +1,357 @@
 {
-  "schemaVersion": 1,
-  "background": {
-    "texture": "res://assets/art/exploration/backgrounds/gray_fog.png"
-  },
-  "characterCell": {
-    "backgrounds": {
-      "grassland": "art/exploration/character_cell/grassland.png"
+    "schemaVersion": 1,
+    "characterCell": {
+        "backgrounds": {
+            "alpine_meadow": "art/vistas/glacier.png",
+            "bamboo_forest": "art/vistas/bamboo.png",
+            "barren_mountain": "art/vistas/russet.png",
+            "basin": "art/vistas/pines.png",
+            "coast": "art/vistas/coast.png",
+            "cold_forest": "art/vistas/glacier.png",
+            "desert": "art/vistas/russet.png",
+            "dry_valley": "art/vistas/russet.png",
+            "forest": "art/vistas/bamboo.png",
+            "forest_mountain": "art/vistas/bamboo.png",
+            "frozen_ground": "art/vistas/glacier.png",
+            "gobi": "art/vistas/russet.png",
+            "grassland": "art/vistas/pines.png",
+            "great_wall": "art/vistas/russet.png",
+            "hill": "art/vistas/pines.png",
+            "island": "art/vistas/coast.png",
+            "karst": "art/vistas/bamboo.png",
+            "lake": "art/vistas/coast.png",
+            "loess_hill": "art/vistas/russet.png",
+            "mountain": "art/vistas/pines.png",
+            "oasis": "art/vistas/bamboo.png",
+            "ocean": "art/vistas/coast.png",
+            "plain": "art/vistas/pines.png",
+            "plateau": "art/vistas/pines.png",
+            "rainforest": "art/vistas/bamboo.png",
+            "red_cliff": "art/vistas/russet.png",
+            "river": "art/vistas/bamboo.png",
+            "sea_ice": "art/vistas/coast.png",
+            "snow_mountain": "art/vistas/glacier.png",
+            "volcano": "art/vistas/russet.png",
+            "wetland": "art/vistas/bamboo.png"
+        }
+    },
+    "actor": {
+        "texture": "art/characters/traveller.png",
+        "region": [
+            0,
+            0,
+            627,
+            1254
+        ],
+        "portraitRegion": [
+            242,
+            0,
+            280,
+            280
+        ]
+    },
+    "legend": {
+        "alpine_meadow": {
+            "color": "#879B73",
+            "symbol": "高"
+        },
+        "bamboo_forest": {
+            "color": "#476F56",
+            "symbol": "竹"
+        },
+        "barren_mountain": {
+            "color": "#887C6B",
+            "symbol": "荒"
+        },
+        "basin": {
+            "color": "#82916C",
+            "symbol": "盆"
+        },
+        "coast": {
+            "color": "#769E9F",
+            "symbol": "滨"
+        },
+        "cold_forest": {
+            "color": "#607D82",
+            "symbol": "寒"
+        },
+        "desert": {
+            "color": "#C6A46F",
+            "symbol": "沙"
+        },
+        "dry_valley": {
+            "color": "#A17558",
+            "symbol": "干"
+        },
+        "forest": {
+            "color": "#427463",
+            "symbol": "森"
+        },
+        "forest_mountain": {
+            "color": "#465F51",
+            "symbol": "林"
+        },
+        "frozen_ground": {
+            "color": "#B3C3CA",
+            "symbol": "冻"
+        },
+        "gobi": {
+            "color": "#B69A78",
+            "symbol": "戈"
+        },
+        "grassland": {
+            "color": "#95A45B",
+            "symbol": "草"
+        },
+        "great_wall": {
+            "color": "#58646C",
+            "symbol": "绝"
+        },
+        "hill": {
+            "color": "#788D57",
+            "symbol": "丘"
+        },
+        "island": {
+            "color": "#47797A",
+            "symbol": "岛"
+        },
+        "karst": {
+            "color": "#658270",
+            "symbol": "喀"
+        },
+        "lake": {
+            "color": "#3F8396",
+            "symbol": "湖"
+        },
+        "loess_hill": {
+            "color": "#BE975E",
+            "symbol": "黄"
+        },
+        "mountain": {
+            "color": "#627181",
+            "symbol": "山"
+        },
+        "oasis": {
+            "color": "#719459",
+            "symbol": "绿"
+        },
+        "ocean": {
+            "color": "#27537B",
+            "symbol": "东"
+        },
+        "plain": {
+            "color": "#8D9963",
+            "symbol": "平"
+        },
+        "plateau": {
+            "color": "#999774",
+            "symbol": "高"
+        },
+        "rainforest": {
+            "color": "#356744",
+            "symbol": "雨"
+        },
+        "red_cliff": {
+            "color": "#9F593E",
+            "symbol": "丹"
+        },
+        "river": {
+            "color": "#679795",
+            "symbol": "河"
+        },
+        "sea_ice": {
+            "color": "#97C8D0",
+            "symbol": "海"
+        },
+        "snow_mountain": {
+            "color": "#C4D3D4",
+            "symbol": "雪"
+        },
+        "volcano": {
+            "color": "#9A5141",
+            "symbol": "火"
+        },
+        "wetland": {
+            "color": "#627965",
+            "symbol": "湿"
+        }
+    },
+    "terrain": {
+        "alpine_meadow": {
+            "texture": "terrain/tiles/alpine_meadow.png",
+            "variants": [
+                "terrain/tiles/alpine_meadow_1.png"
+            ]
+        },
+        "bamboo_forest": {
+            "texture": "terrain/tiles/bamboo_forest.png",
+            "variants": [
+                "terrain/tiles/bamboo_forest_1.png"
+            ]
+        },
+        "barren_mountain": {
+            "texture": "terrain/tiles/barren_mountain.png",
+            "variants": [
+                "terrain/tiles/barren_mountain_1.png"
+            ]
+        },
+        "basin": {
+            "texture": "terrain/tiles/basin.png",
+            "variants": [
+                "terrain/tiles/basin_1.png"
+            ]
+        },
+        "coast": {
+            "texture": "terrain/tiles/coast.png",
+            "variants": [
+                "terrain/tiles/coast_1.png"
+            ]
+        },
+        "cold_forest": {
+            "texture": "terrain/tiles/cold_forest.png",
+            "variants": []
+        },
+        "desert": {
+            "texture": "terrain/tiles/desert.png",
+            "variants": [
+                "terrain/tiles/desert_1.png"
+            ]
+        },
+        "dry_valley": {
+            "texture": "terrain/tiles/dry_valley.png",
+            "variants": []
+        },
+        "forest": {
+            "texture": "terrain/tiles/forest.png",
+            "variants": [
+                "terrain/tiles/forest_1.png",
+                "terrain/tiles/forest_2.png"
+            ]
+        },
+        "forest_mountain": {
+            "texture": "terrain/tiles/forest_mountain.png",
+            "variants": [
+                "terrain/tiles/forest_mountain_1.png",
+                "terrain/tiles/forest_mountain_2.png"
+            ]
+        },
+        "frozen_ground": {
+            "texture": "terrain/tiles/frozen_ground.png",
+            "variants": []
+        },
+        "gobi": {
+            "texture": "terrain/tiles/gobi.png",
+            "variants": []
+        },
+        "grassland": {
+            "texture": "terrain/tiles/grassland.png",
+            "variants": [
+                "terrain/tiles/grassland_1.png",
+                "terrain/tiles/grassland_2.png"
+            ]
+        },
+        "great_wall": {
+            "texture": "terrain/tiles/great_wall.png",
+            "variants": []
+        },
+        "hill": {
+            "texture": "terrain/tiles/hill.png",
+            "variants": [
+                "terrain/tiles/hill_1.png",
+                "terrain/tiles/hill_2.png"
+            ]
+        },
+        "island": {
+            "texture": "terrain/tiles/island.png",
+            "variants": []
+        },
+        "karst": {
+            "texture": "terrain/tiles/karst.png",
+            "variants": [
+                "terrain/tiles/karst_1.png"
+            ]
+        },
+        "lake": {
+            "texture": "terrain/tiles/lake.png",
+            "variants": [
+                "terrain/tiles/lake_1.png",
+                "terrain/tiles/lake_2.png"
+            ]
+        },
+        "loess_hill": {
+            "texture": "terrain/tiles/loess_hill.png",
+            "variants": []
+        },
+        "mountain": {
+            "texture": "terrain/tiles/mountain.png",
+            "variants": [
+                "terrain/tiles/mountain_1.png",
+                "terrain/tiles/mountain_2.png"
+            ]
+        },
+        "oasis": {
+            "texture": "terrain/tiles/oasis.png",
+            "variants": []
+        },
+        "ocean": {
+            "texture": "terrain/tiles/ocean.png",
+            "variants": [
+                "terrain/tiles/ocean_1.png",
+                "terrain/tiles/ocean_2.png"
+            ]
+        },
+        "plain": {
+            "texture": "terrain/tiles/plain.png",
+            "variants": [
+                "terrain/tiles/plain_1.png",
+                "terrain/tiles/plain_2.png"
+            ]
+        },
+        "plateau": {
+            "texture": "terrain/tiles/plateau.png",
+            "variants": [
+                "terrain/tiles/plateau_1.png"
+            ]
+        },
+        "rainforest": {
+            "texture": "terrain/tiles/rainforest.png",
+            "variants": [
+                "terrain/tiles/rainforest_1.png"
+            ]
+        },
+        "red_cliff": {
+            "texture": "terrain/tiles/red_cliff.png",
+            "variants": []
+        },
+        "river": {
+            "texture": "terrain/tiles/river.png",
+            "variants": [
+                "terrain/tiles/river_1.png",
+                "terrain/tiles/river_2.png"
+            ]
+        },
+        "sea_ice": {
+            "texture": "terrain/tiles/sea_ice.png",
+            "variants": []
+        },
+        "snow_mountain": {
+            "texture": "terrain/tiles/snow_mountain.png",
+            "variants": [
+                "terrain/tiles/snow_mountain_1.png",
+                "terrain/tiles/snow_mountain_2.png",
+                "terrain/tiles/snow_mountain_3.png",
+                "terrain/tiles/snow_mountain_4.png"
+            ]
+        },
+        "volcano": {
+            "texture": "terrain/tiles/volcano.png",
+            "variants": []
+        },
+        "wetland": {
+            "texture": "terrain/tiles/wetland.png",
+            "variants": [
+                "terrain/tiles/wetland_1.png"
+            ]
+        }
     }
-  },
-  "actor": {
-    "key": "jade_swordsman",
-    "texture": "res://assets/art/characters/jade_swordsman.png",
-    "region": [
-      58,
-      157,
-      1183,
-      991
-    ],
-    "portraitRegion": [
-      450,
-      260,
-      480,
-      445
-    ]
-  },
-  "panel": {
-    "texture": "res://assets/art/ui/common/panel_frame.png",
-    "sourceMargins": [
-      150,
-      150,
-      150,
-      150
-    ],
-    "displayMargins": [
-      14,
-      14,
-      14,
-      14
-    ]
-  },
-  "variantKey": [
-    "worldSeed",
-    "planeId",
-    "q",
-    "r"
-  ],
-  "fallback": {
-    "terrain": "legend",
-    "actor": "bound-npc-name",
-    "reportMissing": true
-  },
-  "legend": {
-    "alpine_meadow": {"color": "#9da884", "symbol": "高"},
-    "bamboo_forest": {"color": "#658e4c", "symbol": "竹"},
-    "barren_mountain": {"color": "#a59480", "symbol": "荒"},
-    "basin": {"color": "#a0b379", "symbol": "盆"},
-    "coast": {"color": "#b9c3a5", "symbol": "滨"},
-    "cold_forest": {"color": "#456e68", "symbol": "寒"},
-    "desert": {"color": "#d7b36a", "symbol": "沙"},
-    "dry_valley": {"color": "#b29567", "symbol": "干"},
-    "forest": {"color": "#4b8250", "symbol": "森"},
-    "forest_mountain": {"color": "#496b4e", "symbol": "林"},
-    "frozen_ground": {"color": "#a4aaa6", "symbol": "冻"},
-    "gobi": {"color": "#bba88a", "symbol": "戈"},
-    "grassland": {"color": "#9ab75e", "symbol": "草"},
-    "great_wall": {"color": "#514f56", "symbol": "绝"},
-    "hill": {"color": "#9caa67", "symbol": "丘"},
-    "island": {"color": "#9eb975", "symbol": "岛"},
-    "karst": {"color": "#769580", "symbol": "喀"},
-    "lake": {"color": "#559aaf", "symbol": "湖"},
-    "loess_hill": {"color": "#c2a15e", "symbol": "黄"},
-    "mountain": {"color": "#8a907c", "symbol": "山"},
-    "oasis": {"color": "#6eba86", "symbol": "洲"},
-    "ocean": {"color": "#356a97", "symbol": "东"},
-    "plain": {"color": "#b9c77c", "symbol": "平"},
-    "plateau": {"color": "#b2a47c", "symbol": "高"},
-    "rainforest": {"color": "#285b42", "symbol": "雨"},
-    "red_cliff": {"color": "#b47a5c", "symbol": "丹"},
-    "river": {"color": "#509bb6", "symbol": "河"},
-    "sea_ice": {"color": "#a3d6e6", "symbol": "冰"},
-    "snow_mountain": {"color": "#d9e2e0", "symbol": "雪"},
-    "volcano": {"color": "#9c5547", "symbol": "火"},
-    "wetland": {"color": "#608f7e", "symbol": "湿"}
-  },
-  "terrain": {
-    "plain": {
-      "texture": "terrain/tiles/plain.png",
-      "variants": [
-        "terrain/tiles/plain_1.png",
-        "terrain/tiles/plain_2.png"
-      ]
-    },
-    "grassland": {
-      "texture": "terrain/tiles/grassland.png",
-      "variants": [
-        "terrain/tiles/grassland_1.png",
-        "terrain/tiles/grassland_2.png"
-      ]
-    },
-    "basin": {
-      "texture": "terrain/tiles/basin.png",
-      "variants": [
-        "terrain/tiles/basin_1.png",
-        "terrain/tiles/basin_2.png"
-      ]
-    },
-    "alpine_meadow": {
-      "texture": "terrain/tiles/alpine_meadow.png",
-      "variants": [
-        "terrain/tiles/alpine_meadow_1.png",
-        "terrain/tiles/alpine_meadow_2.png"
-      ]
-    },
-    "plateau": {
-      "texture": "terrain/tiles/plateau.png",
-      "variants": [
-        "terrain/tiles/plateau_1.png",
-        "terrain/tiles/plateau_2.png"
-      ]
-    },
-    "forest": {
-      "texture": "terrain/tiles/forest.png",
-      "variants": [
-        "terrain/tiles/forest_1.png",
-        "terrain/tiles/forest_2.png"
-      ]
-    },
-    "bamboo_forest": {
-      "texture": "terrain/tiles/bamboo_forest.png",
-      "variants": [
-        "terrain/tiles/bamboo_forest_1.png",
-        "terrain/tiles/bamboo_forest_2.png"
-      ]
-    },
-    "rainforest": {
-      "texture": "terrain/tiles/rainforest.png",
-      "variants": [
-        "terrain/tiles/rainforest_1.png",
-        "terrain/tiles/rainforest_2.png"
-      ]
-    },
-    "forest_mountain": {
-      "texture": "terrain/tiles/forest_mountain.png",
-      "variants": [
-        "terrain/tiles/forest_mountain_1.png",
-        "terrain/tiles/forest_mountain_2.png"
-      ]
-    },
-    "hill": {
-      "texture": "terrain/tiles/hill.png",
-      "variants": [
-        "terrain/tiles/hill_1.png",
-        "terrain/tiles/hill_2.png"
-      ]
-    },
-    "loess_hill": {
-      "texture": "terrain/tiles/loess_hill.png",
-      "variants": [
-        "terrain/tiles/loess_hill_1.png",
-        "terrain/tiles/loess_hill_2.png"
-      ]
-    },
-    "mountain": {
-      "texture": "terrain/tiles/mountain.png",
-      "variants": [
-        "terrain/tiles/mountain_1.png",
-        "terrain/tiles/mountain_2.png"
-      ]
-    },
-    "barren_mountain": {
-      "texture": "terrain/tiles/barren_mountain.png",
-      "variants": [
-        "terrain/tiles/barren_mountain_1.png",
-        "terrain/tiles/barren_mountain_2.png"
-      ]
-    },
-    "karst": {
-      "texture": "terrain/tiles/karst.png",
-      "variants": [
-        "terrain/tiles/karst_1.png",
-        "terrain/tiles/karst_2.png"
-      ]
-    },
-    "red_cliff": {
-      "texture": "terrain/tiles/red_cliff.png",
-      "variants": [
-        "terrain/tiles/red_cliff_1.png",
-        "terrain/tiles/red_cliff_2.png"
-      ]
-    },
-    "snow_mountain": {
-      "texture": "terrain/tiles/snow_mountain.png",
-      "variants": [
-        "terrain/tiles/snow_mountain_1.png",
-        "terrain/tiles/snow_mountain_2.png"
-      ]
-    },
-    "volcano": {
-      "texture": "terrain/tiles/volcano.png",
-      "variants": [
-        "terrain/tiles/volcano_1.png",
-        "terrain/tiles/volcano_2.png"
-      ]
-    },
-    "great_wall": {
-      "texture": "terrain/tiles/great_wall.png",
-      "variants": [
-        "terrain/tiles/great_wall_1.png",
-        "terrain/tiles/great_wall_2.png"
-      ]
-    },
-    "desert": {
-      "texture": "terrain/tiles/desert.png",
-      "variants": [
-        "terrain/tiles/desert_1.png",
-        "terrain/tiles/desert_2.png"
-      ]
-    },
-    "gobi": {
-      "texture": "terrain/tiles/gobi.png",
-      "variants": [
-        "terrain/tiles/gobi_1.png",
-        "terrain/tiles/gobi_2.png"
-      ]
-    },
-    "dry_valley": {
-      "texture": "terrain/tiles/dry_valley.png",
-      "variants": [
-        "terrain/tiles/dry_valley_1.png",
-        "terrain/tiles/dry_valley_2.png"
-      ]
-    },
-    "river": {
-      "texture": "terrain/tiles/river.png",
-      "variants": [
-        "terrain/tiles/river_1.png",
-        "terrain/tiles/river_2.png"
-      ]
-    },
-    "lake": {
-      "texture": "terrain/tiles/lake.png",
-      "variants": [
-        "terrain/tiles/lake_1.png",
-        "terrain/tiles/lake_2.png"
-      ]
-    },
-    "ocean": {
-      "texture": "terrain/tiles/ocean.png",
-      "variants": [
-        "terrain/tiles/ocean_1.png",
-        "terrain/tiles/ocean_2.png"
-      ]
-    },
-    "coast": {
-      "texture": "terrain/tiles/coast.png",
-      "variants": [
-        "terrain/tiles/coast_1.png",
-        "terrain/tiles/coast_2.png"
-      ]
-    },
-    "wetland": {
-      "texture": "terrain/tiles/wetland.png",
-      "variants": [
-        "terrain/tiles/wetland_1.png",
-        "terrain/tiles/wetland_2.png"
-      ]
-    }
-  }
 }

@@ -1,21 +1,21 @@
 {
-  "id": "duel.armFront",
-  "part": "upperarm",
+  "id": "mist.upperarm.left",
+  "part": "upperArm",
   "side": "left",
-  "templateId": "duel.upperarm.v1",
+  "templateId": "mist.upperarm",
   "image": "armFront.png",
   "size": [
-    65,
-    51
+    70,
+    52
   ],
   "anchors": {
     "shoulder": [
-      14,
-      26
+      17,
+      22
     ],
     "elbow": [
-      48.244057,
-      26
+      53,
+      22
     ]
   }
 }

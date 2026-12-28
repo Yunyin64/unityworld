@@ -10,6 +10,9 @@ public static partial class TcaAlignmentTests
 {
     private static void VerifyShotScheduling(Lua lua)
     {
+        CheckDoubleHit(lua, null, 7, 5);
+        CheckDoubleHit(lua, ContestType.Block, 1, 0);
+        CheckDoubleHit(lua, ContestType.Dodge, 5, 5);
         CheckMixedBatches(lua, cancel: false);
         CheckMixedBatches(lua, cancel: true);
         CheckLastRingShot();
@@ -96,6 +99,49 @@ public static partial class TcaAlignmentTests
     }
 
     // 40 Tick 是扩圈方末批，也是逐列方第 4 列。先处理旧斩与格，再交接新刺。
+    private static void CheckDoubleHit(Lua lua, ContestType? defense, int first, int second)
+    {
+        var a = BackpackModelTests.CreateNpc();
+        var b = BackpackModelTests.CreateNpc();
+        var arrow = BackpackModelTests.Place(a, "card_huo_shot", 1, 0);
+        var guard = BackpackModelTests.Place(b, "bp_guard", 1, 0);
+        var scene = StartContestScene(a, b);
+        var shooter = scene.GetCombatants()[a.Id];
+        var defender = scene.GetCombatants()[b.Id];
+        var shot = LightContest(shooter, arrow);
+        shot.AddKeyword("LianJi");
+        if (defense.HasValue)
+        {
+            ConfigureContest(lua, defender, guard, defense.Value, 4);
+            LightContest(defender, guard);
+        }
+        else shooter.AddModifier("Huo_DamageOut_Changed_Once", 2);
+        int damageEvents = 0;
+        var listener = new DelegateEventListener((_, _, payload) =>
+        {
+            if (((APIContext)payload).Caster != defender) return;
+            damageEvents++;
+            if (defense == ContestType.Block) defender.ChangeShield(2);
+        });
+        EventMgr.Instance.RegisterEvent("double-hit", "OnDamage", ScopeKey.Global, listener);
+        try
+        {
+            ScanContestRows(scene, shooter, defender);
+            var hits = scene.ReadPresentationEvents().Where(e => e.Damage?.SourceCard?.Id == shot.Id)
+                .Select(e => e.Damage!.HpDamage).ToArray();
+            Check(hits.Length == 2 && hits[0] == first && hits[1] == second &&
+                shot.UseCount == 1 && shot.ApplyCount == 1 && shot.LitCount == 0,
+                $"连击只用卡一次，双方基础伤害修正后分两段入伤 {defense} {first}+{second}");
+            Check(defense == ContestType.Block ? damageEvents == 1 && defender.ShieldValue == 1 : damageEvents == 2,
+                "第一段受伤后的新灵盾能挡第二段，完全吸收不再触发受伤");
+        }
+        finally
+        {
+            EventMgr.Instance.RemoveEvent("OnDamage", ScopeKey.Global, listener);
+            scene.Cleanup();
+        }
+    }
+
     private static void CheckMixedBatches(Lua lua, bool cancel)
     {
         var a = BackpackModelTests.CreateNpc(5, 5, mode: BackpackScanMode.Outward, mainCell: new(2, 2));
@@ -216,14 +262,20 @@ public static partial class TcaAlignmentTests
             if (((APIContext)payload).SourceCard == shotCard) attacks++;
         });
         var defend = new DelegateEventListener((_, _, _) => defends++);
+        int straights = 0;
+        var straight = new DelegateEventListener((_, _, payload) =>
+        {
+            if (((APIContext)payload).SourceCard == shotCard) straights++;
+        });
         var listeners = new[] { ("OnPreContest", before), ("OnContestOverflow", after),
-            ("OnAttack", attack), ("OnDefend", defend) };
+            ("OnAttack", attack), ("OnDefend", defend), ("OnStraight", straight) };
         foreach (var (name, listener) in listeners) EventMgr.Instance.RegisterEvent("shot-matrix", name, ScopeKey.Global, listener);
         try
         {
             ScanContestRows(scene, shooter, defender);
             bool paired = !cancel && type is ContestType.Parry or ContestType.Block or ContestType.Dodge;
             bool draw = paired && value == 5;
+            Check(straights == (paired ? 0 : 1), "只有未正式配对的射击触发一次直击");
             Check(attempts == 1 && formal == (paired ? 1 : 0) && attacks == (draw ? 0 : 1) &&
                 defends == (paired && !draw ? 1 : 0), $"尝试、正式结果、攻防广播次数 {type}/{value}/{cancel}");
             Check(defender.GetHp() == hp - hpDamage && shotCard.UseCount == 1 && shotCard.ApplyCount == 1,

@@ -1,7 +1,7 @@
 [gd_resource type="CanvasTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/exploration/character_cell/meditating_cultivator.png" id="Source"]
+[ext_resource type="Texture2D" path="res://assets/art/characters/meditation.png" id="Source"]
 
 [resource]
-resource_name = "art/exploration/character_cell/meditating_cultivator.png"
+resource_name = "art/characters/meditation.png"
 diffuse_texture = ExtResource("Source")

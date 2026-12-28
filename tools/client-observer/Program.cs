@@ -62,10 +62,14 @@ try
     using var session = new BattleObserverSession(!args.Contains("--no-event-observer"), !args.Contains("--no-presentation"));
     using var presentationOutput = new StreamWriter(outputPath + ".presentation.jsonl", false, new UTF8Encoding(false));
     var presentationFrames = 0;
+    var stateChecks = args.Contains("--verify-state") ? new PresentationStateChecks() : null;
     session.PresentationCommitted += batch =>
     {
         if (batch.Tick != presentationFrames++) throw new InvalidOperationException("表现批次缺帧。");
-        presentationOutput.WriteLine(JsonSerializer.Serialize(batch, BattleJson.Options));
+        var line = JsonSerializer.Serialize(batch, BattleJson.Options);
+        presentationOutput.WriteLine(line);
+        if (stateChecks != null)
+            stateChecks.Accept(JsonSerializer.Deserialize<BattlePresentationFrame>(line, BattleJson.Options)!);
     };
     session.Initialize(input, dataRoot);
     File.WriteAllText(outputPath + ".case.json", session.Case.ToJson(), new UTF8Encoding(false));
@@ -147,6 +151,7 @@ try
     if (session.CurrentSnapshot.IsFinished && (session.Play() || session.Step())) throw new InvalidOperationException("结束后仍可推进。");
     if (session.Diagnostic != null) throw new InvalidOperationException(session.Diagnostic);
     File.WriteAllLines(outputPath + ".records.jsonl", session.Records.Select(r => JsonSerializer.Serialize(r, BattleJson.Options)), new UTF8Encoding(false));
+    if (stateChecks != null) Console.WriteLine($"STATE_REPLAY_OK frames={presentationFrames}");
     var result = session.CurrentSnapshot.Result;
     Console.WriteLine($"OBSERVER_OK samples={samples} tick={session.CurrentSnapshot.Tick} worldTick={session.CurrentSnapshot.WorldTick} maxBatchesPerTick={largestBatchAdvance} winner={result?.WinnerTeam ?? "pending"} reason={result?.Reason ?? "pending"} fingerprint={session.DataFingerprint}");
     return 0;

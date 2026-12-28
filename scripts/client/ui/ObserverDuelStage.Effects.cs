@@ -94,12 +94,10 @@ public partial class ObserverDuelStage
             if (damage.HpDamage > 0 || damage.ShieldAbsorbed > 0)
                 DrawImpact(point, damage.HpDamage > 0 ? hue : UiPalette.Get("battle.block"), impact, Facing(first));
         }
-        if (exchange.FinishingNpcId is int id && IndexOf(id) is int defeated && defeated >= 0)
-            DrawDefeat(defeated, progress);
         if (cue.Motion is { } motion && progress > contact)
         {
-            DrawRetreat(motion.First, exchange, progress, contact);
-            DrawRetreat(motion.Second, exchange, progress, contact);
+            DrawRetreat(motion.First, progress, contact);
+            DrawRetreat(motion.Second, progress, contact);
         }
     }
 
@@ -128,7 +126,11 @@ public partial class ObserverDuelStage
         var trail = origin.Lerp(point, Math.Max(0, flight - .38f));
         DrawLine(trail, at, new Color(color, alpha * .34f), 12 * _unit, true);
         DrawLine(trail, at, new Color(color.Lerp(Colors.White, .67f), alpha), 2.7f * _unit, true);
-        DrawCircle(at, 4.8f * _unit, new Color(color.Lerp(Colors.White, .82f), alpha), true, -1, true);
+        // 箭尖固定在本帧弹道终点，击中时与命中光核对齐。
+        DrawSetTransform(at, (point - origin).Angle(), Vector2.One * _unit);
+        DrawTextureRect(GameBootstrap.Assets.UiImage("effect.SheJi"), new Rect2(-78, -15, 80, 30),
+            false, new Color(color.Lerp(Colors.White, .58f), alpha));
+        DrawSetTransform(Vector2.Zero);
     }
 
     // 弹道从当前演员的出手位置飞向接触点。
@@ -143,9 +145,11 @@ public partial class ObserverDuelStage
         {
             "Ci" => "effect.Ci",
             "Da" => "effect.Da",
-            "Block" or "Parry" => "effect.Block",
+            "Block" => "effect.Block",
+            "Parry" => "effect.Parry",
             "Dodge" => "effect.Dodge",
-            _ => "effect.Zhan"
+            "Zhan" => "effect.Zhan",
+            _ => "effect.default"
         };
         var edge = new Color(hue.Lerp(Colors.White, .45f), strength);
         DrawTextureRect(GameBootstrap.Assets.UiImage(image), new Rect2(-156, -72, 192, 144), false, edge);
@@ -173,12 +177,11 @@ public partial class ObserverDuelStage
         DrawSetTransform(Vector2.Zero);
     }
 
-    private static bool Withdraws(BattleStageStep step, DuelExchange exchange) =>
-        step.Moves && step.Contact != step.Landing && exchange.FinishingNpcId != step.NpcId;
+    private static bool Withdraws(BattleStageStep step) => step.Moves && step.Contact != step.Landing;
 
-    private void DrawRetreat(BattleStageStep step, DuelExchange exchange, float progress, float contact)
+    private void DrawRetreat(BattleStageStep step, float progress, float contact)
     {
-        if (!Withdraws(step, exchange)) return;
+        if (!Withdraws(step)) return;
         int index = IndexOf(step.NpcId);
         if (index < 0) return;
         var ink = Ink[Facing(index) == 1 ? 0 : 1];
@@ -216,8 +219,8 @@ public partial class ObserverDuelStage
         DrawArc(Vector2.Zero, ring * .72f, 0, Mathf.Tau, 32, new Color(color, strength * .57f), 1.25f, true);
         DrawSetTransform(foot, 0, Vector2.One * _unit);
         if (landing)
-            DrawColoredPolygon([new(-27, -2), new(-7, -34), new(0, -96), new(7, -34), new(27, -2)],
-                new Color(color.Lerp(Colors.White, .69f), strength * .45f));
+            DrawTextureRect(GameBootstrap.Assets.UiImage("effect.landing"), new Rect2(-31, -98, 62, 98),
+                false, new Color(color.Lerp(Colors.White, .69f), strength * .64f));
         for (int i = 0; i < 7; i++)
         {
             var tip = new Vector2((i - 3) * 17, -(i % 4 + 1) * 21 - (1 - strength) * 63);
@@ -240,8 +243,10 @@ public partial class ObserverDuelStage
         DrawSetTransform(Vector2.Zero);
     }
 
-    private void DrawDefeat(int side, float p)
+    private void DrawDefeat(int side, float progress)
     {
+        // 沿用原收势后半段的符光曲线，改由独立退场进度采样。
+        float p = Mathf.Lerp(.68f, 1, progress);
         float collapse = Smooth(p, .68f, .85f);
         if (collapse <= .27f) return;
         var actor = actors[side];

@@ -2,5 +2,5 @@
 
 [resource]
 cull_mode = 2
-shading_mode = 0
 vertex_color_use_as_albedo = true
+shading_mode = 0

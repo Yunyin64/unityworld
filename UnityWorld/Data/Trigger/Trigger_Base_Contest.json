@@ -20,8 +20,8 @@
   {
     "ID": "OnAttack",
     "DisplayName": "攻击侧结算时",
-    "desc": "{Subject}的攻击在非平局对拼、直击或未配对射击中结算时",
-    "Explain": "{Subject}作为非平局对拼的攻击侧结算时，含射击对防御。攻击直击和未配对射击也触发。",
+    "desc": "{Subject}的攻击在非平局对拼或直击中结算时",
+    "Explain": "非平局对拼的攻击侧与无人接招的攻击各触发一次，含射击。连击仍只算一次攻击。",
     "Tca": { "SourceCard": "Always", "Weight": 1, "Score": 0, "Multiplier": 1.5 },
     "ParamDefs": [
       {
@@ -53,9 +53,9 @@
   },
   {
     "ID": "OnStraight",
-    "DisplayName": "待发单方结算时",
-    "desc": "{Subject}的待发在后招催出或轮末单方结算时",
-    "Explain": "后招催出或轮末时，{Subject}的待发对有效目标执行直击流程，含防御收招。",
+    "DisplayName": "攻击直击时",
+    "desc": "{Subject}直击时",
+    "Explain": "攻击未进入正式对拼时触发，含无人接招的射击。即使灵盾全挡也算一次直击，防御收招不触发。",
     "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 0.75 },
     "ParamDefs": [
       {

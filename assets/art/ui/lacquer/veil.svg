@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" viewBox="0 0 120 60">
+<defs><linearGradient id="fog"><stop stop-color="#060A11" stop-opacity=".59"/><stop offset=".5" stop-color="#0D1020" stop-opacity=".11"/><stop offset="1" stop-color="#0F1224" stop-opacity="0"/></linearGradient></defs><rect width="120" height="60" fill="url(#fog)"/>
+</svg>

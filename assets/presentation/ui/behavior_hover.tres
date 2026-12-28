@@ -1,12 +1,16 @@
 [gd_resource type="StyleBoxTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/ui/common/page.png" id="Image"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/lacquer/journey.svg" id="Image"]
 
 [resource]
-resource_name = "scenes/templates/panel_frame_256.png"
-texture_margin_left = 19
-texture_margin_top = 19
-texture_margin_right = 19
-texture_margin_bottom = 19
+resource_name = "art/ui/lacquer/journey.png"
+content_margin_left = 7
+content_margin_top = 5
+content_margin_right = 7
+content_margin_bottom = 5
+texture_margin_left = 46
+texture_margin_top = 65
+texture_margin_right = 46
+texture_margin_bottom = 65
 texture = ExtResource("Image")
-modulate_color = Color(1.1, 1.09, 1.05, 1.0)
+modulate_color = Color(1.38, 1.42, 1.48, 1)

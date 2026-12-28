@@ -1,40 +1,54 @@
 {
-  "schemaVersion": 1,
   "elements": {
     "Jin": {
-      "auraColor": "#e7ecf1",
-      "texture": "res://assets/art/icons/mana/mana_jin.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
+      "texture": "battle/elements.png",
+      "region": [
+        54,
+        31,
+        448,
+        448
+      ],
+      "auraColor": "#F2D68A"
     },
     "Mu": {
-      "auraColor": "#6bd99a",
-      "texture": "res://assets/art/icons/mana/mana_mu.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
+      "texture": "battle/elements.png",
+      "region": [
+        550,
+        48,
+        418,
+        418
+      ],
+      "auraColor": "#87CD95"
     },
     "Shui": {
-      "auraColor": "#61b5f5",
-      "texture": "res://assets/art/icons/mana/mana_shui.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
+      "texture": "battle/elements.png",
+      "region": [
+        1055,
+        48,
+        412,
+        412
+      ],
+      "auraColor": "#80B6FC"
     },
     "Huo": {
-      "auraColor": "#f86252",
-      "texture": "res://assets/art/icons/mana/mana_huo.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
+      "texture": "battle/elements.png",
+      "region": [
+        51,
+        533,
+        454,
+        454
+      ],
+      "auraColor": "#F0785F"
     },
     "Tu": {
-      "auraColor": "#f3ce68",
-      "texture": "res://assets/art/icons/mana/mana_tu.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
+      "texture": "battle/elements.png",
+      "region": [
+        535,
+        543,
+        450,
+        450
+      ],
+      "auraColor": "#C59972"
     }
   }
 }

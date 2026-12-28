@@ -34,6 +34,9 @@ internal static class TcaEffectText
                 var option = result.ParameterChoices.FirstOrDefault(choice => choice.ParameterName == parameter &&
                     JsonNode.DeepEquals(JsonValue.Create(choice.Value), JsonValue.Create(value)));
                 text = ParameterText(value, option.Label);
+                if (slot.TemplateId == "scale_resource" && parameter == "Mode" &&
+                    slot.Parameters.TryGetValue("Resource", out var resource) && resource.ValueEquals("SP"))
+                    text = value.GetString() switch { "Current" => "每占用", "Missing" => "每剩余", _ => text };
             }
             yield return (text, parameter);
             start = match.Index + match.Length;
@@ -66,7 +69,7 @@ internal static class TcaEffectText
                 timing = gated && slots[1].TemplateId == "cond_this_card_filled" &&
                     slots[0].Parameters.TryGetValue("Subject", out var subject) && subject.GetString() == "Self"
                     ? "本卡刚充满时发动。错过后须重新充满。"
-                    : gated ? $"{phrases[0]}，{phrases[1]}才发动。" : $"{phrases[0]}发动。";
+                    : gated ? $"{phrases[0]}，{phrases[1].TrimEnd('则', '，')}才发动。" : $"{phrases[0]}发动。";
                 phrases.RemoveRange(0, gated ? 2 : 1);
             }
             string prefix = eventActivation && slots[^1].Kind == APIType.Aura ? "在场时，" : "";

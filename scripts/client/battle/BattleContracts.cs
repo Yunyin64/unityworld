@@ -19,13 +19,13 @@ public sealed record PendingSnapshot(int CardId, string DefineId, string Name, s
 /// <summary>Already-existing NPC modifier values, without dynamic stat evaluation.</summary>
 public sealed record BuffSnapshot(string Id, string DefineId, string Name, int Stacks, float Duration, float RemainingTime, string ExpirePolicy)
 {
+    /// <summary>同一场内稳定唯一的状态编号。</summary>
+    public long ObservationId { get; init; }
     /// <summary>录制时的效果说明模板，独立试战窗口无需重新加载出战方的配置。</summary>
     public string Desc { get; init; } = "";
     /// <summary>剩余的持有者轮数，包含当前轮。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? RemainingRounds { get; init; }
 }
-/// <summary>当前战斗装备的只读数值。</summary>
-public sealed record EquipmentSnapshot(int Attack, int Defend, float Speed);
 /// <summary>A single card instance with copied occupancy, resources, and actual activation counters.</summary>
 public sealed record CardSnapshot(int Id, string DefineId, string Name, int Size, string Phase, bool IsFrozen,
     int UseCount, int ApplyCount, bool IsMain, bool IsWound, IReadOnlyList<CellSnapshot> Cells,
@@ -47,8 +47,10 @@ public sealed record CardSnapshot(int Id, string DefineId, string Name, int Size
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AmmoRemaining { get; init; }
     /// <summary>仅在可安全读取有效上限时填入。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AmmoCapacity { get; init; }
-    /// <summary>此卡自身的战斗装备属性。</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public EquipmentSnapshot? Equipment { get; init; }
+    /// <summary>招式和装备本体的关联编号。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? EquipmentId { get; init; }
+    /// <summary>本卡装备或绑定装备在该时点的实际属性。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StageEquipmentValue? Equipment { get; init; }
     /// <summary>随战斗快照带出的功法实例进度。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GongFaPoints { get; init; }
 }
@@ -122,7 +124,12 @@ public sealed record BattleSnapshot(int Tick, int WorldTick, int TicksPerBatch, 
 }
 /// <summary>Received original trace or known event fields, with actual battle Tick and local receipt order.</summary>
 public sealed record BattleRecord(long Sequence, int Tick, string Source, string Name, string Text,
-    long? EventId, long? ChainId, int? CasterId, int? SourceCardId, IReadOnlyDictionary<string, string> Fields);
+    long? EventId, long? ChainId, int? CasterId, int? SourceCardId, IReadOnlyDictionary<string, string> Fields)
+{
+    /// <summary>可靠关联的表现事实。未关联的战报保留到该步收尾。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? PresentationSequence { get; init; }
+}
 /// <summary>Canonical comparison data shared by the Godot host and standalone verification process.</summary>
 public sealed record BattleVerificationFrame(BattleSnapshot Snapshot, IReadOnlyList<string> Trace);
 

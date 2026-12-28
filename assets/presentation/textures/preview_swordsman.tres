@@ -1,8 +1,8 @@
 [gd_resource type="AtlasTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/characters/jade_swordsman.png" id="Source"]
+[ext_resource type="Texture2D" path="res://assets/art/characters/traveller.png" id="Source"]
 
 [resource]
-resource_name = "art/characters/jade_swordsman.png"
+resource_name = "art/characters/traveller.png"
 atlas = ExtResource("Source")
-region = Rect2(58, 157, 1183, 991)
+region = Rect2(0, 0, 627, 1254)

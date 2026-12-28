@@ -1,0 +1,142 @@
+[
+  {
+    "ID": "card_ling_li_huo_yin_yan",
+    "DisplayName": "引焰术",
+    "Desc": "发起3点火系射击。结算后，下一次火系攻击的拼点值+1。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
+    "ManaCost": { "Huo": 1 },
+    "Tags": ["离火", "灵修", "法术", "火", "射击", "攻击", "强化"]
+  },
+  {
+    "ID": "card_ling_li_huo_yan_bao",
+    "DisplayName": "炎爆术",
+    "Desc": "发起6点火系射击。自身每有1层心火，射击点数+1。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
+    "ManaCost": { "Huo": 2 },
+    "Tags": ["离火", "灵修", "法术", "火", "心火", "射击", "攻击"]
+  },
+  {
+    "ID": "card_ling_li_huo_zhui_yan",
+    "DisplayName": "追焰术",
+    "Desc": "发起3点火系射击。若对手有灼烧，改为9点，不消耗灼烧。",
+    "Rarity": 1,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
+    "ManaCost": { "Huo": 1 },
+    "Tags": ["离火", "灵修", "法术", "火", "灼烧", "射击", "攻击"]
+  },
+  {
+    "ID": "card_ling_li_huo_liu_huo",
+    "DisplayName": "流火术",
+    "Desc": "发起7点火系射击。结算后，自身加速2秒。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
+    "ManaCost": { "Huo": 2 },
+    "Tags": ["离火", "灵修", "法术", "火", "射击", "攻击", "加速"]
+  },
+  {
+    "ID": "card_ling_li_huo_ci_xiao_bi_zhang",
+    "DisplayName": "此消彼长",
+    "Desc": "自身加速3秒。本场每获得1层心火，自身加速时间减少1秒，对手减速时间增加1秒。加速时间最低为0，消耗心火不回退。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Active", "FaShu", "SubPassive"],
+    "ManaCost": { "Huo": 1, "None": 1 },
+    "Tags": ["离火", "灵修", "法术", "火", "心火", "加速", "减速"]
+  },
+  {
+    "ID": "card_ling_li_huo_ling_yu",
+    "DisplayName": "灵御",
+    "Desc": "激活期间，己方每施放一次法术，获得1点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["FaBao"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["离火", "灵修", "法宝", "灵盾", "防御"]
+  },
+  {
+    "ID": "card_ling_li_huo_hui_yuan",
+    "DisplayName": "回元术",
+    "Desc": "自身回复5点MP。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Shui": 1, "None": 1 },
+    "Tags": ["离火", "灵修", "法术", "水", "回灵", "资源运转"]
+  },
+  {
+    "ID": "card_ling_li_huo_liao_yuan",
+    "DisplayName": "燎原诀",
+    "Desc": "自身当前每缺失10点MP，造成的火系伤害+1。回复MP后加成随之回落。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["离火", "灵修", "火", "伤害", "强化"]
+  },
+  {
+    "ID": "card_ling_li_huo_can_yang",
+    "DisplayName": "残阳",
+    "Desc": "激活期间，每扫描到己方一张「灵力耗尽」，在己方空格生成1枚火灵元。",
+    "Rarity": 1,
+    "SizeShape": "3",
+    "Keywords": ["FaBao"],
+    "ManaCost": { "None": 1 },
+    "Tags": ["离火", "灵修", "法宝", "火", "伤势", "灵元", "资源运转"]
+  },
+  {
+    "ID": "card_ling_li_huo_xian_tian_huo_zhong",
+    "DisplayName": "先天火种",
+    "Desc": "战斗开始时，自身获得5层心火。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["离火", "灵修", "火", "心火"]
+  },
+  {
+    "ID": "card_ling_li_huo_yi_nian_ran_jin",
+    "DisplayName": "一念燃尽",
+    "Desc": "消耗自身全部心火，每消耗1层，自身立即加速2秒。没有心火时不发动。",
+    "Rarity": 1,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Huo": 1 },
+    "Tags": ["离火", "灵修", "法术", "火", "心火", "加速"]
+  },
+  {
+    "ID": "card_ling_li_huo_rong_jin_hua_huo",
+    "DisplayName": "熔金化火",
+    "Desc": "自身火亲和+50，金亲和−30。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["离火", "灵修", "金", "火", "亲和"]
+  },
+  {
+    "ID": "card_ling_li_huo_huo_ling_zhi_ti",
+    "DisplayName": "火灵之体",
+    "Desc": "自身每有1层心火，火亲和+10。",
+    "Rarity": 1,
+    "SizeShape": "1",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["离火", "灵修", "火", "心火", "亲和"]
+  },
+  {
+    "ID": "card_ling_li_huo_huo_du_ru_ti",
+    "DisplayName": "火毒入体",
+    "Desc": "对手每有1层灼烧，对手的火亲和+10。",
+    "Rarity": 1,
+    "SizeShape": "1",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["离火", "灵修", "火", "灼烧", "亲和"]
+  }
+]

@@ -74,14 +74,15 @@ public partial class ObserverBackpackView : Control
     public void Submit(NpcSnapshot npc, int ticksPerBatch, bool playing, BackpackSnapshot? liveScan = null, int battleSeed = 0,
         int tick = 0, double speed = 1)
     {
-        playbackSpeed = speed;
+        playbackSpeed = playing ? speed : 0;
         if (_npc?.Id != npc.Id) Clear();
         var next = liveScan ?? npc.Backpack;
         // 播放时扩圈可以平滑越过相邻批次。换轮、单步换批和整批充能直接对齐已提交的位置。
         float progress = next.BatchIndex + (float)(next.ScanProgress / ticksPerBatch);
         bool outward = next.ScanMode == BackpackScanMode.Outward;
         if (scan == null || scan.ScanMode != next.ScanMode || scan.Round != next.Round ||
-            (scan.BatchIndex != next.BatchIndex && (!outward || !playing || progress - targetPhase >= 1)))
+            (!playing && progress != targetPhase) ||
+            (scan.BatchIndex != next.BatchIndex && (!outward || progress - targetPhase >= 1)))
         {
             phase = fromPhase = targetPhase = progress;
             elapsed = 1;
@@ -210,7 +211,7 @@ public partial class ObserverBackpackView : Control
 
     public override void _Process(double delta)
     {
-        if (elapsed >= 1 || scan == null) return;
+        if (elapsed >= 1 || scan == null || playbackSpeed == 0) return;
         elapsed = Math.Min(1, elapsed + (float)(delta * playbackSpeed * BattleObserverSession.TicksPerSecond));
         phase = elapsed == 1 ? targetPhase : Mathf.Lerp(fromPhase, targetPhase, elapsed);
         foreground.QueueRedraw();
@@ -285,7 +286,7 @@ public partial class ObserverBackpackView : Control
             State = string.Join("　", state),
             Equipment = card.Equipment is { } equip
                 ? $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
-                : card.IsEquipped ? "装备中" : ""
+                : card.EquipmentId.HasValue ? "装备数值不可用" : ""
         };
     }
 

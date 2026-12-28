@@ -1,5 +1,7 @@
 # 战斗表现接入与验证
 
+当前使用 v3 的 `StagePresentationEvent` 和 `StageStateChange`。录制、播放和正式战后重放见 [界面接入](UI_PRESENTATION.md) 与 [核心事实](CORE_PRESENTATION.md)。本页保留早期实现与当次验收记录。
+
 ## 实施基线和边界
 
 2026-10-31 开始 `enhance-battle-presentation` 时工作区无未提交改动。基线位于仓库外层 `.local-verification/enhance-battle-presentation/`：`initial-head.txt`、`initial-status.txt`、`protected-hashes.json`、`before.jsonl` 及输入/数据身份附属文件。原观察器与原控制台默认案例均实际得到 TeamB、AllDefeated、740 Tick，观察器保存了 741 帧。
@@ -45,7 +47,7 @@
 
 正式案例仍为 TeamB、AllDefeated、740 Tick；741 批共 282 条事件（90 次分配、61 次使用、44 次待发变化、8 次对拼、14 次伤害、2 次入包、63 次生效）。真实战斗连续帧在 godot-final-auto，专用构造视觉案例明确标注非正式战斗，不能替代核心真实性验证。验收采用 Godot viewport 注入按钮输入、实际渲染连续帧、机器元数据对照和助手视觉检查，不冒称用户人工验收。
 
-## 播放及扩展约定
+## 早期播放及扩展约定
 
 `BattlePresentationPlayer` 用对象/Action/Contest/Effect 依赖排程，无关效果并行；显示时间与逻辑 Tick 分离。暂停和正常结束保留已提交短动画，退出/重开递增 generation 并取消旧表现。新被动卡 Start 的事实可先于 CardAdded；播放计划保留原始事实文件顺序，同时将该新卡入包设为它自身提示的前置，不移动生成者卡的先行效果。
 

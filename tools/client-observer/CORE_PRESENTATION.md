@@ -16,25 +16,28 @@ scene.ClearPresentationEvents();
 
 `DrainPresentationEvents()` 返回同样的只读值副本并释放已读缓冲。关闭记录、`Cleanup()` 都清理缓冲；关闭时不积攒历史，序号不会因 Clear/Drain/重新开启而倒退。Scene 不判定客户端批次是否成功；异常 Tick 的未提交事实只能用于诊断，不能包装成成功帧。SessionId/SchemaVersion/完整提交由客户端批次负责。场景 Sequence 和观察 Action/Effect/Contest ID 都使用独立计数，绝不占用玩法 EventId、ChainId、全局实体 ID 或 RNG。
 
-`CombatPresentationEvent.cs` 定义只含字符串、整数、record 与只读复制集合的公共值契约。核心的生产入口总是复制关键词、需求、已分配元素、实际占格与形状；历史值不再持有 CombatCard、CombatNpc、ContestData、DamageInfo 等实体。所有 cell/shape 坐标都是零基，只有 UI 说明文字转为 1 起始。
+核心值契约见 [StagePresentationEvent](../../UnityWorld/Scripts/Game/Domain/Stage/Presentation/StagePresentationEvent.cs) 和 [StageStateChange](../../UnityWorld/Scripts/Game/Domain/Stage/Presentation/StageStateChange.cs)。事件只保存值和只读副本。序号与前因属于本场，`CauseSequence` 指向已经发生的直接前因。卡牌中心、占格与局部形状使用零基坐标。
 
 ## 事实与取值点
 
 | Kind / payload | 核心取值点 | 语义 |
 | --- | --- | --- |
-| ManaAssigned / SourceCell, Element, Before, After | CombatBackpack.TryAssign 成功转移后 | 真实源格、接收实例；失败/Convert/ReduceMana/伤口覆盖均不会冒充扫描吸收 |
-| CardUsed / Before, After | TryCommitUse 通过资格且 BeginNextActivation 清空后 | 成功使用的独立 ActionId；同 Tick 满亮再清空的中间状态不会消失 |
+| ManaAssigned / SourceCell, Element, Before, After | StageBackpack.TryAssign 在卡牌接收时记录，随后才允许充满阶段响应 | 真实源格、接收实例；失败/Convert/ReduceMana/伤口覆盖均不会冒充扫描吸收 |
+| CardUsed / Before, After | StageCard.CommitUse 支付后，扫描与事件共用 | 成功使用的独立 ActionId；同 Tick 满亮再清空的中间状态不会消失 |
 | PendingChanged / Entered, Reason, Type, Element, Value | AddContestData、TakePending、败退清槽 | 原待发槽事实；ActionId 与使用一致；只待发不等于 Apply |
 | ContestResolved / Left, Right, WinnerNpcId, Difference | ResolveContest 读取双方实际拼点后，平局/后续效果之前 | 左右是结算调用的双方，不代表 UI 固定左右；UI 按 NpcId 映射角色。平局 WinnerNpcId=null，直击没有双卡事件 |
 | DamageResolved / Source, Target, HpBefore/After, HpDamage, ShieldAbsorbed | DamageIn、盾吸收及扣血后，OnDamage 与 HandleHpZero 前 | HpDamage 是实际扣减，保留负 HP 的溢出，不用帧末差值；全盾吸收 HpDamage=0；允许来源为空 |
-| CardAddedToBackpack / Card, ReplacedMana | DealFieldChange Insert、Field、Owner、PreStart、Start 成功后 | 包含新卡完整表现值、真实占格、被替代灵元元素/位置。请求排队或摆放失败不发布成功入包 |
+| CardAddedToBackpack / Card, ReplacedMana | StageNpc.EnterField 放入场上并准备好脚本，调用 Start 前 | 包含新卡完整表现值、真实占格、被替代灵元元素/位置。请求排队或摆放失败不发布成功入包 |
 | CardApplied / Origin, IsPassive | Apply 成功完成；或被动作用域实际提交后成功退出 | 每次独立 EffectId，所属执行卡决定人物；不根据 ctx.SourceCard 猜被动归属，不按对拼赢家过滤 |
+| CardRecalledFromBackpack、CardRemovedFromBackpack | StageNpc.LeaveField 释放占格 | 一次记录离场前的卡面和实际 SP 变化，区分召回与销毁 |
+| StateChanged / Changes | 现有写入处确认变化 | 普通资源、状态、目标、Buff、装备、卡牌和单格变化。已有事实能承载的字段附在原事件上 |
+| ManaRemoved、ManaDrawPaid、CultivationGained | 格上实际移除、补灵实际扣款、闭关实际收益 | 补灵和修为的开场提示只播一次。直接充入没有源格，不制造飞行 |
 
 ContestData 的观察 Action/Contest ID 与 DamageInfo 的观察来源仅作元数据。延迟伤害/入包队列保留 ActionId、ParentActionId、ContestId、EffectId，不改伤害实际 SourceNpc/SourceCard。玩法事件的观察来源存放在场景旁表，出队或失败清理时同步释放，不修改事件调度顺序。
 
-名称事实在成功执行完成后生成；动画调度可按 EffectId/ContestId 组织因果表现。核心不为动画延迟任何操作。新卡入包前若其 Start 有真实效果，事实保留实际发生顺序；播放器需要用该卡完整值协调入包和提示。
+卡牌名称在生效操作完成后封存。客户端按执行卡、来源及效果编号安排动作。战中新增的被动卡先记录落格，再记录 Start 引发的生效和后续响应。观察器不延迟玩法。
 
-## 生效归属覆盖审计
+## 历史生效归属覆盖审计
 
 2026-10-31 对 `Data/Card/*.json` 与对应 `Data/Card/Lua/*.lua`、全部关键词以及 C# 战斗 API 做了只读核查：34 个 `Migrated` 定义；其余 `Unmigrated` 内容由已有背包校验拒绝，没有通过本次观察绕过。下表列出当前可执行动作与边界，而非把每一次 Hook 都标成生效。
 
@@ -61,6 +64,6 @@ ContestData 的观察 Action/Contest ID 与 DamageInfo 的观察来源仅作元�
 
 `dotnet run --project tools/client-observer/ClientObserver.csproj -- --root=<外层仓库> --check-presentation-core`
 
-`PresentationCoreChecks` 使用正式世界管理器、真实 Lua 调用和内存测试案例，不改数据文件：67 个断言覆盖真实源格/同名实例/同 Tick 吸收使用/槽满、平局胜负/直击/同 Tick 补槽、双方生效、减伤/全半护盾/溢出扣血后恢复、通用三格入包/失败/移除/伤口覆盖灵元、空检查/零动作/多动作/嵌套/关键词/真实被动 Tick/卡直接事件回调、延迟伤害及伤口的 EffectId、复制/重复读/drain/禁用/清理。另在 Tick 1 新增真实 `card_monster_langya`，验证 Start 提交 Ci_Changed，真实 CardApplied 在 CardAdded 之前且双方身份与实际占格正确；播放器须先完成入包展示再显示同批该卡的名称。
+当前 `PresentationCoreChecks` 使用独立配置目录、正式世界管理器和真实 Lua 回调。入场被动使用独立样卡，狼牙只在正式配置规定的时机发动。检查覆盖开关、无效操作、未完成步、同卡两击、延迟入场、盾和伤口、同名状态、卡牌计数、布局、光环与装备只读。用 `--case-id=row-ring --verify-state` 逐步核对序列化往返后的显示状态。
 
 共享入口验证日志：`.local-verification/enhance-battle-presentation/core-checks-integrated.log`，`PRESENTATION_CORE_OK assertions=67`。最终新进程逐 Tick 旧投影/Trace 对照由总体验收统一运行，不能用本组单元案例代替全战斗与 Godot 连续帧验收。

@@ -52,10 +52,15 @@ public partial class ObserverDuelStage
             float windup = Math.Max(cue.ApproachProgress + .018f, hitAt - (ranged ? .10f : .155f));
             PlayCrossed(cue, previous, windup, ranged ? Sound.Release : Sound.Sweep);
             PlayCrossed(cue, previous, hitAt, ContactSound(fact, exchange));
-            if (exchange.FinishingNpcId.HasValue)
-                PlayCrossed(cue, previous, .79f, Sound.Defeat);
-            if (cue.Motion is { } motion && (Withdraws(motion.First, exchange) || Withdraws(motion.Second, exchange)))
+            if (cue.Motion is { } motion && (Withdraws(motion.First) || Withdraws(motion.Second)))
                 PlayCrossed(cue, previous, .93f, Sound.Return);
+            heard[cue] = cue.Progress;
+        }
+        foreach (var cue in departures)
+        {
+            current.Add(cue);
+            var previous = heard.TryGetValue(cue, out float progress) ? (cue, progress) : default;
+            PlayCrossed(cue, previous, .32f, Sound.Defeat);
             heard[cue] = cue.Progress;
         }
         foreach (var entry in casts)

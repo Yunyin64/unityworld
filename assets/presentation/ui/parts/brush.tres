@@ -1,0 +1,7 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("KaiTi", "STKaiti", "Noto Serif CJK SC", "SimSun")
+font_weight = 600
+antialiasing = 1
+subpixel_positioning = 0

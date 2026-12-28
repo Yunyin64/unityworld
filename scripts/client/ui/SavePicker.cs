@@ -32,6 +32,9 @@ public partial class SavePicker : Panel
         back = GetNode<Button>("%Back");
         confirm = GetNode<ConfirmationDialog>("%ConfirmDelete");
         confirm.GetLabel().AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        confirm.GetOkButton().ThemeTypeVariation = "DeleteAction";
+        confirm.GetCancelButton().ThemeTypeVariation = "ActionReading";
+        confirm.GetOkButton().CustomMinimumSize = confirm.GetCancelButton().CustomMinimumSize = new Vector2(128, 44);
         list.SetColumnTitle(0, "存档名称");
         list.SetColumnTitleAlignment(0, HorizontalAlignment.Left);
         list.SetColumnClipContent(0, true);

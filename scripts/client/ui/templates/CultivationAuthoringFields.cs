@@ -103,7 +103,7 @@ internal static class CultivationAuthoringFields
                                 board.DrawString(board.GetThemeDefaultFont(), at + new Vector2(-14, 5), (batch + 1).ToString(),
                                     HorizontalAlignment.Center, 28, UiPalette.FontSize("note"), UiPalette.Get("text.primary"));
                         }
-                        board.DrawArc(grid.Center(layout.Center), grid.Width * .39f, 0, Mathf.Tau, 32, UiPalette.Get("detail.value"), 2);
+                        grid.DrawOrigin(board, layout.Center);
                     };
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or System.IO.InvalidDataException)

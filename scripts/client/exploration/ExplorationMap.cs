@@ -453,9 +453,11 @@ public partial class ExplorationMap : Control
     private void DrawActor(Vector2 foot, float edge, string name)
     {
         var ground = foot + Vector2.Down * StepLift;
-        _surface.DrawEllipse(ground, edge * 0.47f, edge * 0.105f, UiPalette.Get("map.shadow"));
+        var shadowSize = new Vector2(.94f, .21f) * edge;
+        _surface.DrawTextureRect(GameBootstrap.Assets.UiImage("actor.shadow"),
+            new Rect2(ground - shadowSize / 2, shadowSize), false, UiPalette.Get("map.shadow"));
         foot.Y -= edge * .12f * healingPulse;
-        var tint = Colors.White.Lerp(new Color(1.06f, 1.42f, 1.25f), healingPulse);
+        var tint = healingPulse > 0 ? Colors.White.Lerp(GetThemeColor("pulse", "Healing"), healingPulse) : Colors.White;
         if (recruit != null)
         {
             _surface.DrawSetTransform(foot);

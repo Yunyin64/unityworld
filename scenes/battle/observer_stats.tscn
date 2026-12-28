@@ -14,14 +14,16 @@ offset_bottom = 133.0
 mouse_filter = 2
 theme = ExtResource("theme")
 
-[node name="Frame" type="TextureRect" parent="."]
+[node name="Frame" type="NinePatchRect" parent="."]
 offset_right = 452.0
 offset_bottom = 133.0
 mouse_filter = 2
 material = ExtResource("ink")
 texture = ExtResource("stats")
-expand_mode = 1
-stretch_mode = 0
+patch_margin_left = 24
+patch_margin_top = 24
+patch_margin_right = 24
+patch_margin_bottom = 24
 
 [node name="Portrait" type="TextureRect" parent="."]
 offset_left = 29.0

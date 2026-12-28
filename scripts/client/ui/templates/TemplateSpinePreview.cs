@@ -57,9 +57,9 @@ public partial class TemplateSpinePreview : Control
     {
         if (_actor?.Instance is not { } actor) return;
         var (height, foot) = Framing(Size);
-        DrawSetTransform(foot, 0, new Vector2(1, .18f));
-        for (int i = 0; i < 3; i++)
-            DrawCircle(Vector2.Zero, height * (.37f - i * .058f), new Color(UiPalette.Get("template.shadow"), .085f), true, -1, true);
+        var shadowSize = new Vector2(1, .18f) * (height * .74f);
+        DrawTextureRect(GameBootstrap.Assets.UiImage("actor.shadow"),
+            new Rect2(foot - shadowSize / 2, shadowSize), false, new Color(UiPalette.Get("template.shadow"), .23f));
         DrawSetTransform(foot);
         float cycle = _seconds % 1.25f;
         actor.Sample(_pose != "Ready" && cycle < .68f ? _pose : "Ready", _pose == "Ready" ? _seconds % 2.4f : cycle);

@@ -3,4 +3,4 @@
 [resource]
 cull_mode = 2
 shading_mode = 0
-albedo_color = Color(1, 0.84, 0.42, 1)
+albedo_color = Color(0.506, 0.612, 1, 1)

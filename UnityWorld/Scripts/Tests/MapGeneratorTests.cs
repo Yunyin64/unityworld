@@ -33,18 +33,12 @@ public static class MapGeneratorTests
         _checks = 0;
         FixedPlacements(baseDir);
         InitialLandmarkPlacements(baseDir);
+        IndependentCaves(baseDir);
         var catalog = MapCatalog.Load(baseDir); var profile = Profile(catalog);
         Reject(() => WorldMapGenerator.Generate(catalog, new WorldGenerationOptions { ID = profile.ID, RegionCoverageTarget = -1 }, 1),
             "configuration", "Caller-provided ordinary options cannot bypass parameter validation.");
         string configBefore = catalog.ConfigHash;
         var a = WorldMapGenerator.Generate(catalog, profile, 1);
-        var leylineSites = a.Cells.Where(cell => cell.LandMarkDefineId == "natural_leyline_eye" ||
-            cell.AdditionalLandMarkDefineIds.Contains("natural_leyline_eye")).ToArray();
-        var caves = a.Cells.Where(cell => cell.LandMarkDefineId == "seclusion_cave" &&
-            (cell.RegionIndex is not int index || a.Regions[index].DefineId != "lake_mountain")).ToArray();
-        Check(a.Diagnostics.Metrics["landmarks.seclusion_cave.possible"] > a.Diagnostics.Metrics["landmarks.seclusion_cave.authored"] &&
-            caves.All(cell => (cell.TileDefineId is "mountain" or "forest_mountain") &&
-            leylineSites.Any(eye => cell.Id.DistanceTo(eye.Id) <= 3)), "independent caves use final terrain and prior leyline sites");
         Check(catalog.ConfigHash == configBefore, "Materialized rim must not alter normalized configuration hash.");
         Check(a.Cells.Length == 40000 && a.Cells.All(x => catalog.Tiles.ContainsKey(x.TileDefineId)), "Full map has 40000 known types.");
         Check(a.Cells.Count(x => x.IsFixed) == catalog.Regions.Values.Sum(r => r.ForcedPositions.Count * r.TerrainLayout.Count), "Procedural rim exact count.");
@@ -250,6 +244,24 @@ public static class MapGeneratorTests
         Reject(() => WorldMapGenerator.Generate(catalog, options, 41, new HashSet<string> { "fixed-nature" }), "fixed-landmarks", "Fixed singleton respects existing instances.");
         catalog.LandMarks["fixed-artificial"].InitialPlacement.ForcedPositions[0] = new() { Col = 31, Row = 30 };
         Reject(() => WorldMapGenerator.Generate(catalog, options, 41), "fixed-landmarks", "Two forced landmarks cannot occupy one tile.");
+    }
+
+    private static void IndependentCaves(string baseDir)
+    {
+        // 独立装配山地及邻近灵脉眼的联合条件，避免改变正式地图的种子对照。
+        var catalog = MapCatalog.Load(baseDir);
+        var rules = catalog.LandMarks["seclusion_cave"].InitialPlacement!;
+        rules.TerrainConditions = ["mountain", "forest_mountain"];
+        rules.LandMarkConditions = ["Near(3):natural_leyline_eye"];
+        var map = WorldMapGenerator.Generate(catalog, Profile(catalog), 1);
+        var leylineSites = map.Cells.Where(cell => cell.LandMarkDefineId == "natural_leyline_eye" ||
+            cell.AdditionalLandMarkDefineIds.Contains("natural_leyline_eye")).ToArray();
+        var caves = map.Cells.Where(cell => cell.LandMarkDefineId == "seclusion_cave" &&
+            (cell.RegionIndex is not int index || map.Regions[index].DefineId != "lake_mountain")).ToArray();
+        Check(caves.Length > 0 &&
+            map.Diagnostics.Metrics["landmarks.seclusion_cave.possible"] > map.Diagnostics.Metrics["landmarks.seclusion_cave.authored"] &&
+            caves.All(cell => (cell.TileDefineId is "mountain" or "forest_mountain") &&
+            leylineSites.Any(eye => cell.Id.DistanceTo(eye.Id) <= 3)), "independent caves use final terrain and prior leyline sites");
     }
 
     private static void InitialLandmarkPlacements(string baseDir)

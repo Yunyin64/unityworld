@@ -293,11 +293,10 @@ public static class TemplateEditorValidator
                 Add("card.mana-key", $"卡 {card.ID} 的费用键 {key} 未注册。", "ManaCost");
         if (validMain && main != "Passive" && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
             Add("card.mana-cost", "付费卡至少需要一份灵元，且各项需求须为正数。", "ManaCost");
-        if (validMain && definitions.GetKeyword(main)!.UsesEventTrigger && keywords.Any(id => definitions.GetKeyword(id)?.StartsContest == true))
-            Add("card.main", $"卡 {card.ID} 的事件发动主词不能发起拼点。", "Keywords");
         bool isForm = keywords.Contains("ZhaoShi");
-        if (isForm && validMain && main != "Active")
-            Add("card.main", $"招式 {card.ID} 必须使用 Active 主词。", "Keywords");
+        if (isForm && validMain && main != "Active" && !(definitions.GetKeyword(main)!.UsesEventTrigger &&
+            keywords.Any(id => definitions.GetKeyword(id)?.StartsContest == true)))
+            Add("card.main", $"招式 {card.ID} 需要主动主词或能提交拼点的响应牌。", "Keywords");
         return issues.AsReadOnly();
     }
 

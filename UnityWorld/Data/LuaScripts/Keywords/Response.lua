@@ -5,12 +5,11 @@ function Response.OnCardPreStart(card, ctx)
     local script = card.env
     assert(script and type(script.ResponseTrigger) == "string" and script.ResponseTrigger:find("%S"),
         "响应卡 " .. card.DefineId .. " 缺少 ResponseTrigger")
-    assert(not card.StartsContest, "响应卡 " .. card.DefineId .. " 不能发起拼点")
     card:CallLua("PreStart", ctx)
 end
 
 function Response.OnCardStart(card, ctx)
-    card:SetPhase(card.ChargePhase)
+    if not card:CheckPhase(StageCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
     card:CallLua("Start", ctx)
 end
 
@@ -39,8 +38,16 @@ function Response.OnEventCommitted(card)
     card:SetPhase(StageCardPhase.Active)
 end
 
+function Response.OnEventUse(card, ctx)
+    if card.StartsContest then card:CallLua("Contest", ctx:CreateContextFromCard(card, ctx.Scene)) end
+end
+
 function Response.PaidUseAwaitsApply(card)
-    return card:CheckPhase(StageCardPhase.Active)
+    return card:CheckPhase(StageCardPhase.Active) or card:CheckPhase(StageCardPhase.InPending)
+end
+
+function Response.OnPendingCancelled(card)
+    if card:CheckPhase(StageCardPhase.InPending) then card:SetPhase(card.ChargePhase) end
 end
 
 function Response.ApplyEndPhase(card)

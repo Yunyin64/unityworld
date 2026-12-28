@@ -338,9 +338,11 @@ public static partial class TcaAlignmentTests
         const string fang = "card_monster_langya";
         StageCard Find(StageNpc owner, string id) => owner.GetField().Single(card => card.DefineId == id);
 
-        TryCards([stone, "bp_attack"], owner =>
+        // 灵石不占拼点机会，加入一张同批先扫到的拼点牌，验证后手法术保留蓄灵。
+        TryCards([stone, "bp_guard", "bp_attack"], owner =>
         {
             var crystal = Find(owner, stone);
+            var guard = Find(owner, "bp_guard");
             var spell = Find(owner, "bp_attack");
             var uses = new List<(int Id, bool IsSpell)>();
             var use = new DelegateEventListener((_, _, args) =>
@@ -353,12 +355,13 @@ public static partial class TcaAlignmentTests
             {
                 owner.ReduceMP(10);
                 int before = owner.GetMp();
-                Check(spell.TryChargeMana(ElementType.Jin) && Fire(crystal, ElementType.Jin) &&
+                Check(guard.TryChargeMana(ElementType.Jin) && spell.TryChargeMana(ElementType.Jin) &&
+                    Fire(crystal, ElementType.Jin) && guard.UseCount == 1 &&
                     spell.UseCount == 0 && spell.HasActivationResources() && owner.GetMp() == before + 5,
-                    "灵石独立回 5，与法术共用行额度，后者保留蓄灵");
+                    "灵石独立回 5，同批首张拼点牌发动，后者保留蓄灵");
                 ScanFirstRow(owner);
-                Check(uses.SequenceEqual([(crystal.Id, false), (spell.Id, true)]),
-                    "两张主动卡都派发发动事件，仅法术命中施法身份");
+                Check(uses.SequenceEqual([(crystal.Id, false), (guard.Id, true), (spell.Id, true)]),
+                    "灵石和两张法术各派发一次发动事件，仅法术命中施法身份");
                 owner.RecoverMP(int.MaxValue);
                 owner.ReduceMP(2);
                 before = owner.GetMp();

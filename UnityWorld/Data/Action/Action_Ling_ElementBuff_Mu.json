@@ -26,5 +26,33 @@
       { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Mu\", true, {Count})"
+  },
+  {
+    "ID": "action_add_mu_buff_scaled",
+    "Tca": { "APIType": "Action", "Weight": 1, "ScaleParam": "Count" },
+    "DisplayName": "再生（可缩放）",
+    "Desc": "{Domain}获得{Count}层再生",
+    "Explain": "给{Domain}附加{Count}层再生(木增益)",
+    "Tags": ["灵元", "Buff", "木"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [2] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Mu\", false, {Count})"
+  },
+  {
+    "ID": "action_add_mu_debuff_scaled",
+    "Tca": { "APIType": "Action", "Weight": 1, "ScaleParam": "Count" },
+    "DisplayName": "中毒（可缩放）",
+    "Desc": "{Domain}获得{Count}层中毒",
+    "Explain": "给{Domain}附加{Count}层中毒(木减益)",
+    "Tags": ["灵元", "Debuff", "木"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [-1, 1] },
+      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [2] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Mu\", true, {Count})"
   }
 ]

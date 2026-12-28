@@ -28,13 +28,33 @@ internal static class ArtLibraryCheck
             var view = tree.CurrentScene;
             Require(view is ArtLibraryView, "素材库未在同一窗口打开。");
             var search = view.GetNode<LineEdit>("%Search");
-            search.Text = "山门";
-            search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
             var library = view.GetNode<HFlowContainer>("%Tiles");
-            Require(library.GetChildCount() == 1, "应能按正式名称找到山门。");
-            library.GetChild<Button>(0).EmitSignal(BaseButton.SignalName.Pressed);
-            view.GetNode<VBoxContainer>("%Properties").GetChildren().OfType<Button>().Single().EmitSignal(BaseButton.SignalName.Pressed);
-            Require(view.GetNode<ArtImageCanvas>("%Canvas").Visible, "选中的地标未进入图片编辑。");
+            // 用途说明里也可能提到山门，正式地标必须能单独按名称与公开地址定位。
+            const string gateAddress = "landmarks/building_sect_gate.png";
+            void Search(string query)
+            {
+                search.Text = query;
+                search.EmitSignal(LineEdit.SignalName.TextChanged, query);
+            }
+            Button Gate() => library.GetChildren().OfType<Button>().Single(button =>
+                button.GetChild<VBoxContainer>(0).GetChildren().OfType<Label>().Single().Text == "宗门山门");
+            string[] Results() => library.GetChildren().OfType<Button>().Select(button => button.TooltipText).ToArray();
+            var all = Results();
+            var matches = all.Where(label => label.Contains("山门")).ToArray();
+            Search(gateAddress);
+            Require(library.GetChildCount() == 1 && Gate().Visible, "按完整地标地址应只找到宗门山门。");
+            Search("山门");
+            Require(matches.Length > 0 && matches.Length < all.Length && Results().SequenceEqual(matches),
+                "按名称和用途搜索山门，应完整列出匹配项并过滤无关素材。");
+            Gate().EmitSignal(BaseButton.SignalName.Pressed);
+            var properties = view.GetNode<VBoxContainer>("%Properties");
+            Require(properties.GetChildren().OfType<Label>().Any(label => label.Text == gateAddress),
+                "山门应对应宗门山门的独立原图。");
+            using var gate = GameBootstrap.Assets.Texture(gateAddress)!.GetImage();
+            gate.Convert(Image.Format.Rgba8);
+            properties.GetChildren().OfType<Button>().Single().EmitSignal(BaseButton.SignalName.Pressed);
+            var canvas = view.GetNode<ArtImageCanvas>("%Canvas");
+            Require(canvas.Visible && canvas.Bounds.Size == (Vector2)gate.GetSize(), "选中的地标未按原图尺寸进入图片编辑。");
             if (OS.GetCmdlineUserArgs().Any(argument => argument.StartsWith("--art-author-package=", StringComparison.Ordinal)))
             {
                 var panel = view.GetNode<VBoxContainer>("%Properties");
@@ -44,6 +64,8 @@ internal static class ArtLibraryCheck
                 var fields = panel.GetChildren().OfType<HBoxContainer>().Select(row => row.GetChildren().OfType<SpinBox>().Single()).ToArray();
                 fields[0].Value = -8;
                 fields[1].Value = 4;
+                var expected = gate.GetSize() + new Vector2I(-8, 4);
+                Require(canvas.Frame == new Rect2(8, -4, expected.X, expected.Y), "裁去左边 8 像素并在上方增加 4 像素留白后，预览边界错误。");
                 view.GetNode<Button>("%Save").EmitSignal(BaseButton.SignalName.Pressed);
                 var writer = new ArtPackageStore(ClientAssets.AuthorRoot);
                 var record = Directory.EnumerateFiles(writer.Resolve("authoring"), "*.json")
@@ -51,8 +73,16 @@ internal static class ArtLibraryCheck
                     .Single(item => item.Name == name.Text);
                 using var result = new Image();
                 Require(result.LoadPngFromBuffer(File.ReadAllBytes(writer.Resolve(record.Image))) == Error.Ok &&
-                    result.GetSize() == new Vector2I(1246, 1258) && result.GetPixel(0, 0).A == 0,
+                    result.GetSize() == expected && result.GetPixel(0, 0).A == 0 &&
+                    record.SourceSize.SequenceEqual(new[] { gate.GetWidth(), gate.GetHeight() }) &&
+                    record.Canvas.SequenceEqual(new[] { 8, -4, expected.X, expected.Y }),
                     "地标副本的尺寸和透明留白未随编辑保存。");
+                result.Convert(Image.Format.Rgba8);
+                using var retained = gate.GetRegion(new Rect2I(8, 0, expected.X, gate.GetHeight()));
+                using var written = result.GetRegion(new Rect2I(0, 4, expected.X, gate.GetHeight()));
+                using var margin = result.GetRegion(new Rect2I(0, 0, expected.X, 4));
+                Require(!margin.GetUsedRect().HasArea() && retained.GetData().SequenceEqual(written.GetData()),
+                    "地标副本应完整保留裁切区域的像素，新增的四行全部透明。");
                 Require(writer.Open(record.Id).Draft.Id == record.Id, "重开后应保留地标副本 ID。");
                 var propertyName = panel.GetChildren().OfType<LineEdit>().Single();
                 propertyName.EmitSignal(LineEdit.SignalName.TextChanged, name.Text + " 更新");
@@ -70,14 +100,14 @@ internal static class ArtLibraryCheck
 
             }
             view.GetNode<Button>("%Back").EmitSignal(BaseButton.SignalName.Pressed);
-            Require(search.Visible && search.Text == "山门" && library.GetChildCount() == 1, "回库后搜索状态未恢复。");
+            Require(search.Visible && search.Text == "山门" && Results().SequenceEqual(matches) && Gate().Visible,
+                "回库后搜索状态未恢复。");
             view.GetNode<Button>("%Home").EmitSignal(BaseButton.SignalName.Pressed);
             await tree.ToSignal(tree, SceneTree.SignalName.SceneChanged);
 
             var output = new ArtPackageStore(directory);
-            string sourcePath = Path.Combine(GameBootstrap.ResolveDataRoot(), "Docs/ArtLibrary/angled-sleeve/sources/example.sleeve.png");
             using var original = new Image();
-            byte[] bytes = File.ReadAllBytes(sourcePath);
+            byte[] bytes = SleeveFixture();
             Require(original.LoadPngFromBuffer(bytes) == Error.Ok, "无法打开斜袖入口。");
             original.Convert(Image.Format.Rgba8);
             var draft = new ArtDraft
@@ -245,6 +275,21 @@ internal static class ArtLibraryCheck
             tree.Quit();
         }
         catch (Exception error) { GD.PushError(error.ToString()); tree.Quit(1); }
+    }
+
+    // 测试图固定以 (10,20) 为肘、(40,60) 为腕。袖口越过腕点，以验证缩窄模板时确实从右侧溢出。
+    private static byte[] SleeveFixture()
+    {
+        using var image = Image.CreateEmpty(80, 96, false, Image.Format.Rgba8);
+        for (int y = 0; y < 96; y++)
+        for (int x = 0; x < 80; x++)
+        {
+            int along = (x - 10) * 3 + (y - 20) * 4;
+            int across = (y - 20) * 3 - (x - 10) * 4;
+            if (along is < -15 or > 280 || Math.Abs(across) > (along >= 230 ? 45 : 27)) continue;
+            image.SetPixel(x, y, along >= 230 ? Colors.Gold : across > 0 ? Colors.Teal : Colors.SteelBlue);
+        }
+        return image.SavePngToBuffer();
     }
 
     private static void Near(Vector2 actual, Vector2 expected) =>

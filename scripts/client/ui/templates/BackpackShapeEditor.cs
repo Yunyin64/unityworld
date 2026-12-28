@@ -71,13 +71,13 @@ internal static class BackpackShapeEditor
                 var local = new BackpackCell(q, r);
                 bool active = shape.Cells.Contains(local);
                 var color = body.Contains(local)
-                    ? active && !Marked(local) ? UiPalette.Get("shape.first") : new Color("b94448")
+                    ? active && !Marked(local) ? UiPalette.Get("shape.first") : UiPalette.Get("shape.conflict")
                     : Marked(local) ? UiPalette.Get("detail.equipment") : active ? UiPalette.Get("shape.cell") : Colors.Transparent;
                 grid.Draw(board, cell, color, UiPalette.Get("pack.edge"), 1, 1);
             }
-            board.DrawArc(grid.Center(default), width * .39f, 0, Mathf.Tau, 36, UiPalette.Get("detail.value"), 2);
+            grid.DrawOrigin(board, default);
             if (width >= 36) board.DrawString(board.GetThemeDefaultFont(), grid.Center(default) + new Vector2(-18, 5),
-                "0,0", HorizontalAlignment.Center, 36, 13, Colors.White);
+                "0,0", HorizontalAlignment.Center, 36, UiPalette.FontSize("note"), UiPalette.Get("text.onSurface"));
         };
         board.GuiInput += input =>
         {

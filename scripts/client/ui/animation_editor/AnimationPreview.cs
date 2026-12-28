@@ -23,7 +23,7 @@ public partial class AnimationPreview : Panel
         if (scale <= 0) return;
         var offset = (Size - reference * scale) * 0.5f;
         DrawSetTransform(offset, 0, Vector2.One * scale);
-        DrawRect(new Rect2(Vector2.Zero, reference), UiPalette.Get("text.onSurface"));
+        DrawStyleBox(GameBootstrap.Assets.UiStyle("fill_surface_canvas"), new Rect2(Vector2.Zero, reference));
         DrawLine(new(40, 408), new(600, 408), UiPalette.Get("surface.edge"), 1);
         DrawLine(new(320, 401), new(320, 415), UiPalette.Get("surface.edge"), 1);
         if (Result != null)

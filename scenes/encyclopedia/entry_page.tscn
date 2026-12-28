@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/encyclopedia/EncyclopediaPage.cs" id="Page"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Editor"]
+[ext_resource type="PackedScene" path="res://scenes/encyclopedia/scan_guide.tscn" id="Diagram"]
+
+[node name="Page" type="PanelContainer"]
+theme = ExtResource("Editor")
+theme_type_variation = &"EditorPaper"
+script = ExtResource("Page")
+
+[node name="Margin" type="MarginContainer" parent="."]
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="Scroll" type="ScrollContainer" parent="Margin"]
+unique_name_in_owner = true
+horizontal_scroll_mode = 0
+follow_focus = true
+focus_mode = 2
+
+[node name="Padding" type="MarginContainer" parent="Margin/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_right = 10
+
+[node name="Article" type="VBoxContainer" parent="Margin/Scroll/Padding"]
+theme_override_constants/separation = 18
+
+[node name="Heading" type="HBoxContainer" parent="Margin/Scroll/Padding/Article"]
+unique_name_in_owner = true
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Margin/Scroll/Padding/Article/Heading"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(68, 68)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Names" type="VBoxContainer" parent="Margin/Scroll/Padding/Article/Heading"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Chapter" type="Label" parent="Margin/Scroll/Padding/Article/Heading/Names"]
+unique_name_in_owner = true
+theme_type_variation = &"EmphasisReading"
+clip_text = true
+text = "紫府配装　·　01"
+
+[node name="Term" type="Label" parent="Margin/Scroll/Padding/Article/Heading/Names"]
+unique_name_in_owner = true
+theme_type_variation = &"DisplayPositiveBanner"
+autowrap_mode = 3
+text = "紫府"
+
+[node name="Favorite" type="Button" parent="Margin/Scroll/Padding/Article/Heading"]
+unique_name_in_owner = true
+theme_type_variation = &"EditorTool"
+toggle_mode = true
+custom_minimum_size = Vector2(104, 42)
+size_flags_vertical = 4
+text = "收藏"
+
+[node name="Summary" type="Label" parent="Margin/Scroll/Padding/Article"]
+unique_name_in_owner = true
+theme_type_variation = &"TextSubtitle"
+theme_override_constants/line_spacing = 6
+autowrap_mode = 3
+text = "修士安放功法、安排出战卡牌的地方。"
+
+[node name="Line" type="Panel" parent="Margin/Scroll/Padding/Article"]
+custom_minimum_size = Vector2(0, 1)
+theme_type_variation = &"FillPanelLine"
+mouse_filter = 2
+
+[node name="Question" type="Label" parent="Margin/Scroll/Padding/Article"]
+unique_name_in_owner = true
+theme_type_variation = &"DisplayTextHeading"
+autowrap_mode = 3
+text = "第一次打开，先放什么？"
+
+[node name="Answer" type="RichTextLabel" parent="Margin/Scroll/Padding/Article"]
+unique_name_in_owner = true
+theme_override_constants/line_separation = 8
+autowrap_mode = 3
+fit_content = true
+scroll_active = false
+selection_enabled = true
+mouse_filter = 1
+text = "先把功法拖到丹田，再往展开的格子里摆法术。"
+
+[node name="Facts" type="GridContainer" parent="Margin/Scroll/Padding/Article"]
+unique_name_in_owner = true
+visible = false
+columns = 2
+theme_override_constants/h_separation = 22
+theme_override_constants/v_separation = 10
+
+[node name="ScanGuide" parent="Margin/Scroll/Padding/Article" instance=ExtResource("Diagram")]
+unique_name_in_owner = true
+visible = false
+
+[node name="ExampleBox" type="PanelContainer" parent="Margin/Scroll/Padding/Article"]
+unique_name_in_owner = true
+theme_type_variation = &"EditorInset"
+
+[node name="Inset" type="MarginContainer" parent="Margin/Scroll/Padding/Article/ExampleBox"]
+unique_name_in_owner = true
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 11
+theme_override_constants/margin_bottom = 12
+
+[node name="Body" type="VBoxContainer" parent="Margin/Scroll/Padding/Article/ExampleBox/Inset"]
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="Margin/Scroll/Padding/Article/ExampleBox/Inset/Body"]
+theme_type_variation = &"EmphasisReading"
+text = "举例"
+
+[node name="Example" type="RichTextLabel" parent="Margin/Scroll/Padding/Article/ExampleBox/Inset/Body"]
+unique_name_in_owner = true
+theme_override_constants/line_separation = 6
+autowrap_mode = 3
+fit_content = true
+scroll_active = false
+selection_enabled = true
+mouse_filter = 1
+text = "把《五行轮转功》放进丹田，点亮的 0 点节点就能领到「万用转化」。"
+
+[node name="RelatedTitle" type="Label" parent="Margin/Scroll/Padding/Article"]
+unique_name_in_owner = true
+theme_type_variation = &"EmphasisReading"
+text = "相关词条"
+
+[node name="Links" type="HFlowContainer" parent="Margin/Scroll/Padding/Article"]
+unique_name_in_owner = true
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="Link" type="Button" parent="Margin/Scroll/Padding/Article/Links"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"ActionReading"
+custom_minimum_size = Vector2(98, 40)
+text = "相关词条"

@@ -1,429 +1,461 @@
 {
   "animation/duel/accessory.png": [
-    "人物与动作 · 人物部位 · 配饰"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/armBack.png": [
-    "人物与动作 · 人物部位 · 右上臂"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/armFront.png": [
-    "人物与动作 · 人物部位 · 左上臂"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/bootBack.png": [
-    "人物与动作 · 人物部位 · 右足"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/bootFront.png": [
-    "人物与动作 · 人物部位 · 左足"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/brows.png": [
-    "人物与动作 · 人物部位 · 眉部"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/cape.png": [
-    "人物与动作 · 人物部位 · 披风"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/elbowBack.png": [
-    "人物与动作 · 人物部位 · 右前臂"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/elbowFront.png": [
-    "人物与动作 · 人物部位 · 左前臂"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/eyes.png": [
-    "人物与动作 · 人物部位 · 眼部"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/face.png": [
-    "人物与动作 · 人物部位 · 面部"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/hairFront.png": [
-    "人物与动作 · 人物部位 · 前发"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/hairRear.png": [
-    "人物与动作 · 人物部位 · 后发"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/handBack.png": [
-    "人物与动作 · 人物部位 · 右手"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/handFront.png": [
-    "人物与动作 · 人物部位 · 左手"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/mouth.png": [
-    "人物与动作 · 人物部位 · 口部"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/pantsBack.png": [
-    "人物与动作 · 人物部位 · 右大腿"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/pantsFront.png": [
-    "人物与动作 · 人物部位 · 左大腿"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/robe.png": [
-    "人物与动作 · 人物部位 · 上装"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/robeTails.png": [
-    "人物与动作 · 人物部位 · 下摆"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/shinBack.png": [
-    "人物与动作 · 人物部位 · 右小腿"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/shinFront.png": [
-    "人物与动作 · 人物部位 · 左小腿"
+    "人物与动作 · 动作编辑与关节装配"
   ],
   "animation/duel/weapon.png": [
-    "人物与动作 · 人物部位 · 手持物"
+    "人物与动作 · 动作编辑与关节装配"
   ],
-  "art/backgrounds/exec-d1a00f02-da9a-4ee3-89ad-176fb5d746c4.png": [
-    "未找到正式场景绑定，保留来源待核对。"
+  "art/battle/poses/first/Advance.png": [
+    "人物与动作 · 交战人物 · 前进"
   ],
-  "art/backgrounds/qinglan_arena.png": [
-    "公共界面 · 启动和工具入口"
+  "art/battle/poses/first/Brace.png": [
+    "人物与动作 · 交战人物 · 受力准备"
   ],
-  "art/battle/feedback.png": [
-    "紫府与修炼 · 领取结果",
-    "战斗 · 招式接触与反馈",
-    "战斗 · 施放与命中"
+  "art/battle/poses/first/Cast.png": [
+    "人物与动作 · 交战人物 · 施法"
   ],
-  "art/battle/moon_gate_arena.png": [
-    "战斗 · 交战场地"
+  "art/battle/poses/first/Evade.png": [
+    "人物与动作 · 交战人物 · 闪避"
   ],
-  "art/battle/moon_gate_arena_wide.png": [
-    "战斗 · 交战场地"
+  "art/battle/poses/first/FollowThrough.png": [
+    "人物与动作 · 交战人物 · 收势"
   ],
-  "art/battle/moon_gate_cloud_scroll.png": [
-    "战斗 · 交战场地"
+  "art/battle/poses/first/Guard.png": [
+    "人物与动作 · 交战人物 · 防御"
   ],
-  "art/battle/moon_gate_mountain_panorama.png": [
-    "战斗 · 交战场地"
+  "art/battle/poses/first/Kneel.png": [
+    "人物与动作 · 交战人物 · 败退"
   ],
-  "art/battle/moon_gate_mountain_scroll.png": [
-    "战斗 · 交战场地"
+  "art/battle/poses/first/Land.png": [
+    "人物与动作 · 交战人物 · 落地"
   ],
-  "art/battle/moon_gate_original_cloud_matte.png": [
-    "战斗 · 交战场地"
+  "art/battle/poses/first/Ready.png": [
+    "人物与动作 · 交战人物 · 待机"
   ],
-  "art/battle/moon_gate_sky_plate.png": [
-    "战斗 · 交战场地"
+  "art/battle/poses/first/Recoil.png": [
+    "人物与动作 · 交战人物 · 受击"
   ],
-  "art/battle/moon_gate_stage_matte.png": [
-    "战斗 · 交战场地"
+  "art/battle/poses/first/Shot.png": [
+    "人物与动作 · 交战人物 · 射击"
   ],
-  "art/battle/poses/creature.png": [
+  "art/battle/poses/first/Slash.png": [
+    "人物与动作 · 交战人物 · 斩击"
+  ],
+  "art/battle/poses/first/Smash.png": [
+    "人物与动作 · 交战人物 · 打击"
+  ],
+  "art/battle/poses/first/Strike.png": [
+    "人物与动作 · 交战人物 · 出招"
+  ],
+  "art/battle/poses/first/Windup.png": [
+    "人物与动作 · 交战人物 · 蓄力"
+  ],
+  "art/battle/poses/first/Withdraw.png": [
+    "人物与动作 · 交战人物 · 后撤"
+  ],
+  "art/battle/poses/second/Advance.png": [
+    "人物与动作 · 交战人物 · 前进"
+  ],
+  "art/battle/poses/second/Brace.png": [
+    "人物与动作 · 交战人物 · 受力准备"
+  ],
+  "art/battle/poses/second/Cast.png": [
+    "人物与动作 · 交战人物 · 施法"
+  ],
+  "art/battle/poses/second/Evade.png": [
+    "人物与动作 · 交战人物 · 闪避"
+  ],
+  "art/battle/poses/second/FollowThrough.png": [
+    "人物与动作 · 交战人物 · 收势"
+  ],
+  "art/battle/poses/second/Guard.png": [
+    "人物与动作 · 交战人物 · 防御"
+  ],
+  "art/battle/poses/second/Kneel.png": [
+    "人物与动作 · 交战人物 · 败退"
+  ],
+  "art/battle/poses/second/Land.png": [
+    "人物与动作 · 交战人物 · 落地"
+  ],
+  "art/battle/poses/second/Ready.png": [
+    "人物与动作 · 交战人物 · 待机"
+  ],
+  "art/battle/poses/second/Recoil.png": [
+    "人物与动作 · 交战人物 · 受击"
+  ],
+  "art/battle/poses/second/Shot.png": [
+    "人物与动作 · 交战人物 · 射击"
+  ],
+  "art/battle/poses/second/Slash.png": [
+    "人物与动作 · 交战人物 · 斩击"
+  ],
+  "art/battle/poses/second/Smash.png": [
+    "人物与动作 · 交战人物 · 打击"
+  ],
+  "art/battle/poses/second/Strike.png": [
+    "人物与动作 · 交战人物 · 出招"
+  ],
+  "art/battle/poses/second/Windup.png": [
+    "人物与动作 · 交战人物 · 蓄力"
+  ],
+  "art/battle/poses/second/Withdraw.png": [
+    "人物与动作 · 交战人物 · 后撤"
+  ],
+  "art/characters/creature/down.png": [
     "人物与动作 · 妖兽参战"
   ],
-  "art/battle/poses/pyromancer.png": [
-    "人物与动作 · 交战人物 · 待机"
+  "art/characters/creature/gather.png": [
+    "人物与动作 · 妖兽参战"
   ],
-  "art/battle/poses/pyromancer_advance.png": [
-    "人物与动作 · 交战人物 · 前进"
+  "art/characters/creature/guard.png": [
+    "人物与动作 · 妖兽参战"
   ],
-  "art/battle/poses/pyromancer_brace.png": [
-    "人物与动作 · 交战人物 · 受力准备"
+  "art/characters/creature/ready.png": [
+    "人物与动作 · 妖兽参战"
   ],
-  "art/battle/poses/pyromancer_cast.png": [
-    "人物与动作 · 交战人物 · 施法"
+  "art/characters/creature/stride.png": [
+    "人物与动作 · 妖兽参战"
   ],
-  "art/battle/poses/pyromancer_defeat.png": [
-    "人物与动作 · 交战人物 · 败退"
+  "art/characters/creature/strike.png": [
+    "人物与动作 · 妖兽参战"
   ],
-  "art/battle/poses/pyromancer_evade.png": [
-    "人物与动作 · 交战人物 · 闪避"
+  "art/characters/meditation.png": [
+    "探索 · 人物所在地点",
+    "探索 · 人物交互",
+    "紫府与修炼 · 当前配装人物",
+    "紫府与修炼 · 修炼区域"
   ],
-  "art/battle/poses/pyromancer_face.png": [
-    "人物与动作 · 交战人物 · 身份"
-  ],
-  "art/battle/poses/pyromancer_follow.png": [
-    "人物与动作 · 交战人物 · 收势"
-  ],
-  "art/battle/poses/pyromancer_guard.png": [
-    "人物与动作 · 交战人物 · 防御"
-  ],
-  "art/battle/poses/pyromancer_land.png": [
-    "人物与动作 · 交战人物 · 落地"
-  ],
-  "art/battle/poses/pyromancer_recoil.png": [
-    "人物与动作 · 交战人物 · 受击"
-  ],
-  "art/battle/poses/pyromancer_shot.png": [
-    "人物与动作 · 交战人物 · 射击"
-  ],
-  "art/battle/poses/pyromancer_slash.png": [
-    "人物与动作 · 交战人物 · 斩击"
-  ],
-  "art/battle/poses/pyromancer_smash.png": [
-    "人物与动作 · 交战人物 · 打击"
-  ],
-  "art/battle/poses/pyromancer_strike.png": [
-    "人物与动作 · 交战人物 · 出招"
-  ],
-  "art/battle/poses/pyromancer_windup.png": [
-    "人物与动作 · 交战人物 · 蓄力"
-  ],
-  "art/battle/poses/pyromancer_withdraw.png": [
-    "人物与动作 · 交战人物 · 后撤"
-  ],
-  "art/battle/poses/swordsman.png": [
-    "人物与动作 · 交战人物 · 待机"
-  ],
-  "art/battle/poses/swordsman_advance.png": [
-    "人物与动作 · 交战人物 · 前进"
-  ],
-  "art/battle/poses/swordsman_brace.png": [
-    "人物与动作 · 交战人物 · 受力准备"
-  ],
-  "art/battle/poses/swordsman_cast.png": [
-    "人物与动作 · 交战人物 · 施法"
-  ],
-  "art/battle/poses/swordsman_defeat.png": [
-    "人物与动作 · 交战人物 · 败退"
-  ],
-  "art/battle/poses/swordsman_evade.png": [
-    "人物与动作 · 交战人物 · 闪避"
-  ],
-  "art/battle/poses/swordsman_face.png": [
-    "人物与动作 · 交战人物 · 身份"
-  ],
-  "art/battle/poses/swordsman_follow.png": [
-    "人物与动作 · 交战人物 · 收势"
-  ],
-  "art/battle/poses/swordsman_guard.png": [
-    "人物与动作 · 交战人物 · 防御"
-  ],
-  "art/battle/poses/swordsman_land.png": [
-    "人物与动作 · 交战人物 · 落地"
-  ],
-  "art/battle/poses/swordsman_recoil.png": [
-    "人物与动作 · 交战人物 · 受击"
-  ],
-  "art/battle/poses/swordsman_shot.png": [
-    "人物与动作 · 交战人物 · 射击"
-  ],
-  "art/battle/poses/swordsman_slash.png": [
-    "人物与动作 · 交战人物 · 斩击"
-  ],
-  "art/battle/poses/swordsman_smash.png": [
-    "人物与动作 · 交战人物 · 打击"
-  ],
-  "art/battle/poses/swordsman_strike.png": [
-    "人物与动作 · 交战人物 · 出招"
-  ],
-  "art/battle/poses/swordsman_windup.png": [
-    "人物与动作 · 交战人物 · 蓄力"
-  ],
-  "art/battle/poses/swordsman_withdraw.png": [
-    "人物与动作 · 交战人物 · 后撤"
-  ],
-  "art/battle/poses/template_portraits_crimson_cultivator.png": [
-    "人物与动作 · 模板人物识别"
-  ],
-  "art/battle/poses/template_portraits_jade_swordsman.png": [
-    "人物与动作 · 模板人物识别"
-  ],
-  "art/characters/crimson_cultivator.png": [
-    "探索 · 队伍位置"
-  ],
-  "art/characters/crimson_cultivator_with_shadow.png": [
-    "探索 · 队伍位置"
-  ],
-  "art/characters/jade_swordsman.png": [
-    "探索 · 队伍位置"
-  ],
-  "art/characters/jade_swordsman_with_shadow.png": [
-    "探索 · 队伍位置"
-  ],
-  "art/exploration/backgrounds/gray_fog.png": [
-    "探索 · 探索环境"
-  ],
-  "art/exploration/character_cell/grassland.png": [
-    "探索 · 人物所在地点"
+  "art/characters/traveller.png": [
+    "战斗 · 战斗人物状态",
+    "战斗 · 参战方信息",
+    "人物与动作 · 模板人物识别",
+    "人物与动作 · 交战人物 · 身份",
+    "探索 · 队伍位置",
+    "探索 · 人物身份",
+    "紫府与修炼 · 当前配装人物",
+    "工具与编辑 · 角色模板管理"
   ],
   "art/exploration/character_cell/info.png": [
     "探索 · 人物信息入口"
   ],
-  "art/exploration/character_cell/meditating_cultivator.png": [
-    "探索 · 人物交互"
-  ],
   "art/exploration/character_cell/zifu.png": [
     "探索 · 紫府入口"
   ],
-  "art/exploration/terrain3d/fir_bough.webp": [
-    "立体探索 · 立体地表"
+  "art/exploration/terrain3d/brook.webp": [
+    "立体探索 · 环境与可见性"
   ],
   "art/exploration/terrain3d/forest_leaf.webp": [
     "立体探索 · 立体地表"
   ],
-  "art/exploration/terrain3d/grass_color.webp": [
+  "art/exploration/terrain3d/pine_sprig.webp": [
     "立体探索 · 立体地表"
   ],
-  "art/exploration/terrain3d/grass_normal.webp": [
-    "立体探索 · 立体地表"
+  "art/exploration/terrain3d/shale.webp": [
+    "立体探索 · 立体地表",
+    "立体探索 · 环境与可见性",
+    "立体探索 · 立体场景角色"
   ],
-  "art/exploration/terrain3d/litter_color.webp": [
-    "立体探索 · 立体地表"
-  ],
-  "art/exploration/terrain3d/rock_color.webp": [
-    "立体探索 · 立体地表"
-  ],
-  "art/exploration/terrain3d/rock_normal.webp": [
-    "立体探索 · 立体地表"
-  ],
-  "art/exploration/terrain3d/rock_surface.webp": [
-    "立体探索 · 立体地表"
-  ],
-  "art/exploration/terrain3d/roof_color.webp": [
-    "立体探索 · 立体建筑"
-  ],
-  "art/exploration/terrain3d/roof_normal.webp": [
-    "立体探索 · 立体建筑"
-  ],
-  "art/exploration/terrain3d/tideborn/chapter-cliff-ink-c76.webp": [
-    "立体探索 · 环境与可见性"
-  ],
-  "art/exploration/terrain3d/tideborn/shared-ink-brush-atlas.png": [
-    "立体探索 · 环境与可见性"
-  ],
-  "art/exploration/terrain3d/tideborn/shared-ink-flow-noise.png": [
-    "立体探索 · 环境与可见性"
-  ],
-  "art/exploration/terrain3d/wood_color.webp": [
-    "立体探索 · 立体建筑"
-  ],
-  "art/exploration/terrain3d/wood_normal.webp": [
-    "立体探索 · 立体建筑"
-  ],
-  "art/icons/artifacts/bronze_bell.png": [
-    "战斗 · 战斗编辑预览"
-  ],
-  "art/icons/artifacts/fire_talisman.png": [
-    "战斗 · 战斗编辑预览"
-  ],
-  "art/icons/artifacts/spirit_gourd.png": [
-    "战斗 · 战斗编辑预览"
-  ],
-  "art/icons/mana/mana_dust.png": [
-    "战斗 · 灵尘"
-  ],
-  "art/icons/mana/mana_huo.png": [
-    "战斗 · 五行资源 · 火"
-  ],
-  "art/icons/mana/mana_jin.png": [
-    "战斗 · 五行资源 · 金"
-  ],
-  "art/icons/mana/mana_mu.png": [
-    "战斗 · 五行资源 · 木"
-  ],
-  "art/icons/mana/mana_shui.png": [
-    "战斗 · 五行资源 · 水"
-  ],
-  "art/icons/mana/mana_tu.png": [
-    "战斗 · 五行资源 · 土"
-  ],
-  "art/ui/backpack_base.png": [
-    "战斗 · 战斗背包"
-  ],
-  "art/ui/character_stats_panel.png": [
-    "战斗 · 战斗人物状态"
-  ],
-  "art/ui/combat_log_panel.png": [
-    "战斗 · 战报"
-  ],
-  "art/ui/common/action.png": [
+  "art/ui/lacquer/action.png": [
     "公共界面 · 常规操作"
   ],
-  "art/ui/common/available.png": [
-    "紫府与修炼 · 可领取奖励"
-  ],
-  "art/ui/common/badge.png": [
-    "公共界面 · 身份与修炼状态"
-  ],
-  "art/ui/common/band.png": [
-    "公共界面 · 身份与修炼状态"
-  ],
-  "art/ui/common/calendar.png": [
-    "探索 · 时间与节日"
-  ],
-  "art/ui/common/caution.png": [
-    "公共界面 · 身份与修炼状态"
-  ],
-  "art/ui/common/cell.png": [
-    "战斗 · 战斗背包"
-  ],
-  "art/ui/common/charge_frame.png": [
-    "战斗 · 拼点与胜负"
-  ],
-  "art/ui/common/detail.png": [
-    "公共界面 · 选择与切换",
-    "公共界面 · 查看详情",
-    "公共界面 · 制卡样本"
-  ],
-  "art/ui/common/focus.png": [
-    "公共界面 · 常规操作"
-  ],
-  "art/ui/common/inactive.png": [
-    "公共界面 · 常规操作"
-  ],
-  "art/ui/common/inset.png": [
-    "公共界面 · 内容分组"
-  ],
-  "art/ui/common/label.png": [
-    "公共界面 · 分区标题",
-    "探索 · 人物所在地点",
-    "探索 · 行为选择"
-  ],
-  "art/ui/common/meter.png": [
-    "公共界面 · 身份与修炼状态"
-  ],
-  "art/ui/common/notification.png": [
-    "紫府与修炼 · 领取结果"
-  ],
-  "art/ui/common/paper_field.png": [
-    "公共界面 · 内容分组"
-  ],
-  "art/ui/common/pending.png": [
-    "战斗 · 待发招式",
-    "战斗 · 拼点与胜负"
-  ],
-  "art/ui/common/portrait.png": [
-    "探索 · 人物身份"
-  ],
-  "art/ui/common/portrait_mask.png": [
-    "探索 · 人物身份"
-  ],
-  "art/ui/common/primary.png": [
-    "公共界面 · 主要操作"
-  ],
-  "art/ui/common/selected.png": [
-    "公共界面 · 选择与切换",
-    "公共界面 · 制卡样本"
-  ],
-  "art/ui/common/slot.png": [
-    "紫府与修炼 · 主修功法预览"
-  ],
-  "art/ui/common/surface.png": [
+  "art/ui/lacquer/band.png": [
     "公共界面 · 内容分组",
-    "公共界面 · 查看详情"
-  ],
-  "art/ui/common/target.png": [
-    "紫府与修炼 · 收徒候选"
-  ],
-  "art/ui/common/wash.png": [
-    "公共界面 · 内容分组"
-  ],
-  "art/ui/costs.png": [
-    "紫府与修炼 · 可领取奖励",
-    "卡牌 · 费用与充能",
+    "公共界面 · 身份与修炼状态",
+    "公共界面 · 界面缩放",
+    "探索 · 行为选择",
+    "紫府与修炼 · 背包整备",
+    "紫府与修炼 · 修炼过程与结算",
+    "卡牌 · 卡牌识别",
     "紫府与修炼 · 放置结果"
   ],
-  "art/ui/exploration/markers.png": [
-    "探索 · 探索地点辨识",
+  "art/ui/lacquer/deep.png": [
+    "紫府与修炼 · 领取结果",
+    "公共界面 · 查看详情"
+  ],
+  "art/ui/lacquer/document.png": [
+    "公共界面 · 内容分组",
+    "公共界面 · 原件编辑",
+    "紫府与修炼 · 山门名册"
+  ],
+  "art/ui/lacquer/fill.png": [
+    "战斗 · 战斗人物状态",
+    "公共界面 · 内容分组",
+    "紫府与修炼 · 收徒候选"
+  ],
+  "art/ui/lacquer/focus.png": [
+    "公共界面 · 常规操作"
+  ],
+  "art/ui/lacquer/journey.png": [
+    "探索 · 行为选择"
+  ],
+  "art/ui/lacquer/line.png": [
+    "紫府与修炼 · 收徒候选"
+  ],
+  "art/ui/lacquer/penalty.png": [
+    "紫府与修炼 · 天道簿"
+  ],
+  "art/ui/lacquer/pressed.png": [
+    "公共界面 · 常规操作"
+  ],
+  "art/ui/lacquer/primary.png": [
+    "公共界面 · 主要操作",
+    "探索 · 事件对话"
+  ],
+  "art/ui/lacquer/section.png": [
+    "战斗 · 参战方信息",
+    "探索 · 人物身份",
+    "探索 · 人物所在地点",
+    "公共界面 · 分区标题",
+    "公共界面 · 查看详情",
+    "公共界面 · 身份与修炼状态",
+    "公共界面 · 修行百科",
+    "公共界面 · 部件试装",
+    "公共界面 · 制卡组合",
+    "探索 · 时间与节日",
+    "探索 · 行动结果",
+    "工具与编辑 · 功法编辑"
+  ],
+  "art/ui/lacquer/selected.png": [
+    "战斗 · 拼点与胜负",
+    "公共界面 · 选择存档",
+    "公共界面 · 选择与切换",
+    "公共界面 · 查看详情",
+    "公共界面 · 素材库",
+    "公共界面 · 制卡样本",
+    "公共界面 · 制卡方案比较",
+    "紫府与修炼 · 奖励选取",
+    "工具与编辑 · 卡库与制卡"
+  ],
+  "art/ui/lacquer/slab.png": [
+    "战斗 · 参战方信息",
+    "战斗 · 战前整备",
+    "战斗 · 战斗回放与结算",
+    "战斗 · 拼点与胜负",
+    "战斗 · 待发招式",
+    "工具与编辑 · 角色模板管理",
+    "公共界面 · 选择存档",
+    "探索 · 保存进度",
+    "公共界面 · 内容分组",
+    "公共界面 · 修行百科",
+    "紫府与修炼 · 奖励选取",
+    "紫府与修炼 · 背包整备",
+    "工具与编辑 · 功法编辑",
     "工具与编辑 · 地区编辑",
+    "工具与编辑 · 地图工具入口"
+  ],
+  "art/ui/lacquer/story.png": [
+    "探索 · 事件对话"
+  ],
+  "art/ui/lacquer/stroke.png": [
+    "战斗 · 战斗编辑预览",
+    "公共界面 · 身份与修炼状态",
+    "紫府与修炼 · 修炼过程与结算",
+    "紫府与修炼 · 收徒候选"
+  ],
+  "art/ui/lacquer/tile.png": [
+    "战斗 · 战斗编辑预览",
+    "战斗 · 战斗回放与结算",
+    "战斗 · 拼点与胜负",
+    "探索 · 人物身份",
+    "工具与编辑 · 动作编辑",
+    "工具与编辑 · 角色模板管理",
+    "公共界面 · 选择存档",
+    "探索 · 保存进度",
+    "公共界面 · 内容分组",
+    "公共界面 · 常规操作",
+    "公共界面 · 选择与切换",
+    "公共界面 · 修行百科",
+    "公共界面 · 素材库",
+    "公共界面 · 原件编辑",
+    "公共界面 · 部件试装",
+    "公共界面 · 制卡样本",
+    "公共界面 · 制卡组合",
+    "公共界面 · 制卡与采用",
+    "公共界面 · 制卡方案比较",
+    "紫府与修炼 · 主修功法预览",
+    "紫府与修炼 · 背包整备",
+    "紫府与修炼 · 天道簿",
+    "紫府与修炼 · 山门名册",
+    "工具与编辑 · 模板配装",
+    "工具与编辑 · 卡库与制卡",
+    "工具与编辑 · 地标编辑"
+  ],
+  "art/ui/lacquer/veil.png": [
+    "公共界面 · 启动和工具入口"
+  ],
+  "art/ui/sign/actor_shadow.png": [
+    "人物与动作 · 角色装配与换装",
+    "探索 · 队伍位置"
+  ],
+  "art/ui/sign/calendar_FirstQuarter.png": [
+    "探索 · 月相 · 上弦"
+  ],
+  "art/ui/sign/calendar_FullMoon.png": [
+    "探索 · 月相 · 望"
+  ],
+  "art/ui/sign/calendar_LastQuarter.png": [
+    "探索 · 月相 · 下弦"
+  ],
+  "art/ui/sign/calendar_NewMoon.png": [
+    "探索 · 月相 · 朔"
+  ],
+  "art/ui/sign/healing_aura.png": [
+    "探索 · 闭关疗伤"
+  ],
+  "art/ui/sign/healing_mote.png": [
+    "探索 · 闭关疗伤"
+  ],
+  "art/ui/sign/loadout_method.png": [
+    "紫府与修炼 · 主修功法放置"
+  ],
+  "art/ui/sign/map_atmosphere.png": [
+    "探索 · 探索地点辨识",
     "探索 · 地标通用识别"
   ],
-  "art/ui/icons/scan_origin.png": [
-    "卡牌 · 卡牌识别",
-    "工具与编辑 · 模板配装",
+  "art/ui/sign/map_destination.png": [
+    "探索 · 地图移动"
+  ],
+  "art/ui/sign/map_landmark.png": [
+    "探索 · 探索地点辨识",
+    "探索 · 地标通用识别"
+  ],
+  "art/ui/sign/placement_valid.png": [
+    "紫府与修炼 · 放置结果"
+  ],
+  "art/ui/sign/practice_field.png": [
+    "战斗 · 战前整备",
+    "战斗 · 战斗回放与结算",
+    "紫府与修炼 · 修炼区域"
+  ],
+  "art/ui/sign/recruitment_divider.png": [
+    "紫府与修炼 · 收徒候选"
+  ],
+  "art/ui/sign/recruitment_target.png": [
+    "紫府与修炼 · 收徒候选"
+  ],
+  "art/ui/sign/reward_available.png": [
+    "紫府与修炼 · 可领取奖励"
+  ],
+  "art/ui/sign/reward_pending.png": [
+    "紫府与修炼 · 可领取奖励"
+  ],
+  "art/ui/sign/reward_reached.png": [
+    "紫府与修炼 · 可领取奖励"
+  ],
+  "art/ui/sign/scan_origin.png": [
     "战斗 · 背包运转"
   ],
-  "art/ui/indicators.png": [
-    "探索 · 月相 · 朔",
-    "探索 · 月相 · 上弦",
-    "探索 · 月相 · 望",
-    "探索 · 月相 · 下弦",
+  "art/ui/sign/seal.png": [
+    "公共界面 · 选择存档"
+  ],
+  "art/ui/sign/shape_origin.png": [
+    "工具与编辑 · 背包形状与功法预览"
+  ],
+  "art/ui/sign/title.png": [
+    "公共界面 · 启动和工具入口"
+  ],
+  "art/vistas/bamboo.png": [
+    "探索 · 人物所在地点"
+  ],
+  "art/vistas/coast.png": [
+    "探索 · 人物所在地点"
+  ],
+  "art/vistas/gate.png": [
+    "公共界面 · 启动和工具入口"
+  ],
+  "art/vistas/glacier.png": [
+    "探索 · 人物所在地点",
+    "探索 · 探索环境"
+  ],
+  "art/vistas/pines.png": [
+    "探索 · 人物所在地点",
+    "紫府与修炼 · 收徒候选"
+  ],
+  "art/vistas/russet.png": [
+    "探索 · 人物所在地点"
+  ],
+  "battle/charge.png": [
+    "战斗 · 五行资源变化",
+    "卡牌 · 费用与充能"
+  ],
+  "battle/clouds.png": [
+    "战斗 · 交战场地"
+  ],
+  "battle/elements.png": [
+    "战斗 · 五行资源 · 金",
+    "战斗 · 五行资源 · 木",
+    "战斗 · 五行资源 · 水",
+    "战斗 · 五行资源 · 火",
+    "战斗 · 五行资源 · 土",
+    "战斗 · 灵尘"
+  ],
+  "battle/horizon.png": [
+    "战斗 · 交战场地"
+  ],
+  "battle/impulses.png": [
     "战斗 · 拼点类型 · 斩击",
     "战斗 · 拼点类型 · 打击",
     "战斗 · 拼点类型 · 刺击",
@@ -431,68 +463,59 @@
     "战斗 · 拼点类型 · 格挡",
     "战斗 · 拼点类型 · 招架",
     "战斗 · 拼点类型 · 闪避",
-    "战斗 · 拼点类型 · 未分类"
+    "战斗 · 拼点类型 · 未分类",
+    "战斗 · 招式接触与反馈"
   ],
-  "art/ui/loadout/cultivator.png": [
-    "紫府与修炼 · 当前配装人物"
+  "battle/lights.png": [
+    "战斗 · 战斗回放与结算",
+    "战斗 · 招式接触与反馈",
+    "战斗 · 施放与命中",
+    "紫府与修炼 · 领取结果"
   ],
-  "art/ui/loadout/method_slot.png": [
-    "紫府与修炼 · 主修功法放置"
+  "battle/log.png": [
+    "战斗 · 战报",
+    "战斗 · 战斗回放与结算"
   ],
-  "art/ui/practice/field.png": [
-    "紫府与修炼 · 修炼区域"
+  "battle/pack.png": [
+    "战斗 · 战斗背包",
+    "战斗 · 参战方信息",
+    "战斗 · 战前整备"
   ],
-  "art/ui/template_editor/panel_frame.png": [
-    "公共界面 · 内容分组"
+  "battle/relics.png": [
+    "战斗 · 战斗编辑预览"
   ],
-  "buffs/Element_Buff_Mu.png": [
-    "战斗状态 · 再生"
+  "battle/stats.png": [
+    "战斗 · 战斗人物状态",
+    "战斗 · 参战方信息"
   ],
-  "buffs/Element_Debuff_Mu.png": [
-    "战斗状态 · 中毒"
+  "battle/techniques.png": [
+    "战斗 · 拼点类型 · 斩击",
+    "战斗 · 拼点类型 · 打击",
+    "战斗 · 拼点类型 · 刺击",
+    "战斗 · 拼点类型 · 射击",
+    "战斗 · 拼点类型 · 格挡",
+    "战斗 · 拼点类型 · 招架",
+    "战斗 · 拼点类型 · 闪避",
+    "战斗 · 拼点类型 · 未分类",
+    "战斗 · 拼点与胜负",
+    "战斗 · 待发招式"
+  ],
+  "battle/terrace.png": [
+    "战斗 · 交战场地",
+    "战斗 · 战斗编辑预览",
+    "战斗 · 战斗回放与结算"
   ],
   "buffs/default.png": [
     "战斗 · 通用状态"
-  ],
-  "cards/Ling_XuanRui.png": [
-    "卡牌 · 玄锐诀"
-  ],
-  "cards/Ling_XuanYan.png": [
-    "卡牌 · 玄炎诀"
-  ],
-  "cards/bp_wound_small.png": [
-    "卡牌 · 伤口"
-  ],
-  "cards/bp_wound_wide.png": [
-    "卡牌 · 重伤"
-  ],
-  "cards/card_huo_burst.png": [
-    "卡牌 · 爆燃"
-  ],
-  "cards/card_huo_shot.png": [
-    "卡牌 · 射击"
-  ],
-  "cards/card_jin_slash.png": [
-    "卡牌 · 金锋斩"
-  ],
-  "cards/card_mu_haste.png": [
-    "卡牌 · 木灵"
-  ],
-  "cards/card_shui_freeze.png": [
-    "卡牌 · 冻结"
-  ],
-  "cards/card_tu_slow.png": [
-    "卡牌 · 土缚"
-  ],
-  "cards/jade_sword.png": [
-    "战斗 · 战斗编辑预览",
-    "卡牌 · 长剑"
   ],
   "landmarks/alchemy_pavilion.png": [
     "地标 · 炼丹房"
   ],
   "landmarks/array_altar.png": [
     "地标 · 聚灵阵坛"
+  ],
+  "landmarks/building_old_observatory.png": [
+    "地标 · 古观星台"
   ],
   "landmarks/building_sect_gate.png": [
     "地标 · 宗门山门"
@@ -506,14 +529,26 @@
   "landmarks/natural_ancient_tree.png": [
     "地标 · 千年古木"
   ],
+  "landmarks/natural_karst_cave.png": [
+    "地标 · 溶洞天窗"
+  ],
   "landmarks/natural_leyline_eye.png": [
     "地标 · 灵脉眼"
+  ],
+  "landmarks/natural_mineral_vein.png": [
+    "地标 · 露天矿脉"
+  ],
+  "landmarks/natural_reed_marsh.png": [
+    "地标 · 芦荡灵泽"
   ],
   "landmarks/natural_snow_spring.png": [
     "地标 · 冰川灵泉"
   ],
-  "landmarks/river_water_mansion.png": [
-    "当前地标表无对应 ImagePath，保留素材供编辑器选择。"
+  "landmarks/natural_stone_gate.png": [
+    "地标 · 天门石阙"
+  ],
+  "landmarks/natural_volcanic_pillar.png": [
+    "地标 · 天火圣柱"
   ],
   "landmarks/seclusion_cave.png": [
     "地标 · 闭关洞府"
@@ -533,134 +568,196 @@
   "landmarks/thunder_bamboo_grove.png": [
     "地标 · 雷纹竹林"
   ],
-  "scenes/templates/panel_frame_256.png": [
-    "公共界面 · 内容分组",
-    "探索 · 行为选择"
+  "spine/parts/frost_accessory_diadem.png": [
+    "人物与动作 · 人物部位 · 配饰"
   ],
-  "spine/parts/alt_boot_dark_back.png": [
+  "spine/parts/frost_accessory_ribbon.png": [
+    "人物与动作 · 人物部位 · 配饰"
+  ],
+  "spine/parts/frost_armBack_cinnabar.png": [
+    "人物与动作 · 人物部位 · 右上臂"
+  ],
+  "spine/parts/frost_armBack_jade.png": [
+    "人物与动作 · 人物部位 · 右上臂"
+  ],
+  "spine/parts/frost_armBack_violet.png": [
+    "人物与动作 · 人物部位 · 右上臂"
+  ],
+  "spine/parts/frost_armFront_cinnabar.png": [
+    "人物与动作 · 人物部位 · 左上臂"
+  ],
+  "spine/parts/frost_armFront_jade.png": [
+    "人物与动作 · 人物部位 · 左上臂"
+  ],
+  "spine/parts/frost_armFront_violet.png": [
+    "人物与动作 · 人物部位 · 左上臂"
+  ],
+  "spine/parts/frost_bootBack_dark.png": [
     "人物与动作 · 人物部位 · 右足"
   ],
-  "spine/parts/alt_boot_dark_front.png": [
-    "人物与动作 · 人物部位 · 左足"
-  ],
-  "spine/parts/alt_boot_violet_back.png": [
+  "spine/parts/frost_bootBack_violet.png": [
     "人物与动作 · 人物部位 · 右足"
   ],
-  "spine/parts/alt_boot_violet_front.png": [
+  "spine/parts/frost_bootFront_dark.png": [
     "人物与动作 · 人物部位 · 左足"
   ],
-  "spine/parts/alt_bronze.png": [
-    "人物与动作 · 人物部位 · 手持物"
+  "spine/parts/frost_bootFront_violet.png": [
+    "人物与动作 · 人物部位 · 左足"
   ],
-  "spine/parts/alt_eye_hazel.png": [
+  "spine/parts/frost_brows_stern.png": [
+    "人物与动作 · 人物部位 · 眉部"
+  ],
+  "spine/parts/frost_brows_willow.png": [
+    "人物与动作 · 人物部位 · 眉部"
+  ],
+  "spine/parts/frost_cape_cinnabar.png": [
+    "人物与动作 · 人物部位 · 披风"
+  ],
+  "spine/parts/frost_cape_jade.png": [
+    "人物与动作 · 人物部位 · 披风"
+  ],
+  "spine/parts/frost_cape_violet.png": [
+    "人物与动作 · 人物部位 · 披风"
+  ],
+  "spine/parts/frost_elbowBack_cinnabar.png": [
+    "人物与动作 · 人物部位 · 右前臂"
+  ],
+  "spine/parts/frost_elbowBack_jade.png": [
+    "人物与动作 · 人物部位 · 右前臂"
+  ],
+  "spine/parts/frost_elbowBack_violet.png": [
+    "人物与动作 · 人物部位 · 右前臂"
+  ],
+  "spine/parts/frost_elbowFront_cinnabar.png": [
+    "人物与动作 · 人物部位 · 左前臂"
+  ],
+  "spine/parts/frost_elbowFront_jade.png": [
+    "人物与动作 · 人物部位 · 左前臂"
+  ],
+  "spine/parts/frost_elbowFront_violet.png": [
+    "人物与动作 · 人物部位 · 左前臂"
+  ],
+  "spine/parts/frost_eyes_cinnabar.png": [
     "人物与动作 · 人物部位 · 眼部"
   ],
-  "spine/parts/alt_eye_ink.png": [
+  "spine/parts/frost_eyes_cinnabar_angry.png": [
     "人物与动作 · 人物部位 · 眼部"
   ],
-  "spine/parts/alt_eye_jade.png": [
+  "spine/parts/frost_eyes_cinnabar_closed.png": [
     "人物与动作 · 人物部位 · 眼部"
   ],
-  "spine/parts/alt_eye_violet.png": [
+  "spine/parts/frost_eyes_jade.png": [
     "人物与动作 · 人物部位 · 眼部"
   ],
-  "spine/parts/alt_fan.png": [
-    "人物与动作 · 人物部位 · 手持物"
+  "spine/parts/frost_eyes_jade_angry.png": [
+    "人物与动作 · 人物部位 · 眼部"
   ],
-  "spine/parts/alt_pants_back.png": [
+  "spine/parts/frost_eyes_jade_closed.png": [
+    "人物与动作 · 人物部位 · 眼部"
+  ],
+  "spine/parts/frost_face_angular.png": [
+    "人物与动作 · 人物部位 · 面部"
+  ],
+  "spine/parts/frost_face_soft.png": [
+    "人物与动作 · 人物部位 · 面部"
+  ],
+  "spine/parts/frost_hairFront_braid.png": [
+    "人物与动作 · 人物部位 · 前发"
+  ],
+  "spine/parts/frost_hairFront_cinnabar.png": [
+    "人物与动作 · 人物部位 · 前发"
+  ],
+  "spine/parts/frost_hairFront_jade.png": [
+    "人物与动作 · 人物部位 · 前发"
+  ],
+  "spine/parts/frost_hairRear_braid.png": [
+    "人物与动作 · 人物部位 · 后发"
+  ],
+  "spine/parts/frost_hairRear_cinnabar.png": [
+    "人物与动作 · 人物部位 · 后发"
+  ],
+  "spine/parts/frost_hairRear_jade.png": [
+    "人物与动作 · 人物部位 · 后发"
+  ],
+  "spine/parts/frost_handBack_cinnabar.png": [
+    "人物与动作 · 人物部位 · 右手"
+  ],
+  "spine/parts/frost_handBack_jade.png": [
+    "人物与动作 · 人物部位 · 右手"
+  ],
+  "spine/parts/frost_handBack_violet.png": [
+    "人物与动作 · 人物部位 · 右手"
+  ],
+  "spine/parts/frost_handFront_cinnabar.png": [
+    "人物与动作 · 人物部位 · 左手"
+  ],
+  "spine/parts/frost_handFront_jade.png": [
+    "人物与动作 · 人物部位 · 左手"
+  ],
+  "spine/parts/frost_handFront_violet.png": [
+    "人物与动作 · 人物部位 · 左手"
+  ],
+  "spine/parts/frost_mouth_calm.png": [
+    "人物与动作 · 人物部位 · 口部"
+  ],
+  "spine/parts/frost_mouth_smile.png": [
+    "人物与动作 · 人物部位 · 口部"
+  ],
+  "spine/parts/frost_pantsBack_charcoal.png": [
     "人物与动作 · 人物部位 · 右大腿"
   ],
-  "spine/parts/alt_pants_front.png": [
+  "spine/parts/frost_pantsBack_dark.png": [
+    "人物与动作 · 人物部位 · 右大腿"
+  ],
+  "spine/parts/frost_pantsFront_charcoal.png": [
     "人物与动作 · 人物部位 · 左大腿"
   ],
-  "spine/parts/alt_saber.png": [
+  "spine/parts/frost_pantsFront_dark.png": [
+    "人物与动作 · 人物部位 · 左大腿"
+  ],
+  "spine/parts/frost_robeTails_cinnabar.png": [
+    "人物与动作 · 人物部位 · 下摆"
+  ],
+  "spine/parts/frost_robeTails_jade.png": [
+    "人物与动作 · 人物部位 · 下摆"
+  ],
+  "spine/parts/frost_robeTails_violet.png": [
+    "人物与动作 · 人物部位 · 下摆"
+  ],
+  "spine/parts/frost_robe_cinnabar.png": [
+    "人物与动作 · 人物部位 · 上装"
+  ],
+  "spine/parts/frost_robe_jade.png": [
+    "人物与动作 · 人物部位 · 上装"
+  ],
+  "spine/parts/frost_robe_violet.png": [
+    "人物与动作 · 人物部位 · 上装"
+  ],
+  "spine/parts/frost_shinBack_dark.png": [
+    "人物与动作 · 人物部位 · 右小腿"
+  ],
+  "spine/parts/frost_shinBack_violet.png": [
+    "人物与动作 · 人物部位 · 右小腿"
+  ],
+  "spine/parts/frost_shinFront_dark.png": [
+    "人物与动作 · 人物部位 · 左小腿"
+  ],
+  "spine/parts/frost_shinFront_violet.png": [
+    "人物与动作 · 人物部位 · 左小腿"
+  ],
+  "spine/parts/frost_weapon_sword.png": [
     "人物与动作 · 人物部位 · 手持物"
   ],
-  "spine/parts/alt_spear.png": [
+  "spine/parts/frost_weapon_talisman.png": [
     "人物与动作 · 人物部位 · 手持物"
   ],
-  "spine/parts/alt_sword.png": [
-    "人物与动作 · 人物部位 · 手持物"
-  ],
-  "spine/parts/alt_talisman.png": [
-    "人物与动作 · 人物部位 · 手持物"
-  ],
-  "spine/parts/back_braid.png": [
-    "人物与动作 · 人物部位 · 后发"
-  ],
-  "spine/parts/back_cinnabar.png": [
-    "人物与动作 · 人物部位 · 后发"
-  ],
-  "spine/parts/back_ink.png": [
-    "人物与动作 · 人物部位 · 后发"
-  ],
-  "spine/parts/back_jade.png": [
-    "人物与动作 · 人物部位 · 后发"
-  ],
-  "spine/parts/brow_arched.png": [
-    "人物与动作 · 人物部位 · 眉部"
-  ],
-  "spine/parts/brow_even.png": [
-    "人物与动作 · 人物部位 · 眉部"
-  ],
-  "spine/parts/brow_worried.png": [
-    "人物与动作 · 人物部位 · 眉部"
-  ],
-  "spine/parts/eye_blink.png": [
-    "人物与动作 · 人物部位 · 眼部"
-  ],
-  "spine/parts/eye_hurt.png": [
-    "人物与动作 · 人物部位 · 眼部"
-  ],
-  "spine/parts/face_blush.png": [
-    "人物与动作 · 人物部位 · 面部"
-  ],
-  "spine/parts/face_bronze.png": [
-    "人物与动作 · 人物部位 · 面部"
-  ],
-  "spine/parts/face_freckled.png": [
-    "人物与动作 · 人物部位 · 面部"
-  ],
-  "spine/parts/face_slender.png": [
-    "人物与动作 · 人物部位 · 面部"
-  ],
-  "spine/parts/hair_braid.png": [
-    "人物与动作 · 人物部位 · 前发"
-  ],
-  "spine/parts/hair_cinnabar.png": [
-    "人物与动作 · 人物部位 · 前发"
-  ],
-  "spine/parts/hair_ink.png": [
-    "人物与动作 · 人物部位 · 前发"
-  ],
-  "spine/parts/hair_jade.png": [
-    "人物与动作 · 人物部位 · 前发"
-  ],
-  "spine/parts/mouth_gasp.png": [
-    "人物与动作 · 人物部位 · 口部"
-  ],
-  "spine/parts/mouth_grit.png": [
-    "人物与动作 · 人物部位 · 口部"
-  ],
-  "spine/parts/mouth_smile.png": [
-    "人物与动作 · 人物部位 · 口部"
-  ],
-  "spine/parts/ornament_butterfly.png": [
+  "spine/parts/paint_accessory_diadem.png": [
     "人物与动作 · 人物部位 · 配饰"
   ],
-  "spine/parts/ornament_diadem.png": [
-    "人物与动作 · 人物部位 · 配饰"
-  ],
-  "spine/parts/ornament_pin.png": [
-    "人物与动作 · 人物部位 · 配饰"
-  ],
-  "spine/parts/ornament_ribbon.png": [
+  "spine/parts/paint_accessory_ribbon.png": [
     "人物与动作 · 人物部位 · 配饰"
   ],
   "spine/parts/paint_armBack_cinnabar.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/paint_armBack_indigo.png": [
     "人物与动作 · 人物部位 · 右上臂"
   ],
   "spine/parts/paint_armBack_jade.png": [
@@ -672,9 +769,6 @@
   "spine/parts/paint_armFront_cinnabar.png": [
     "人物与动作 · 人物部位 · 左上臂"
   ],
-  "spine/parts/paint_armFront_indigo.png": [
-    "人物与动作 · 人物部位 · 左上臂"
-  ],
   "spine/parts/paint_armFront_jade.png": [
     "人物与动作 · 人物部位 · 左上臂"
   ],
@@ -684,14 +778,20 @@
   "spine/parts/paint_bootBack_dark.png": [
     "人物与动作 · 人物部位 · 右足"
   ],
-  "spine/parts/paint_bootBack_light.png": [
+  "spine/parts/paint_bootBack_violet.png": [
     "人物与动作 · 人物部位 · 右足"
   ],
   "spine/parts/paint_bootFront_dark.png": [
     "人物与动作 · 人物部位 · 左足"
   ],
-  "spine/parts/paint_bootFront_light.png": [
+  "spine/parts/paint_bootFront_violet.png": [
     "人物与动作 · 人物部位 · 左足"
+  ],
+  "spine/parts/paint_brows_stern.png": [
+    "人物与动作 · 人物部位 · 眉部"
+  ],
+  "spine/parts/paint_brows_willow.png": [
+    "人物与动作 · 人物部位 · 眉部"
   ],
   "spine/parts/paint_cape_cinnabar.png": [
     "人物与动作 · 人物部位 · 披风"
@@ -699,10 +799,10 @@
   "spine/parts/paint_cape_jade.png": [
     "人物与动作 · 人物部位 · 披风"
   ],
-  "spine/parts/paint_elbowBack_cinnabar.png": [
-    "人物与动作 · 人物部位 · 右前臂"
+  "spine/parts/paint_cape_violet.png": [
+    "人物与动作 · 人物部位 · 披风"
   ],
-  "spine/parts/paint_elbowBack_indigo.png": [
+  "spine/parts/paint_elbowBack_cinnabar.png": [
     "人物与动作 · 人物部位 · 右前臂"
   ],
   "spine/parts/paint_elbowBack_jade.png": [
@@ -714,19 +814,55 @@
   "spine/parts/paint_elbowFront_cinnabar.png": [
     "人物与动作 · 人物部位 · 左前臂"
   ],
-  "spine/parts/paint_elbowFront_indigo.png": [
-    "人物与动作 · 人物部位 · 左前臂"
-  ],
   "spine/parts/paint_elbowFront_jade.png": [
     "人物与动作 · 人物部位 · 左前臂"
   ],
   "spine/parts/paint_elbowFront_violet.png": [
     "人物与动作 · 人物部位 · 左前臂"
   ],
-  "spine/parts/paint_handBack_cinnabar.png": [
-    "人物与动作 · 人物部位 · 右手"
+  "spine/parts/paint_eyes_cinnabar.png": [
+    "人物与动作 · 人物部位 · 眼部"
   ],
-  "spine/parts/paint_handBack_indigo.png": [
+  "spine/parts/paint_eyes_cinnabar_angry.png": [
+    "人物与动作 · 人物部位 · 眼部"
+  ],
+  "spine/parts/paint_eyes_cinnabar_closed.png": [
+    "人物与动作 · 人物部位 · 眼部"
+  ],
+  "spine/parts/paint_eyes_jade.png": [
+    "人物与动作 · 人物部位 · 眼部"
+  ],
+  "spine/parts/paint_eyes_jade_angry.png": [
+    "人物与动作 · 人物部位 · 眼部"
+  ],
+  "spine/parts/paint_eyes_jade_closed.png": [
+    "人物与动作 · 人物部位 · 眼部"
+  ],
+  "spine/parts/paint_face_angular.png": [
+    "人物与动作 · 人物部位 · 面部"
+  ],
+  "spine/parts/paint_face_soft.png": [
+    "人物与动作 · 人物部位 · 面部"
+  ],
+  "spine/parts/paint_hairFront_braid.png": [
+    "人物与动作 · 人物部位 · 前发"
+  ],
+  "spine/parts/paint_hairFront_cinnabar.png": [
+    "人物与动作 · 人物部位 · 前发"
+  ],
+  "spine/parts/paint_hairFront_jade.png": [
+    "人物与动作 · 人物部位 · 前发"
+  ],
+  "spine/parts/paint_hairRear_braid.png": [
+    "人物与动作 · 人物部位 · 后发"
+  ],
+  "spine/parts/paint_hairRear_cinnabar.png": [
+    "人物与动作 · 人物部位 · 后发"
+  ],
+  "spine/parts/paint_hairRear_jade.png": [
+    "人物与动作 · 人物部位 · 后发"
+  ],
+  "spine/parts/paint_handBack_cinnabar.png": [
     "人物与动作 · 人物部位 · 右手"
   ],
   "spine/parts/paint_handBack_jade.png": [
@@ -738,31 +874,31 @@
   "spine/parts/paint_handFront_cinnabar.png": [
     "人物与动作 · 人物部位 · 左手"
   ],
-  "spine/parts/paint_handFront_indigo.png": [
-    "人物与动作 · 人物部位 · 左手"
-  ],
   "spine/parts/paint_handFront_jade.png": [
     "人物与动作 · 人物部位 · 左手"
   ],
   "spine/parts/paint_handFront_violet.png": [
     "人物与动作 · 人物部位 · 左手"
   ],
+  "spine/parts/paint_mouth_calm.png": [
+    "人物与动作 · 人物部位 · 口部"
+  ],
+  "spine/parts/paint_mouth_smile.png": [
+    "人物与动作 · 人物部位 · 口部"
+  ],
+  "spine/parts/paint_pantsBack_charcoal.png": [
+    "人物与动作 · 人物部位 · 右大腿"
+  ],
   "spine/parts/paint_pantsBack_dark.png": [
     "人物与动作 · 人物部位 · 右大腿"
   ],
-  "spine/parts/paint_pantsBack_light.png": [
-    "人物与动作 · 人物部位 · 右大腿"
+  "spine/parts/paint_pantsFront_charcoal.png": [
+    "人物与动作 · 人物部位 · 左大腿"
   ],
   "spine/parts/paint_pantsFront_dark.png": [
     "人物与动作 · 人物部位 · 左大腿"
   ],
-  "spine/parts/paint_pantsFront_light.png": [
-    "人物与动作 · 人物部位 · 左大腿"
-  ],
   "spine/parts/paint_robeTails_cinnabar.png": [
-    "人物与动作 · 人物部位 · 下摆"
-  ],
-  "spine/parts/paint_robeTails_indigo.png": [
     "人物与动作 · 人物部位 · 下摆"
   ],
   "spine/parts/paint_robeTails_jade.png": [
@@ -774,9 +910,6 @@
   "spine/parts/paint_robe_cinnabar.png": [
     "人物与动作 · 人物部位 · 上装"
   ],
-  "spine/parts/paint_robe_indigo.png": [
-    "人物与动作 · 人物部位 · 上装"
-  ],
   "spine/parts/paint_robe_jade.png": [
     "人物与动作 · 人物部位 · 上装"
   ],
@@ -786,211 +919,25 @@
   "spine/parts/paint_shinBack_dark.png": [
     "人物与动作 · 人物部位 · 右小腿"
   ],
-  "spine/parts/paint_shinBack_light.png": [
+  "spine/parts/paint_shinBack_violet.png": [
     "人物与动作 · 人物部位 · 右小腿"
   ],
   "spine/parts/paint_shinFront_dark.png": [
     "人物与动作 · 人物部位 · 左小腿"
   ],
-  "spine/parts/paint_shinFront_light.png": [
+  "spine/parts/paint_shinFront_violet.png": [
     "人物与动作 · 人物部位 · 左小腿"
   ],
-  "spine/parts/ref_female_accessory.png": [
-    "人物与动作 · 人物部位 · 配饰"
-  ],
-  "spine/parts/ref_female_armBack.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/ref_female_armFront.png": [
-    "人物与动作 · 人物部位 · 左上臂"
-  ],
-  "spine/parts/ref_female_bootBack.png": [
-    "人物与动作 · 人物部位 · 右足"
-  ],
-  "spine/parts/ref_female_bootFront.png": [
-    "人物与动作 · 人物部位 · 左足"
-  ],
-  "spine/parts/ref_female_brows.png": [
-    "人物与动作 · 人物部位 · 眉部"
-  ],
-  "spine/parts/ref_female_elbowBack.png": [
-    "人物与动作 · 人物部位 · 右前臂"
-  ],
-  "spine/parts/ref_female_elbowFront.png": [
-    "人物与动作 · 人物部位 · 左前臂"
-  ],
-  "spine/parts/ref_female_eyes.png": [
-    "人物与动作 · 人物部位 · 眼部"
-  ],
-  "spine/parts/ref_female_face.png": [
-    "人物与动作 · 人物部位 · 面部"
-  ],
-  "spine/parts/ref_female_hairFront.png": [
-    "人物与动作 · 人物部位 · 前发"
-  ],
-  "spine/parts/ref_female_hairRear.png": [
-    "人物与动作 · 人物部位 · 后发"
-  ],
-  "spine/parts/ref_female_handBack.png": [
-    "人物与动作 · 人物部位 · 右手"
-  ],
-  "spine/parts/ref_female_handFront.png": [
-    "人物与动作 · 人物部位 · 左手"
-  ],
-  "spine/parts/ref_female_mouth.png": [
-    "人物与动作 · 人物部位 · 口部"
-  ],
-  "spine/parts/ref_female_neck.png": [
-    "人物与动作 · 人物部位 · 颈部"
-  ],
-  "spine/parts/ref_female_pantsBack.png": [
-    "人物与动作 · 人物部位 · 右大腿"
-  ],
-  "spine/parts/ref_female_pantsFront.png": [
-    "人物与动作 · 人物部位 · 左大腿"
-  ],
-  "spine/parts/ref_female_robe.png": [
-    "人物与动作 · 人物部位 · 上装"
-  ],
-  "spine/parts/ref_female_robeTails.png": [
-    "人物与动作 · 人物部位 · 下摆"
-  ],
-  "spine/parts/ref_female_weapon.png": [
+  "spine/parts/paint_weapon_sword.png": [
     "人物与动作 · 人物部位 · 手持物"
   ],
-  "spine/parts/ref_male_accessory.png": [
-    "人物与动作 · 人物部位 · 配饰"
-  ],
-  "spine/parts/ref_male_armBack.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/ref_male_armFront.png": [
-    "人物与动作 · 人物部位 · 左上臂"
-  ],
-  "spine/parts/ref_male_bootBack.png": [
-    "人物与动作 · 人物部位 · 右足"
-  ],
-  "spine/parts/ref_male_bootFront.png": [
-    "人物与动作 · 人物部位 · 左足"
-  ],
-  "spine/parts/ref_male_brows.png": [
-    "人物与动作 · 人物部位 · 眉部"
-  ],
-  "spine/parts/ref_male_cape.png": [
-    "人物与动作 · 人物部位 · 披风"
-  ],
-  "spine/parts/ref_male_elbowBack.png": [
-    "人物与动作 · 人物部位 · 右前臂"
-  ],
-  "spine/parts/ref_male_elbowFront.png": [
-    "人物与动作 · 人物部位 · 左前臂"
-  ],
-  "spine/parts/ref_male_eyes.png": [
-    "人物与动作 · 人物部位 · 眼部"
-  ],
-  "spine/parts/ref_male_face.png": [
-    "人物与动作 · 人物部位 · 面部"
-  ],
-  "spine/parts/ref_male_hairFront.png": [
-    "人物与动作 · 人物部位 · 前发"
-  ],
-  "spine/parts/ref_male_hairRear.png": [
-    "人物与动作 · 人物部位 · 后发"
-  ],
-  "spine/parts/ref_male_handBack.png": [
-    "人物与动作 · 人物部位 · 右手"
-  ],
-  "spine/parts/ref_male_handFront.png": [
-    "人物与动作 · 人物部位 · 左手"
-  ],
-  "spine/parts/ref_male_mouth.png": [
-    "人物与动作 · 人物部位 · 口部"
-  ],
-  "spine/parts/ref_male_neck.png": [
-    "人物与动作 · 人物部位 · 颈部"
-  ],
-  "spine/parts/ref_male_pantsBack.png": [
-    "人物与动作 · 人物部位 · 右大腿"
-  ],
-  "spine/parts/ref_male_pantsFront.png": [
-    "人物与动作 · 人物部位 · 左大腿"
-  ],
-  "spine/parts/ref_male_robe.png": [
-    "人物与动作 · 人物部位 · 上装"
-  ],
-  "spine/parts/ref_male_robeTails.png": [
-    "人物与动作 · 人物部位 · 下摆"
-  ],
-  "spine/parts/ref_male_weapon.png": [
+  "spine/parts/paint_weapon_talisman.png": [
     "人物与动作 · 人物部位 · 手持物"
-  ],
-  "spine/parts/robe_cinnabar.png": [
-    "人物与动作 · 人物部位 · 上装"
-  ],
-  "spine/parts/robe_indigo.png": [
-    "人物与动作 · 人物部位 · 上装"
-  ],
-  "spine/parts/robe_jade.png": [
-    "人物与动作 · 人物部位 · 上装"
-  ],
-  "spine/parts/robe_violet.png": [
-    "人物与动作 · 人物部位 · 上装"
-  ],
-  "spine/parts/tails_cinnabar.png": [
-    "人物与动作 · 人物部位 · 下摆"
-  ],
-  "spine/parts/tails_indigo.png": [
-    "人物与动作 · 人物部位 · 下摆"
-  ],
-  "spine/parts/tails_jade.png": [
-    "人物与动作 · 人物部位 · 下摆"
-  ],
-  "spine/parts/tails_violet.png": [
-    "人物与动作 · 人物部位 · 下摆"
-  ],
-  "spine/parts/variant_female_armBack_indigo.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/variant_female_armBack_jade.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/variant_female_armBack_violet.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/variant_female_armFront_indigo.png": [
-    "人物与动作 · 人物部位 · 左上臂"
-  ],
-  "spine/parts/variant_female_armFront_jade.png": [
-    "人物与动作 · 人物部位 · 左上臂"
-  ],
-  "spine/parts/variant_female_armFront_violet.png": [
-    "人物与动作 · 人物部位 · 左上臂"
-  ],
-  "spine/parts/variant_male_armBack_cinnabar.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/variant_male_armBack_indigo.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/variant_male_armBack_violet.png": [
-    "人物与动作 · 人物部位 · 右上臂"
-  ],
-  "spine/parts/variant_male_armFront_cinnabar.png": [
-    "人物与动作 · 人物部位 · 左上臂"
-  ],
-  "spine/parts/variant_male_armFront_indigo.png": [
-    "人物与动作 · 人物部位 · 左上臂"
-  ],
-  "spine/parts/variant_male_armFront_violet.png": [
-    "人物与动作 · 人物部位 · 左上臂"
   ],
   "terrain/tiles/alpine_meadow.png": [
     "地形 · 高山草甸"
   ],
   "terrain/tiles/alpine_meadow_1.png": [
-    "地形 · 高山草甸"
-  ],
-  "terrain/tiles/alpine_meadow_2.png": [
     "地形 · 高山草甸"
   ],
   "terrain/tiles/bamboo_forest.png": [
@@ -999,16 +946,10 @@
   "terrain/tiles/bamboo_forest_1.png": [
     "地形 · 竹海"
   ],
-  "terrain/tiles/bamboo_forest_2.png": [
-    "地形 · 竹海"
-  ],
   "terrain/tiles/barren_mountain.png": [
     "地形 · 荒山"
   ],
   "terrain/tiles/barren_mountain_1.png": [
-    "地形 · 荒山"
-  ],
-  "terrain/tiles/barren_mountain_2.png": [
     "地形 · 荒山"
   ],
   "terrain/tiles/basin.png": [
@@ -1017,17 +958,14 @@
   "terrain/tiles/basin_1.png": [
     "地形 · 盆地"
   ],
-  "terrain/tiles/basin_2.png": [
-    "地形 · 盆地"
-  ],
   "terrain/tiles/coast.png": [
     "地形 · 滨海平地"
   ],
   "terrain/tiles/coast_1.png": [
     "地形 · 滨海平地"
   ],
-  "terrain/tiles/coast_2.png": [
-    "地形 · 滨海平地"
+  "terrain/tiles/cold_forest.png": [
+    "地形 · 寒林"
   ],
   "terrain/tiles/desert.png": [
     "地形 · 沙漠"
@@ -1035,16 +973,7 @@
   "terrain/tiles/desert_1.png": [
     "地形 · 沙漠"
   ],
-  "terrain/tiles/desert_2.png": [
-    "地形 · 沙漠"
-  ],
   "terrain/tiles/dry_valley.png": [
-    "地形 · 干热河谷"
-  ],
-  "terrain/tiles/dry_valley_1.png": [
-    "地形 · 干热河谷"
-  ],
-  "terrain/tiles/dry_valley_2.png": [
     "地形 · 干热河谷"
   ],
   "terrain/tiles/forest.png": [
@@ -1065,13 +994,10 @@
   "terrain/tiles/forest_mountain_2.png": [
     "地形 · 林山"
   ],
+  "terrain/tiles/frozen_ground.png": [
+    "地形 · 冻土"
+  ],
   "terrain/tiles/gobi.png": [
-    "地形 · 戈壁"
-  ],
-  "terrain/tiles/gobi_1.png": [
-    "地形 · 戈壁"
-  ],
-  "terrain/tiles/gobi_2.png": [
     "地形 · 戈壁"
   ],
   "terrain/tiles/grassland.png": [
@@ -1086,12 +1012,6 @@
   "terrain/tiles/great_wall.png": [
     "地形 · 绝界长城"
   ],
-  "terrain/tiles/great_wall_1.png": [
-    "地形 · 绝界长城"
-  ],
-  "terrain/tiles/great_wall_2.png": [
-    "地形 · 绝界长城"
-  ],
   "terrain/tiles/hill.png": [
     "地形 · 丘陵"
   ],
@@ -1101,13 +1021,13 @@
   "terrain/tiles/hill_2.png": [
     "地形 · 丘陵"
   ],
+  "terrain/tiles/island.png": [
+    "地形 · 岛屿"
+  ],
   "terrain/tiles/karst.png": [
     "地形 · 喀斯特峰林"
   ],
   "terrain/tiles/karst_1.png": [
-    "地形 · 喀斯特峰林"
-  ],
-  "terrain/tiles/karst_2.png": [
     "地形 · 喀斯特峰林"
   ],
   "terrain/tiles/lake.png": [
@@ -1122,12 +1042,6 @@
   "terrain/tiles/loess_hill.png": [
     "地形 · 黄土丘陵"
   ],
-  "terrain/tiles/loess_hill_1.png": [
-    "地形 · 黄土丘陵"
-  ],
-  "terrain/tiles/loess_hill_2.png": [
-    "地形 · 黄土丘陵"
-  ],
   "terrain/tiles/mountain.png": [
     "地形 · 山地"
   ],
@@ -1136,6 +1050,9 @@
   ],
   "terrain/tiles/mountain_2.png": [
     "地形 · 山地"
+  ],
+  "terrain/tiles/oasis.png": [
+    "地形 · 绿洲"
   ],
   "terrain/tiles/ocean.png": [
     "地形 · 东海"
@@ -1161,25 +1078,13 @@
   "terrain/tiles/plateau_1.png": [
     "地形 · 高原"
   ],
-  "terrain/tiles/plateau_2.png": [
-    "地形 · 高原"
-  ],
   "terrain/tiles/rainforest.png": [
     "地形 · 雨林"
   ],
   "terrain/tiles/rainforest_1.png": [
     "地形 · 雨林"
   ],
-  "terrain/tiles/rainforest_2.png": [
-    "地形 · 雨林"
-  ],
   "terrain/tiles/red_cliff.png": [
-    "地形 · 丹霞山"
-  ],
-  "terrain/tiles/red_cliff_1.png": [
-    "地形 · 丹霞山"
-  ],
-  "terrain/tiles/red_cliff_2.png": [
     "地形 · 丹霞山"
   ],
   "terrain/tiles/river.png": [
@@ -1191,6 +1096,9 @@
   "terrain/tiles/river_2.png": [
     "地形 · 河流"
   ],
+  "terrain/tiles/sea_ice.png": [
+    "地形 · 海冰"
+  ],
   "terrain/tiles/snow_mountain.png": [
     "地形 · 雪山"
   ],
@@ -1200,22 +1108,19 @@
   "terrain/tiles/snow_mountain_2.png": [
     "地形 · 雪山"
   ],
+  "terrain/tiles/snow_mountain_3.png": [
+    "地形 · 雪山"
+  ],
+  "terrain/tiles/snow_mountain_4.png": [
+    "地形 · 雪山"
+  ],
   "terrain/tiles/volcano.png": [
-    "地形 · 火山"
-  ],
-  "terrain/tiles/volcano_1.png": [
-    "地形 · 火山"
-  ],
-  "terrain/tiles/volcano_2.png": [
     "地形 · 火山"
   ],
   "terrain/tiles/wetland.png": [
     "地形 · 湿地"
   ],
   "terrain/tiles/wetland_1.png": [
-    "地形 · 湿地"
-  ],
-  "terrain/tiles/wetland_2.png": [
     "地形 · 湿地"
   ]
 }

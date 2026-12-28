@@ -61,14 +61,15 @@ public partial class ExplorationView
                 return;
             }
 
-            // 返回的记录不持有敌人。关掉准备层后直接把同一个窗口交给舞台。
+            // 只移交两块盘面和本次记录。临时对手已经注销，不再通过它读取战斗信息。
             combatOpponent = null;
             combatOutcome = recording.Outcome;
-            ReleaseCharacterWindow();
+            var preparation = combatPage;
+            ReleaseCombatPreparation(preparation);
             MountWindow("res://scenes/battle/combat_replay.tscn");
             var view = (CombatReplayView)characterWindow!;
             view.Finished += FinishCombat;
-            view.Begin(recording);
+            view.Begin(recording, preparation);
         }
         catch (Exception error)
         {

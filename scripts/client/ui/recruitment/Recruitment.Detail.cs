@@ -70,11 +70,13 @@ public partial class Recruitment
         var row = new HBoxContainer();
         parent.AddChild(row);
         Write(row, text, Subtle, 21).AddThemeFontOverride("font", titleFace);
-        var line = new ColorRect
+        var line = new Panel
         {
-            CustomMinimumSize = new Vector2(0, 1), Color = new Color(UiPalette.Get("surface.edge"), .65f),
+            CustomMinimumSize = new Vector2(0, 2), SelfModulate = new Color(UiPalette.Get("surface.edge"), .65f),
+            MouseFilter = MouseFilterEnum.Ignore,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter
         };
+        line.AddThemeStyleboxOverride("panel", GameBootstrap.Assets.UiStyle("recruitment_separator"));
         row.AddChild(line);
     }
 

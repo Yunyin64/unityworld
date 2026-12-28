@@ -20,8 +20,8 @@ internal static partial class TcaCardAutofill
         「给这张普通卡起名叫潮生掌」的卡名是「潮生掌」，Cultivation 填 null。
         数值参考当前牌效、Draft 和 Examples 中的实卡。没有要求改动的已填属性优先沿用。
         SizeShape 和 Keywords 使用 Options 中的 ID。Keywords 必须恰有一个 IsMain 关键词。
-        有 Contest 槽的卡必须选 Active。含无额外触发的 Action 段时，不能选 Passive。
-        保留草稿主词的 UsesEventTrigger 设置。为真时需要正费用和唯一一个带 Trigger 的动作段，不能拼点。
+        有 Contest 槽的卡可以选主动或响应主词，带 Trigger 的拼点段只能选响应主词。含无额外触发的 Action 段时，不能选 Passive。
+        保留草稿主词的 UsesEventTrigger 设置。为真时需要正费用和唯一一个带 Trigger 的动作或拼点段。
         此时该段 Trigger 和可选 Condition 决定整卡是否发动。主动卡的附带 Trigger 只管本段，不为末格另填 Trigger。
         只选与牌效及卡型有关的关键词。程序会按牌效补 Contest 和 SubPassive。
         费用的每一项都是正整数。None 表示任意灵元，非 Passive 卡至少需要一份费用。
@@ -47,7 +47,7 @@ internal static partial class TcaCardAutofill
         // 把用得上的已存卡压缩成几个数值参照。功法卡从同 ID 的定义补配套数据。
         var examples = catalog.Cards
             .Where(example => !string.IsNullOrWhiteSpace(example.DisplayName))
-            .OrderByDescending(example => (!hasContest || example.Keywords.Contains("Active")) &&
+            .OrderByDescending(example => (!hasContest || example.Keywords.Contains("Active") || TcaCardProperties.UsesEventTrigger(example, catalog)) &&
                 (!hasUntriggeredAction || !example.Keywords.Contains("Passive")))
             .ThenByDescending(example => example.Keywords.Contains(main))
             .GroupBy(example => example.Keywords.Contains("GongFa"))

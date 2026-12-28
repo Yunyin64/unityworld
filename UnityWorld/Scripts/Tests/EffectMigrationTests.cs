@@ -242,7 +242,7 @@ namespace UnityWorld.Tests
                     ("OnCardEnter", (int?)fang.Id), ("OnCardEnter", skin.Id), ("OnCardEnter", wound.Id)
                 ]) && events.Count(e => e.Name == "OnBattleStart") == 1, "两次部署和新增伤势分别只发入场事件");
                 Check(owner.ShieldValue == 4 && skinCard.ApplyCount == 0 && fangCard.ApplyCount == 0 &&
-                    owner.GetAllModifiers().All(modifier => modifier.DefineId != "Ci_Changed"),
+                    owner.GetAllModifiers().All(modifier => modifier.DefineId != "Attack_Changed_Once"),
                     "重新部署蛇皮不再给盾，候补狼牙不补发开战强化");
             }
             finally
@@ -272,19 +272,27 @@ namespace UnityWorld.Tests
                 if (card.HasActiveAbility)
                 {
                     Check(card.GetManaCost().Values.Sum() > 0, definition.ID + "具有主动点亮需求");
+                    StageCard lightWound = null;
+                    if (definition.ID == "card_mu_heal_wound")
+                    {
+                        lightWound = npc.AddWound("bp_wound_small");
+                        npc.DealFieldChange();
+                        Check(npc.GetField().Contains(lightWound) && lightWound.GetSize() == 1, "疗愈发动前有一格伤势可选");
+                    }
                     Light(npc, card); while (scene.CurrentTick < 50 && !scene.IsFinished) scene.Tick();
                     Check(card.UseCount == 1 && card.ApplyCount == 1, definition.ID + "真实定义Lua一次Use/Apply");
+                    if (lightWound != null) Check(!npc.GetField().Contains(lightWound), "疗愈会实际移除该伤势");
                 }
                 else
                 {
                     Check(!card.CanAcceptMana(ElementType.Jin) && card.UseCount == 0 && card.ApplyCount == 0,
                         definition.ID + "纯被动不收灵，开战也不走 Apply");
                     if (definition.ID == "card_monster_langya")
-                        Check(npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Ci_Changed")?.CurrentStack == 1,
-                            "狼牙保留一次开场持续刺击强化");
+                        Check(npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Attack_Changed_Once")?.CurrentStack == 2,
+                            "狼牙在开场时提供一次下次攻击强化 2");
                     if (definition.ID == "card_monster_shoupi")
-                        Check(npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Zhan_DamageIn_Changed")?.CurrentStack == -1,
-                            "兽皮开场施加一次持续斩击抗性");
+                        Check(npc.GetAllModifiers().SingleOrDefault(m => m.DefineId == "Defend_Changed_Once")?.CurrentStack == 2,
+                            "兽皮在开场时提供一次下次防御强化 2");
                     if (definition.ID == "card_monster_shepi")
                         Check(npc.ShieldValue == 4, "蛇皮开场获得 4 点灵盾");
                     if (definition.ID == "card_monster_yingyan")
@@ -297,18 +305,21 @@ namespace UnityWorld.Tests
                 scene.Cleanup();
             }
 
-            // 基础武器招式用通用灵元，怪物爪招仍按自己的定义用金灵元。
+            // 基础兵器和爪招都用通用灵元，实际攻击类型由各自的脚本决定。
             var expected = new (string Form, string Weapon, ContestType Type, ElementType Mana)[]
             {
                 ("card_form_zhan", "long_sword", ContestType.Zhan, ElementType.None),
                 ("card_form_ci", "long_sword", ContestType.Ci, ElementType.None),
                 ("card_form_za", "great_sword", ContestType.Da, ElementType.None),
-                ("card_form_strike", "monster_claw", ContestType.Ci, ElementType.Jin)
+                ("card_form_yao", "monster_claw", ContestType.Ci, ElementType.None),
+                ("card_form_strike", "monster_claw", ContestType.Ci, ElementType.None)
             };
             foreach (var (formId, weaponId, type, mana) in expected)
             {
                 var a = Npc(); var b = Npc();
-                var equipment = a.GainEquip("card_fabao_jian", weaponId);
+                var equipment = a.GainEquip(weaponId == "monster_claw" ? "card_monster_lizhao" : "card_fabao_jian", weaponId);
+                // 正式利爪提供斩和咬。抓击另装在本次独立实例，继续覆盖其真实脚本。
+                if (formId == "card_form_strike") equipment.GetEquip().FormList.Add(formId);
                 var attack = EquipDefineMgr.Instance.Get(weaponId).AttackBase;
                 a.EquipFaBao(equipment.Id);
                 var forms = a.GetAllCards().Where(c => c.Id != equipment.Id && c.ParentCardId == equipment.Id).ToArray();

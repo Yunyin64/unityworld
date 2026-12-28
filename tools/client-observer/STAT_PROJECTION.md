@@ -13,29 +13,21 @@
 
 `NaN` 后备值让采集层区分缺失定义与真正零上限；异常继续交给观察器诊断边界。不要在 UI 兜底成零或初始参考值。已存在定义、没有条目的情况，仍按既有 `Get` 返回定义默认值，不自行推导公式。
 
-普通 `Stats.Get()`、NPC 上限 getter、`CombatNpc.GetStat()` 以及 `Stats.Snapshot().Get()` 不加入观察白名单。原 `Snapshot()` 会重建条目的脏状态，并可能借用共享表达式，不能用作只读实现。
+面板只消费已经提交的值。不要用 `StageNpc.GetStat()` 额外运行光环，也不要通过复制整个属性块重算展示数据。
 
 ## 保留的核心语义
 
-- 干净条目直接读取现有最终缓存。依赖属性改变但目标条目没有被原核心标脏时，仍使用原缓存；此次不修正历史依赖失效规则。
-- 脏条目复制累加值、修正值集合和当前参数字典，使用新建的 NCalc `Expression` 求值。不递归重算脏依赖；公式依赖仍取当前最终缓存，与普通查询一致。
-- 普通查询与只读查询共用 `StatEntry.Evaluate`，顺序仍为基础/公式、Flat、Percent、累加值、最后一个 Override、Modifier Clamp；`StatBlock` 最后应用定义上下界。
-- 正常 `Recalculate` 继续复用原表达式缓存、清除 dirty 并写入最终缓存。只读路径不执行这两次写入，也不访问 `StatBlock.GetExpression`。
-- 表达式参数从核心写入的装箱数值复制；不包含可执行 Hook、实体引用或随机源。新表达式没有注册玩法回调，不调用玩法 API、事件总线或随机函数。
-- 实现按当前单线程战斗宿主使用；并行写属性与读取不是此次接口承诺。
+- 条目缺失时沿用定义的缺省值。公式按依赖读取实际值，属性块的版本变化会使已缓存的公式重新求值。只读查询不改脏标志、修正集合、公式版本或最终缓存。
+- 公式每次使用独立的 NCalc 表达式。普通求值与只读查询共用 `StatEntry.Evaluate`，依次考虑基础值、加算、百分比、累加、覆盖、修正夹紧和定义边界。
+- 玩法读取 `GetModified` 保存当次光环贡献。只读投影沿用已求出的贡献，不再运行 Lua。装备和弹药上限如果需要额外运行动态钩子，显示值留空。有效上限为 0 时保留 0。
 
 ## 验证
 
 入口为 `Xianxia.Client.Battle.StatProjectionChecks.Run(string dataRoot)`。`dataRoot` 是包含 `Data` 的核心项目目录。宿主应在独立新进程中调用，然后退出；入口自行初始化和结束 `WorldMgr`，不得与已运行战斗共用世界。
 
-测试通过相同操作序列分别构造观察状态与正常查询状态，不使用 `Snapshot()`。覆盖：
+当前 `--verify-stat-projection` 通过相同操作序列分别构造观察状态与正常查询状态。覆盖公式参数隔离、依赖失效、上限降低、真实零值、缺失定义、未定义参数、修正顺序和重复读取。额外用 `--check-presentation-core` 检查储灵戒进退场、上限截断、脚本执行次数和装备到期。
 
-- clean/dirty、无定义、无条目、真实零值和公式缺参错误；
-- 三种上限、直接添加修正、通过属性块添加修正、移除修正、依赖变化但旧缓存仍有效；
-- Flat/Percent/累加顺序、多次 Override、Modifier 夹紧、定义上下界、小数转整数；
-- 两个角色交替使用相同公式，以及 2,048 次重复读取；
-- 只读前后的条目和容器身份、累加值、修正、dirty、最终缓存、共享 `Expression.Parameters` 的引用与值；
-- 只读后恢复正常 `Get`，结果仍与对照状态一致。
+## 历史记录
 
 2026-10-31 独立临时宿主验证通过：`STAT_PROJECTION_OK scenarios=26 assertions=11560 repeatedReads=2048 sourceState=unchanged sharedParameters=unchanged`。原状态审计仅使用只读反射，没有反射写入。构建与运行记录保存在 `.local-verification/stat-projection/`。
 

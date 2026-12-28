@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,19 +15,49 @@ namespace Xianxia.Client.UI;
 /// <summary>用表现夹具既有的冻结快照和真实 GUI 命中检查卡牌、Buff 详情；检查结束恢复显示绑定。</summary>
 internal static class ObserverDetailFixture
 {
+    // 此目录只交给本次详情验证。专图经真实解码与缓存入口加载，通用图始终来自当前正式资源包。
+    private sealed class BuffExamples : IDisposable
+    {
+        internal ClientAssets Assets { get; } = new();
+
+        internal BuffExamples()
+        {
+            using var regen = Image.CreateEmpty(32, 32, false, Image.Format.Rgba8);
+            using var poison = Image.CreateEmpty(32, 32, false, Image.Format.Rgba8);
+            regen.FillRect(new Rect2I(12, 3, 8, 26), Colors.PaleGreen);
+            regen.FillRect(new Rect2I(3, 12, 26, 8), Colors.PaleGreen);
+            for (int i = 4; i < 24; i++)
+            {
+                poison.FillRect(new Rect2I(i, i, 5, 5), Colors.Plum);
+                poison.FillRect(new Rect2I(27 - i, i, 5, 5), Colors.Plum);
+            }
+            var images = new Dictionary<string, byte[]>
+            {
+                ["buffs/Element_Buff_Mu.png"] = regen.SavePngToBuffer(),
+                ["buffs/Element_Debuff_Mu.png"] = poison.SavePngToBuffer()
+            };
+            Assets.Catalog.Preload([new UnityWorld.Core.AssetMgr.Source("buff-examples", () => images.Keys, key => images[key])], [".png"]);
+        }
+
+        public void Dispose() => Assets.End();
+    }
+
     public static async Task Check(BattleObserverView view, ObserverBattleLayout layout, BattlePresentationPlayer player, string directory)
     {
         var snapshot = player.DisplaySnapshot;
         string before = BattleJson.SerializeSnapshot(snapshot);
         var actor = layout.Actors[0];
+        using var examples = new BuffExamples();
+        void Submit(NpcSnapshot value) => actor.Submit(value, buffIcons: examples.Assets);
         var pack = layout.Packs[0];
         var npc = snapshot.Participants[0];
         // 用正式定义和投影入口取文案，在独立快照里布置层数和剩余时间。
-        static BuffSnapshot Buff(string id, int stacks)
+        long instance = 0;
+        BuffSnapshot Buff(string id, int stacks)
         {
             var modifier = StageNpcModifier.CreateModifier(StageNpcModifierDefineMgr.Instance.Get(id));
             modifier.CurrentStack = stacks;
-            return BattleSnapshotProjector.CopyBuff(modifier);
+            return BattleSnapshotProjector.CopyBuff(modifier) with { ObservationId = ++instance };
         }
         var first = Buff("Element_Buff_Mu", 1) with { Id = "first-instance", RemainingRounds = 2 };
         var second = Buff("Element_Debuff_Mu", 3) with
@@ -38,7 +69,7 @@ internal static class ObserverDetailFixture
             Name = "两格水卡", IsFrozen = true, Phase = "Active", AmmoRemaining = 0, AmmoCapacity = 3
         } : c).ToArray();
         var fixture = npc with { Buffs = new[] { first, second }, Cards = cards };
-        actor.Submit(fixture);
+        Submit(fixture);
         pack.Submit(fixture, snapshot.TicksPerBatch, false);
         var viewport = view.GetViewport();
         var scroll = layout.Field.GetNode<ScrollContainer>("Duel/LeftActor/BuffScroll");
@@ -65,10 +96,12 @@ internal static class ObserverDetailFixture
         var regenIcon = list.GetChild<TextureRect>(0);
         var poisonIcon = list.GetChild<TextureRect>(1);
         var poisonStacks = poisonIcon.GetChild<Label>(0);
-        var fallback = ObserverArtCatalog.Buff("unknown-status");
+        var fallback = ObserverArtCatalog.Buff("unknown-status", examples.Assets);
         if (regenIcon.Texture == null || poisonIcon.Texture == null || fallback == null ||
             regenIcon.Texture == poisonIcon.Texture || regenIcon.Texture == fallback || poisonIcon.Texture == fallback ||
-            regenIcon.Texture != ObserverArtCatalog.Buff(first.DefineId) || poisonIcon.Texture != ObserverArtCatalog.Buff(second.DefineId))
+            fallback != GameBootstrap.Assets.Texture("buffs/default.png") || fallback != ObserverArtCatalog.Buff("unknown-status") ||
+            regenIcon.Texture != examples.Assets.Texture("buffs/Element_Buff_Mu.png") ||
+            poisonIcon.Texture != examples.Assets.Texture("buffs/Element_Debuff_Mu.png"))
             throw new InvalidOperationException("再生、中毒和未知状态未取得各自的图标。");
         if (regenIcon.GetChild<Label>(0).Visible || poisonStacks.Text != "3" ||
             layout.Field.GetNode<ScrollContainer>("Duel/RightActor/BuffScroll").Visible)
@@ -78,14 +111,14 @@ internal static class ObserverDetailFixture
         if (Tip()!.SceneFilePath != "res://scenes/ui/BuffTip.tscn" ||
             Tip()!.GetNode<TextureRect>("%Image").Texture != regenIcon.Texture)
             throw new InvalidOperationException("Buff 提示未使用对应场景和图标。");
-        actor.Submit(fixture with { Buffs = new[] { first with { RemainingRounds = 1 }, second } });
+        Submit(fixture with { Buffs = new[] { first with { RemainingRounds = 1 }, second } });
         Expect("再生 ×1", "本轮结束时消失");
         Hover(poisonStacks.GetGlobalRect().End - new Vector2(6, 6));
         Expect("中毒 ×3", "获得 3 层五行减益", "剩余 0.35 秒");
         if (Tip()!.GetNode<TextureRect>("%Image").Texture != poisonIcon.Texture)
             throw new InvalidOperationException("切换悬停对象后仍使用旧状态图标。");
         await Screenshot(view, directory, "detail-buff");
-        actor.Submit(fixture with { Buffs = new[] { first, second with { Stacks = 2 } } });
+        Submit(fixture with { Buffs = new[] { first, second with { Stacks = 2 } } });
         Expect("中毒 ×2", "获得 2 层五行减益");
         if (poisonStacks.Text != "2") throw new InvalidOperationException("指针静止时角标没有更新。");
         Hover(scroll.GetGlobalRect().Position - new Vector2(4, 4));
@@ -136,12 +169,13 @@ internal static class ObserverDetailFixture
         layout.FieldScroll.EnsureControlVisible(list);
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         Hover(poisonIcon.GetGlobalRect().GetCenter());
-        actor.Submit(fixture with { Buffs = new[] { first } });
+        Submit(fixture with { Buffs = new[] { first } });
         if (Tip() != null || list.GetChildCount() != 1) throw new InvalidOperationException("被移除的 Buff 仍可命中。");
         // 狼妖等真实修正可能没有实例 ID；相同定义和重复 ID 也要保留各自可悬停的行。
         var unnamed = Buff("Element_Debuff_Jin", 2) with { Id = null! };
         var duplicate = second with { Id = "duplicate", DefineId = "same" };
-        actor.Submit(fixture with { Buffs = new[] { unnamed, duplicate, duplicate with { Stacks = 19 } } });
+        var other = duplicate with { ObservationId = ++instance, Stacks = 19 };
+        Submit(fixture with { Buffs = new[] { unnamed, duplicate, other } });
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         Hover(list.GetChild<TextureRect>(0).GetGlobalRect().GetCenter());
         Expect("出血 ×2", "每轮基础补灵前", "受到 2 点伤害", "持续至战斗结束");
@@ -150,26 +184,34 @@ internal static class ObserverDetailFixture
         if (duplicateIcon.Texture != fallback || lastDuplicate.Texture != fallback || lastDuplicate.GetChild<Label>(0).Text != "19")
             throw new InvalidOperationException("缺图状态没有共用通用图，或两位数角标不符。");
         Hover(duplicateIcon.GetGlobalRect().GetCenter()); Expect("中毒 ×3", "获得 3 层五行减益");
+        if (Tip()!.GetNode<TextureRect>("%Image").Texture != fallback)
+            throw new InvalidOperationException("悬停无专图状态时，详情没有切回正式通用图。");
+        Submit(fixture with { Buffs = new[] { unnamed, duplicate with { Stacks = 2 }, other } });
+        Expect("中毒 ×2", "获得 2 层五行减益");
+        Submit(fixture with { Buffs = new[] { unnamed, other } });
+        if (Tip() != null || list.GetChild<TextureRect>(1) != lastDuplicate || lastDuplicate.GetChild<Label>(0).Text != "19")
+            throw new InvalidOperationException("移除悬停实例时影响了另一份同名状态。");
+        await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         Hover(lastDuplicate.GetGlobalRect().GetCenter()); Expect("中毒 ×19", "获得 19 层五行减益");
-        actor.Submit(fixture with { Buffs = new[] { unnamed, duplicate } });
+        Submit(fixture with { Buffs = new[] { unnamed, duplicate } });
         if (Tip() != null || list.GetChildCount() != 2) throw new InvalidOperationException("重复标识的旧命中仍存在。");
 
         var damage = Buff("All_DamageIn_Changed", 5);
-        actor.Submit(fixture with { Buffs = new[] { damage } });
+        Submit(fixture with { Buffs = new[] { damage } });
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var damageIcon = list.GetChild<TextureRect>(0);
         Hover(damageIcon.GetGlobalRect().GetCenter());
         Expect(damage.Name, "受到的伤害 +5");
-        actor.Submit(fixture with { Buffs = new[] { damage with { Stacks = -5 } } });
+        Submit(fixture with { Buffs = new[] { damage with { Stacks = -5 } } });
         Expect(damage.Name, "受到的伤害 -5");
         if (!damageIcon.GetChild<Label>(0).Visible || damageIcon.GetChild<Label>(0).Text != "-5")
             throw new InvalidOperationException("负层数角标未跟随提示更新。");
 
         var overflow = Enumerable.Range(1, 12).Select(index => second with
         {
-            Id = $"overflow-{index}", Name = $"中毒 {index}", Stacks = index
+            ObservationId = ++instance, Id = $"overflow-{index}", Name = $"中毒 {index}", Stacks = index
         }).ToArray();
-        actor.Submit(fixture with { Buffs = overflow });
+        Submit(fixture with { Buffs = overflow });
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var scrollBar = scroll.GetHScrollBar();
         if (!scrollBar.Visible || scrollBar.MaxValue <= scrollBar.Page) throw new InvalidOperationException("状态溢出时无法横向滚动。");
@@ -182,6 +224,9 @@ internal static class ObserverDetailFixture
             throw new InvalidOperationException($"滚动到末尾后，最后一个图标或角标显示不全。状态栏 {scroll.GetGlobalRect()}，图标 {lastIcon.GetGlobalRect()}，角标 {lastStacks.GetGlobalRect()}。");
         Hover(lastStacks.GetGlobalRect().End - new Vector2(6, 6));
         Expect($"{overflow[^1].Name} ×12", "获得 12 层五行减益");
+        if (lastIcon.Texture != examples.Assets.Texture("buffs/Element_Debuff_Mu.png") ||
+            Tip()!.GetNode<TextureRect>("%Image").Texture != lastIcon.Texture)
+            throw new InvalidOperationException("滚动后中毒状态未继续使用对应专图。");
         await Screenshot(view, directory, "detail-buff-overflow");
         actor.Submit(npc);
         pack.Submit(npc, snapshot.TicksPerBatch, false);

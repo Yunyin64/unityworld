@@ -57,9 +57,13 @@ internal static partial class PlayerLoadoutHostCheck
             $"未通过格盘拖动立主功法。中盘 {board.GetGlobalRect()} 目标 {Position(board, original.Dantian)}。拖动前后命中 {beforeDrag} / {tree.Root.GuiGetHoveredControl()?.GetPath()}。界面提示 {overlay.GetNode<Label>("%Notice").Text}");
         await Capture(tree, "placed-shelf-card.png");
         await CheckAttributes(overlay, actor);
-        await Drag(tree, Position(library, wood.ShelfPosition), Position(board, new BackpackPosition(5, 5)));
+        // 领取入门法术会自动定位法术栏，须切回功法栏才能抓取下一本书。
+        overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 0;
+        await Frames(tree, 2);
+        var latestWood = ReadView(overlay).Cards.Single(card => card.Id == wood.Id);
+        await Drag(tree, Position(library, latestWood.ShelfPosition), Position(board, new BackpackPosition(5, 5)));
         Check(ReadView(overlay).Cards.Single(card => card.Id == wood.Id).IsField && actor.GetFieldIds().Count == 0,
-            "玄生诀应该只摆进草稿。");
+            $"玄生诀应该只摆进草稿。实际格位 {overlay.FindCard(wood.Id)?.BoardPosition}，已保存 {actor.GetFieldIds().Count} 张。提示 {overlay.GetNode<Label>("%Notice").Text}");
         var outside = new BackpackPosition(4, 3);
         var isolated = new BackpackPosition(4, 2);
         await Drag(tree, Position(bag, sword.ShelfPosition), Position(board, isolated));
@@ -83,7 +87,9 @@ internal static partial class PlayerLoadoutHostCheck
         var prepared = actor.GetBackpackSnapshot().PlacedCards.Single(entry => entry.CardId == sword.Id);
         Check(actor.GetReserveIds().Contains(sword.Id) && prepared.Rotation == BackpackRotation.Clockwise60 &&
             prepared.OccupiedCells.Count == 2, "保存备战剑的分组、朝向和占格。");
-        await Drag(tree, Position(board, verticalTip), Position(board, new BackpackPosition(4, 4)), rotations: 5);
+        // 抓的是斜剑的末格。按原主包的错行计算目标末格，五次转向仍固定抓取偏移。
+        var returnTip = BackpackCoordinates.GetCells(outside, turned.Shape, ReadView(overlay).MainOrigin)[1];
+        await Drag(tree, Position(board, verticalTip), Position(board, BackpackCoordinates.ToPosition(returnTip)), rotations: 5);
         Check(ReadView(overlay).Cards.Single(card => card.Id == sword.Id) is { Rotation: BackpackRotation.None } restored &&
             restored.BoardPosition == outside, "六次旋转后恢复横剑。");
         SaveLoadout(overlay);
@@ -129,13 +135,12 @@ internal static partial class PlayerLoadoutHostCheck
         libraryTabs.CurrentTab = 0;
         await Frames(tree, 1);
 
-        var incompatible = actor.GainCard("bp_main_8x3");
-        GongFaMgr.Instance.InstantiateFromDefine(incompatible.Id, CultivationDefineMgr.Instance.Get(incompatible.DefineId));
+        var incompatible = AddShortMethod(actor);
         await Frames(tree, 3);
         var beforeSwap = ReadView(overlay);
         var replacement = beforeSwap.Cards.Single(card => card.Id == incompatible.Id);
         await Drag(tree, Position(library, replacement.ShelfPosition), Position(board, beforeSwap.Dantian));
-        Check(ReadView(overlay).MainCardId == incompatible.Id, "更换主功法的草稿没有显示。");
+        Check(ReadView(overlay).MainCardId == incompatible.Id, $"更换主功法的草稿没有显示。{overlay.GetNode<Label>("%Notice").Text}");
         SaveLoadout(overlay);
         Check(actor.GetStageCardSnapshot().MainGongFaCardId == gold.Id &&
             actor.GetBackpackCardPosition(sword.Id) == new BackpackPosition(1, 1), "换主保存失败时改变了实际出战配置。");
@@ -159,6 +164,33 @@ internal static partial class PlayerLoadoutHostCheck
         Click(tree.Root, Position(board, outside), MouseButton.Right); // 关闭前的未保存改动应丢弃。
         GD.Print("PLAYER_LOADOUT_GRID_OK hover=wood compare=two main=gold secondary=wood sp=2,4,2 right_click=sword_tail cross_zone=rejected collision=rejected over_sp=rejected swap=preserved");
         return sword.Id;
+    }
+
+    // 测试卡仍在卡表，8×3 的功法盘只登记在本次测试世界。左上角固定格会与已保存的长剑冲突。
+    private static Card AddShortMethod(Npc actor)
+    {
+        const string id = "bp_main_8x3";
+        const string shape = "loadout_test_8x3";
+        if (!CultivationDefineMgr.Instance.Contains(id))
+        {
+            var board = new ShapeDefine
+            {
+                ID = shape, Type = ShapeType.Backpack, Cells = Enumerable.Range(0, 24)
+                    .Select(i => new BackpackCell(i % 8 - ((i / 8) >> 1), i / 8)).ToList()
+            };
+            var method = new CultivationDefine
+            {
+                ID = id, DisplayName = "短周天功", BackpackShape = shape, ScanMode = BackpackScanMode.TopDown
+            };
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(DefineMgrBase<ShapeDefine>).GetMethod("AddDefine", flags)!
+                .Invoke(ShapeDefineMgr.Instance, [board, nameof(PlayerLoadoutHostCheck)]);
+            typeof(DefineMgrBase<CultivationDefine>).GetMethod("AddDefine", flags)!
+                .Invoke(CultivationDefineMgr.Instance, [method, nameof(PlayerLoadoutHostCheck)]);
+        }
+        var card = actor.GainCard(id);
+        GongFaMgr.Instance.InstantiateFromDefine(card.Id, CultivationDefineMgr.Instance.Get(id));
+        return card;
     }
 
     private static async Task CheckFilters(PlayerCardLoadout overlay, PlayerLoadoutView initial)
@@ -276,8 +308,14 @@ internal static partial class PlayerLoadoutHostCheck
         }).ToArray();
         await Frames(tree, 2);
         await Drag(tree, At(library, Card(soul.Id).ShelfPosition), At(board, ReadView(overlay).Dantian));
-        var target = new BackpackPosition(9, 5);
-        var prep = new BackpackPosition(9, 4); // 右侧拼接的第一个扩展格。
+        BackpackPosition RelativeToMain(int x, int y)
+        {
+            var origin = ReadView(overlay).MainOrigin;
+            return new(origin.X + x + 1, origin.Y + y + 1);
+        }
+        // L3 的拐角是中心。右侧本体最上格在 (5,1)，它上方的扩展格在 (5,0)。
+        var target = RelativeToMain(6, 2);
+        var prep = RelativeToMain(5, 0);
         var dantian = ReadView(overlay).Dantian;
         var blocker = actor.GetAllCards().First(card => card.DefineId == "card_jin_slash");
         overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 1;
@@ -289,9 +327,11 @@ internal static partial class PlayerLoadoutHostCheck
         Click(tree.Root, At(board, prep), MouseButton.Right);
         await Frames(tree, 2);
         await Drag(tree, At(bag, Card(vital[0].Id).ShelfPosition), At(board, target));
-        await Drag(tree, At(bag, Card(vital[1].Id).ShelfPosition), At(board, new BackpackPosition(4, 2)));
+        Check(Card(vital[0].Id).IsVital && ReadView(overlay).FieldCells.Count == 31,
+            $"右侧本命物没有拼入 6 格。{overlay.GetNode<Label>("%Notice").Text}");
+        await Drag(tree, At(bag, Card(vital[1].Id).ShelfPosition), At(board, RelativeToMain(1, -1)));
         Check(vital.All(card => Card(card.Id).IsVital) && ReadView(overlay).FieldCells.Count == 37,
-            "两件本命物未分别拼接到原包。");
+            $"两件本命物未分别拼接到原包。{overlay.GetNode<Label>("%Notice").Text}");
         SaveLoadout(overlay);
         CheckPathBattle(actor, vital[0].Id, true);
         await Capture(tree, "soul-expansion.png");
@@ -354,9 +394,8 @@ internal static partial class PlayerLoadoutHostCheck
         PlayerCardLoadout? overlay = null;
         try
         {
-            var main = actor.GainCard("bp_main_8x3");
-            GongFaMgr.Instance.InstantiateFromDefine(main.Id, CultivationDefineMgr.Instance.Get(main.DefineId));
-            actor.SelectMainGongFa(main.Id);
+            var main = AddShortMethod(actor);
+            Check(actor.SelectMainGongFa(main.Id).Success, "狭长配装须先装好 8×3 测试主功法。");
             var spell = actor.GainCard("card_jin_heavy_slash");
             var scene = GD.Load<PackedScene>("res://scenes/loadout/player_card_loadout.tscn");
             PlayerCardLoadout Open()
@@ -429,10 +468,14 @@ internal static partial class PlayerLoadoutHostCheck
         Vector2 At(BackpackPosition spot) => bag.GetGlobalTransformWithCanvas() * bag.GetCellCenter(spot);
         BackpackPosition PositionOf(Card card) => ReadView(overlay).Cards.Single(item => item.Id == card.Id).ShelfPosition ??
             throw new InvalidOperationException($"{card.DisplayName} 未进入储物袋。");
-        var shapedAt = new BackpackPosition(5, 3);
-        var stackAt = new BackpackPosition(6, 3);
+        // 当前储物袋每行四格。L3 以左下拐角为中心，右上缺角单独放灵石。
+        var shapedAt = new BackpackPosition(2, 6);
+        var stackAt = new BackpackPosition(3, 5);
+        var tail = new BackpackPosition(3, 6);
         await Drag(tree, At(PositionOf(shaped)), At(shapedAt));
         await Drag(tree, At(PositionOf(stack)), At(stackAt));
+        Check(PositionOf(shaped) == shapedAt && PositionOf(stack) == stackAt,
+            $"储物袋拖放目标不符：L 形 {PositionOf(shaped)}、灵石 {PositionOf(stack)}。{overlay.GetNode<Label>("%Notice").Text}");
         SaveLoadout(overlay);
         Press(overlay.GetNode<Button>("%CloseButton"));
         await Frames(tree, 2);
@@ -443,7 +486,7 @@ internal static partial class PlayerLoadoutHostCheck
         Check(PositionOf(shaped) == shapedAt && PositionOf(stack) == stackAt, "重新打开后未恢复玩家拖动的储物袋位置。");
         var layer = tree.Root.GetNode<DetailTips>("ClientDetailTips");
         Control? Hovered() => layer.GetChildren().OfType<Control>().SingleOrDefault(panel => panel.IsVisibleInTree());
-        await HoverUntil(tree, () => At(new BackpackPosition(6, 4)),
+        await HoverUntil(tree, () => At(tail),
             () => Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName);
         Check(Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName, "L 形材料末格未命中同一物件。");
         await HoverUntil(tree, () => At(stackAt), () => Hovered()?.GetNode<Label>("%Title").Text == stack.DisplayName);
@@ -455,7 +498,7 @@ internal static partial class PlayerLoadoutHostCheck
         foreach (var category in new[] { "材料", "灵石" })
         {
             tabs.CurrentTab = Enumerable.Range(0, tabs.TabCount).Single(index => tabs.GetTabTitle(index) == category);
-            await HoverUntil(tree, () => At(new BackpackPosition(6, 4)),
+            await HoverUntil(tree, () => At(tail),
                 () => Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName);
             Check(Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName,
                 $"带两个物品词的卡应出现在{category}页。");
@@ -544,7 +587,7 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(tree, 2);
         var horizontal = cardLibrary.GetNode<HFlowContainer>("%ShapeList").GetChildren().OfType<Button>()
             .Single(button => button.TooltipText == "2");
-        await Drag(tree, horizontal.GetGlobalRect().Position + new Vector2(68, 33), At(new(1, 2)),
+        await Drag(tree, horizontal.GetGlobalRect().Position + new Vector2(68, 33), At(new(2, 1)),
             rotations: 1, rotateBeforeTarget: true);
         var tabs = editor.GetNode<TabContainer>("%DetailsTabs");
         tabs.CurrentTab = 0;
@@ -564,6 +607,8 @@ internal static partial class PlayerLoadoutHostCheck
         await Frames(tree, 2);
         catalog = TemplateCatalog.Load(sandbox);
         const string cardId = "rotation_authored_card";
+        Check(EditorDraft(editor)!.Entries.Single(item => item.CardDefineId == cardId) is
+            { Position: { X: 1, Y: 1 }, Rotation: BackpackRotation.Clockwise60 }, "首次制卡应按抓取偏移旋转后从左上角落位。");
         Check(catalog.GetCard(cardId) is { SizeShape: "2" } saved &&
             saved.GetShape(catalog.GetShape).SequenceEqual([new(0, 0), new(1, 0)]),
             "旋转制卡后再次取卡，仍从横两格的原始形状起手。");
@@ -588,10 +633,16 @@ internal static partial class PlayerLoadoutHostCheck
         search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
         await tree.ToSignal(tree.CreateTimer(.25), SceneTreeTimer.SignalName.Timeout);
         var tile = cardLibrary.GetNode<HFlowContainer>("%CardList").GetChildren().OfType<TemplateCardTile>().Single();
-        await Drag(tree, tile.GetGlobalRect().GetCenter(), At(new(4, 1)));
+        // 横两格中线是两格分界。明确抓标题，使用卡形首格作为拖动基准。
+        await Drag(tree, tile.GetGlobalRect().Position + new Vector2(25, 14), At(new(4, 1)));
+        Check(EditorDraft(editor)!.Entries.Last().Position == new BackpackPosition(4, 1),
+            $"第二张横牌未从第 4 列开始。实际 {EditorDraft(editor)!.Entries.Last().Position}，{editor.GetNode<Label>("%Status").Text}");
         await Drag(tree, At(new(5, 1)), At(new(5, 3)), rotations: 1);
-        await Drag(tree, At(new(5, 3)), At(new(5, 1)), rotations: 5);
-        await Drag(tree, At(new(5, 1)), At(new(3, 3)), rotations: 1);
+        Check(EditorDraft(editor)!.Entries.Last() is { Rotation: BackpackRotation.Clockwise60, Position: { X: 4, Y: 3 } },
+            $"模板斜牌中心应在第 4 列第 3 行。{editor.GetNode<Label>("%Status").Text}");
+        // 起拖偏移随本次抓取确定。斜牌的末格在下一行，横牌末格在右边一列。
+        await Drag(tree, At(new(4, 4)), At(new(4, 2)), rotations: 5);
+        await Drag(tree, At(new(5, 1)), At(new(4, 3)), rotations: 1);
         Check(EditorDraft(editor)!.Entries.Last().Rotation == BackpackRotation.None &&
             EditorDraft(editor)!.Entries.Last().Position == new BackpackPosition(4, 1), "模板冲突不改变原位置和朝向。");
         await Capture(tree, "template-hex.png");
@@ -634,7 +685,7 @@ internal static partial class PlayerLoadoutHostCheck
             var board = overlay.GetNode<PlayerLoadoutGrid>("%BoardGrid");
             var drawn = ReadView(overlay).Cards.Single(card => card.Id == instances[1].Id).BoardPosition!.Value;
             var tip = new BackpackPosition(drawn.X + 1, drawn.Y);
-            var destination = new BackpackPosition(tip.X, tip.Y + 2);
+            var destination = new BackpackPosition(tip.X, tip.Y + 1);
             await Drag(tree, board.GetGlobalTransformWithCanvas() * board.GetCellCenter(tip),
                 board.GetGlobalTransformWithCanvas() * board.GetCellCenter(destination), rotations: 1);
             SaveLoadout(overlay);
@@ -682,9 +733,9 @@ internal static partial class PlayerLoadoutHostCheck
     private static extern ref Vector2I[] LoadoutPreview(PlayerLoadoutGrid grid);
 
     private static async Task Drag(SceneTree scene, Vector2 source, Vector2 destination, int rotations = 0,
-        bool rotateBeforeTarget = false, bool cancel = false, Action<int>? afterTurn = null)
+        bool rotateBeforeTarget = false, bool cancel = false, Action<int>? afterTurn = null, Viewport? surface = null)
     {
-        var viewport = scene.Root;
+        var viewport = surface ?? InputSurface(scene.Root);
         Move(viewport, source, Vector2.Zero);
         Mouse(viewport, source, MouseButton.Left, true);
         var movement = (destination - source).Normalized() * 12;

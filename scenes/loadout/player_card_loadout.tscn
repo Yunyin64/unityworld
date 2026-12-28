@@ -110,7 +110,7 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="Window/Padding/Frame/Columns/Library/Heading"]
 layout_mode = 2
-theme_type_variation = &"LoadoutSection"
+theme_type_variation = &"TextHeading"
 size_flags_horizontal = 3
 horizontal_alignment = 1
 text = "功法与法术"
@@ -380,7 +380,7 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="Window/Padding/Frame/Columns/Bag/Heading"]
 layout_mode = 2
-theme_type_variation = &"LoadoutSection"
+theme_type_variation = &"TextHeading"
 size_flags_horizontal = 3
 horizontal_alignment = 1
 text = "储物袋"

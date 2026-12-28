@@ -74,16 +74,16 @@ namespace UnityWorld.Tests
                     if (mode == "space") Check(Positions(items.Single()).Count == 0 && owner.CanDeploy(items.Single()),
                         "SP 足够但必须先腾出探索的连续格");
 
-                    bool used = false;
+                    bool contestUsed = false;
                     Check(source.TryChargeMana(ElementType.Jin) && source.TryChargeMana(ElementType.Mu) &&
                         source.TryChargeMana(ElementType.Shui), "三种不同灵元可支付探索");
-                    source.ResolveScanEnd(ref used);
+                    source.ResolveScanEnd(ref contestUsed);
                     var paid = scene.ReadPresentationEvents().Single(fact =>
                         fact.Kind == StagePresentationKind.CardUsed && fact.Card?.Id == source.Id);
-                    Check(used && paid.CardUsed.Before.Count == 3 && paid.CardUsed.After.Count == 0 &&
+                    Check(!contestUsed && paid.CardUsed.Before.Count == 3 && paid.CardUsed.After.Count == 0 &&
                         source.LitCount == 0 && source.UseCount == 1 && source.ApplyCount == 1 &&
                         owner.GetReserve().Contains(source) && owner.Backpack.GetCardPosition(source.Id) == null,
-                        mode + " 正常占用发动机会并支付，部署落空也召回自身");
+                        mode + " 探索支付三份灵元但不占拼点机会，部署落空也召回自身");
                     var deployed = owner.GetField().Where(card => items.Contains(card)).ToArray();
                     Check(expected == null ? deployed.Length == 0 : deployed.SequenceEqual([expected]) &&
                         owner.Backpack.GetCardPosition(expected.Id) == landing, "先按实例抽一张，再从该牌的合法落点中抽取");

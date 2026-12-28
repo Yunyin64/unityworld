@@ -1,0 +1,15 @@
+[
+  {
+    "ID": "cond_consume_element_stacks",
+    "Tca": { "APIType": "Condition", "Weight": 1, "BlockedHooks": ["Aura"], "Multiplier": 0.75 },
+    "DisplayName": "足额消耗五行状态",
+    "Desc": "消耗{Count}层{StatusId}，则",
+    "Explain": "实际执行这一段时扣除自身状态。层数不足时不扣除，跳过后续效果。",
+    "Tags": ["Buff"],
+    "ParamDefs": [
+      { "Name": "StatusId", "Type": "String", "Value": ["Element_Buff_Jin", "Element_Debuff_Jin", "Element_Buff_Mu", "Element_Debuff_Mu", "Element_Buff_Shui", "Element_Debuff_Shui", "Element_Buff_Huo", "Element_Debuff_Huo", "Element_Buff_Tu", "Element_Debuff_Tu"], "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"] },
+      { "Name": "Count", "Type": "Int", "Value": [1, 2, 3, 4, 5] }
+    ],
+    "LuaTemplate": "ConsumeElementStacks(ctx, self.m_Owner, \"{StatusId}\", {Count}, true) > 0"
+  }
+]

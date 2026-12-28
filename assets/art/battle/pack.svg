@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="348" height="374" viewBox="0 0 348 374">
+<defs>
+<linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
+<stop stop-color="#252F44"/><stop offset=".18" stop-color="#181E2E"/><stop offset=".82" stop-color="#101521"/><stop offset="1" stop-color="#191F30"/>
+</linearGradient>
+</defs>
+<path d="M16 3H338L343 7L345 17V360L336 371H11L3 363V16Z" fill="#080B13" opacity=".78"/>
+<path d="M16 5H334L343 14V359L334 368H15L5 359V16Z" fill="url(#wash)" fill-opacity=".956" stroke="#71819E" stroke-opacity=".69" stroke-width="1.3"/>
+<path d="M21 10H327 M21 363H327 M10 23V351 M338 23V351" fill="none" stroke="#A7BBFF" stroke-opacity=".17"/>
+<g transform="translate(0 0) scale(1 1)" fill="none">
+<path d="M3 21L8 13L17 4H23M8 22L13 17L18 10H23" stroke="#B8C6E2" stroke-opacity=".56" stroke-width="1.1"/>
+<path d="M9 14L14 9L12 15Z M15 20L19 15L23 13L18 19Z" fill="#A7BBFF" fill-opacity=".79"/>
+<path d="M3 14L6 9L11 6" stroke="#A7BBFF" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<g transform="translate(348 0) scale(-1 1)" fill="none">
+<path d="M3 21L8 13L17 4H23M8 22L13 17L18 10H23" stroke="#B8C6E2" stroke-opacity=".56" stroke-width="1.1"/>
+<path d="M9 14L14 9L12 15Z M15 20L19 15L23 13L18 19Z" fill="#A7BBFF" fill-opacity=".79"/>
+<path d="M3 14L6 9L11 6" stroke="#A7BBFF" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<g transform="translate(0 374) scale(1 -1)" fill="none">
+<path d="M3 21L8 13L17 4H23M8 22L13 17L18 10H23" stroke="#B8C6E2" stroke-opacity=".56" stroke-width="1.1"/>
+<path d="M9 14L14 9L12 15Z M15 20L19 15L23 13L18 19Z" fill="#A7BBFF" fill-opacity=".79"/>
+<path d="M3 14L6 9L11 6" stroke="#A7BBFF" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+<g transform="translate(348 374) scale(-1 -1)" fill="none">
+<path d="M3 21L8 13L17 4H23M8 22L13 17L18 10H23" stroke="#B8C6E2" stroke-opacity=".56" stroke-width="1.1"/>
+<path d="M9 14L14 9L12 15Z M15 20L19 15L23 13L18 19Z" fill="#A7BBFF" fill-opacity=".79"/>
+<path d="M3 14L6 9L11 6" stroke="#A7BBFF" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+</svg>

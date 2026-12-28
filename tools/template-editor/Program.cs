@@ -107,28 +107,32 @@ Check(CardLibraryQuery.Search(cards, filter, catalog).Single().ID == "memory_onl
 filter.Keywords.Remove("FutureKeyword"); filter.Keywords.Add("RemovedKeyword"); Check(CardLibraryQuery.Reconcile(filter, cards, keywordIds, catalog).Count == 1 && !filter.Keywords.Contains("RemovedKeyword"), "刷新筛选消失提示失败。");
 filter.Clear(); filter.Element = CardLibraryFilter.NoCost;
 Check(CardLibraryQuery.Search(cards, filter, catalog).All(c => c.ManaCost.Count == 0), "无灵元需求检索错误。");
-var dantian = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "dantian-drop");
-Check(dantian.TryPlaceMainCard(catalog, "bp_main_6x5", true, out _) &&
-    dantian.GetLayout(catalog) is { Width: 6, Height: 5 }, "丹田按拖入的主功法生成 6×5 格盘");
-Check(dantian.TryAddCard(catalog, "bp_attack", new(2, 2), out _) &&
-    dantian.TryAddCard(catalog, "bp_focus", new(6, 5), out _), "在格盘就位的两张卡分别用于验证原位恢复和越界");
-string removedMain = dantian.MainEntryId!;
-Check(dantian.RemoveCard(catalog, removedMain, out _) && dantian.GetLayout(catalog) == null &&
-    dantian.Entries.Count == 2 && dantian.Entries.All(entry => entry.Position.HasValue),
-    "右键取下旧主功法，收起格盘并保留其余卡的摆位");
-Check(!dantian.TryPlaceMainCard(catalog, "bp_attack", true, out _) && dantian.MainEntryId == null && dantian.Entries.Count == 2,
-    "普通卡拖到空丹田时保留原草稿");
-Check(dantian.TryPlaceMainCard(catalog, "bp_main_8x3", true, out _) &&
-    dantian.GetLayout(catalog) is { Width: 8, Height: 3 } &&
-    dantian.Entries.Single(entry => entry.Position == null).CardDefineId == "bp_focus" &&
-    dantian.Entries.Single(entry => entry.CardDefineId == "bp_attack").Position == new BackpackPosition(2, 2),
-    "更换到 8×3 格盘后，只有越界卡进入未放置列表");
-Check(dantian.TryMoveCard(catalog, dantian.Entries.Single(entry => entry.CardDefineId == "bp_focus").EntryId, new(3, 2), out _) &&
-    dantian.TryPlaceMainCard(catalog, "Ling_XuanRui", true, out _) && dantian.Entries.Count == 3 &&
-    dantian.Entries.All(entry => entry.Position.HasValue && entry.CardDefineId != "bp_main_8x3"),
-    "将新功法直接拖到有主功法的丹田时，原主功法退出装配");
 VerifyShapes();
 Console.WriteLine($"TEMPLATE_EDITOR_DATA_OK checks={checks} templates={catalog.Npcs.Count} cards={catalog.Cards.Count} output={output}");
+
+void VerifyDantian(TemplateCatalog catalog)
+{
+    var dantian = TemplateDraft.New(catalog, NpcTypes.NpcType.Human, "dantian-drop");
+    Check(dantian.TryPlaceMainCard(catalog, "bp_main_6x5", true, out _) &&
+        dantian.GetLayout(catalog) is { Width: 6, Height: 5 }, "丹田按拖入的主功法生成 6×5 格盘");
+    Check(dantian.TryAddCard(catalog, "bp_attack", new(2, 2), out _) &&
+        dantian.TryAddCard(catalog, "bp_focus", new(6, 5), out _), "在格盘就位的两张卡分别用于验证原位恢复和越界");
+    string removedMain = dantian.MainEntryId!;
+    Check(dantian.RemoveCard(catalog, removedMain, out _) && dantian.GetLayout(catalog) == null &&
+        dantian.Entries.Count == 2 && dantian.Entries.All(entry => entry.Position.HasValue),
+        "右键取下旧主功法，收起格盘并保留其余卡的摆位");
+    Check(!dantian.TryPlaceMainCard(catalog, "bp_attack", true, out _) && dantian.MainEntryId == null && dantian.Entries.Count == 2,
+        "普通卡拖到空丹田时保留原草稿");
+    Check(dantian.TryPlaceMainCard(catalog, "bp_main_8x3", true, out _) &&
+        dantian.GetLayout(catalog) is { Width: 8, Height: 3 } &&
+        dantian.Entries.Single(entry => entry.Position == null).CardDefineId == "bp_focus" &&
+        dantian.Entries.Single(entry => entry.CardDefineId == "bp_attack").Position == new BackpackPosition(2, 2),
+        "更换到 8×3 格盘后，只有越界卡进入未放置列表");
+    Check(dantian.TryMoveCard(catalog, dantian.Entries.Single(entry => entry.CardDefineId == "bp_focus").EntryId, new(3, 2), out _) &&
+        dantian.TryPlaceMainCard(catalog, "Ling_XuanRui", true, out _) && dantian.Entries.Count == 3 &&
+        dantian.Entries.All(entry => entry.Position.HasValue && entry.CardDefineId != "bp_main_8x3"),
+        "将新功法直接拖到有主功法的丹田时，原主功法退出装配");
+}
 
 void CopyTcaDefinitions(string data)
 {
@@ -380,7 +384,22 @@ void VerifyShapes()
         .Append(new KeywordDefine { ID = "UnusedModKeyword", Script = "Fixture.Lua" })
         .Append(new KeywordDefine { ID = "FixtureMain", Script = "FixtureMain.lua", IsMain = true }).ToArray();
     File.WriteAllText(Path.Combine(data, "KeywordDefines.json"), JsonSerializer.Serialize(words));
+    // 正式 bp_main_* 仅作被动卡使用。换盘验收需要两套独立的卡牌、功法和盘面。
+    var swapBoards = new[] { Board("swap-6x5", 6, 5, 0, 0), Board("swap-8x3", 8, 3, 0, 0) };
+    string[] swapIds = ["bp_main_6x5", "bp_main_8x3"];
+    var swapCards = swapIds.Select(id => new CardDefine
+    {
+        ID = id, SizeShape = "1", Keywords = ["GongFa", "Passive"]
+    }).Concat([catalog.GetCard("bp_attack")!, catalog.GetCard("bp_focus")!]);
+    var swapMethods = swapIds.Select((id, i) => new CultivationDefine
+    {
+        ID = id, BackpackShape = swapBoards[i].ID, ScanMode = BackpackScanMode.TopDown, PathType = PracticePath.Ling
+    });
+    File.WriteAllText(Path.Combine(data, "Shape", "swap.json"), JsonSerializer.Serialize(swapBoards, TemplateJson.Options));
+    File.WriteAllText(Path.Combine(data, "Card", "swap.json"), JsonSerializer.Serialize(swapCards, TemplateJson.Options));
+    File.WriteAllText(Path.Combine(data, "Practice", "GongFa", "swap.json"), JsonSerializer.Serialize(swapMethods, TemplateJson.Options));
     var shapes = TemplateCatalog.Load(dataRoot);
+    VerifyDantian(shapes);
     var threeCells = new CardLibraryFilter { Size = 3 };
     Check(CardLibraryQuery.Search(shapes.Cards, threeCells, shapes).Select(card => card.ID).SequenceEqual(["shape-l3"]),
         "卡库按本体占格筛选，排除扩展格和未知形状");
@@ -417,6 +436,9 @@ void VerifyShapes()
     var cutBoard = shapes.GetShape("Rect5")!;
     cutBoard.Cells.Remove(new(1, -2));
     var isolatedRoot = Path.Combine(output, "shape-gap");
+    // 只复制已有文件会丢掉空的 Npc 和 Equip 目录，导致独立目录还没进入缺格检查就被拒绝。
+    foreach (string folder in Directory.EnumerateDirectories(data, "*", SearchOption.AllDirectories))
+        Directory.CreateDirectory(Path.Combine(isolatedRoot, "Data", Path.GetRelativePath(data, folder)));
     foreach (string file in Directory.EnumerateFiles(data, "*", SearchOption.AllDirectories))
     {
         string target = Path.Combine(isolatedRoot, "Data", Path.GetRelativePath(data, file));
@@ -450,10 +472,12 @@ void VerifyShapes()
     soul.NpcFields.InitStat["ShenShi"] = 10;
     Check(soul.TryAddCard(shapes, "hun_frost_mind", null, out _) && soul.SetMainCard(shapes, soul.Entries[0].EntryId, out _),
         "魂修模板可以选择主功法");
-    Check(soul.TryAddCard(shapes, "shape-l3", new(-1, 3), out _) && soul.Entries[1].IsVital &&
-        soul.MainBackpackOrigin == new BackpackPosition(4, 1), "向左拖到原主包外后归一化并认定本命");
-    Check(soul.TryAddCard(shapes, "shape-l3", new(5, 3), out _) && !soul.Entries[2].IsVital,
-        "同名卡放在主包内仍为普通卡");
+    // 三个扩展格均在原包外，最右一个与主包共边。归一化后左缘在第 5 列。
+    Check(soul.TryAddCard(shapes, "shape-l3", new(-2, 3), out _) && soul.Entries[1].IsVital &&
+        soul.MainBackpackOrigin == new BackpackPosition(5, 1), "向左拖到原主包外后归一化并认定本命");
+    // 第二个 L3 的本体和扩展格都要留在原包内。
+    Check(soul.TryAddCard(shapes, "shape-l3", new(6, 4), out var ordinaryError) && !soul.Entries[2].IsVital,
+        "同名卡放在主包内仍为普通卡。" + ordinaryError);
     Check(soul.TryAddCard(shapes, "shape-one", new(1, 1), out _), "可以向新增扩展格放入普通卡");
     string vitalId = soul.Entries[1].EntryId;
     var positions = soul.Entries.ToDictionary(entry => entry.EntryId, entry => entry.Position);
@@ -472,7 +496,8 @@ void VerifyShapes()
         validation.OccupiedSp == 8 &&
         definition.VitalItemLayout?.PlacementIndices.Single() == reloaded.Entries.FindIndex(entry => entry.EntryId == vitalId) + 1 &&
         TemplateDocumentConverter.FromDefinition(definition).Entries.Count(entry => entry.IsVital) == 1,
-        "重排、保存、重开和导出保持同名卡的本命实例、合成格及偏移");
+        "重排、保存、重开和导出保持同名卡的本命实例、合成格及偏移。" +
+        string.Join("，", validation.Issues.Select(issue => issue.Message)));
 
     var authored = new CardDefine
     {
@@ -490,7 +515,7 @@ void VerifyShapes()
     var rotatedDraft = TemplateDraft.New(afterFirst, NpcTypes.NpcType.Human, "rotation-roundtrip");
     rotatedDraft.NpcFields.InitStat["ShenShi"] = 9;
     Check(rotatedDraft.TryPlaceMainCard(afterFirst, "Ling_XuanRui", true, out _) &&
-        rotatedDraft.TryAddCard(afterFirst, savedCard.ID, new(1, 1), out _, BackpackRotation.Clockwise60) &&
+        rotatedDraft.TryAddCard(afterFirst, savedCard.ID, new(1, 2), out _, BackpackRotation.Clockwise60) &&
         rotatedDraft.TryAddCard(afterFirst, savedCard.ID, new(4, 2), out _), "模板分别记录显式旋转和原始方向");
     var rotationTemplate = TemplateDocumentConverter.ToDefinition(rotatedDraft);
     Check(rotationTemplate.InitCardPlacements.Skip(1).Select(entry => entry.Rotation).SequenceEqual([BackpackRotation.Clockwise60, BackpackRotation.None]) &&
@@ -543,7 +568,7 @@ void VerifyShapes()
             "AmountMax": 4,
             "ModPayload": { "Extra": [3, 7] }
           },
-          { "ID": "neighbor", "SizeShape": "1", "Keywords": ["Passive"] }
+          { "ID": "neighbor", "DisplayName": "同表相邻卡", "SizeShape": "1", "Keywords": ["Passive"] }
         ]
         """);
     var beforeMove = TemplateCatalog.Load(dataRoot);

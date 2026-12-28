@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://cn0ha8pxxfw0r" path="res://scripts/client/ui/exploration/ExplorationCalendar.cs" id="Calendar"]
 [ext_resource type="Texture2D" path="res://assets/presentation/textures/mist.tres" id="Fog"]
 [ext_resource type="Script" uid="uid://ctg83rl634y0f" path="res://scripts/client/exploration/ExplorationMap.cs" id="Map"]
-[ext_resource type="Theme" uid="uid://n4uiqj7xb77n" path="res://assets/presentation/themes/game.tres" id="Theme"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
 [ext_resource type="Script" uid="uid://b7t3675ehv73i" path="res://scripts/client/exploration/ExplorationTileThumbnail.cs" id="Tile"]
 [ext_resource type="Script" uid="uid://cola5td0ppent" path="res://scripts/client/ui/exploration/ExplorationView.cs" id="View"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/CharacterCell.tscn" id="CharacterCell"]
@@ -373,6 +373,7 @@ autowrap_mode = 3
 [node name="SaveDialog" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true
 title = "保存游戏"
+size = Vector2i(440, 236)
 visible = false
 transient = true
 exclusive = true
@@ -383,6 +384,7 @@ ok_button_text = "保存"
 cancel_button_text = "取消"
 
 [node name="Form" type="VBoxContainer" parent="SaveDialog"]
+offset_right = 424.0
 theme_override_constants/separation = 10
 
 [node name="Target" type="OptionButton" parent="SaveDialog/Form"]
@@ -397,6 +399,7 @@ clear_button_enabled = true
 select_all_on_focus = true
 
 [node name="Message" type="Label" parent="SaveDialog/Form"]
+custom_minimum_size = Vector2(392, 0)
 size_flags_vertical = 3
 mouse_filter = 1
 autowrap_mode = 3

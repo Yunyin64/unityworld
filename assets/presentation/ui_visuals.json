@@ -1,109 +1,461 @@
 {
     "layout": {
-        "methodAnchorY": 0.57,
-        "methodSize": 0.56,
-        "creatureHeight": 0.82
+        "creatureHeight": 0.78,
+        "methodAnchorY": 0.63,
+        "methodSize": 1.03,
+        "duelHeight": 0.131
     },
     "images": {
-        "loadout.actor": {"texture": "art/ui/loadout/cultivator.png"},
-        "loadout.method": {"texture": "art/ui/loadout/method_slot.png"},
-        "practice.field": {"texture": "art/ui/practice/field.png"},
-        "recruitment.target": {"texture": "art/ui/common/target.png"},
-        "reward.available": {"texture": "art/ui/common/available.png"},
-        "indicators": {
-            "texture": "art/ui/indicators.png",
+        "actor.shadow": {
+            "texture": "art/ui/sign/actor_shadow.png"
+        },
+        "recruitment.divider": {
+            "texture": "art/ui/sign/recruitment_divider.png"
+        },
+        "placement.valid": {
+            "texture": "art/ui/sign/placement_valid.png"
+        },
+        "map.landmark": {
+            "texture": "art/ui/sign/map_landmark.png"
+        },
+        "map.destination": {
+            "texture": "art/ui/sign/map_destination.png"
+        },
+        "map.atmosphere": {
+            "texture": "art/ui/sign/map_atmosphere.png"
+        },
+        "calendar.NewMoon": {
+            "texture": "art/ui/sign/calendar_NewMoon.png"
+        },
+        "calendar.FirstQuarter": {
+            "texture": "art/ui/sign/calendar_FirstQuarter.png"
+        },
+        "calendar.FullMoon": {
+            "texture": "art/ui/sign/calendar_FullMoon.png"
+        },
+        "calendar.LastQuarter": {
+            "texture": "art/ui/sign/calendar_LastQuarter.png"
+        },
+        "practice.field": {
+            "texture": "art/ui/sign/practice_field.png"
+        },
+        "loadout.method": {
+            "texture": "art/ui/sign/loadout_method.png"
+        },
+        "healing.aura": {
+            "texture": "art/ui/sign/healing_aura.png"
+        },
+        "healing.mote": {
+            "texture": "art/ui/sign/healing_mote.png"
+        },
+        "recruitment.target": {
+            "texture": "art/ui/sign/recruitment_target.png"
+        },
+        "shape.origin": {
+            "texture": "art/ui/sign/shape_origin.png"
+        },
+        "scan.origin": {
+            "texture": "art/ui/sign/scan_origin.png"
+        },
+        "reward.available": {
+            "texture": "art/ui/sign/reward_available.png"
+        },
+        "reward.pending": {
+            "texture": "art/ui/sign/reward_pending.png"
+        },
+        "reward.reached": {
+            "texture": "art/ui/sign/reward_reached.png"
+        },
+        "recruitment.backdrop": {
+            "texture": "art/vistas/pines.png"
+        },
+        "charge_marks": {
+            "texture": "battle/charge.png",
             "regions": {
-                "calendar.NewMoon": [0, 0, 64, 64],
-                "calendar.FirstQuarter": [64, 0, 64, 64],
-                "calendar.FullMoon": [128, 0, 64, 64],
-                "calendar.LastQuarter": [192, 0, 64, 64],
-                "contest.Zhan": [0, 64, 64, 64],
-                "contest.Da": [64, 64, 64, 64],
-                "contest.Ci": [128, 64, 64, 64],
-                "contest.SheJi": [192, 64, 64, 64],
-                "contest.Block": [0, 128, 64, 64],
-                "contest.Parry": [64, 128, 64, 64],
-                "contest.Dodge": [128, 128, 64, 64],
-                "contest.default": [192, 128, 64, 64]
+                "cost.Jin.full": [
+                    0,
+                    0,
+                    128,
+                    128
+                ],
+                "cost.Jin.empty": [
+                    128,
+                    0,
+                    128,
+                    128
+                ],
+                "cost.Mu.full": [
+                    256,
+                    0,
+                    128,
+                    128
+                ],
+                "cost.Mu.empty": [
+                    384,
+                    0,
+                    128,
+                    128
+                ],
+                "cost.Shui.full": [
+                    0,
+                    128,
+                    128,
+                    128
+                ],
+                "cost.Shui.empty": [
+                    128,
+                    128,
+                    128,
+                    128
+                ],
+                "cost.Huo.full": [
+                    256,
+                    128,
+                    128,
+                    128
+                ],
+                "cost.Huo.empty": [
+                    384,
+                    128,
+                    128,
+                    128
+                ],
+                "cost.Tu.full": [
+                    0,
+                    256,
+                    128,
+                    128
+                ],
+                "cost.Tu.empty": [
+                    128,
+                    256,
+                    128,
+                    128
+                ],
+                "cost.None.full": [
+                    256,
+                    256,
+                    128,
+                    128
+                ],
+                "cost.None.empty": [
+                    384,
+                    256,
+                    128,
+                    128
+                ]
             }
         },
-        "creature": {
-            "texture": "art/battle/poses/creature.png",
+        "technique_marks": {
+            "texture": "battle/techniques.png",
             "regions": {
-                "creature.ready": [12, 25, 600, 369],
-                "creature.guard": [625, 25, 622, 369],
-                "creature.stride": [8, 410, 640, 365],
-                "creature.gather": [653, 410, 590, 366],
-                "creature.strike": [3, 823, 622, 369],
-                "creature.down": [625, 817, 625, 369]
+                "contest.Zhan": [
+                    0,
+                    0,
+                    192,
+                    192
+                ],
+                "contest.Da": [
+                    192,
+                    0,
+                    192,
+                    192
+                ],
+                "contest.Ci": [
+                    384,
+                    0,
+                    192,
+                    192
+                ],
+                "contest.SheJi": [
+                    576,
+                    0,
+                    192,
+                    192
+                ],
+                "contest.Block": [
+                    0,
+                    192,
+                    192,
+                    192
+                ],
+                "contest.Parry": [
+                    192,
+                    192,
+                    192,
+                    192
+                ],
+                "contest.Dodge": [
+                    384,
+                    192,
+                    192,
+                    192
+                ],
+                "contest.default": [
+                    576,
+                    192,
+                    192,
+                    192
+                ]
             }
         },
-        "feedback": {
-            "texture": "art/battle/feedback.png",
+        "blade_atlas": {
+            "texture": "battle/impulses.png",
             "regions": {
-                "effect.Zhan": [0, 0, 192, 144],
-                "effect.Ci": [192, 0, 192, 144],
-                "effect.Da": [384, 0, 192, 144],
-                "effect.Block": [0, 144, 192, 144],
-                "effect.Dodge": [192, 144, 192, 144],
-                "effect.cast": [384, 144, 192, 144],
-                "effect.spark": [0, 288, 192, 144],
-                "effect.glow": [192, 288, 192, 144],
-                "effect.reward": [384, 288, 192, 144]
+                "effect.Zhan": [
+                    0,
+                    0,
+                    384,
+                    288
+                ],
+                "effect.Ci": [
+                    384,
+                    0,
+                    384,
+                    288
+                ],
+                "effect.Da": [
+                    768,
+                    0,
+                    384,
+                    288
+                ],
+                "effect.Block": [
+                    0,
+                    288,
+                    384,
+                    288
+                ],
+                "effect.Parry": [
+                    384,
+                    288,
+                    384,
+                    288
+                ],
+                "effect.Dodge": [
+                    768,
+                    288,
+                    384,
+                    288
+                ],
+                "effect.default": [
+                    0,
+                    576,
+                    384,
+                    288
+                ],
+                "effect.SheJi": [
+                    384,
+                    576,
+                    384,
+                    288
+                ],
+                "effect.landing": [
+                    768,
+                    576,
+                    384,
+                    288
+                ]
             }
         },
-        "costs": {
-            "texture": "art/ui/costs.png",
+        "light_atlas": {
+            "texture": "battle/lights.png",
             "regions": {
-                "cost.Jin.full": [0, 0, 32, 32],
-                "cost.Mu.full": [32, 0, 32, 32],
-                "cost.Shui.full": [64, 0, 32, 32],
-                "cost.Huo.full": [96, 0, 32, 32],
-                "cost.Tu.full": [128, 0, 32, 32],
-                "cost.None.full": [160, 0, 32, 32],
-                "cost.Jin.empty": [0, 32, 32, 32],
-                "cost.Mu.empty": [32, 32, 32, 32],
-                "cost.Shui.empty": [64, 32, 32, 32],
-                "cost.Huo.empty": [96, 32, 32, 32],
-                "cost.Tu.empty": [128, 32, 32, 32],
-                "cost.None.empty": [160, 32, 32, 32],
-                "placement.valid": [0, 64, 32, 32],
-                "reward.pending": [32, 64, 32, 32],
-                "reward.reached": [64, 64, 32, 32]
+                "effect.glow": [
+                    0,
+                    0,
+                    320,
+                    320
+                ],
+                "effect.spark": [
+                    320,
+                    0,
+                    320,
+                    320
+                ],
+                "effect.cast": [
+                    0,
+                    320,
+                    320,
+                    320
+                ],
+                "effect.reward": [
+                    320,
+                    320,
+                    320,
+                    320
+                ]
             }
         },
-        "map": {
-            "texture": "art/ui/exploration/markers.png",
-            "regions": {"map.landmark": [0, 0, 64, 64], "map.destination": [64, 0, 64, 64], "map.atmosphere": [128, 0, 64, 64]}
+        "creature.ready": {
+            "texture": "art/characters/creature/ready.png"
         },
-        "recruitment.backdrop": {"texture": "art/battle/moon_gate_arena.png"},
-        "scan.origin": {"texture": "art/ui/icons/scan_origin.png"}
+        "creature.guard": {
+            "texture": "art/characters/creature/guard.png"
+        },
+        "creature.stride": {
+            "texture": "art/characters/creature/stride.png"
+        },
+        "creature.gather": {
+            "texture": "art/characters/creature/gather.png"
+        },
+        "creature.strike": {
+            "texture": "art/characters/creature/strike.png"
+        },
+        "creature.down": {
+            "texture": "art/characters/creature/down.png"
+        },
+        "loadout.actor": {
+            "texture": "art/characters/meditation.png"
+        }
     },
     "sceneImages": {
-        "arena": {"texture": "art/battle/moon_gate_arena_wide.png"},
-        "cell_preview": {"texture": "art/exploration/character_cell/grassland.png"},
-        "cultivator": {"texture": "art/ui/loadout/cultivator.png"},
-        "dust": {"texture": "art/icons/mana/mana_dust.png"},
-        "first_face": {"texture": "art/battle/poses/swordsman_face.png"},
-        "home": {"texture": "art/backgrounds/qinglan_arena.png"},
-        "log": {"texture": "art/ui/combat_log_panel.png", "region": [0, 61, 2172, 598]},
-        "menu_info": {"texture": "art/exploration/character_cell/info.png"},
-        "menu_zifu": {"texture": "art/exploration/character_cell/zifu.png"},
-        "mist": {"texture": "art/exploration/backgrounds/gray_fog.png"},
-        "mountains": {"texture": "art/battle/moon_gate_mountain_panorama.png"},
-        "pack": {"texture": "art/ui/backpack_base.png", "region": [0, 0, 1122, 1402]},
-        "portrait": {"texture": "art/characters/jade_swordsman.png", "region": [450, 260, 480, 445]},
-        "seated": {"texture": "art/exploration/character_cell/meditating_cultivator.png"},
-        "second_face": {"texture": "art/battle/poses/pyromancer_face.png"},
-        "sky": {"texture": "art/battle/moon_gate_sky_plate.png"},
-        "stats": {"texture": "art/ui/character_stats_panel.png", "region": [48, 107, 2077, 503]},
-        "preview_background": {"texture": "art/backgrounds/qinglan_arena.png", "region": [0, 0, 1672, 941]},
-        "preview_gourd": {"texture": "art/icons/artifacts/spirit_gourd.png", "region": [160, 56, 891, 1161]},
-        "preview_sword": {"texture": "cards/jade_sword.png", "region": [495, 4, 264, 1245]},
-        "preview_talisman": {"texture": "art/icons/artifacts/fire_talisman.png", "region": [179, 14, 961, 1232]},
-        "preview_bell": {"texture": "art/icons/artifacts/bronze_bell.png", "region": [121, 70, 1117, 1087]},
-        "preview_pyromancer_face": {"texture": "art/characters/crimson_cultivator.png", "region": [205, 200, 500, 460]},
-        "preview_swordsman": {"texture": "art/characters/jade_swordsman.png", "region": [58, 157, 1183, 991]},
-        "preview_pyromancer": {"texture": "art/characters/crimson_cultivator.png", "region": [44, 78, 1201, 1118]}
+        "home": {
+            "texture": "art/vistas/gate.png"
+        },
+        "cell_preview": {
+            "texture": "art/vistas/pines.png"
+        },
+        "mist": {
+            "texture": "art/vistas/glacier.png"
+        },
+        "menu_info": {
+            "texture": "art/exploration/character_cell/info.png"
+        },
+        "menu_zifu": {
+            "texture": "art/exploration/character_cell/zifu.png"
+        },
+        "inscription": {
+            "texture": "art/ui/sign/title.png"
+        },
+        "arena": {
+            "texture": "battle/terrace.png"
+        },
+        "sky": {
+            "texture": "battle/clouds.png"
+        },
+        "mountains": {
+            "texture": "battle/horizon.png"
+        },
+        "preview_background": {
+            "texture": "battle/terrace.png"
+        },
+        "preview_gourd": {
+            "texture": "battle/relics.png",
+            "region": [
+                131,
+                19,
+                384,
+                589
+            ]
+        },
+        "preview_sword": {
+            "texture": "battle/relics.png",
+            "region": [
+                845,
+                0,
+                192,
+                621
+            ]
+        },
+        "preview_talisman": {
+            "texture": "battle/relics.png",
+            "region": [
+                150,
+                628,
+                343,
+                594
+            ]
+        },
+        "preview_bell": {
+            "texture": "battle/relics.png",
+            "region": [
+                715,
+                625,
+                455,
+                602
+            ]
+        },
+        "dust": {
+            "texture": "battle/elements.png",
+            "region": [
+                1054,
+                548,
+                400,
+                400
+            ]
+        },
+        "pack": {
+            "texture": "battle/pack.png"
+        },
+        "stats": {
+            "texture": "battle/stats.png"
+        },
+        "log": {
+            "texture": "battle/log.png"
+        },
+        "first_face": {
+            "texture": "art/characters/traveller.png",
+            "region": [
+                242,
+                0,
+                280,
+                280
+            ]
+        },
+        "second_face": {
+            "texture": "art/characters/traveller.png",
+            "region": [
+                742,
+                8,
+                282,
+                282
+            ]
+        },
+        "portrait": {
+            "texture": "art/characters/traveller.png",
+            "region": [
+                242,
+                0,
+                280,
+                280
+            ]
+        },
+        "preview_pyromancer_face": {
+            "texture": "art/characters/traveller.png",
+            "region": [
+                742,
+                8,
+                282,
+                282
+            ]
+        },
+        "preview_pyromancer": {
+            "texture": "art/characters/traveller.png",
+            "region": [
+                627,
+                0,
+                627,
+                1254
+            ]
+        },
+        "preview_swordsman": {
+            "texture": "art/characters/traveller.png",
+            "region": [
+                0,
+                0,
+                627,
+                1254
+            ]
+        },
+        "cultivator": {
+            "texture": "art/characters/meditation.png"
+        },
+        "seated": {
+            "texture": "art/characters/meditation.png"
+        },
+        "empty_save": {
+            "texture": "art/ui/sign/seal.png"
+        }
     }
 }

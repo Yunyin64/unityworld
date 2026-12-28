@@ -34,17 +34,6 @@ VALUE_NAMES = {
     "AmountMaxAdd": "数量上限", "Ci_Changed": "刺击强化", "Zhan_DamageIn_Changed": "斩击抗性",
     "Deflection": "卸力", "Armor": "护甲",
 }
-CONDITION_EVENTS = {
-    "cond_check_contest_outcome": {"OnContestOverflow"},
-    "cond_was_card_used_on_side": {"OnUse"},
-    "cond_was_card_displaced": {"OnCardDisplaced"},
-    "cond_check_mana_charged": {"OnManaCharged"},
-    "cond_check_wound_event": {"OnWoundGained", "OnWoundHealed"},
-    "cond_check_mana_used": {"OnManaUsed"},
-    "cond_check_element_stack_change": {"OnElementStackChanged"},
-    "cond_card_moved_into_side": {"OnCardDisplaced"},
-    "cond_check_shield_exhaustion": {"OnShieldExhausted"},
-}
 ENEMY_DOMAINS = {"Target", "TargetAll", "TargetRandom"}
 
 
@@ -100,6 +89,24 @@ def draw_pool(rng, pool, count, label):
     return rng.choices(entries, weights=weights, k=count)
 
 
+def bind_condition_choices(data, conditions):
+    # 与 ConditionDefineMgr 共用定义来源。抽取仍写 ID，卡面读显示名。
+    catalogs = {}
+    for entry, _ in conditions:
+        for param in entry.get("paramdefs", []):
+            kind = param["Type"]
+            if kind == "StageNpcFlag" and kind not in catalogs:
+                flags = next(row["ListValue"] for row in read_json(data / "GlobalSetting.json")
+                             if row["Key"] == "StageNpcFlags")
+                catalogs[kind] = [item for item in flags if item["Type"] == "Long"]
+            if kind == "CardDefine" and kind not in catalogs:
+                cards = (item for path in sorted((data / "Card").glob("*.json")) for item in read_json(path))
+                catalogs[kind] = sorted(cards, key=lambda card: (card["DisplayName"], card["ID"]))
+            if kind in catalogs:
+                param["Value"] = [item["ID"] for item in catalogs[kind]]
+                param["Labels"] = [item["DisplayName"] for item in catalogs[kind]]
+
+
 def parameter_options(entry):
     options = {}
     for param in entry.get("paramdefs", []):
@@ -125,7 +132,7 @@ def render_entry(entry, values, card_anchor=False):
         json.dumps(value) if isinstance(value, bool) else "−X" if value < 0 else "X"
         for name, value in values.items()
     }
-    if entry.get("luatemplate", "").startswith("AddNpcBuff("):
+    if entry.get("luatemplate", "").startswith("AddNpcBuff(") or entry["tca"]["APIType"] in {"Scale", "Condition"}:
         # Buff 名称和时长标签直接接入描述，数值强度仍用 X 展示。
         for param in entry.get("paramdefs", []):
             name = param["Name"]
@@ -171,7 +178,9 @@ def render_entry(entry, values, card_anchor=False):
         description = description.replace("，0轮表示本场", "")
     if values.get("StatId") == "HpMax":
         description = "{Domain}生命上限提高 X 点"
-    return node, description.format_map(display_values)
+    if label == "scale_resource" and values["Resource"] == "SP":
+        display_values["Mode"] = {"Current": "每占用", "Missing": "每剩余", "Max": "上限每有"}[values["Mode"]]
+    return node, description.replace("?}", "}").format_map(display_values)
 
 
 def tags_conflict(left, right):
@@ -181,10 +190,17 @@ def tags_conflict(left, right):
     )
 
 
+def permits_event(trigger, entry):
+    required = entry["tca"].get("RequiresEvent", "None")
+    if required == "None":
+        return True
+    return trigger["id"] != "trigger_none" and (
+        required != "SourceCard" or trigger["tca"].get("SourceCard", "None") != "None")
+
+
 def condition_fits(trigger, condition):
     event = trigger["id"]
-    required = CONDITION_EVENTS.get(condition["id"])
-    if required is not None and event not in required:
+    if not permits_event(trigger, condition):
         return False
     if condition["id"] == "cond_check_consume_count" and event not in {"trigger_none", "OnUse"}:
         return False
@@ -196,8 +212,16 @@ def action_fits(event, condition, action, params, selected_domain):
     domain = params.get("Domain")
     card_domain = params.get("CardDomain")
     target_is_enemy = (selected_domain if domain == "Selected" else domain) in ENEMY_DOMAINS
-    if action["tca"]["APIType"] in {"Contest", "Aura"} and event != "trigger_none":
+    ending = action["tca"]["APIType"]
+    triggered = event != "trigger_none"
+    if triggered and (ending == "Aura" or ending == "Contest" and condition["tca"]["APIType"] not in (None, "Condition")):
         return False
+    hook = event if triggered else action["tca"].get("Hook", "Apply" if ending == "Action" else ending).format_map(params)
+    for entry in (condition, action):
+        allowed = entry["tca"].get("AllowedHooks", [])
+        blocked = entry["tca"].get("BlockedHooks", [])
+        if (allowed and hook not in allowed and ending not in allowed) or hook in blocked or ending in blocked:
+            return False
     has_card_selection = condition["tca"]["APIType"] == "Scope"
     uses_selected_cards = "Selected" in (domain, card_domain)
     if has_card_selection != uses_selected_cards:
@@ -206,6 +230,8 @@ def action_fits(event, condition, action, params, selected_domain):
         # 计数要传给明确的数值参数，例如光环的 Delta。
         if type(params.get(action["tca"].get("ScaleParam"))) not in (int, float):
             return False
+    elif action["tca"].get("ScaleParam"):
+        return False
     # 用角色归属明确改哪一方。两名参战者的 A/B 索引只用于原始预览。
     if domain in {"ContestA", "ContestB"}:
         return False
@@ -269,7 +295,7 @@ def compatible_actions(trigger, condition, selected_domain, action_options):
     pool = []
     available_params = {}
     for action, weight, options in action_options:
-        if tags_conflict(action, trigger) or tags_conflict(action, condition):
+        if not permits_event(trigger, action) or tags_conflict(action, trigger) or tags_conflict(action, condition):
             continue
         legal = []
         for values in product(*options.values()):
@@ -287,6 +313,7 @@ def sample(data, count, seed, raw=False):
     # 旧实验先抽触发，再抽条件和动作。“无额外触发”的 34 份只属于这套抽样。
     triggers.append(({"id": "trigger_none"}, 34))
     conditions = load_typed_pool(sorted((data / "Condition").glob("*.json")), ("Condition", "Scope", "Scale"))
+    bind_condition_choices(data, conditions)
     actions = load_typed_pool(sorted((data / "Action").glob("*.json")), ("Action", "Contest", "Aura"))
 
     rng = random.Random(seed)
@@ -324,7 +351,7 @@ def sample(data, count, seed, raw=False):
             trigger_desc = "本卡耗尽时"
         if not raw and trigger["id"] == "OnUse" and condition["id"] == "cond_check_consume_count":
             trigger_desc = "此卡发动后"
-        description = "，".join(part for part in (trigger_desc, condition_desc, action_desc) if part)
+        description = "，".join(part for part in (trigger_desc, condition_desc, action_desc) if part).replace("则，", "则")
         results.append(
             f"{number:03} {shape} [{typed_shape}] | {trigger_node} | {condition_node} | {action_node} | {description}"
         )

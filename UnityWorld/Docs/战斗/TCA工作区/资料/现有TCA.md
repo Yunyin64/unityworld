@@ -14,7 +14,7 @@
 
 ## T · 触发与生命周期
 
-主线主动牌在末格判断发动。每名角色每批只有一张拼点牌能提交，其他牌逐张判断。普通事件监听可执行脚本。整卡事件发动与瞬发规则见[本机响应制卡](玩法与接口索引.md#响应制卡)。
+当前工作树里，每名角色每批只有一次扫描出招机会。多张响应牌可以从同一事件独立提交拼点，按既有事件顺序处理。整卡事件发动与瞬发规则见[响应制卡](玩法与接口索引.md#响应制卡)。
 
 [主线触发配置](https://github.com/Yunyin64/unityworld/tree/609bb2ebf00edac813e080134fad2af98bf8955f/UnityWorld/Data/Trigger) · [卡牌 Use、Apply、Tick 和事件接收](../../../../Scripts/Game/Domain/Stage/StageCard/StageCard.cs) · [待发和对拼](../../../../Scripts/Game/Domain/Combat/Contest/StageNpcContest.cs) · [补灵和 MP](../../../../Scripts/Game/Domain/Stage/StageNpc/StageNpcManaFunc.cs) · [战斗事件队列](../../../../Scripts/Game/Domain/Stage/StageEvents.cs)
 
@@ -26,11 +26,11 @@
 | --- | --- | --- | --- |
 | OnBattleStart | 初始在场卡逐张入场后、首轮前，全场一次。蛇皮等五张现行材料被动监听 | 全局事件，取监听牌自己的主人结算 | [CombatStage.BeginOpeningRounds](../../../../Scripts/Game/Domain/Combat/CombatStage/CombatStage.cs) · [蛇皮](../../../../Data/Card/Lua/card_monster_shepi.lua) · [效果迁移](../../../../Scripts/Tests/EffectMigrationTests.cs) |
 | OnCardEnter | 初始每张在场卡、成功部署和战中新卡（含伤势）实际进入场上后各广播一次 | Caster（入场卡主人）、SourceCard（入场卡） | [NotifyCardEnteredField](../../../../Scripts/Game/Domain/Stage/StageEvents.cs) · [效果迁移](../../../../Scripts/Tests/EffectMigrationTests.cs) |
-| OnUse | 末格成功支付后。法宝先激活或续期。事件携带发动时的占格快照，普通被动监听不计使用 | Caster、SourceCard | [StageCard.Use、Apply](../../../../Scripts/Game/Domain/Stage/StageCard/StageCard.cs) |
+| OnUse | 扫描或响应成功用卡，保留发动时占格。可在配对前检查实际出招 | Caster、SourceCard，出招时还带 `ContestType`、`IsAttack` | [StageCard.Use](../../../../Scripts/Game/Domain/Stage/StageCard/StageCard.cs) |
 | OnApply | 卡自身 Apply 与词条回调完成后 | Caster、SourceCard | [StageCard.Use、Apply](../../../../Scripts/Game/Domain/Stage/StageCard/StageCard.cs) |
 | OnAttack | 非平局正式配对的攻击侧（含败方）。有有效目标的待发攻击直击和未配对射击也派发，在伤害入队前 | Caster、SourceCard | [ResolveContest、ResolveUnpairedContest](../../../../Scripts/Game/Domain/Combat/Contest/StageNpcContest.cs) · [射击回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnDefend | 非平局对拼的防御侧，含败方 | Caster、SourceCard | [ResolveContest、Straight](../../../../Scripts/Game/Domain/Combat/Contest/StageNpcContest.cs) |
-| OnStraight | 后招催出或轮末时，待发向有效对手单方结算，含防御收招。未配对射击走 OnAttack | Caster、SourceCard、`ContestType`（字符串） | [Straight、ResolveUnpairedContest](../../../../Scripts/Game/Domain/Combat/Contest/StageNpcContest.cs) · [射击与后招回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
+| OnStraight | 对有效目标的攻击未正式配对时触发一次，含射击。防御收招不触发 | Caster、SourceCard、`ContestType`、`ContestData` | [直击](../../../../Scripts/Game/Domain/Combat/Contest/StageNpcContest.cs) · [射击与后招回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnPreContest | 候选双方已确定、尚未取槽和结算。`ctx:CancelContest()` 取消本次候选，取消后双方仍可参与其他候选 | Caster、SourceCard 取 A 方。ContestA/B、ContestCardA/B、ContestTypeA/B、ContestAIsDefense、ContestBIsDefense | [TryContestPair](../../../../Scripts/Game/Domain/Combat/CombatStage/CombatStageEvents.cs) · [火射击及弓招共用的 SheJi 词条](../../../../Data/LuaScripts/Keywords/Contest_SheJi.lua) · [配对回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnContest | 双方实际配对，读取最终点数前。含射击对防御与平局 | Caster、SourceCard 取 A 方，另带 ContestA、ContestB、ContestCardA、ContestCardB、ContestTypeA、ContestTypeB | [ResolveContest](../../../../Scripts/Game/Domain/Combat/Contest/StageNpcContest.cs) · [射击回归](../../../../Scripts/Tests/TcaAlignmentTests.ShotScheduling.cs) |
 | OnRoundStart | 本方首轮或新一轮开始，在供能和基础补灵之前 | Caster、Round | [BeginBackpackRound](../../../../Scripts/Game/Domain/Stage/StageNpc/StageNpcRoundFunc.cs) |
@@ -81,6 +81,13 @@
 | OnDeath | 敌人死亡时触发。当前已接入的是伤势和败退结算 |
 
 ## C · 判断与选目标
+
+当前工作树补充了下列素材，档位和 Lua 表达式以链接内的配置为准。
+
+- [本次用卡是否攻击](../../../../Data/Condition/Condition_Base_Contest.json)只接 `OnUse`。用实际出招筛选，可在对方出手时响应格挡。
+- [定量消耗](../../../../Data/Condition/Condition_Ling_ConsumeElementStatus.json)不足时不扣层。[按量消耗](../../../../Data/Condition/Scale_Ling_ConsumeElementStatus.json)取实付层数，99 表示全部。两者只消耗自身状态，禁止接光环。
+- [资源缩放](../../../../Data/Condition/Scale_Base_Resource.json)取自身或对手的 HP、MP、SP 当前值、缺失值或最大值。可接[五行伤害光环](../../../../Data/Action/Aura_Base_Damage.json)。[五行亲和光环](../../../../Data/Action/Aura_Ling_Affinity.json)用所选五行展开属性回调名，例如 `OnModifierStatAffinityHuo`。
+- 普通与缩放动作分别配置档位、分数和权重。缩放动作通过 `ScaleParam` 指定增量参数，覆盖灵盾、五行状态、加减速、充能、生成与填充灵元、回血和回蓝。
 
 **本机候选，未计入主线 23 项。** 「本卡刚充满」用 [cond_this_card_filled](../../../../Data/Condition/Condition_Ling_Mana.json)。手选「灵元充入时」并指定「自己」，再选此条件。它比较本次接收卡与当前卡实例，并复用 `CheckManaCharged` 的充满标志。具体主词如何读取该条件见[响应制卡](玩法与接口索引.md#响应制卡)。
 

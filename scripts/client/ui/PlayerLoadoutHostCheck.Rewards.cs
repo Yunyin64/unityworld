@@ -42,7 +42,8 @@ internal static partial class PlayerLoadoutHostCheck
             var oldCard = actor.GainCard(PickerOldCard);
             var scene = GD.Load<PackedScene>("res://scenes/loadout/player_card_loadout.tscn");
             overlay = scene.Instantiate<PlayerCardLoadout>();
-            home.AddChild(overlay);
+            // 独立选牌用例与固定详情同属窗口，这样 40 层的选牌遮罩能覆盖 30 层的详情。
+            home.GetWindow().AddChild(overlay);
             overlay.Open(actor);
             await Frames(tree, 3);
 
@@ -264,9 +265,12 @@ internal static partial class PlayerLoadoutHostCheck
     {
         var tree = overlay.GetTree();
         var method = CultivationDefineMgr.Instance.Get("Ling_WuXinLunZhuan");
+        // 上个用例保留了矩形盘角落的卡，换到六边形盘前先把它收回。
+        var previous = actor.GetAllCards().Single(c => c.DefineId == PickerOldCard);
+        Check(actor.UnassignCard(previous.Id).Success, "收回前一轮用于验证保存的卡");
         CultivationMgr.Instance.AddCultivation(actor, method.ID, method.Points[2].Threshold);
         var book = actor.GetAllSlots().Single(item => item.DefineId == method.ID);
-        actor.SelectMainGongFa(book.Id);
+        Check(actor.SelectMainGongFa(book.Id).Success, "同阈值测试须先装上五行轮转功");
         // 模拟同阈值的第一项已经发放且该法术已离手，只补领另一项。
         Check(book.TryClaimReward(actor, 2, method.Points[2].RefId), "独立领取第一张固定卡");
         int? prior = book.GetRewards()!.GetGrantedCardId(2);
@@ -278,7 +282,8 @@ internal static partial class PlayerLoadoutHostCheck
             new Vector2(marks.Size.X * method.Points[i].Threshold / method.MaxPoint, 6);
         int held = actor.GetAllCards().Count;
         await HoverUntil(tree, () => At(2), () => RewardTipText(marks).Contains("灵盾术"));
-        Check(RewardTipText(marks).Contains("已领取") && RewardTipText(marks).Contains("待领取"), "部分已领仍有同一入口");
+        Check(RewardTipText(marks).Contains("已领取") && RewardTipText(marks).Contains("待领取"),
+            $"部分已领仍有同一入口，实际提示 {RewardTipText(marks)}，命中 {tree.Root.GuiGetHoveredControl()?.GetPath()}");
         Click(tree.Root, At(2));
         Click(tree.Root, At(2));
         var after = book.GetRewards()!;

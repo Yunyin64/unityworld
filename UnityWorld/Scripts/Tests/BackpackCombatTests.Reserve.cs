@@ -106,9 +106,10 @@ namespace UnityWorld.Tests
                 fighter.Backpack.ManaDustEnabled = true;
                 var opponent = scene.GetCombatants()[b.Id];
                 var anchors = opponent.Backpack.FindPlacementAnchors(corner.BaseData.Shape, StageCardSlideType.Random, []);
-                Check(anchors.Contains(new(5, 1)) && !anchors.Contains(new(5, 2)), "L3 落在奇数行时右端多出一列");
+                // L3 现在以拐角为中心。上端同为内部第 4 列，下排中心随奇偶行从第 4 列移到第 5 列。
+                Check(anchors.Contains(new(5, 2)) && !anchors.Contains(new(6, 3)), "L3 上端落在奇数行时右端多出一列");
                 opponent.Backpack.PlaceMana(new(1, 1), ElementType.Jin);
-                Check(opponent.TryDeploy(opponent.GetReserve().Single(), new(1, 2)) &&
+                Check(opponent.TryDeploy(opponent.GetReserve().Single(), new(2, 3)) &&
                     opponent.Backpack.Mana.ContainsKey(new(1, 1)) &&
                     opponent.Backpack.GetCardCells(corner.Id).SequenceEqual([new(0, 1), new(1, 2), new(2, 2)]),
                     "异形按实际行落位，缺角的普通灵元保留");

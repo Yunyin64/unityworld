@@ -1,8 +1,7 @@
-[gd_resource type="AtlasTexture" format=3]
+[gd_resource type="CanvasTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/ui/battle/combat_log_panel.png" id="Source"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/log.svg" id="Source"]
 
 [resource]
-resource_name = "art/ui/combat_log_panel.png"
-atlas = ExtResource("Source")
-region = Rect2(0, 61, 2172, 598)
+resource_name = "battle/log.png"
+diffuse_texture = ExtResource("Source")

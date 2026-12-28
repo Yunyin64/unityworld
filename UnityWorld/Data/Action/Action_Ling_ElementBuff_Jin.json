@@ -26,5 +26,33 @@
       { "Name": "Count", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Jin\", true, {Count})"
+  },
+  {
+    "ID": "action_add_jin_buff_scaled",
+    "Tca": { "APIType": "Action", "Weight": 1, "ScaleParam": "Count" },
+    "DisplayName": "锐意（可缩放）",
+    "Desc": "{Domain}获得{Count}层锐意",
+    "Explain": "给{Domain}附加{Count}层锐意(金增益)",
+    "Tags": ["灵元", "Buff", "金"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [2] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Jin\", false, {Count})"
+  },
+  {
+    "ID": "action_add_jin_debuff_scaled",
+    "Tca": { "APIType": "Action", "Weight": 1, "ScaleParam": "Count" },
+    "DisplayName": "出血（可缩放）",
+    "Desc": "{Domain}获得{Count}层出血",
+    "Explain": "给{Domain}附加{Count}层出血(金减益)",
+    "Tags": ["灵元", "Debuff", "金"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [-1, 1] },
+      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [2] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Jin\", true, {Count})"
   }
 ]

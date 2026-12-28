@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.World;
@@ -299,6 +300,8 @@ public static partial class NpcMovementTests
                 practice.UsageCount == 0 && train.ElapsedWeeks == 0, "空丹田不录制、不耗时、不消耗行为");
             var book = player.GetAllSlots().Single();
             Check(player.SelectMainGongFa(book.Id).Success, "保存开局主功法");
+            // 这里验证跨年完整时序。给闭关中新增的伤势留出空间，避免提前收功。
+            player.Stats.AddModifier("SpMax", StatModifier.Override(19, "完整闭关验收"));
             PracticeStage recorded = null;
             long sequence = 0;
             var run = BehaviorMgr.Instance.RunPractice(player, practice.Id, frame =>

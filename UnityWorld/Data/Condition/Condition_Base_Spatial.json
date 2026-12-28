@@ -15,7 +15,7 @@
   },
   {
     "ID": "cond_was_card_used_on_side",
-    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnUse"], "Multiplier": 0.5 },
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedHooks": ["OnUse"], "Multiplier": 0.5 },
     "DisplayName": "某方位匹配卡发动时",
     "Desc": "若发动卡是与本卡{Direction}的{Keyword}",
     "Explain": "按发动时的占格判断，与本卡{Direction}的{Keyword}发动时满足",
@@ -29,7 +29,7 @@
   },
   {
     "ID": "cond_was_card_displaced",
-    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedTriggers": ["OnCardDisplaced"], "Multiplier": 0.5 },
+    "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedHooks": ["OnCardDisplaced"], "Multiplier": 0.5 },
     "DisplayName": "本卡被位移时",
     "Desc": "若发生位移的是本卡",
     "Explain": "位移事件中被移动的卡是本卡",
@@ -40,7 +40,7 @@
   },
   {
     "ID": "cond_card_moved_into_side",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnCardDisplaced"], "Multiplier": 0.5 },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedHooks": ["OnCardDisplaced"], "Multiplier": 0.5 },
     "DisplayName": "入阵时",
     "Desc": "若{Keyword}因滑移新进入本卡{Direction}处",
     "Explain": "{Keyword}因本次滑移才与本卡{Direction}。移动前已经满足时不触发。进阶内容，有调整可能",

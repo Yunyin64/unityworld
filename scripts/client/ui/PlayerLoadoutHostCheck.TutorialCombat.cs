@@ -6,6 +6,7 @@ using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 using UnityWorld.Game.World;
+using Xianxia.Client.Battle;
 using Xianxia.Client.Exploration;
 using Xianxia.Client.UI.Exploration;
 
@@ -28,7 +29,6 @@ internal static partial class PlayerLoadoutHostCheck
             Press(home.GetNode<Button>("%NewGame"));
             await tree.ToSignal(tree, SceneTree.SignalName.SceneChanged);
             await Frames(tree, 4);
-            if (DisplayServer.GetName() == "headless") tree.Root.NotifyMouseEntered();
             var view = (ExplorationView)tree.CurrentScene;
             var map = view.GetNode<ExplorationMap>("%LocalMap");
             if (skip)
@@ -44,6 +44,9 @@ internal static partial class PlayerLoadoutHostCheck
             var card = group.GetNode<Control>("%Row").GetChildren().OfType<BehaviorCardView>()
                 .Single(v => v.Card.DefineId == "Behavior_explore");
             var actor = NpcMgr.Instance.GetById(card.Card.OwnerId);
+            // 独立败退样本只给主功法留空间，第一张伤势就能触发真实败退。
+            bool defeat = OS.GetCmdlineUserArgs().Contains("--combat-defeat");
+            if (defeat) actor.Stats.AddModifier("SpMax", StatModifier.Override(1, "tutorial-defeat"));
             var world = WorldTime.CurrentDate;
             var train = TrainMgr.Instance.GetByNpcId(actor.Id)!;
             Check(train.NpcId == actor.Id && train.CurrentDate == new WorldDate(0) && train.ElapsedWeeks == 0,
@@ -127,8 +130,14 @@ internal static partial class PlayerLoadoutHostCheck
                     var book = selection.Cards.Single(c => c.DefineId == "Ling_WuXinLunZhuan");
                     var shelf = loadout.GetNode<PlayerLoadoutGrid>("%LibraryGrid");
                     var board = loadout.GetNode<PlayerLoadoutGrid>("%BoardGrid");
-                    await Drag(tree, shelf.GetGlobalTransformWithCanvas() * shelf.GetCellCenter(book.ShelfPosition!.Value),
-                        board.GetGlobalTransformWithCanvas() * board.GetCellCenter(selection.Dantian));
+                    await Capture(tree, "tutorial-loadout-before.png");
+                    // 录制战斗画面时可由紫府自己的放置入口准备同一份草稿。交互验收仍完整走原生拖放。
+                    if (OS.GetCmdlineUserArgs().Contains("--combat-capture"))
+                        loadout.Place(book.Id, selection.Dantian, "board", BackpackRotation.None, main: true);
+                    else
+                        await Drag(tree, shelf.GetGlobalTransformWithCanvas() * shelf.GetCellCenter(book.ShelfPosition!.Value),
+                            board.GetGlobalTransformWithCanvas() * board.GetCellCenter(selection.Dantian), surface: shelf.GetViewport());
+                    await Capture(tree, "tutorial-loadout-after.png");
                     SaveLoadout(loadout);
                 }
                 Press(loadout.GetNode<Button>("%CloseButton"));
@@ -138,16 +147,40 @@ internal static partial class PlayerLoadoutHostCheck
                     SameTrain() && ReferenceEquals(train.Opponent, prepared), "整备返回同一准备页和原对手，只使用正式构筑");
             }
             await Capture(tree, "tutorial-combat-ready.png");
+            string? clip = ObserverSessionOutput.Argument("--combat-clip=");
+            int frame = 0;
+            async Task Film(int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    await tree.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                    using var image = tree.Root.GetTexture().GetImage();
+                    Check(image.SaveJpg(System.IO.Path.Combine(clip!, $"frame-{frame++:D4}.jpg"), .96f) == Error.Ok,
+                        "战斗演出逐帧写出失败");
+                }
+            }
+            if (clip != null) await Film(55);
+            var playerBoard = prep.GetNode<BackpackView>("Body/Sides/Player/Board");
+            var enemyBoard = prep.GetNode<BackpackView>("Body/Sides/Opponent/Board");
+            var playerStart = playerBoard.GetGlobalRect().GetCenter();
+            var enemyStart = enemyBoard.GetGlobalRect().GetCenter();
             var method = actor.GetMainGongFa()!;
             int progress = method.CurrentPoint, realm = actor.PracticeData.RealmProgress;
             int ItemCount() => actor.InventoryData.GetAllItems().Sum(c => c.IsConsume ? c.GetStack() : 1);
             int itemsBefore = ItemCount();
             long health = actor.GetHealth();
-            Press(start);
+            void Hit(Button button)
+            {
+                Check(button.IsVisibleInTree() && !button.Disabled, $"可以点击「{button.Text}」");
+                Click(tree.Root, button.GetGlobalTransformWithCanvas() * (button.Size / 2));
+            }
+            Hit(start);
             var stage = view.GetChildren().OfType<CombatReplayView>().Single();
             var run = stage.Replay ?? throw new InvalidOperationException("新游戏未取得正式回放");
             var opponent = run.Snapshot.Participants.Single(n => n.Id != actor.Id);
             int itemsAfter = ItemCount();
+            if (defeat) Check(run.Outcome.Winner == CombatTeam.TeamB && run.Outcome.Drops.Count == 0,
+                "受伤超出一格容量时玩家实际败退，未获掉落");
             Check(run.Outcome.Drops.Count == (run.Outcome.Winner == CombatTeam.TeamA ? 1 : 0) &&
                 itemsAfter == itemsBefore + run.Outcome.Drops.Count &&
                 run.Outcome.Drops.All(id => actor.InventoryData.GetAllItems().Any(c => c.DefineId == id)),
@@ -159,21 +192,150 @@ internal static partial class PlayerLoadoutHostCheck
                 "首帧前已完成正式提交和敌人清理，当前场景、世界和玩家身份保持不变");
             var ids = actor.GetAllCardIds().ToArray();
             int loss = actor.GetWeeklyWoundLoss();
+            if (clip != null)
+            {
+                while (!stage.ShowingResult && frame < 3600) await Film(1);
+                Check(run.Complete && stage.ShowingResult && run.Player.Diagnostic == null, "自然播放需要完成退场");
+                await Film(65);
+                Hit(stage.GetNode<Button>("%Replay"));
+                await Film(96);
+                Hit(stage.GetNode<Button>("ReplayControls/Skip"));
+                await Film(45);
+                Hit(stage.GetNode<Button>("%Return"));
+                await Film(50);
+                Check(!view.GetChildren().OfType<CombatReplayView>().Any() && actor.GetAllCardIds().SequenceEqual(ids) &&
+                    actor.GetWeeklyWoundLoss() == loss && ItemCount() == itemsAfter && card.Card.UsageCount == 1,
+                    "全速自然播放、重放、跳过后返回原视角且只结算一次");
+                GD.Print($"COMBAT_CLIP_OK frames={frame} tick={run.Snapshot.Tick}");
+                tree.Quit();
+                return;
+            }
+            // 按可复现的时间点采样，保留真实节点、信号和渲染。
+            stage.SetProcess(false);
+            await Frames(tree, 3);
+            stage._Process(.34);
+            Check(stage.Entering && run.Snapshot.Tick == 0 &&
+                stage.Layout.Canvas.GetNode<Control>("RightStats").Modulate.A == 0 &&
+                stage.Layout.Packs[0].GetParent<Control>().GetNode<Label>("Scan").Modulate.A == 0 &&
+                playerBoard.IsVisibleInTree() && enemyBoard.IsVisibleInTree() &&
+                playerBoard.GetGlobalRect().GetCenter().X < playerStart.X && enemyBoard.GetGlobalRect().GetCenter().X > enemyStart.X,
+                $"原两块盘面连续分开，过场不消耗逻辑步。左 {playerStart} → {playerBoard.GetGlobalRect().GetCenter()}，右 {enemyStart} → {enemyBoard.GetGlobalRect().GetCenter()}");
+            await Capture(tree, "tutorial-combat-travel.png");
+            stage._Process(.70);
+            Check(stage.Entering && run.Snapshot.Tick == 0 && stage.GetNode<Label>("Announcement/Text").Text == "战斗开始！" &&
+                ReferenceEquals(stage.Layout.Packs[0].Board, playerBoard) && ReferenceEquals(stage.Layout.Packs[1].Board, enemyBoard),
+                "开场字幕和实际格盘同时在场，第一击尚未播放");
+            await Capture(tree, "tutorial-combat-start.png");
+            stage._Process(1);
+            await Frames(tree, 2);
             var pause = stage.GetNode<Button>("ReplayControls/Pause");
-            Press(pause);
-            Press(stage.GetNode<Button>("ReplayControls/Speed"));
+            Hit(pause);
+            var speed = stage.GetNode<Button>("ReplayControls/Speed");
+            Hit(speed);
+            if (ObserverSessionOutput.Argument("--combat-speed=") is string value)
+            {
+                double rate = double.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+                Check(BattleObserverSession.PlaybackSpeeds.Contains(rate), "正式回放需要使用已有的倍速档位");
+                for (int i = 0; i < BattleObserverSession.PlaybackSpeeds.Count && stage.Layout.PlaybackSpeed != rate; i++)
+                    Hit(speed);
+                Check(stage.Layout.PlaybackSpeed == rate, "实际命中倍速控件并切换到指定档位");
+            }
+            double playbackSpeed = stage.Layout.PlaybackSpeed;
             await Frames(tree, 4);
             Check(run.Paused && run.Snapshot.Tick == 0 && run.VisibleRecords.All(row => row.Tick == 0),
                 "暂停换速不会推进画面或提前透露后续战报");
             await Capture(tree, "tutorial-combat-stage.png");
-            if (skip) Press(stage.GetNode<Button>("ReplayControls/Skip"));
+            var skipButton = stage.GetNode<Button>("ReplayControls/Skip");
+            string? stopAt = ObserverSessionOutput.Argument("--skip-at=");
+            if (skip && stopAt == null) Hit(skipButton);
             else
             {
-                Press(pause);
-                // 只推进客户端的播放时钟，保留特写停顿和最后的收势。
-                for (int i = 0; i < 20000 && stage.Replay != null; i++) stage._Process(.1);
-                Check(run.Player.Diagnostic == null && !run.Player.HasPendingCloseUp, "回放完整消费事件并播完末击");
+                Hit(pause);
+                bool capturedHit = false, capturedEntry = false, capturedDefeat = false;
+                for (int i = 0; i < 20000 && !stage.ShowingResult && stage.Replay != null; i++)
+                {
+                    stage._Process(.016);
+                    var active = run.Player.ActiveCues;
+                    if (active.Any(c => c.Exchange?.Involves(opponent.Id) == true))
+                    {
+                        int side = stage.Layout.Stage.IndexOf(opponent.Id);
+                        Check(side >= 0 && stage.Layout.Stage.AlphaAt(side) > .45f &&
+                            stage.Layout.Packs[1].NpcId == opponent.Id, "出手期间灰狼和目标盘面都在场");
+                        if (!capturedHit && active.Any(c => c.Exchange != null && c.Progress < c.ContactProgress))
+                        {
+                            capturedHit = true;
+                            if (stopAt == "hit") { Hit(skipButton); break; }
+                            var held = BattleJson.SerializeSnapshot(run.Player.DisplaySnapshot);
+                            int count = run.VisibleRecords.Count;
+                            Hit(stage.Layout.Log.ExpandButton);
+                            stage._Process(.5);
+                            Check(stage.Layout.Log.IsExpanded && run.VisibleRecords.Count == count &&
+                                held == BattleJson.SerializeSnapshot(run.Player.DisplaySnapshot), "命中前展开战报冻结同一画面");
+                            Hit(stage.Layout.Log.CloseButton);
+                        }
+                    }
+                    if (!capturedEntry && active.Any(c => c.Event.CardAdded != null && c.Progress > .35f))
+                    {
+                        capturedEntry = true;
+                        if (stopAt == "entry") { Hit(skipButton); break; }
+                    }
+                    if (!capturedDefeat && active.Any(c => c.DepartureId.HasValue && c.Progress > .35f))
+                    {
+                        capturedDefeat = true;
+                        if (stopAt == "defeat") { Hit(skipButton); break; }
+                        await Capture(tree, "tutorial-combat-departure.png");
+                    }
+                }
+                Check(stopAt == null ? capturedHit && capturedEntry && capturedDefeat :
+                    stopAt switch { "hit" => capturedHit, "entry" => capturedEntry, "defeat" => capturedDefeat, _ => false },
+                    "正式战斗到达指定的交手、落格和退场时点");
+                Check(run.Player.Diagnostic == null && !run.Player.HasPendingCloseUp, "回放完整消费或取消排队动作");
             }
+            stage._Process(.55);
+            string verdict = run.Outcome.Winner switch
+            {
+                CombatTeam.TeamA => "玩家胜利！", CombatTeam.TeamB => "玩家败退！", _ => "未分胜负"
+            };
+            Check(run.Complete && stage.ShowingResult && stage.GetNode<Label>("Announcement/Text").Text == verdict &&
+                stage.GetNode<Button>("%Return").IsVisibleInTree() && stage.GetNode<Button>("%Replay").IsVisibleInTree() &&
+                !view.GetNode<Control>("Hud").GetChildren().OfType<CombatNotice>().Any(), "留在真实战果页，返回前不重复展示通知");
+            await Capture(tree, "tutorial-combat-result.png");
+            int totalRecords = run.VisibleRecords.Count;
+            var terminal = BattleJson.SerializeSnapshot(run.Snapshot);
+            await Frames(tree, 2);
+            Hit(stage.GetNode<Button>("%Review"));
+            Check(stage.Layout.Log.IsExpanded && stage.Layout.Log.VisibleRecords.Count == totalRecords, "战果可查看完整战报");
+            await Frames(tree, 2);
+            Hit(stage.Layout.Log.CloseButton);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                stage._Process(.55);
+                await Frames(tree, 2);
+                Hit(stage.GetNode<Button>("%Replay"));
+                Check(!stage.ShowingResult && stage.Entering && !run.Complete && run.Snapshot.Tick == 0 &&
+                    run.VisibleRecords.All(r => r.Tick == 0) && !run.Player.HasDeparted(opponent.Id) &&
+                    stage.Layout.Packs[1].NpcId == opponent.Id && stage.Layout.Stage.AlphaAt(stage.Layout.Stage.IndexOf(opponent.Id)) > .95f,
+                    "重放回到同一对手、开场状态和战报起点");
+                stage._Process(1.2);
+                if (pass == 0)
+                {
+                    stage._Process(.2);
+                    await Capture(tree, "tutorial-combat-replay.png");
+                    Hit(skipButton);
+                }
+                else
+                {
+                    for (int i = 0; i < 20000 && !stage.ShowingResult; i++) stage._Process(.1);
+                }
+                Check(run.Complete && stage.ShowingResult && totalRecords == run.VisibleRecords.Count &&
+                    BattleJson.SerializeSnapshot(run.Snapshot) == terminal && actor.GetAllCardIds().SequenceEqual(ids) &&
+                    actor.GetWeeklyWoundLoss() == loss && ItemCount() == itemsAfter && card.Card.UsageCount == 1,
+                    "重放和跳过复用原记录，物品、伤势和用卡次数没有二次提交");
+            }
+            stage._Process(.55);
+            await Frames(tree, 2);
+            Hit(stage.GetNode<Button>("%Return"));
+            await tree.ToSignal(tree.CreateTimer(.45), SceneTreeTimer.SignalName.Timeout);
             await Frames(tree, 2);
             var notice = view.GetNode<Control>("Hud").GetChildren().OfType<CombatNotice>().Single();
             var drops = notice.GetNode<HFlowContainer>("Text/Drops");
@@ -224,7 +386,7 @@ internal static partial class PlayerLoadoutHostCheck
                 view.GetNode<Label>("%Diagnostic").Text.Contains("已无"), "新手池抽空后不自动补回或扣周");
             if (skip) await CheckHealing(tree, view, group, actor, train, pending: true);
             await CheckLongStory(tree, view, train.CurrentDate);
-            GD.Print($"TUTORIAL_COMBAT_OK skip={skip} ticks={run.Snapshot.Tick}");
+            GD.Print($"TUTORIAL_COMBAT_OK winner={run.Outcome.Winner} skip={skip} at={stopAt} speed={playbackSpeed} ticks={run.Snapshot.Tick}");
             tree.Quit();
         }
         catch (Exception error)

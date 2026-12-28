@@ -23,12 +23,12 @@ public static partial class TcaAlignmentTests
             TcaEffectMgr.EventActivationIssue(new TcaTemplate { Effects = [plain] }) != null &&
             TcaEffectMgr.EventActivationIssue(new TcaTemplate { Effects = [onCharge, onCharge] }) != null &&
             TcaEffectMgr.EventActivationIssue(new TcaTemplate { Effects = [onCharge, Chain(TcaMode.Contest,
-                Material(APIType.Contest, "contest"))] }) != null, "响应整卡有且仅有一个带触发的动作段，拼点仍归主动");
+                Material(APIType.Contest, "contest"))] }) == null, "响应整卡有且仅有一个发动时机，可以同时发起拼点");
         var singles = configuration.Modes.Where(row => row.Key.Second == null).ToArray();
         var doubles = configuration.Modes.Where(row => row.Key.Second != null).ToArray();
-        Check(singles.Length == 16 && singles.Count(row => row.Value > 0) == 14 && singles.Sum(row => row.Value) == 650,
-            "单条 16 个模式中有 14 个正权重，总权重 650");
-        Check(doubles.Length == 256 && doubles.Count(row => row.Value > 0) == 41 && doubles.Sum(row => row.Value) == 410 &&
+        Check(singles.Length == 18 && singles.Count(row => row.Value > 0) == 16 && singles.Sum(row => row.Value) == 700,
+            "单条 18 个模式中有 16 个正权重，总权重 700");
+        Check(doubles.Length == 324 && doubles.Count(row => row.Value > 0) == 41 && doubles.Sum(row => row.Value) == 410 &&
             doubles.Where(row => TcaCompositionDefine.PairConflict(row.Key.First, row.Key.Second!.Value) != null).All(row => row.Value == 0),
             "双条各行区分顺序，总权重 410，双触发与双拼点禁用");
         foreach (var result in manager.Draw(100, new Rng(715)))
@@ -85,6 +85,31 @@ public static partial class TcaAlignmentTests
         scaledShot.Slots[1] = Material(APIType.Contest, "contest_sheji_scaled",
             ("Element", "Huo"), ("BaseValue", 3), ("AttackValue", 6));
         Check(manager.Evaluate(new TcaTemplate { Effects = [scaledShot] }).Complete, "敌方灼烧每有2层加6点，上限10，基础射击3点");
+        var intercept = new TcaTemplate { Effects = [Chain(TcaMode.TriggerConditionContest,
+            Material(APIType.Trigger, "OnUse", ("Subject", "Target")),
+            Material(APIType.Condition, "cond_use_attack"),
+            Material(APIType.Contest, "action_defend", ("DefendType", "Block"), ("DefendValue", 5)))] };
+        Check(TcaEffectMgr.EventActivationIssue(intercept) == null && manager.Evaluate(intercept).Complete,
+            "对方用卡实际发起攻击时可以响应格挡");
+        intercept.Effects[0].Slots[0] = Material(APIType.Trigger, "OnAttack", ("Subject", "Target"));
+        Check(!manager.Evaluate(intercept).Complete, "发起攻击条件只接 OnUse");
+        var burn = Material(APIType.Scale, "scale_consume_element_stacks", ("StatusId", "Element_Buff_Huo"), ("Limit", 5));
+        var haste = Material(APIType.Action, "action_haste_scaled", ("Domain", "Self"), ("DurationTicks", 20));
+        Check(manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.ScaleAction, burn, haste)] }).Complete,
+            "每消耗一层心火加速两秒");
+        var affinity = Material(APIType.Aura, "aura_affinity_scaled", ("Domain", "Target"), ("Element", "Huo"), ("Amount", 10));
+        var aura = new TcaTemplate { Effects = [Chain(TcaMode.ScaleAura, burn, affinity)] };
+        Check(!manager.Evaluate(aura).Complete, "消耗型缩放不能用于属性光环");
+        aura.Effects[0].Slots[0] = scaledShot.Slots[0];
+        Check(manager.Evaluate(aura).Complete, "只读层数可接敌方亲和光环");
+        aura.Effects[0].Slots[0] = Material(APIType.Scale, "scale_resource", ("Domain", "Self"),
+            ("Resource", "MP"), ("Mode", "Missing"), ("Step", 10), ("Limit", 99));
+        aura.Effects[0].Slots[1] = Material(APIType.Aura, "aura_element_damage_scaled", ("Element", "Huo"), ("Amount", 1));
+        Check(manager.Evaluate(aura).Complete, "每缺失十点 MP 提高火系伤害");
+        var payment = Material(APIType.Condition, "cond_consume_element_stacks", ("StatusId", "Element_Buff_Huo"), ("Count", 3));
+        var costAura = new TcaTemplate { Effects = [Chain(TcaMode.ConditionAura, payment, Material(APIType.Aura, ""))] };
+        Check(manager.Evaluate(costAura).SlotResults[0][0].TemplateChoices.All(choice => choice.Id != payment.TemplateId),
+            "未选择具体光环前也排除消耗型条件");
         VerifySpecificDeployOptions(dataRoot);
         var random = new Rng(715);
         var action = Chain(TcaMode.Action, Material(APIType.Action, ""));
@@ -151,9 +176,17 @@ public static partial class TcaAlignmentTests
         foreach (var definition in triggers.Where(trigger => !withoutSubject.Contains(trigger.ID)))
         {
             var subject = definition.ParamDefs.Single();
+            // 省略己方主语是卡面文案的选择，仍保留 Self 档和对应的抽取权重。
+            string selfLabel = definition.ID switch
+            {
+                "OnCardEnter" or "OnCardScanned" or "OnUse" or "OnApply" or
+                    "OnCardDisplaced" or "OnDisplaceOtherCard" or "OnBaseManaDraw" => "",
+                "OnDefeated" => "自身",
+                "OnCardLeave" => "己方",
+                _ => "自己"
+            };
             Check(subject.Name == "Subject" && subject.Value.Select(value => value.GetString()).SequenceEqual(["Self", "Target"]) &&
-                subject.Labels.Count == 2 && !string.IsNullOrWhiteSpace(subject.Labels[0]) &&
-                subject.Labels[1] == "对手" && subject.Weight.SequenceEqual([9f, 1f]) &&
+                subject.Labels.SequenceEqual([selfLabel, "对手"]) && subject.Weight.SequenceEqual([9f, 1f]) &&
                 definition.Desc.Contains("{Subject}", StringComparison.Ordinal),
                 $"{definition.ID} 使用统一的主语两档、显示标签和抽取权重");
         }
@@ -213,13 +246,13 @@ public static partial class TcaAlignmentTests
         }
 
         const string burn = """
-            {"ID":"Burn","Tca":{"APIType":"Action","Weight":3,"Score":1,"AllowedTriggers":["First","Apply"],
+            {"ID":"Burn","Tca":{"APIType":"Action","Weight":3,"Score":1,"AllowedHooks":["First","Apply"],
              "ExcludedParameterCombinations":[{"Gate":1,"Value":2}]},"Desc":"给对手施加{Value}层灼烧",
              "ParamDefs":[{"Name":"Gate","Type":"Int","Value":[1],"Score":[1],"Multiplier":[2]},
                           {"Name":"Value","Type":"Int","Value":[1,2,3],"Weight":[3,2,1],"Score":[2,2,2]}]}
             """;
         const string shield = """
-            {"ID":"Shield","Tca":{"APIType":"Action","Weight":1,"Score":5,"AllowedTriggers":["Second","Apply"]},
+            {"ID":"Shield","Tca":{"APIType":"Action","Weight":1,"Score":5,"AllowedHooks":["Second","Apply"]},
              "Desc":"获得5点灵盾"}
             """;
         try
@@ -305,7 +338,7 @@ public static partial class TcaAlignmentTests
                 File.Copy(file, Path.Combine(triggerDirectory, Path.GetFileName(file)));
             File.WriteAllText(Path.Combine(data, "Action", "winner.json"), """
                 [{"ID":"winner_burn","DisplayName":"灼烧胜方","Desc":"使对拼胜方获得一层灼烧",
-                  "Tca":{"APIType":"Action","AllowedTriggers":["OnContestOverflow"]}},
+                  "Tca":{"APIType":"Action","AllowedHooks":["OnContestOverflow"]}},
                  {"ID":"event_action","Tca":{"APIType":"Action","RequiresEvent":"Any"}}]
                 """);
             var manager = new TcaEffectMgr(root);

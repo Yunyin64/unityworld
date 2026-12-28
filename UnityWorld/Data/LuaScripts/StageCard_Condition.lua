@@ -255,6 +255,38 @@ CountElementStacks = function(ctx, Reference, Domain, StatusId)
     return ctx:GetObject("Result")
 end
 
+--- 按固定层数或上限消耗自身五行状态，返回实付层数
+--- @param ctx APIContext
+--- @param Reference StageNpc
+--- @param StatusId string
+--- @param Count number
+--- @param RequireFull boolean
+--- @return number
+ConsumeElementStacks = function(ctx, Reference, StatusId, Count, RequireFull)
+    ctx:Set("Reference", Reference)
+    ctx:Set("StatusId", StatusId)
+    ctx:Set("Count", tonumber(Count))
+    ctx:Set("RequireFull", RequireFull)
+    API:Execute("ConsumeElementStacks", ctx)
+    return ctx:GetObject("Result")
+end
+
+--- 读取自身或敌方的资源当前值、缺失值或最大值
+--- @param ctx APIContext
+--- @param Reference StageNpc
+--- @param Domain NpcDomain
+--- @param Resource string
+--- @param Mode string
+--- @return number
+ReadStageResource = function(ctx, Reference, Domain, Resource, Mode)
+    ctx:Set("Reference", Reference)
+    ctx:Set("Domain", Domain)
+    ctx:Set("Resource", Resource)
+    ctx:Set("Mode", Mode)
+    API:Execute("ReadStageResource", ctx)
+    return ctx:GetObject("Result")
+end
+
 --- 读取自身或敌方本场的累计数
 --- @param ctx APIContext
 --- @param Reference StageNpc

@@ -43,7 +43,7 @@ function Wait-File([string]$File) {
     }
 }
 function Compare-Observation([string]$Left, [string]$Right) {
-    foreach ($name in @('input.json', 'records.jsonl', 'presentation-v2.jsonl')) {
+    foreach ($name in @('input.json', 'records.jsonl', 'presentation-v3.jsonl')) {
         $a = [IO.File]::ReadAllLines((Join-Path $Left $name))
         $b = [IO.File]::ReadAllLines((Join-Path $Right $name))
         if ($a.Count -ne $b.Count) { throw "$name 行数不同" }
@@ -59,7 +59,11 @@ $check = 'res://scenes/tests/battle_window_check.tscn'
 & dotnet build (Join-Path $RepoRoot 'Xianxia.Client.csproj') --nologo -v:q
 if ($LASTEXITCODE -ne 0) { throw '客户端构建失败。' }
 
-$hostArguments = @('--rendering-method', 'gl_compatibility', '--path', $RepoRoot, '--log-file', (Join-Path $run 'current.log'), $check, '--', "--battle-window-check=$run")
+# 三个进程依次启动，冻结同一份业务配置，避免开发中途保存新配置让第二个窗口读到别的版本。
+$dataRoot = Join-Path $run 'input-data'
+New-Item -ItemType Directory -Path $dataRoot | Out-Null
+Copy-Item -LiteralPath (Join-Path $RepoRoot 'UnityWorld/Data') -Destination $dataRoot -Recurse
+$hostArguments = @('--rendering-method', 'gl_compatibility', '--path', $RepoRoot, '--log-file', (Join-Path $run 'current.log'), $check, '--', "--battle-window-check=$run", "--observer-data-root=$dataRoot")
 if ($CaseId) { $hostArguments += "--battle-window-case-id=$CaseId" }
 $hostRun = Start-Game $hostArguments
 Wait-Game $hostRun
@@ -72,7 +76,7 @@ foreach ($mode in @('step', 'auto')) {
     $restarts = if ($mode -eq 'step') { 1 } else { 0 }
     $game = Start-Game @('--path', $RepoRoot, '--rendering-method', 'gl_compatibility',
         '--log-file', (Join-Path $visible "$mode.log"), 'res://scenes/battle/battle_observer.tscn',
-        '--', '--battle-observer', "--observer-case-input=$(Join-Path $run 'case.json')",
+        '--', '--battle-observer', "--observer-data-root=$dataRoot", "--observer-case-input=$(Join-Path $run 'case.json')",
         "--observer-verify=$visible", "--observer-mode=$mode", '--observer-run=1', "--observer-restarts=$restarts")
     Wait-Game $game
     foreach ($index in 1..(1 + $restarts)) {
@@ -95,12 +99,12 @@ if ($CaseId) {
     $observer = Join-Path $RepoRoot 'tools/client-observer/bin/Debug/net8.0/ClientObserver.dll'
     $baseline = Join-Path $run 'standalone.jsonl'
     $step = Join-Path $visible 'godot-step-1.jsonl'
-    & dotnet $observer "--root=$RepoRoot" "--case-input=$step.case.json" "--output=$baseline" | Select-Object -Last 1
+    & dotnet $observer "--root=$RepoRoot" "--data-root=$dataRoot" "--case-input=$step.case.json" "--output=$baseline" | Select-Object -Last 1
     if ($LASTEXITCODE -ne 0) { throw '独立观察器运行失败。' }
     & dotnet $observer compare $baseline $step
     if ($LASTEXITCODE -ne 0) { throw '独立观察器与 Godot 的快照或 Trace 不一致。' }
     $standaloneEvents = [IO.File]::ReadAllLines("$baseline.presentation.jsonl")
-    $workerEvents = [IO.File]::ReadAllLines((Join-Path $run 'current-step/presentation-v2.jsonl'))
+    $workerEvents = [IO.File]::ReadAllLines((Join-Path $run 'current-step/presentation-v3.jsonl'))
     if ($standaloneEvents.Count -ne $workerEvents.Count) { throw '独立观察器与 Godot 的事件帧数不同。' }
     for ($i = 0; $i -lt $standaloneEvents.Count; $i++) {
         $standaloneLine = $standaloneEvents[$i] -creplace '"sessionId":"[0-9a-f]{32}"', '"sessionId":"session"'
@@ -113,12 +117,12 @@ if ($CaseId) {
 $abrupt = Join-Path $run 'parent-exit'
 New-Item -ItemType Directory -Path $abrupt | Out-Null
 $original = Start-Game @('--headless', '--path', $RepoRoot, '--log-file', (Join-Path $abrupt 'host.log'),
-    $check, '--', "--battle-window-check=$abrupt", '--battle-window-parent-exit-check')
+    $check, '--', "--battle-window-check=$abrupt", "--observer-data-root=$dataRoot", '--battle-window-parent-exit-check')
 Wait-File (Join-Path $abrupt 'host.pid')
 $hostInstance = Get-Process -Id ([int][IO.File]::ReadAllText((Join-Path $abrupt 'host.pid')))
 $workerInstance = Get-Process -Id ([int][IO.File]::ReadAllText((Join-Path $abrupt 'worker.pid')))
 # 使用这次启动后落盘的单独进程号。只结束父进程，检验子进程真的能检测 EOF。
 $hostInstance.Kill()
 if (!$workerInstance.WaitForExit(15000)) { $workerInstance.Kill(); throw '父进程退出后 worker 残留。' }
-$frameCount = [IO.File]::ReadAllLines((Join-Path $run 'current-step/presentation-v2.jsonl')).Count
+$frameCount = [IO.File]::ReadAllLines((Join-Path $run 'current-step/presentation-v3.jsonl')).Count
 "WINDOW_REPLAY_MATCH modes=2 ticks=0..$($frameCount - 1) restarts=2+1 records=equal parent-exit=clean results=$run"

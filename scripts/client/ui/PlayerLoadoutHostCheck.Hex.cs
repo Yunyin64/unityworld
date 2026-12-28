@@ -37,6 +37,19 @@ internal static partial class PlayerLoadoutHostCheck
                         ["ShenShi"] = 16, ["WuXing"] = 10, ["JiYuan"] = 10, ["MeiLi"] = 10 }
                 }, NpcAssemblySource.Player);
                 Check(NpcMgr.Instance.Add(actor.Id, actor), "六边形背包用角色未成功登记。");
+                if (OS.GetCmdlineUserArgs().Contains("--practice-playback-only"))
+                {
+                    // 单独回归两种舞台共享的播放器，直接用角色装配正式主功法。
+                    CultivationMgr.Instance.AddCultivation(actor, "Ling_WuXinLunZhuan", 0);
+                    var main = actor.GetAllCards().Single(c => c.DefineId == "Ling_WuXinLunZhuan");
+                    Check(actor.SelectMainGongFa(main.Id).Success, "装配五行轮转功");
+                    var transmute = actor.GainCard("card_ling_lun_zhuan_wan_yong");
+                    Check(actor.PlaceBackpackCard(transmute.Id, 4, 3).Success, "把万用转化放在主功法右侧");
+                    await CheckPracticePlayback(home, actor);
+                    GD.Print("PRACTICE_PLAYBACK_WINDOW_OK");
+                    tree.Quit();
+                    return;
+                }
                 foreach (string id in new[] { "Ling_ZeYuan", "Ling_GuiYuan", "Ling_YuQi" })
                     CultivationMgr.Instance.AddCultivation(actor, id, 16);
                 actor.GainCard("card_jin_heavy_slash");
@@ -371,6 +384,8 @@ internal static partial class PlayerLoadoutHostCheck
             }
             var at = board.GetGlobalRect().GetCenter();
             var target = page.GetNode<Control>("%StageSlot").GetGlobalRect().GetCenter();
+            GD.Print($"PRACTICE_TRAVEL tick={run.Snapshot.Tick} start={before} end={at} target={target} " +
+                $"arena={arena.IsVisibleInTree()} button={start.IsVisibleInTree()} seated={page.GetNode<Control>("%Seated").IsVisibleInTree()}");
             Check(run.Snapshot.Tick > 0 && ReferenceEquals(page.GetNode<ObserverBackpackView>("%Grid").Board, board) &&
                 arena.IsVisibleInTree() && !start.IsVisibleInTree() && page.GetNode<Control>("%Seated").IsVisibleInTree() &&
                 at.IsEqualApprox(target) && at.X > before.X && at.Y < before.Y, "同一块背包移到舞台中上方后开始回放");
@@ -390,8 +405,38 @@ internal static partial class PlayerLoadoutHostCheck
             // 同一份记录从头播到尾，不重开闭关，也不依赖场景中仍有一个 Stage。
             var normal = new PracticePlayback(run.Replay);
             normal.Start();
+            var gains = run.Replay.Frames.SelectMany(f => f.Presentation.Events)
+                .Where(e => e.CultivationGain > 0).ToArray();
+            var seen = new System.Collections.Generic.Dictionary<long, PresentationCue>();
+            void CheckGains()
+            {
+                foreach (var cue in normal.Cues.Where(c => c.Event.CultivationGain > 0))
+                {
+                    if (!seen.TryAdd(cue.Event.Sequence, cue))
+                        Check(ReferenceEquals(seen[cue.Event.Sequence], cue), "同一笔修为没有重启飘字");
+                }
+            }
+            CheckGains();
             for (int i = 0; i < definition.RunTicks + 100 && !normal.Complete; i++)
+            {
                 normal.Advance(1 / BattleObserverSession.TicksPerSecond);
+                CheckGains();
+            }
+            Check(gains.Length == seen.Count && gains.All(e => seen[e.Sequence].Event.Card?.Id == e.Card!.Id),
+                "逐笔收益都显示在执行卡上，开场不会重复计数");
+            if (book.DefineId == "Ling_WuXinLunZhuan")
+            {
+                // 基础补灵扣 MP。只有 GenerateMana 的实际落格触发五行轮转功。
+                var opening = run.Replay.Frames[0].Presentation.Events;
+                Check(opening.Count(e => e.ManaDrawMp > 0) == 1 && gains.Length > 0 &&
+                    gains.All(e => e.Tick > 0 && e.Card?.Id == book.Id), "开场补灵仅扣蓝，生成灵元时收益归主功法");
+                var actions = run.Replay.Frames.SelectMany(f => f.Presentation.Events)
+                    .Where(e => e.CardUsed != null && e.Card?.DefineId == "card_ling_lun_zhuan_wan_yong")
+                    .Select(e => e.ActionId).ToHashSet();
+                Check(gains.Any(e => e.CultivationGain == 2 && actions.Contains(e.ActionId)),
+                    "万用转化成功生成时，执行获得修为的是主功法");
+            }
+            GD.Print($"PRACTICE_GAINS total={gains.Length} opening={gains.Count(e => e.Tick == 0)} seen={seen.Count}");
             Check(normal.Complete && ReferenceEquals(normal.Current, last) && SettledOnce(),
                 "完整回放和直接跳过到达同一末帧，使用次数、功法和境界均未重复写回");
         }

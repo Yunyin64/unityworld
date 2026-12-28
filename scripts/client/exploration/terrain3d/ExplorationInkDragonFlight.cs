@@ -82,7 +82,10 @@ internal sealed class ExplorationInkDragonFlight
         _wingPower = Mathf.Lerp(_wingPower, effort, 1f - Mathf.Exp(-3.6f * delta));
         _wingPhase += delta * (.36f + .20f * _wingPower);
 
-        // 原作以实时翼相位采样原始片段，再对骨骼叠加飞行姿态。
+        // 模型片段控制下颚，四肢每帧从绑定姿势叠加巡飞，避免累积旋转。
+        foreach (var leg in _legs)
+            foreach (int joint in leg.Bones)
+                _skeleton.ResetBonePose(joint);
         foreach (var strand in _plumage)
             _skeleton.SetBonePoseRotation(strand.Bone, strand.Rest);
         double frames = _animation.CurrentAnimationLength * Mathf.PosMod(_wingPhase * .5f, 1f);
@@ -102,7 +105,7 @@ internal sealed class ExplorationInkDragonFlight
     {
         var bones = new int[names.Length];
         for (int i = 0; i < names.Length; i++)
-            bones[i] = _skeleton.FindBone($"{prefix}{names[i]}.{side}");
+            bones[i] = _skeleton.FindBone($"{prefix}{names[i]}_{side}");
         return bones;
     }
 

@@ -1,5 +1,6 @@
 [
   {
+    "ImagePath": "landmarks/natural_volcanic_pillar.png",
     "ID": "natural_volcanic_pillar", "DisplayName": "天火圣柱", "IsNatural": true, "IsSingleton": false,
     "ModifierDefineIds": ["aura_volcanic_heat"], "Tags": ["火", "奇观", "危险"],
     "AuraOffset": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0},

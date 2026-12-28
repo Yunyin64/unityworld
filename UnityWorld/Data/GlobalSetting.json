@@ -55,6 +55,8 @@
       { "First": "TriggerScaleAction", "Weight": 25 },
       { "First": "ScaleAura", "Weight": 50 },
       { "First": "ScaleContest", "Weight": 25 },
+      { "First": "TriggerContest", "Weight": 25 },
+      { "First": "TriggerConditionContest", "Weight": 25 },
       { "First": "Action", "Second": "Action", "Weight": 20 },
       { "First": "Action", "Second": "ConditionAction", "Weight": 20 },
       { "First": "Action", "Second": "ScopeAction", "Weight": 5 },

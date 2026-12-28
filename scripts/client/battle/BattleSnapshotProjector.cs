@@ -107,7 +107,7 @@ internal sealed class BattleSnapshotProjector
             var cells = ReadOnly(pack.GetCardCells(card.Id).Select(c => new CellSnapshot(c.X, c.Y)));
             var rotation = pack.GetCardRotation(card.Id)!.Value;
             var phase = card.Phase.ToString();
-            var equip = card.GetEquip();
+            var equipmentId = npc.GetStageEquipmentId(card);
             return new CardSnapshot(card.Id, card.DefineId, card.DisplayName, card.BaseData.Size, phase,
                 card.IsFrozen, card.UseCount, card.ApplyCount, card.IsMainCard(),
                 card.IsWound, cells, ReadOnly(card.AssignedElements.Select(e => e.ToString())),
@@ -122,11 +122,12 @@ internal sealed class BattleSnapshotProjector
                 Keywords = ReadOnly(card.GetKeywords()),
                 AmmoRemaining = card.CurrentAmount >= 0 ? card.CurrentAmount : null,
                 AmmoCapacity = card.ReadAmmoCapacity(),
-                Equipment = equip == null ? null : new EquipmentSnapshot(equip.Attack, equip.Defend, equip.Speed),
+                EquipmentId = equipmentId,
+                Equipment = equipmentId is int id ? npc.ReadPresentationEquipment(id) : null,
                 GongFaPoints = card.IsGongFaCard ? GongFaMgr.Instance?.GetById(card.Id)?.CurrentPoint : null
             };
         }));
-        var buffs = ReadOnly(npc.GetAllModifiers().OrderBy(m => m.Id, StringComparer.Ordinal).Select(CopyBuff));
+        var buffs = ReadOnly(npc.GetAllModifiers().OrderBy(m => m.ObservationId).Select(CopyBuff));
         _initialReferences.TryGetValue(npc.Id, out var reference);
         var pending = npc.PendingSlot;
         var snapshot = new NpcSnapshot(npc.Id, npc.GetName(), npc.Team.ToString(), npc.Status.ToString(), npc.GetHp(), npc.GetMp(),
@@ -159,9 +160,12 @@ internal sealed class BattleSnapshotProjector
     private static float? Existing(Dictionary<string, object> cache, string key) =>
         cache.TryGetValue(key, out var value) && value is float number && float.IsFinite(number) ? number : null;
 
-    internal static BuffSnapshot CopyBuff(StageNpcModifier buff) => new(buff.Id, buff.DefineId, buff.DisplayName,
-        buff.CurrentStack, buff.Duration, buff.RemainingTime, buff.ExpirePolicy.ToString())
+    internal static BuffSnapshot CopyBuff(StageNpcModifier buff) => CopyBuff(StageBuffValue.From(buff));
+
+    internal static BuffSnapshot CopyBuff(StageBuffValue buff) => new(buff.Id, buff.DefineId, buff.Name,
+        buff.Stacks, buff.Duration, buff.RemainingTime, buff.ExpirePolicy)
     {
+        ObservationId = buff.ObservationId,
         Desc = buff.Desc,
         RemainingRounds = buff.RemainingRounds
     };

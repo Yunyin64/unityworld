@@ -130,25 +130,29 @@ public partial class ExplorationView
             ObserverCardPainter.Draw(mark, art, face, box, boxes, grid.MainRow, selected: true);
             if (target == null)
                 mark.DrawString(mark.GetThemeDefaultFont(), box.GetCenter() + new Vector2(-60, 66),
-                    "待腾位", HorizontalAlignment.Center, 120, 17, Colors.White);
+                    "待腾位", HorizontalAlignment.Center, 120, UiPalette.FontSize("healingPending"), UiPalette.Get("text.onSurface"));
         };
 
         float pulse = 0, dissolve = 0;
+        var pulseColor = GetThemeColor("pulse", "Healing");
+        var aura = GameBootstrap.Assets.UiImage("healing.aura");
+        var mote = GameBootstrap.Assets.UiImage("healing.mote");
+        var moteColor = UiPalette.Get("healing.mote");
         var wisps = new Control { MouseFilter = MouseFilterEnum.Ignore };
         layer.AddChild(wisps);
         wisps.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         wisps.Draw += () =>
         {
-            var jade = new Color(.59f, 1f, .83f, pulse);
-            wisps.DrawSetTransform(foot, 0, new Vector2(1, .28f));
-            wisps.DrawArc(Vector2.Zero, radius * (.76f + pulse * .32f), 0, Mathf.Tau, 64, jade, 2, true);
-            wisps.DrawSetTransform(Vector2.Zero);
+            var extent = new Vector2(1, .28f) * (radius * (.76f + pulse * .32f));
+            wisps.DrawTextureRect(aura, new Rect2(foot - extent, extent * 2), false, new Color(moteColor, pulse));
             for (int i = 0; i < 32; i++)
             {
                 float t = (dissolve + i * .618f) % 1f;
                 var local = new Vector2(Mathf.Sin(i * 2.4f + t) * .8f, -t * 1.7f);
                 var point = i % 2 == 0 ? foot + local * radius : box.GetCenter() + local * box.Size.X * .65f;
-                wisps.DrawCircle(point, 1 + i % 3, new Color(jade, pulse * Mathf.Sin(t * Mathf.Pi)));
+                var half = Vector2.One * (1 + i % 3);
+                wisps.DrawTextureRect(mote, new Rect2(point - half, half * 2), false,
+                    new Color(moteColor, pulse * Mathf.Sin(t * Mathf.Pi)));
             }
         };
 
@@ -162,7 +166,7 @@ public partial class ExplorationView
             if (close)
             {
                 figure.Position = initial + Vector2.Up * (radius * .09f * pulse);
-                figure.SelfModulate = Colors.White.Lerp(new Color(1.06f, 1.42f, 1.25f), pulse);
+                figure.SelfModulate = Colors.White.Lerp(pulseColor, pulse);
             }
             else _map.SetHealingPulse(pulse);
             wisps.QueueRedraw();

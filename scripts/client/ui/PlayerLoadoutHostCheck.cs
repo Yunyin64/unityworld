@@ -182,13 +182,29 @@ internal static partial class PlayerLoadoutHostCheck
         }
     }
 
+    // 独立图形验收在等大的子视口内分发输入，避免系统指针在无人桌面返回无效坐标。
+    private static Viewport InputSurface(Viewport viewport) =>
+        viewport.GetNodeOrNull<SubViewport>("LoadoutCheckSurface") ?? viewport;
+
     private static void Move(Viewport viewport, Vector2 position, Vector2 delta, MouseButtonMask buttons = 0)
     {
-        viewport.WarpMouse(position);
+        var surface = InputSurface(viewport);
         var motion = new InputEventMouseMotion
         {
             Position = position, GlobalPosition = position, Relative = delta, ButtonMask = buttons
         };
+        if (surface is SubViewport)
+        {
+            // 固定详情仍挂在根窗口，优先按窗口命中处理。拖动期间由起拖视口独占输入。
+            if (surface != viewport && !surface.GuiIsDragging())
+            {
+                viewport.PushInput(motion, true);
+                if (viewport.GuiGetHoveredControl() != null) return;
+            }
+            surface.PushInput(motion, true);
+            return;
+        }
+        viewport.WarpMouse(position);
         if (DisplayServer.GetName() == "headless")
         {
             // Godot 拖放使用全局鼠标位置。无头时由 Input 注入移动事件更新该坐标。
@@ -200,7 +216,9 @@ internal static partial class PlayerLoadoutHostCheck
 
     private static void Mouse(Viewport viewport, Vector2 position, MouseButton button, bool down, bool shift = false)
     {
-        viewport.PushInput(new InputEventMouseButton
+        var surface = InputSurface(viewport);
+        var receiver = surface.GuiIsDragging() || viewport.GuiGetHoveredControl() == null ? surface : viewport;
+        receiver.PushInput(new InputEventMouseButton
         {
             Position = position, GlobalPosition = position, ButtonIndex = button, Pressed = down, ShiftPressed = shift,
             ButtonMask = down ? (button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right) : 0
@@ -211,7 +229,7 @@ internal static partial class PlayerLoadoutHostCheck
     {
         var button = overlay.GetNode<Button>("%SaveButton");
         Check(!button.Disabled, "有未保存的草稿时保存按钮应可用。");
-        Click(overlay.GetTree().Root, button.GetGlobalRect().GetCenter());
+        Click(button.GetViewport(), button.GetGlobalRect().GetCenter());
     }
 
     private static void Press(Button button) => button.EmitSignal(Button.SignalName.Pressed);

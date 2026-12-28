@@ -1,8 +1,8 @@
 [gd_resource type="AtlasTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/icons/artifacts/jade_sword.png" id="Source"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/relics.png" id="Source"]
 
 [resource]
-resource_name = "cards/jade_sword.png"
+resource_name = "battle/relics.png"
 atlas = ExtResource("Source")
-region = Rect2(495, 4, 264, 1245)
+region = Rect2(845, 0, 192, 621)

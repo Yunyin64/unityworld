@@ -1,8 +1,9 @@
 shader_type canvas_item;
-render_mode unshaded;
 void fragment() {
-    float r = length(UV - vec2(0.5));
-    float pulse = 0.55 + 0.45 * sin(TIME * 2.0 - 25.0 * r);
-    float fade = 1.0 - smoothstep(0.05, 0.44, r);
-    COLOR *= vec4(0.48, 0.86, 0.76, fade * pulse * 0.58);
+    vec2 p = UV - vec2(.5);
+    float r = length(p);
+    float spin = atan(p.y,p.x)+TIME*.46+r*17.;
+    float mist = pow(.5+.5*cos(spin*4.),3.)*.57;
+    float line = 1.-smoothstep(.0,.016,abs(r-.31+.016*sin(spin*5.)));
+    COLOR = vec4(mix(vec3(.29,.47,.86),vec3(.9,1.,.97),line), (1.-smoothstep(.25,.45,r))*mist+line*.78);
 }

@@ -139,7 +139,7 @@
   },
   {
     "ID": "cond_check_element_stack_change",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnElementStackChanged"], "Multiplier": 0.5 },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedHooks": ["OnElementStackChanged"], "Multiplier": 0.5 },
     "DisplayName": "五行层数筛选",
     "Desc": "若{StatusId}的层数{Change}",
     "Explain": "{StatusId}的层数发生指定的{Change}变化。进阶内容，有调整可能",

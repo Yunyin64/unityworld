@@ -36,6 +36,20 @@ public partial class TestHome : Control
         var continueGame = GetNode<Button>("%ContinueGame");
         var picker = GetNode<SavePicker>("%SavePicker");
         var menu = GetNode<Control>("Menu");
+        var book = GetNode<Encyclopedia>("%Encyclopedia");
+        var openBook = GetNode<Button>("%OpenEncyclopedia");
+        // 右上角入口跟随菜单显隐，不进入工具切换流程，保留已有的配装会话。
+        menu.VisibilityChanged += () => openBook.Visible = menu.Visible;
+        openBook.Pressed += () =>
+        {
+            menu.Hide();
+            book.Open();
+        };
+        book.Closed += () =>
+        {
+            menu.Show();
+            openBook.GrabFocus();
+        };
         continueGame.Pressed += () =>
         {
             if (!menu.IsVisibleInTree()) return;
@@ -185,8 +199,11 @@ public partial class TestHome : Control
     /// <summary>退出首页时释放本页建立的测试世界。</summary>
     public override void _ExitTree()
     {
-        Resized -= FitMenu;
-        if (_settings != null) _settings.Changed -= RefreshScale;
+        if (_settings != null)
+        {
+            Resized -= FitMenu;
+            _settings.Changed -= RefreshScale;
+        }
         _settings = null;
         if (loadout != null) loadout.Closed -= CloseLoadoutWindow;
         EndLoadoutSession();

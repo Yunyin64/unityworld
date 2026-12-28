@@ -44,13 +44,14 @@ public partial class CombatNotice : PanelContainer
         if (wounds.Visible || drops.Visible)
         {
             var art = new ObserverArtCatalog();
-            if (wounds.Visible) ShowCards(wounds, "新增伤势", outcome.Wounds.Select(w => w.DefineId), art);
-            if (drops.Visible) ShowCards(drops, $"{opponent}掉落了", outcome.Drops, art);
+            if (wounds.Visible) ShowCards(wounds, "新增伤势", outcome.Wounds.Select(w => w.DefineId), art, value => reading = value);
+            if (drops.Visible) ShowCards(drops, $"{opponent}掉落了", outcome.Drops, art, value => reading = value);
         }
         FollowActor();
     }
 
-    private void ShowCards(HFlowContainer row, string prefix, IEnumerable<string> ids, ObserverArtCatalog art)
+    internal static void ShowCards(HFlowContainer row, string prefix, IEnumerable<string> ids, ObserverArtCatalog art,
+        Action<bool>? onHover = null)
     {
         row.AddChild(new Label { Text = prefix, ThemeTypeVariation = "InverseBody", MouseFilter = MouseFilterEnum.Ignore });
         foreach (var group in ids.GroupBy(id => id))
@@ -66,12 +67,12 @@ public partial class CombatNotice : PanelContainer
             };
             name.MouseEntered += () =>
             {
-                reading = true;
+                onHover?.Invoke(true);
                 DetailTips.ShowCard(name, $"combat/{card.ID}", tip);
             };
             name.MouseExited += () =>
             {
-                reading = false;
+                onHover?.Invoke(false);
                 DetailTips.Hide(name);
             };
             row.AddChild(name);

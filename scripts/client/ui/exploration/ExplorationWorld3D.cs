@@ -34,7 +34,6 @@ public partial class ExplorationWorld3D : Node3D
     private TileId _selected;
     private Vector3 _focus, _actorTarget;
     private Vector3 _sunAngle;
-    private Color _sunColor;
     private float _fogNear, _fogFar, _fogDensity;
     private Viewport.Msaa _previousMsaa;
     private float _yaw, _pitch, _zoom;
@@ -48,7 +47,6 @@ public partial class ExplorationWorld3D : Node3D
         _sun = GetNode<DirectionalLight3D>("Sun");
         _sun.LightColor = UiPalette.Get("world.sun");
         _sunAngle = _sun.RotationDegrees;
-        _sunColor = _sun.LightColor;
         var worldEnvironment = GetNode<WorldEnvironment>("WorldEnvironment");
         _environment = worldEnvironment.Environment;
         _fogNear = _environment.FogDepthBegin;
@@ -65,6 +63,9 @@ public partial class ExplorationWorld3D : Node3D
         _selection = GetNode<MeshInstance3D>("Terrain/Selection");
         _outerOcean = GetNode<MeshInstance3D>("OuterOcean");
         _actor = GetNode<Node3D>("Actor");
+        // 行者的衣料、斗笠和剑鞘共用网格，直接读取模型里的顶点色。
+        foreach (var part in _actor.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+            part.MaterialOverride = GD.Load<StandardMaterial3D>("res://assets/presentation/materials/scenery/Vegetation.tres");
         _date = GetNode<Label>("%Date");
         _title = GetNode<Label>("%WorldTitle");
         _place = GetNode<Label>("%Place");
@@ -339,8 +340,7 @@ public partial class ExplorationWorld3D : Node3D
         _environment.FogDepthBegin = enabled ? 11f : _fogNear;
         _environment.FogDepthEnd = enabled ? 45f : _fogFar;
         _environment.FogDensity = enabled ? .61f : _fogDensity;
-        _sun.RotationDegrees = enabled ? new Vector3(-25, -56, 0) : _sunAngle;
-        _sun.LightColor = enabled ? UiPalette.Get("world.selection") : _sunColor;
+        _sun.RotationDegrees = enabled ? new Vector3(-25, 164, 0) : _sunAngle;
         _scenic.Text = enabled ? "返回全景" : "山门近景";
         if (!enabled)
         {
@@ -356,7 +356,7 @@ public partial class ExplorationWorld3D : Node3D
 
         if (_backdrop == null)
         {
-            _backdrop = ExplorationScenicBackdrop.Build(_land.MaterialOverride);
+            _backdrop = ExplorationScenicBackdrop.Build();
             AddChild(_backdrop);
             _outline.Track(_backdrop, OutlineProfile.Mountain);
             _inkMode.SetBackdrop(_backdrop);

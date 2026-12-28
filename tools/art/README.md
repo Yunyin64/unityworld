@@ -2,6 +2,17 @@
 
 在仓库根目录用 Python 3.11 或更高版本运行。工具只用标准库。日常改图、检查和交接都不需要清空。
 
+## 重建范围
+
+明确清空时，视觉素材和图标素材都先备份，校验通过后再从工程移除。**首轮只重建视觉素材。**
+
+| 分类 | 范围 | 重建时怎么处理 |
+|---|---|---|
+| 视觉素材 | 界面、场景、通用操作和状态反馈等整体表现。地形和地标的专属图也归这一类。 | 按本轮设计重建。 |
+| 图标素材 | 卡牌图、Buff / Debuff 图标、人物骨骼与换装，以及其他随内容增量扩充、一次游玩难以全部体验的素材。 | 保留制作要求，首轮不制作、不恢复。视觉素材重建完成后，先和用户确认是否做、做哪些。 |
+
+清单和盘点工具仍列出全部用途。首轮按上表划分范围，图标素材列为待确认，不能因清单有记录或盘点提示缺失就自行补做。
+
 ## 一句话怎么用
 
 | 你对 Agent 说的话 | 对应操作 |
@@ -10,7 +21,7 @@
 | 把美术制作要求给我 | `python -X utf8 tools/art.py brief --report` |
 | 看看清空会影响多少文件 | `python -X utf8 tools/art.py clear` |
 | 明确要求清空本代美术，只留下制作要求 | 关闭游戏和编辑器，先看预览，再运行 `python -X utf8 tools/art.py clear --apply` |
-| 用新参考重建 | 读取干净的制作清单。清空后用 `python -X utf8 tools/art.py start` 建立空白绑定表，再按本轮设计制作。 |
+| 用新参考重建 | 读取干净的制作清单。清空后用 `python -X utf8 tools/art.py start` 建立空白绑定表，先重建视觉素材，完成后与用户确认图标素材。 |
 
 `--report` 将带时间的 Markdown 写到 `.local-verification/art/`。交给下一位制作者的文件是 `brief-*.md`。完整盘点报告含有本代实现信息，应在接入和排错时再看。
 
@@ -84,6 +95,28 @@ python -X utf8 tools/art.py audit --report
 ## 重建交付
 
 1. 按新参考先统一公共操作和信息层级。在首页、探索、配装、战斗和工具间对照同类控件。完成当代绑定并刷新两个索引。
-2. 按制作清单逐条核对。检查全部场景与脚本，更新失效的引用、裁切、交互范围和验收夹具。先用盘点报告找全缺口，不依赖第一个加载失败的场景。
+2. 按本轮确认的制作范围逐条核对。检查全部场景与脚本，更新失效的引用、裁切、交互范围和验收夹具。先用盘点报告找全缺口，不依赖第一个加载失败的场景。
 3. 完整重建后的全量验收按[客户端入口](../../README_GODOT.md)和用户授权范围执行，修完问题后重跑被中断的部分。分开记录静态检查、编译、游戏运行和人工审美意见。
 4. 对照两个常用窗口尺寸及界面倍率，特别检查菜单点击、长文案、拖放、奖励、角色换装、战斗动作和模板试战。名称、数值、状态、角色身份和玩法结果都要能对应真实游戏数据。
+
+### 图形窗口中的自动拖放
+
+无人值守的 Windows 桌面有时无法提供有效的系统鼠标位置。此时可以用 [check_loadout_window.gd](check_loadout_window.gd) 启动等大的独立视口。脚本只为验收挂载界面，拖放仍由 Godot 的命中、起拖、落点、保存流程处理。教程仍由首页进入新游戏，配装窗口以外的操作在原窗口运行。这个入口可验证渲染和注入事件，物理鼠标手感需要人工体验。
+
+在已授权运行图形验收的前提下，设置好 `$godot` 的可执行文件路径，在仓库根目录逐个进程运行。下例使用独立的用户目录。
+
+```powershell
+$out = (New-Item -ItemType Directory -Path (Join-Path '.local-verification/art' ([guid]::NewGuid().ToString('N')))).FullName
+$previousAppData = $env:APPDATA
+try {
+    $env:APPDATA = (New-Item -ItemType Directory -Path "$out/profile").FullName
+    foreach ($case in 'player-loadout-host', 'hex-backpack', 'tutorial-combat') {
+        & $godot --path . --windowed --borderless --resolution 1920x1080 --script res://tools/art/check_loadout_window.gd -- "--check-$case" "--player-loadout-captures=$out/$case"
+        if ($LASTEXITCODE -ne 0) { throw "$case 验收失败" }
+    }
+} finally {
+    $env:APPDATA = $previousAppData
+}
+```
+
+六角背包另用 `1440x900` 对照。教程核对拖放时保持默认交互路径，录像参数和速度、跳过分支见[客户端入口](../../README_GODOT.md)。

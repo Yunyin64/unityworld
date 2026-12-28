@@ -12,7 +12,7 @@ namespace Xianxia.Client.UI;
 /// <summary>将战斗回放的落点、人物和特效投影到同一个舞台。</summary>
 public partial class ObserverDuelStage : Control
 {
-    internal const float CastRelease = .42f;
+    internal const float CastRelease = BattlePresentationPlayer.CastRelease;
     internal enum Pose { Ready, Strike, Guard, Recoil, Cast, Advance, Withdraw, Slash, Smash, Shot, Evade, Kneel, Departed, Windup, FollowThrough, Brace, Land }
 
     private readonly record struct ActorFrame(Vector2 Foot, float Height, Pose Pose, float Alpha, float Tilt, Color Tint,
@@ -21,7 +21,7 @@ public partial class ObserverDuelStage : Control
     private readonly record struct PoseClock(PresentationCue? Cue, Pose Pose, float Start);
     private static readonly Color[] Ink = [UiPalette.Get("battle.teamA"), UiPalette.Get("battle.teamB")];
     private readonly Dictionary<int, ClientAssetPool.Lease<DuelSpineActor>> spineActors = new();
-    private readonly Dictionary<int, double> defeatTimes = new();
+    private PresentationCue[] departures = [];
     private Dictionary<int, int> actorIndices = new();
     private ActorFrame[] actors = Array.Empty<ActorFrame>();
     private ActorPosition[] positions = Array.Empty<ActorPosition>();
@@ -88,7 +88,6 @@ public partial class ObserverDuelStage : Control
             cameraOffset = Vector2.Zero;
             idleTime = 0;
             Array.Clear(poseClocks);
-            defeatTimes.Clear();
             ReleaseActors();
         }
 
@@ -110,11 +109,9 @@ public partial class ObserverDuelStage : Control
         }
         foreach (var npc in roster)
         {
-            if (npc.Status == "Defeated" && !player.IsDeparturePending(npc.Id))
+            if (npc.Status == "Defeated")
             {
-                defeatTimes.TryAdd(npc.Id, player.PresentationSeconds - (player.HasDeparted(npc.Id) ? .61 : 0));
-                if (player.PresentationSeconds - defeatTimes[npc.Id] > .60 && spineActors.Remove(npc.Id, out var departed))
-                    departed.Dispose();
+                if (spineActors.Remove(npc.Id, out var departed)) departed.Dispose();
                 continue;
             }
             if (wardrobe != null && !spineActors.ContainsKey(npc.Id) && npc.Appearance is { } look &&
@@ -125,6 +122,7 @@ public partial class ObserverDuelStage : Control
             }
         }
 
+        departures = player.ActiveCues.Where(cue => cue.DepartureId.HasValue).ToArray();
         exchanges = player.ActiveCues.Where(cue => cue.Exchange != null).ToArray();
         _shot = exchanges.FirstOrDefault(cue => cue.IsCloseUp);
         if (isPlaying && player.AnimationsEnabled) idleTime = (float)(player.PresentationSeconds % 2.4);
@@ -184,7 +182,7 @@ public partial class ObserverDuelStage : Control
         float room = innerRight - innerLeft;
         TextLimits = new Vector2(innerLeft, innerRight);
         _unit = Mathf.Clamp(room / 640, .50f, 1.2f);
-        float baseHeight = Math.Min(Mathf.Clamp(GetViewportRect().Size.Y * .098f, 64, 128), room * .24f);
+        float baseHeight = Math.Min(Mathf.Clamp(GetViewportRect().Size.Y * GameBootstrap.Assets.UiLayout("duelHeight"), 64, 158), room * .24f);
         float horizontalInset = Math.Min(room * .16f, baseHeight * .62f);
         var depth = arena!.GroundDepthInArena();
         float back = InStage(_layout.Canvas, arena.Position + new Vector2(0, depth.X)).Y;
@@ -270,20 +268,17 @@ public partial class ObserverDuelStage : Control
                 time = PoseTime(index, pose, cast, relative);
             }
 
-            if (npc.Status == "Defeated" && !player.IsDeparturePending(npc.Id))
+            if (departures.FirstOrDefault(c => c.DepartureId == npc.Id) is { } departure)
             {
-                float defeat = player.HasDeparted(npc.Id) ? .61f : (float)(elapsed - defeatTimes.GetValueOrDefault(npc.Id));
-                opacity = 1 - Smooth(defeat, .17f, .60f);
-                pose = opacity > 0 ? Pose.Kneel : Pose.Departed;
-                time = Math.Max(0, defeat);
-            }
-            if (active?.Exchange?.FinishingNpcId == npc.Id && active.Progress > .72f)
-            {
-                defeatTimes.TryAdd(npc.Id, elapsed - .60);
                 pose = Pose.Kneel;
-                time = (active.Progress - .72f) * (float)active.MotionDuration;
-                opacity = 1 - Smooth(active.Progress, .81f, .99f);
-                height *= 1 - .33f * Smooth(active.Progress, .72f, .86f);
+                time = departure.Progress * (float)departure.Duration;
+                opacity = 1 - Smooth(departure.Progress, .30f, .98f);
+                height *= 1 - .33f * Smooth(departure.Progress, 0, .50f);
+            }
+            else if (npc.Status == "Defeated")
+            {
+                opacity = 0;
+                pose = Pose.Departed;
             }
             if (pose == Pose.Evade) height *= .90f;
             if (_shot != null && !IsFocused(index))
@@ -514,6 +509,9 @@ public partial class ObserverDuelStage : Control
         }
         foreach (var cue in exchanges)
             if (cue.Exchange != null) DrawExchange(cue);
+        foreach (var cue in departures)
+            if (cue.DepartureId is int id && IndexOf(id) is int index && index >= 0)
+                DrawDefeat(index, cue.Progress);
         for (int index = 0; index < actors.Length; index++) DrawActorLabel(index);
         for (int side = 0; side < _layout.Packs.Length; side++)
             if (_layout.Packs[side].NpcId is int id && IndexOf(id) >= 0) DrawReadyCard(side);
@@ -530,8 +528,9 @@ public partial class ObserverDuelStage : Control
         if (actor.Alpha <= 0 || !monster && spine == null && (texture == null || texture.GetHeight() == 0)) return;
         var ink = Ink[facing == 1 ? 0 : 1];
         DrawSetTransform(actor.Foot + new Vector2(0, 2), 0, new Vector2(1, .20f));
-        for (int step = 0; step < 3; step++)
-            DrawCircle(Vector2.Zero, actor.Height * (.28f - step * .055f), new Color(UiPalette.Get("battle.shadow"), actor.Alpha * .22f), true, -1, true);
+        var shadowSize = Vector2.One * (actor.Height * .56f);
+        DrawTextureRect(GameBootstrap.Assets.UiImage("actor.shadow"), new Rect2(-shadowSize / 2, shadowSize),
+            false, new Color(UiPalette.Get("battle.shadow"), actor.Alpha * .53f));
         if (npc.Id == playerId || npc.Id == targetId)
             DrawArc(Vector2.Zero, actor.Height * .28f, 0, Mathf.Tau, 24, new Color(ink, actor.Alpha * .72f), 1.5f, true);
         if (actor.Skid > 0) DrawSkid(actor.Foot, -facing, actor.Skid);

@@ -8,7 +8,9 @@ from migrate_water_types import migrate
 source = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix='unityworld-water-migration-') as tmp:
     root = Path(tmp)
-    shutil.copytree(source / 'Data', root / 'Data')
+    # 重建迁移前的输入。正式目录中的 river 已独立调整，不能和旧源并作两份定义。
+    shutil.copytree(source / 'Data', root / 'Data',
+                    ignore=lambda folder, names: ['river.json'] if Path(folder).name == 'TileDefines' else [])
     for old in (source / 'tools/map_water_v2_backup').rglob('*.json'):
         dest = root / 'Data' / old.relative_to(source / 'tools/map_water_v2_backup')
         shutil.copy2(old, dest)

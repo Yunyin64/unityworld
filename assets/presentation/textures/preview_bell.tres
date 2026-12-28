@@ -1,8 +1,8 @@
 [gd_resource type="AtlasTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/icons/artifacts/bronze_bell.png" id="Source"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/relics.png" id="Source"]
 
 [resource]
-resource_name = "art/icons/artifacts/bronze_bell.png"
+resource_name = "battle/relics.png"
 atlas = ExtResource("Source")
-region = Rect2(121, 70, 1117, 1087)
+region = Rect2(715, 625, 455, 602)

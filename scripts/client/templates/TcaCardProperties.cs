@@ -27,7 +27,8 @@ internal static class TcaCardProperties
 
     internal static void Prepare(CardDefine card, TcaTemplate template, TemplateCatalog catalog)
     {
-        if (UsesEventTrigger(card, catalog) && TcaEffectMgr.EventActivationIssue(template) is { } issue)
+        bool responds = UsesEventTrigger(card, catalog);
+        if (responds && TcaEffectMgr.EventActivationIssue(template) is { } issue)
             throw new InvalidDataException(issue);
         if (template.Effects.Any(e => e.Slots.Any(s => s.TemplateId == "cond_this_card_filled") &&
             e.Slots[0].Parameters.TryGetValue("Subject", out var subject) && subject.GetString() != "Self"))
@@ -37,8 +38,10 @@ internal static class TcaCardProperties
             throw new InvalidDataException("被动卡的动作段需要选择触发，例如战斗开始时。");
         if (HasContest(template))
         {
-            if (!card.Keywords.Contains("Active"))
-                throw new InvalidDataException("带拼点的卡需要选择 Active 主关键词。");
+            if (!responds && template.Effects.Any(e => e.Slots[0].Kind == APIType.Trigger && e.Slots[^1].Kind == APIType.Contest))
+                throw new InvalidDataException("事件触发的拼点段需要选择响应主关键词。");
+            if (!card.Keywords.Contains("Active") && !responds)
+                throw new InvalidDataException("带拼点的卡需要选择主动或响应主关键词。");
             if (!card.Keywords.Contains("Contest")) card.Keywords.Add("Contest");
         }
         string? error = CardLibraryQuery.UnavailableReason(card, catalog);

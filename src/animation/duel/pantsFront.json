@@ -1,21 +1,21 @@
 {
-  "id": "duel.pantsFront",
+  "id": "mist.thigh.left",
   "part": "thigh",
   "side": "left",
-  "templateId": "duel.thigh.v1",
+  "templateId": "mist.thigh",
   "image": "pantsFront.png",
   "size": [
-    101,
-    99
+    84,
+    44
   ],
   "anchors": {
     "hip": [
-      30,
-      49
+      18,
+      20
     ],
     "knee": [
-      81.75612,
-      49
+      72,
+      20
     ]
   }
 }

@@ -26,5 +26,19 @@
       { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [4, 8, 12, 16, 20] }
     ],
     "LuaTemplate": "ReduceMP(ctx, \"{Domain}\", {Amount})"
+  },
+  {
+    "ID": "action_recover_mp_scaled",
+    "Tca": { "APIType": "Action", "Weight": 1, "ScaleParam": "Amount" },
+    "DisplayName": "回复 MP（可缩放）",
+    "Desc": "{Domain}回复{Amount}灵炁",
+    "Explain": "{Domain}直接回复至多{Amount}点 MP，受最大 MP 限制",
+    "Tags": ["MP"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [4, 8] }
+    ],
+    "LuaTemplate": "RecoverMP(ctx, \"{Domain}\", {Amount})"
   }
 ]

@@ -67,12 +67,16 @@ public partial class CardTip : PanelContainer
             var chip = new PanelContainer
             {
                 MouseFilter = MouseFilterEnum.Ignore,
-                ThemeTypeVariation = main ? "MainKeyword" : "CardKeyword"
+                SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                ThemeTypeVariation = "CardTag"
             };
             string name = string.IsNullOrEmpty(definition?.DisplayName)
                 ? KeywordNames.GetValueOrDefault(keyword, keyword) : definition.DisplayName;
-            chip.AddChild(MakeLabel(name,
-                main ? UiPalette.Get("rank.common") : Ink, 14));
+            chip.AddChild(new Label
+            {
+                Text = name, MouseFilter = MouseFilterEnum.Ignore,
+                ThemeTypeVariation = main ? "MainKeyword" : "CardKeyword"
+            });
             heading.AddChild(chip);
         }
 
@@ -139,9 +143,10 @@ public partial class CardTip : PanelContainer
         SetText("%State", data.State);
         SetText("%Equipment", data.Equipment);
         SetText("%Cultivation", data.Cultivation);
-        SetText("%Reward", data.Reward);
+        bool hasReward = SetText("%Reward", data.Reward);
         var progress = GetNode<ProgressBar>("%Progress");
         progress.Visible = data.Points.HasValue && data.MaxPoints > 0;
+        GetNode<Control>("%GrowthDivider").Visible = progress.Visible || hasReward;
         if (progress.Visible) progress.Value = 100.0 * data.Points!.Value / data.MaxPoints;
         return true;
     }

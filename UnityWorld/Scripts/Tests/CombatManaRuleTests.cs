@@ -205,7 +205,7 @@ public static class CombatManaRuleTests
             npc.GetBackpackCardPosition(blocker.Id) == new BackpackPosition(2, 1) &&
             npc.GetBackpackCardPosition(light.Id) != null, "随机补位使用剩余空间，优先保住其他伤口的原位");
 
-        // 内部行 2 相对原主包是行 1，L3 底边要向右多错一格。
+        // 内部行 2 相对原主包是行 1，L3 上端在 (0,1)，作为中心的底边拐角在 (1,2)。
         var irregular = CardMgr.Instance.InstantiateFromDefine(new CardDefine
         {
             ID = "wound-hex-restore", SizeShape = "L3", Keywords = ["Passive", "Wound"]
@@ -214,7 +214,7 @@ public static class CombatManaRuleTests
         shifted.GainCard(irregular);
         layout = manager.BackpackSystem.GetData(shifted.Id);
         layout.MainOrigin = new(1, 1);
-        layout.PendingWounds.Add(irregular.Id, new(0, 1));
+        layout.PendingWounds.Add(irregular.Id, new(1, 2));
         Check(NpcSystemBackpack.PlacePendingWounds(manager.CardSystem.GetData(shifted.Id), layout, count => shifted.Soul.Random(0, count)) &&
             layout.PlacedCards.Single(p => p.CardId == irregular.Id).OccupiedCells.SequenceEqual([new(1, 2), new(2, 3), new(3, 3)]),
             "主包向右下平移后按原锚点完整回填异形伤口");

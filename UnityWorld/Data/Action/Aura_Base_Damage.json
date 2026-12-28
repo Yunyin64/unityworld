@@ -1,0 +1,26 @@
+[
+  {
+    "ID": "aura_element_damage",
+    "Tca": { "APIType": "Aura", "Weight": 1, "Hook": "ModifyDamageOut" },
+    "DisplayName": "五行伤害光环",
+    "Desc": "自身{Element}系伤害+{Amount}",
+    "Explain": "在场时提高自身每段对应五行的伤害，拼点值不变。",
+    "ParamDefs": [
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
+    ],
+    "LuaTemplate": "local hit = ctx:GetObject(\"DamageInfo\")\nif hit.ElementType.Kind == BaseElementType.{Element} then hit.Damage = hit.Damage + {Amount} end"
+  },
+  {
+    "ID": "aura_element_damage_scaled",
+    "Tca": { "APIType": "Aura", "Weight": 1, "ScaleParam": "Amount", "Hook": "ModifyDamageOut" },
+    "DisplayName": "五行伤害光环（可缩放）",
+    "Desc": "自身{Element}系伤害+{Amount}",
+    "Explain": "在场时按倍率提高自身每段对应五行的伤害，拼点值不变。",
+    "ParamDefs": [
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [2, 4] }
+    ],
+    "LuaTemplate": "local hit = ctx:GetObject(\"DamageInfo\")\nif hit.ElementType.Kind == BaseElementType.{Element} then hit.Damage = hit.Damage + {Amount} end"
+  }
+]

@@ -290,31 +290,23 @@ internal static partial class PlayerLoadoutHostCheck
             overlay.GetParent().AddChild(observer);
             observer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             var view = new ObserverBattleLayout(observer, () => { }, () => { }, () => { }, () => { }, _ => { });
-            int eventOffset = 0;
-            long lastSequence = 0;
-
             NpcSnapshot SubmitFrame()
             {
-                int tick = combat.CurrentTick;
-                var facts = combat.ReadPresentationEvents(eventOffset);
-                eventOffset += facts.Count;
-                if (facts.Count > 0) lastSequence = facts[^1].Sequence;
-                var snapshot = new BattleSnapshot(tick, 0, combat.TicksPerRow, false,
-                    combat.GetCombatants().Values.Select(projector.CopyNpc).ToArray(), null, null) { MainPlayerId = actor.Id };
-                playback.Submit(new(BattlePresentationFrame.CurrentSchemaVersion, "soul-reserve-host", tick, tick == 0,
-                    snapshot, facts, facts.Count == 0 ? lastSequence : facts[0].Sequence, lastSequence));
+                var snapshot = projector.CopyCombat(combat, actor.Id, null, null, null);
+                playback.Submit(projector.TakeCombatFrame(combat, snapshot, "soul-reserve-host"));
                 playback.Update(2);
-                Check(playback.Diagnostic == null, "观察器能够连续消费这场战斗的回放记录。");
+                Check(playback.Diagnostic == null, $"观察器应连续消费第 {combat.CurrentTick} 帧。{playback.Diagnostic}");
                 var displayed = playback.DisplaySnapshot.Participants.Single(npc => npc.Id == actor.Id);
                 view.Packs[0].Submit(displayed, combat.TicksPerRow, false);
                 view.Actors[0].Submit(displayed);
                 return displayed;
             }
 
+            // 充灵也会产生本 Tick 的事件，必须在提交开场帧之前完成。
+            Check(owner.GetField().Single(card => card.Id == exchange.Id).TryChargeMana(ElementType.Jin), "给引魂换阵蓄满。");
             var initial = SubmitFrame();
             Check(initial.Cards.All(card => card.Id != reserve.Id) && initial.Cards.Any(card => card.Id == sword.Id),
                 "贴扩展格保存的候补在开战时不占格，原法宝在场。");
-            Check(owner.GetField().Single(card => card.Id == exchange.Id).TryChargeMana(ElementType.Jin), "给引魂换阵蓄满。");
             var swapped = initial;
             for (int step = 0; step < (left.Y + 1) * combat.TicksPerRow; step++)
             {

@@ -28,12 +28,12 @@ internal static partial class CultivationRewardTests
             [
                 {"ID":"test_weekly_card_draw","SizeShape":"1","Keywords":["GongFa","Passive"]},
                 {"ID":"test_weekly_mixed_reward","SizeShape":"1","Keywords":["GongFa","Passive"]},
-                {"ID":"test_draw_a","SizeShape":"1","Tags":["验收金","验收攻击","验收唯一"]},
-                {"ID":"test_draw_b","SizeShape":"1","Tags":["验收金","验收攻击","验收攻击"]},
-                {"ID":"test_draw_c","SizeShape":"1","Tags":["验收金","验收攻击"]},
-                {"ID":"test_draw_partial","SizeShape":"1","Tags":["验收金"]},
-                {"ID":"test_draw_empty","SizeShape":"1","Tags":[]},
-                {"ID":"test_draw_omitted","SizeShape":"1"}
+                {"ID":"test_draw_a","SizeShape":"1","Keywords":["Passive"],"Tags":["验收金","验收攻击","验收唯一"]},
+                {"ID":"test_draw_b","SizeShape":"1","Keywords":["Passive"],"Tags":["验收金","验收攻击","验收攻击"]},
+                {"ID":"test_draw_c","SizeShape":"1","Keywords":["Passive"],"Tags":["验收金","验收攻击"]},
+                {"ID":"test_draw_partial","SizeShape":"1","Keywords":["Passive"],"Tags":["验收金"]},
+                {"ID":"test_draw_empty","SizeShape":"1","Keywords":["Passive"],"Tags":[]},
+                {"ID":"test_draw_omitted","SizeShape":"1","Keywords":["Passive"]}
             ]
             """);
     }

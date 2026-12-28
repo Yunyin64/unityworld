@@ -2,7 +2,7 @@ using Godot;
 
 namespace Xianxia.Client.Exploration;
 
-/// <summary>让《潜鳞》的应龙沿栖霞山门盘旋，用实时飞行姿态驱动原骨骼。</summary>
+/// <summary>让羽龙沿栖霞山门盘旋，用实时飞行姿态驱动骨骼。</summary>
 public partial class ExplorationInkDragon : Node3D
 {
     private const float OrbitPeriod = 15f;
@@ -11,11 +11,11 @@ public partial class ExplorationInkDragon : Node3D
     private ExplorationInkDragonFlight _flight = null!;
     private float _phase = .34f;
 
-    /// <summary>装配原始龙模型并启动飞行。</summary>
+    /// <summary>装配羽龙并启动飞行。</summary>
     public override void _Ready()
     {
         _flyer = ExplorationInkDragonMesh.Instantiate(out _animation, out var skeleton);
-        _flyer.Name = "TidebornYinglong";
+        _flyer.Name = "CloudGuard";
         AddChild(_flyer);
         _animation.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         _animation.Play(ExplorationInkDragonMesh.FlightClip);

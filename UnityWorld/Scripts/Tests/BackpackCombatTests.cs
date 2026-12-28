@@ -248,24 +248,35 @@ namespace UnityWorld.Tests
 
             var stone = a.GainCard("card_item_lingshi", 3);
             a.PlaceBackpackCardInternal(stone.Id, 1, 0);
+            var first = Place(a, "bp_attack", 1, 1);
+            var last = Place(a, "bp_attack", 1, 3);
             var fight = Scene(a, Npc());
             try
             {
                 var owner = fight.GetCombatants()[a.Id];
                 var crystal = Card(fight, a, stone);
                 var later = Card(fight, a, spell);
+                var opener = Card(fight, a, first);
+                var waiting = Card(fight, a, last);
                 owner.ReduceMP(10);
                 int mp = owner.GetMp();
                 crystal.TryChargeMana(ElementType.Jin);
                 later.TryChargeMana(ElementType.Jin);
+                Light(owner, opener);
+                Light(owner, waiting);
                 To(fight, 20);
                 Check(crystal.GetStack() == 2 && crystal.UseCount == 1 && owner.GetMp() == mp + 5 &&
-                    later.UseCount == 0 && later.LitCount == 1, "同列先扫灵石仅支付一份，法术保留点亮");
+                    later.UseCount == 1 && later.LitCount == 0 && owner.ShieldValue == 2, "同列灵石仅支付一份，非拼点法术也正常发动");
+                Check(opener.UseCount == 1 && opener.LitCount == 0 && waiting.UseCount == 0 && waiting.LitCount == 1,
+                    "同列只有首张拼点牌出招，灵石和辅助均不改变这次机会");
                 crystal.TryChargeMana(ElementType.Jin);
+                Check(later.TryChargeMana(ElementType.Jin), "同列法术为下一轮重新蓄灵");
                 crystal.Freeze();
                 To(fight, 80);
-                Check(!crystal.IsFrozen && crystal.GetStack() == 2 && crystal.LitCount == 1 && later.UseCount == 1,
-                    "下一轮灵石冻结，保留份数并让同列法术发动");
+                Check(!crystal.IsFrozen && crystal.GetStack() == 2 && crystal.LitCount == 1 && crystal.UseCount == 1 &&
+                    owner.GetMp() == mp + 5 && later.UseCount == 2 && later.LitCount == 0,
+                    "下一轮灵石冻结保留份数且不回复，法术再次独立发动");
+                Check(opener.UseCount == 1 && waiting.UseCount == 1 && waiting.LitCount == 0, "同列等待的拼点牌下一轮成功出手");
             }
             finally { fight.Cleanup(); }
         }
@@ -287,16 +298,18 @@ namespace UnityWorld.Tests
             GameDataMgr.Instance.Keywords.AddDefine(keyword, nameof(BackpackCombatTests));
             KeywordMgr.Instance.RegisterKeyword(keyword, hooks);
             var a = Npc(5, 5, mode: BackpackScanMode.Outward, mainCell: new(2, 2));
-            var first = Place(a, "bp_focus", 1, 1);
-            CardMgr.Instance.KeywordSystem.Initialize(first, [keyword.ID]);
+            var first = Place(a, "bp_attack", 1, 1);
+            CardMgr.Instance.KeywordSystem.Initialize(first, [keyword.ID, "Contest"]);
             var second = Place(a, "bp_focus", 2, 1);
             CardMgr.Instance.KeywordSystem.Initialize(second, ["FaBao"]);
             var last = Place(a, "bp_focus", 1, 2);
+            var competing = Place(a, "bp_attack", 3, 2);
             var scene = Scene(a, Npc());
             var probe = Card(scene, a, first);
             Check(probe.HasScanOpportunity && probe.HasActiveAbility, "自定义主词按实际末格入口蓄灵");
             var artifact = Card(scene, a, second);
             var frozen = Card(scene, a, last);
+            var waiting = Card(scene, a, competing);
             var events = new List<string>();
             var listener = new DelegateEventListener((name, _, payload) =>
             {
@@ -313,14 +326,17 @@ namespace UnityWorld.Tests
                     artifact.UseCount == 1 && artifact.Phase == StageCardPhase.Active, "资格失败不扣费，同圈法宝接着激活");
                 hooks["allow"] = true;
                 artifact.TryChargeMana(ElementType.Jin);
+                artifact.Freeze();
                 frozen.TryChargeMana(ElementType.Jin);
                 frozen.Freeze();
+                waiting.TryChargeMana(ElementType.Jin);
                 To(scene, 60);
                 Check(probe.UseCount == 1 && probe.LitCount == 0 && Convert.ToInt32(hooks["checks"]) == 2 &&
                     Convert.ToInt32(hooks["paid"]) == 1 && Equals(hooks["results"], "NY") &&
                     events.SequenceEqual(["OnManaUsed", "OnUse"]), "自定义主词一败一成，只扣费和派发用卡事件各一次");
-                Check(artifact.UseCount == 1 && artifact.Phase != StageCardPhase.Active && artifact.LitCount == 1 &&
-                    !frozen.IsFrozen && frozen.UseCount == 0 && frozen.LitCount == 1, "同圈额度已用仍处理法宝到期和后续解冻");
+                Check(waiting.UseCount == 0 && waiting.LitCount == 1 && artifact.UseCount == 1 && !artifact.IsFrozen &&
+                    artifact.Phase != StageCardPhase.Active && artifact.LitCount == 1 && !frozen.IsFrozen &&
+                    frozen.UseCount == 0 && frozen.LitCount == 1, "同圈出招机会已用仍处理冻结法宝到期和后续解冻");
             }
             finally
             {
@@ -434,27 +450,31 @@ namespace UnityWorld.Tests
             Check(nb.PendingSlot != null && nb.Backpack.Round == 1 && nb.Backpack.Row == 3 && na.Backpack.Round == 2, "A空槽轮末不清B、不重置B");
             To(scene, 50); Check(nb.PendingSlot == null && Card(scene, b, bc).ApplyCount == 1, "B自己的轮末强制唯一待发"); scene.Cleanup();
 
-            // 攻击和防御都能交接。新防招用掉本行机会，右侧辅助仍保留点亮。
+            // 攻击和防御都能交接。新防招用掉本行出招机会，右侧攻击等待，辅助照常结算。
             foreach (string opening in new[] { "bp_attack", "bp_guard" })
             {
                 a = Npc(); b = Npc(8, 3); ac = Place(a, opening, 2, 0);
                 var followup = Place(a, "bp_guard", 2, 1);
+                var next = Place(a, "bp_attack", 3, 1);
                 var effect = Place(a, "bp_focus", 4, 1);
                 scene = Scene(a, b); na = scene.GetCombatants()[a.Id]; nb = scene.GetCombatants()[b.Id];
                 var oldCard = Card(scene, a, ac);
                 var newGuard = Card(scene, a, followup);
+                var later = Card(scene, a, next);
                 var support = Card(scene, a, effect);
-                Light(na, oldCard); Light(na, newGuard); Light(na, support); hp = nb.GetHp();
+                Light(na, oldCard); Light(na, newGuard); Light(na, later); Light(na, support); hp = nb.GetHp();
                 int damage = opening == "bp_attack" ? 6 : 0;
                 To(scene, 20);
                 Check(nb.GetHp() == hp - damage && oldCard.ApplyCount == 1 && newGuard.UseCount == 1 &&
                     newGuard.ApplyCount == 0 && ReferenceEquals(na.PendingSlot?.SourceCard, newGuard),
                     "新格让旧攻击直击或旧防御收招，然后接班");
-                Check(support.UseCount == 0 && support.LitCount == 1 && na.ShieldValue == 0, "新防招只消耗自己的费用和本行额度");
+                Check(later.UseCount == 0 && later.LitCount == 1 && support.UseCount == 1 && support.LitCount == 0 &&
+                    na.ShieldValue == 2, "新防招只阻止后续出招，不影响同批辅助");
                 To(scene, 50);
                 Check(nb.GetHp() == hp - damage && na.PendingSlot == null && newGuard.ApplyCount == 1, "轮末剩余防御只收招一次");
                 To(scene, 70);
-                Check(support.UseCount == 1 && na.ShieldValue == 2, "右侧辅助保留的灵元在下次扫描可用");
+                Check(later.UseCount == 1 && later.LitCount == 0 && na.PendingSlot?.SourceCard == later &&
+                    support.UseCount == 1 && na.ShieldValue == 2, "右侧攻击保留的灵元在下次扫描可用，辅助不会重复结算");
                 scene.Cleanup();
             }
 
@@ -586,13 +606,19 @@ namespace UnityWorld.Tests
                 var b = Npc(defender.Width, defender.Height, draw: 5);
                 b.Stats.SetBase("ShenShi", 1);
                 var card = Place(a, "bp_attack", 5, 0);
-                var keywords = card.GetKeywords().ToArray(); var before = b.GetStageCardSnapshot();
+                // 局内快照只选出战及候补，世界持卡还包含未上场的行为卡。
+                var keywords = card.GetKeywords().ToArray();
+                var before = NpcMgr.Instance.CardSystem.GetData(b.Id).CloneSelection();
+                var layout = b.GetBackpackSnapshot().PlacedCards;
                 var scene = new CombatStage(); scene.Init(8765, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)], 1000);
                 var result = scene.Run();
                 Check(result.GetValue<CombatTeam>("WinnerTeam") == CombatTeam.TeamA && result.GetValue<CombatEndReason>("EndReason") == CombatEndReason.AllDefeated,
                     $"完整战斗SP败退 {attacker.Width}×{attacker.Height}");
                 Check(result.Get<List<CombatantResult>>("Combatants").Single(c => c.NpcId == b.Id).IsDefeated, "结果正确记录败退");
-                Check(b.GetFieldIds().SequenceEqual(before.Field) && b.GetAllCardIds().SequenceEqual(before.AllCardIds) && card.GetKeywords().SequenceEqual(keywords), "完整战斗不改世界卡与布局");
+                Check(b.GetFieldIds().SequenceEqual(before.Field) && b.GetReserveIds().SequenceEqual(before.Reserve) &&
+                    b.GetAllCardIds().SequenceEqual(before.AllCardIds) && card.GetKeywords().SequenceEqual(keywords) &&
+                    b.GetBackpackSnapshot().PlacedCards.Select(c => (c.CardId, c.Position, c.Rotation))
+                        .SequenceEqual(layout.Select(c => (c.CardId, c.Position, c.Rotation))), "完整战斗不改世界卡与布局");
             }
         }
     }

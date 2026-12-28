@@ -16,6 +16,7 @@
 | 查故事池、行为卡与周探索的关系 | [三池架构](叙事/叙事_三池架构.txt) · [执行与行为卡](叙事/叙事_执行与行为卡.txt) |
 | 用 Godot 看探索、编辑模板、试战或调外观 | [Godot 客户端](../../README_GODOT.md) · [探索素材清单](art/exploration_asset_manifest.md) · [NPC 外观与 Spine](../../tools/spine/NPC_ART_AND_ANIMATION.md) · [战斗表现](../../tools/client-observer/UI_PRESENTATION.md) |
 | 查数据工具、Lua 与自动配卡 | [DataManager CLI](参考资料/cli-guide.md) · [Lua 运行层](lua-runtime.md) · [TCA 设计流程](战斗/TCA设计流程与Agent提示词.md) |
+| 查《黄天逆途》UI、美术与特效 | [研究总览](参考资料/黄天逆途/README.md) · [八屏 UI 拆图](参考资料/黄天逆途/逐帧图谱.html#ui1-1) · [动作逐帧细读](参考资料/黄天逆途/11-动作逐帧细读.md) · [全片时间轴](参考资料/黄天逆途/09-全片时间轴.md)（外部作品研究） |
 
 ## 提案和早期设计
 

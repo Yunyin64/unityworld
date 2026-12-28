@@ -65,15 +65,17 @@ public static partial class PresentationPlayerChecks
         var initial = TeamSnapshot(0);
         var frames = Enumerable.Range(1, 12).Select(i =>
         {
-            var index = (i - 1) * 3;
+            var index = (i - 1) * 3 + (i > 9 ? 1 : 0);
             var state = initial with { Tick = i };
             if (i > 8) state = Change(state, 21, n => n with { Status = "Defeated" });
-            return Frame(state, index, new[]
+            var facts = new List<StagePresentationEvent>
             {
                 TeamContest(index + 1, 10, 20, "Da") with { Tick = i },
                 TeamContest(index + 2, 11, i <= 8 ? 21 : 20) with { Tick = i },
                 TeamHit(index + 3, 20, 11, "SheJi") with { Tick = i }
-            });
+            };
+            if (i == 9) facts.Add(Defeat(index + 4, 21) with { Tick = i });
+            return Frame(state, index, facts);
         }).ToArray();
         var slow = Start(initial);
         var replay = Start(initial);
@@ -128,12 +130,12 @@ public static partial class PresentationPlayerChecks
     {
         var player = Start(TeamSnapshot(0));
         var battle = Change(TeamSnapshot(1), 21, n => n with { Status = "Defeated" });
-        player.Submit(Frame(battle, 0, new[] { TeamHit(1, 11, 21, "Ci") }));
+        player.Submit(Frame(battle, 0, new[] { TeamHit(1, 11, 21, "Ci"), Defeat(2, 21) }));
         checks.Check(player.IsDeparturePending(21) && !player.IsDeparturePending(20) && !player.DisplaySnapshot.IsFinished &&
             player.ActiveCues.Any(cue => cue.IsCloseUp && cue.Event.Damage?.TargetNpcId == 21),
             "a player direct strike keeps the original close-up and actual finishing target");
         checks.Drain(player);
-        checks.Check(!player.IsDeparturePending(21) && player.DepartedNpcId == 21,
+        checks.Check(!player.IsDeparturePending(21) && player.HasDeparted(21),
             "defeat leaves the queue after the actual exchange");
     }
 }

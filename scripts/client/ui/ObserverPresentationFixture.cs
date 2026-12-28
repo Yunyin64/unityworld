@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.Domain.Combat;
 using Xianxia.Client.Battle;
 using static Xianxia.Client.UI.ObserverWidgets;
 
@@ -20,6 +21,7 @@ internal sealed class ObserverPresentationFixture
     private readonly BattlePresentationPlayer _player;
     private readonly string _directory;
     private string sessionId = "visual-fixture-" + Guid.NewGuid().ToString("N");
+    private double playbackSpeed = 1;
     private long _sequence;
     private int _tick;
     private BattleSnapshot _snapshot = BattleSnapshot.Empty;
@@ -35,6 +37,17 @@ internal sealed class ObserverPresentationFixture
     {
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--observer-state-only"))
+            {
+                foreach (double speed in BattleObserverSession.PlaybackSpeeds)
+                {
+                    playbackSpeed = speed;
+                    await CheckDepartureOrder(false);
+                    await CheckDepartureOrder(true);
+                }
+                Finish();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--observer-hex-only"))
             {
                 await CheckHexScan();
@@ -84,13 +97,21 @@ internal sealed class ObserverPresentationFixture
             var rightSide = new ContestSidePresentation(2, Copy(enemy), 1002, "Zhan", "Jin", 12);
             Advance(final,
                 Fact(StagePresentationKind.ManaAssigned, 1, water, action: 1001, mana: new(new(1, 0), "Shui", new[] { "Shui" }, new[] { "Shui", "Shui" })),
-                Fact(StagePresentationKind.CardUsed, 1, water, action: 1001, used: new(new[] { "Shui", "Shui" }, Array.Empty<string>())),
+                Fact(StagePresentationKind.CardUsed, 1, used, action: 1001, used: new(new[] { "Shui", "Shui" }, Array.Empty<string>())),
+                Fact(StagePresentationKind.CardUsed, 2, rightUsed, action: 1002, used: new([], [])),
                 Fact(StagePresentationKind.PendingChanged, 1, water, action: 1001, pending: new(true, "Use", "Ci", "Shui", 8)),
                 Fact(StagePresentationKind.PendingChanged, 2, enemy, action: 1002, pending: new(true, "Use", "Zhan", "Jin", 12)),
+                Fact(StagePresentationKind.PendingChanged, 1, water, action: 1001, pending: new(false, "Taken", "Ci", "Shui", 8)),
+                Fact(StagePresentationKind.PendingChanged, 2, enemy, action: 1002, pending: new(false, "Taken", "Zhan", "Jin", 12)),
                 Fact(StagePresentationKind.ContestResolved, 1, water, contestId: 2001, contest: new(leftSide, rightSide, 2, 4)),
+                Fact(StagePresentationKind.StateChanged, 1, null, action: 1001, effectId: 3001) with
+                    { Changes = [new StageCardChange<int?>(1, water.Id, "ApplyCount", 0, 1)] },
+                Fact(StagePresentationKind.StateChanged, 2, null, action: 1002, effectId: 3002) with
+                    { Changes = [new StageCardChange<int?>(2, enemy.Id, "ApplyCount", 0, 1)] },
                 Fact(StagePresentationKind.CardApplied, 1, water, action: 1001, contestId: 2001, effectId: 3001, applied: new("Apply", false)),
                 Fact(StagePresentationKind.CardApplied, 2, enemy, action: 1002, contestId: 2001, effectId: 3002, applied: new("Apply", false)),
                 Fact(StagePresentationKind.DamageResolved, 1, enemy, action: 1002, contestId: 2001, damage: new(2, Copy(enemy), 1, 80, 55, 25, 0, "Physical", "Jin")),
+                Value(1, "Hp", 55, 100),
                 Fact(StagePresentationKind.CardAddedToBackpack, 1, wound, contestId: 2001, added: new(Array.Empty<PresentationManaCell>())),
                 Fact(StagePresentationKind.CardAddedToBackpack, 1, normal, added: new(Array.Empty<PresentationManaCell>())));
             await Capture("03-full-chain", 420);
@@ -100,22 +121,27 @@ internal sealed class ObserverPresentationFixture
             Advance(_snapshot,
                 Fact(StagePresentationKind.PendingChanged, 1, water, pending: new(true, "Use", "Ci", "Shui", 10)),
                 Fact(StagePresentationKind.PendingChanged, 2, enemy, pending: new(true, "Use", "Zhan", "Jin", 10)),
+                Fact(StagePresentationKind.PendingChanged, 1, water, pending: new(false, "Taken", "Ci", "Shui", 10)),
+                Fact(StagePresentationKind.PendingChanged, 2, enemy, pending: new(false, "Taken", "Zhan", "Jin", 10)),
                 Fact(StagePresentationKind.ContestResolved, 1, water, contestId: 2002, contest: new(leftSide, rightSide, null, 0)),
                 Fact(StagePresentationKind.CardApplied, 1, water, contestId: 2002, effectId: 3003, applied: new("Apply", false)),
                 Fact(StagePresentationKind.CardApplied, 2, enemy, contestId: 2002, effectId: 3004, applied: new("Apply", false)));
             await Capture("04-draw", 180);
 
-            Advance(Change(_snapshot, 1, n => n with { HpMax = 120, MpMax = 40, SpMax = 20, Shield = 0 }),
+            Advance(Change(_snapshot, 1, n => n with { Hp = 93, HpMax = 120, MpMax = 40, SpMax = 20, Shield = 0 }),
+                Value(1, "HpMax", 100, 120), Value(1, "MpMax", 30, 40), Value(1, "SpMax", 12, 20),
                 Fact(StagePresentationKind.CardApplied, 1, mixed, effectId: 3005, applied: new("KeywordHook", true)),
-                Fact(StagePresentationKind.DamageResolved, 1, null, damage: new(null, null, 1, 100, 100, 0, 18, "Physical", "None")),
+                Fact(StagePresentationKind.DamageResolved, 1, null, damage: new(null, null, 1, 100, 100, 0, 18, "Physical", "None")) with
+                    { Changes = [new StageValueChange(1, "Shield", 18, 0)] },
                 Fact(StagePresentationKind.DamageResolved, 1, null, damage: new(null, null, 1, 100, 93, 7, 0, "Physical", "None")));
             await Capture("05-passive-shield-limits", 180);
 
             var removed = Change(_snapshot, 1, n => n with { Cards = n.Cards.Where(c => c.Id != 302).ToArray(), HpMax = null, StatReadError = "视觉测试：明确不可用上限" });
-            Advance(removed);
+            Advance(removed, Value(1, "HpMax", 120, null), Fact(StagePresentationKind.CardRemovedFromBackpack, 1, normal));
             await Capture("06-removal-unavailable", 12);
             // 同一人物多条提示同时存在，检验固定文字槽位而非排队等淡出。
             Advance(Change(_snapshot, 1, n => n with { Hp = 68, HpMax = 120, StatReadError = null }),
+                Value(1, "HpMax", null, 120), Value(1, "Hp", 93, 100),
                 Fact(StagePresentationKind.CardApplied, 1, water, effectId: 3006, applied: new("Apply", false)),
                 Fact(StagePresentationKind.CardApplied, 1, mixed, effectId: 3007, applied: new("KeywordHook", true)),
                 Fact(StagePresentationKind.DamageResolved, 1, null, damage: new(null, null, 1, 100, 80, 20, 0, "Physical", "None")),
@@ -125,13 +151,15 @@ internal sealed class ObserverPresentationFixture
             var sourceNpc = _snapshot.Participants[1];
             var beforeShot = Change(_snapshot, 2, n => n with { Shield = 8 });
             Advance(Change(beforeShot, 1, n => n with { Hp = 51 }),
+                Value(2, "Shield", 0, 8),
                 Fact(StagePresentationKind.DamageResolved, 1, enemy, action: 1003,
                     damage: new(sourceNpc.Id, Copy(enemy), 1, 68, 51, 17, 0, "Zhan", "Jin")));
             await Capture("08-direct-strike", 144);
 
             Advance(Change(_snapshot, 2, n => n with { Shield = 0 }),
                 Fact(StagePresentationKind.DamageResolved, 2, water, action: 1004,
-                    damage: new(1, Copy(water), 2, sourceNpc.Hp, sourceNpc.Hp, 0, 8, "SheJi", "Shui")));
+                    damage: new(1, Copy(water), 2, sourceNpc.Hp, sourceNpc.Hp, 0, 8, "SheJi", "Shui")) with
+                    { Changes = [new StageValueChange(2, "Shield", 8, 0)] });
             await Capture("09-shielded-shot", 144);
 
             var fire = enemy with { DefineId = "card_huo_burst", Name = "爆燃" };
@@ -142,6 +170,7 @@ internal sealed class ObserverPresentationFixture
 
             var chained = Change(Change(_snapshot, 2, n => n with { Hp = 14, HpMax = 20 }), 1, n => n with { Hp = 44 });
             Advance(chained,
+                Value(2, "HpMax", 0, 20), Value(2, "Hp", 0, 20),
                 Fact(StagePresentationKind.ContestResolved, 1, water, contestId: 2003,
                     contest: new(leftSide, rightSide with { Value = 13 }, 2, 3)),
                 Fact(StagePresentationKind.DamageResolved, 1, enemy, contestId: 2003,
@@ -177,10 +206,11 @@ internal sealed class ObserverPresentationFixture
             var terminal = Change(_snapshot, 1, n => n with { Hp = 34, Sp = n.SpMax!.Value + 1, Status = "Defeated" });
             var result = new BattleResultSnapshot("AllDefeated", terminal.Participants[1].Team, _tick + 1,
                 terminal.Participants.Select(n => new CombatantResultSnapshot(n.Id, n.Team, n.Status)).ToArray());
-            Advance(terminal with { IsFinished = true, Result = result },
+            Advance(terminal with { IsFinished = true, Result = result, CurrentTargetId = null },
                 Fact(StagePresentationKind.ContestResolved, 1, water, contestId: 2008, contest: new(leftSide, rightSide, 2, 2)),
                 Fact(StagePresentationKind.DamageResolved, 1, enemy, contestId: 2008,
-                    damage: new(2, Copy(enemy), 1, 38, 34, 4, 0, "Zhan", "Jin")));
+                    damage: new(2, Copy(enemy), 1, 38, 34, 4, 0, "Zhan", "Jin")),
+                Value(1, "Sp", _snapshot.Participants[0].Sp, terminal.Participants[0].Sp), Defeat(1));
             await Capture("14-defeat", 190);
             int defeated = _layout.Stage.IndexOf(1);
             Check(defeated >= 0 && _layout.Stage.PoseAt(defeated) == "Departed" && _layout.Stage.AlphaAt(defeated) <= .01f,
@@ -251,7 +281,7 @@ internal sealed class ObserverPresentationFixture
         var label = pack.GetParent().GetNode<Label>("Scan");
         Check(pack.NpcId == 2 && label.Text.Contains("第3列"), "按逻辑列绑定当前目标");
         float leftPhase = _layout.Packs[0].ScanLineFraction;
-        Advance(_snapshot with { CurrentTargetId = 3 });
+        Advance(_snapshot with { CurrentTargetId = 3 }, Value(1, "Target", 2, 3));
         await Capture("hex-body", 1);
         Check(pack.NpcId == 3 && label.Text.Contains("功法本体") && pack.Grid.Hit(pack.CellCenter(5, 4)) == new BackpackCell(5, 4) &&
             Mathf.IsEqualApprox(pack.ScanLineFraction, .5f / circle.BatchCount), "切目标同步重置扫光与命中区域");
@@ -288,11 +318,17 @@ internal sealed class ObserverPresentationFixture
             var sword = MakeCard(105, "card_fabao_jian", "折锋", occupied.Select(c => new CellSnapshot(c.X, c.Y)).ToArray(),
                 [new("Shui", 2)]) with { Center = new(1, 1), Rotation = (int)angle, Shape = shape, AssignedElements = ["Shui"] };
             var neighbor = MakeCard(106, "card_huo_shot", "邻牌", [new(notch.X, notch.Y)], [new("Huo", 1)]);
-            Advance(Change(_snapshot, 1, n => n with
+            // 每个角度都是独立的初始摆位，战中不会凭终态替换卡牌。
+            _player.Reset();
+            sessionId = $"hex-{angle}";
+            _tick = 0;
+            _sequence = 0;
+            _snapshot = Change(_snapshot, 1, n => n with
             {
                 Cards = [sword, neighbor, main],
                 Backpack = n.Backpack with { Mana = [new(source.X, source.Y, "Shui")], BatchIndex = 4, ScanProgress = 5 }
-            }));
+            }) with { Tick = 0 };
+            _player.Submit(new(BattlePresentationFrame.CurrentSchemaVersion, sessionId, 0, true, _snapshot, [], 0, 0));
             await Capture($"hex-turn-{60 * (int)angle:D3}", 1);
             var boxes = pack.CardCells(sword.Cells);
             var bounds = pack.CardBounds(sword.Cells);
@@ -312,7 +348,7 @@ internal sealed class ObserverPresentationFixture
         Check((aura.Position + aura.Size / 2).IsEqualApprox(start), "错行格心与雾光对齐");
         var full = Card(105) with { AssignedElements = ["Shui", "Shui"] };
         Advance(Change(WithCard(full), 1, n => n with { Backpack = n.Backpack with { ManaDust = [source] } }),
-            Fact(StagePresentationKind.ManaAssigned, 1, full, mana: new(new(source.X, source.Y), "Shui", ["Shui"], full.AssignedElements)));
+            Fact(StagePresentationKind.ManaAssigned, 1, full, mana: new(new(source.X, source.Y), "Shui", ["Shui"], full.AssignedElements, LeavesDust: true)));
         await Capture("hex-mana", 30, teamStage: true);
         Advance(Change(_snapshot, 1, n => n with { Backpack = n.Backpack with { ManaDust = [] } }),
             Fact(StagePresentationKind.ManaRemoved, 1, null) with { ManaRemoved = new(new(source.X, source.Y), "Dust") });
@@ -326,13 +362,26 @@ internal sealed class ObserverPresentationFixture
         // 末态无此牌，仍要以入包当时的朝向和位置完成短动画。
         var insert = MakeCard(107, "card_fabao_jian", "飞剑", [new(1, 0), new(2, 0)], [new("Jin", 2)]) with
             { Center = new(2, 0), Rotation = 3, Shape = [new(0, 0), new(-1, 0)] };
-        Advance(_snapshot, Fact(StagePresentationKind.CardAddedToBackpack, 1, insert, added: new([])));
+        var landed = new List<bool>();
+        void CheckLanding(PresentationCue cue)
+        {
+            if (cue.Event.Card?.Id != insert.Id) return;
+            var shown = _player.DisplaySnapshot.Participants[0].Cards.SingleOrDefault(c => c.Id == insert.Id);
+            landed.Add(shown != null);
+            if (shown != null) Check(shown.Rotation == 3 && shown.Cells.SequenceEqual(insert.Cells), "按入场时的朝向和占格落地");
+        }
+        _player.CueApplied += CheckLanding;
+        Advance(_snapshot, Fact(StagePresentationKind.CardAddedToBackpack, 1, insert, added: new([])),
+            Fact(StagePresentationKind.CardRemovedFromBackpack, 1, insert));
         await Capture("hex-insert", 45, teamStage: true, verifyFrame: () =>
         {
-            var shown = _player.DisplaySnapshot.Participants[0].Cards.SingleOrDefault(c => c.Id == insert.Id);
-            Check(_player.IsIdle ? shown == null : shown?.Rotation == 3 && shown.Cells.SequenceEqual(insert.Cells),
-                "临时入包卡不借用终态的位置");
+            var flight = _player.ActiveCues.SingleOrDefault(c => c.Event.CardAdded != null);
+            if (flight?.AddedCard is { } flying)
+                Check(flying.Rotation == 3 && flying.Cells.SequenceEqual(insert.Cells) &&
+                    !_player.DisplaySnapshot.Participants[0].Cards.Any(c => c.Id == insert.Id), "飞行时未在盘面提前落地");
         });
+        _player.CueApplied -= CheckLanding;
+        Check(landed.SequenceEqual([true, false]), "同一步先落地再移除，终态没有遗留");
 
         static float Area(Vector2[] polygon)
         {
@@ -358,11 +407,114 @@ internal sealed class ObserverPresentationFixture
         Advance(WithCard(spent),
             Fact(StagePresentationKind.ManaAssigned, 1, charged, mana: new(new(0, 0), "Shui", ["Shui"], ["Shui", "Shui"])),
             Fact(StagePresentationKind.CardUsed, 1, spent, action: 990, used: new(["Shui", "Shui"], [])),
+            Fact(StagePresentationKind.StateChanged, 1, null, action: 990, effectId: 2990) with
+                { Changes = [new StageCardChange<int?>(1, spent.Id, "ApplyCount", 0, 1)] },
             Fact(StagePresentationKind.CardApplied, 1, spent, action: 990, effectId: 2990, applied: new("Apply", false)));
         await Capture("instant-cast", 90);
         var shown = _player.DisplaySnapshot.Participants[0].Cards.Single(c => c.Id == spent.Id);
         Check(shown.UseCount == 1 && shown.ApplyCount == 1 && shown.AssignedElements.Count == 0,
             "瞬发结算一次，回放终态不残留灵元");
+    }
+
+    private StagePresentationEvent Value(int npc, string field, int? before, int? after) =>
+        Fact(StagePresentationKind.StateChanged, npc, null) with { Changes = [new StageValueChange(npc, field, before, after)] };
+
+    private StagePresentationEvent Defeat(int npc) => Fact(StagePresentationKind.StateChanged, npc, null) with
+        { Changes = [new StageStatusChange(npc, CombatantStatus.Active, CombatantStatus.Defeated)] };
+
+    // 单步已拿到败退终态。验证演员、实际血量和右侧面板都按画面时点交接。
+    private async Task CheckDepartureOrder(bool team)
+    {
+        _player.Reset();
+        sessionId = Guid.NewGuid().ToString("N");
+        _tick = 0;
+        _sequence = 0;
+        var initial = Initial();
+        var self = initial.Participants[0] with { Name = "修士", Hp = 10, HpMax = 10, Shield = 0 };
+        var wolf = initial.Participants[1] with { Name = "灰狼", Hp = 12, HpMax = 12, NpcType = "Monster", Sp = 9 };
+        var fang = wolf.Cards[0] with { DefineId = "card_form_yao", Name = "咬" };
+        var slash = wolf.Cards[1] with { DefineId = "card_form_zhan", Name = "斩" };
+        wolf = wolf with { Cards = [fang, slash] };
+        var ally = self with { Id = 3, Name = "队友", Cards = [self.Cards[0] with { Id = 301 }] };
+        var other = wolf with { Id = 4, Cards = [fang with { Id = 401 }] };
+        _snapshot = initial with { Participants = team ? [self, wolf, ally, other] : [self, wolf] };
+        _player.Submit(new(BattlePresentationFrame.CurrentSchemaVersion, sessionId, 0, true, _snapshot, [], 0, 0));
+        var wound = MakeCard(501, "card_wound_mana_exhaustion", "灵力耗尽", [new(3, 4)], [], wound: true);
+        var final = Change(_snapshot, 2, n => n with { Status = "Defeated", Cards = [.. n.Cards, wound], Sp = 10 });
+        var entry = new StageValueChange(2, "Sp", 9, 10);
+        var blade = self.Cards[0];
+        if (team)
+        {
+            StagePresentationEvent Pair(NpcSnapshot a, NpcSnapshot b, long id) =>
+                Fact(StagePresentationKind.ContestResolved, a.Id, a.Cards[0], contestId: id, contest: new(
+                    new(a.Id, Copy(a.Cards[0]), null, "Ci", "Shui", 4),
+                    new(b.Id, Copy(b.Cards[0]), null, "Zhan", "Jin", 4), null, 0));
+            final = Change(Change(final, 2, n => n with { Hp = 9 }), 3, n => n with { Status = "Defeated" });
+            Advance(final with { CurrentTargetId = 4 },
+                Fact(StagePresentationKind.DamageResolved, 2, blade, action: 11,
+                    damage: new(1, Copy(blade), 2, 12, 9, 3, 0, "Ci", "Shui")),
+                Fact(StagePresentationKind.PendingChanged, 2, fang, pending: new(true, "Entered", "Zhan", "Jin", 4)),
+                Fact(StagePresentationKind.PendingChanged, 1, blade, pending: new(true, "Entered", "Ci", "Shui", 4)),
+                Fact(StagePresentationKind.PendingChanged, 2, fang, pending: new(false, "Taken", "Zhan", "Jin", 4)),
+                Fact(StagePresentationKind.PendingChanged, 1, blade, pending: new(false, "Taken", "Ci", "Shui", 4)),
+                Pair(self, wolf, 21), Pair(ally, other, 22),
+                Fact(StagePresentationKind.CardAddedToBackpack, 2, wound, added: new([])) with { Changes = [entry] },
+                Defeat(2), Defeat(3), Value(1, "Target", 2, 4));
+        }
+        else
+        {
+            final = Change(final, 1, n => n with { Hp = 3 });
+            var result = new BattleResultSnapshot("AllDefeated", self.Team, 1,
+                final.Participants.Select(n => new CombatantResultSnapshot(n.Id, n.Team, n.Status)).ToArray());
+            Advance(final with { CurrentTargetId = null, Result = result, IsFinished = true },
+                Fact(StagePresentationKind.DamageResolved, 1, slash, action: 11,
+                    damage: new(2, Copy(slash), 1, 10, 7, 3, 0, "Zhan", "Jin")),
+                Fact(StagePresentationKind.DamageResolved, 1, fang, action: 12,
+                    damage: new(2, Copy(fang), 1, 7, 3, 4, 0, "Ci", "Tu")),
+                Fact(StagePresentationKind.CardAddedToBackpack, 2, wound, added: new([])) with { Changes = [entry] },
+                Defeat(2), Value(1, "Target", 2, null));
+        }
+
+        var seen = new HashSet<long>();
+        var departures = new HashSet<int>();
+        var hp = new HashSet<int>();
+        bool overlap = false, flying = false;
+        string label = $"state-{(team ? "team" : "wolf")}-{playbackSpeed:g}x";
+        await Capture(label, 720, teamStage: true, verifyFrame: () =>
+        {
+            var display = _player.DisplaySnapshot;
+            var target = display.Participants.Single(n => n.Id == 2);
+            int index = _layout.Stage.IndexOf(2);
+            hp.Add(display.Participants[0].Hp);
+            var active = _player.ActiveCues;
+            overlap |= active.Count(c => c.Exchange != null) > 1;
+            foreach (var cue in active)
+            {
+                if (cue.Exchange?.Involves(2) == true || cue.Event.Pending != null)
+                {
+                    Check(_layout.Stage.AlphaAt(index) > .5f && _layout.Packs[1].NpcId == 2 &&
+                        target.Status == "Active" && display.Result == null, "交手和待发期间灰狼仍可见，目标未切换");
+                    if (cue.Exchange != null) seen.Add(cue.Event.Sequence);
+                }
+                if (cue.Event.CardAdded != null)
+                {
+                    Check(seen.Count == 2 && target.Sp == 9 && !target.Cards.Any(c => c.Id == wound.Id),
+                        "出手结束后再飞入，飞行期间不提前占用 SP");
+                    flying = true;
+                }
+                if (cue.DepartureId is int id)
+                {
+                    departures.Add(id);
+                    if (id == 2) Check(flying && target.Sp == 10 && target.Cards.Any(c => c.Id == wound.Id) &&
+                        _layout.Packs[1].NpcId == 2, "先看到伤口和超限，再退场");
+                }
+            }
+        });
+        Check(_player.Diagnostic == null && seen.Count == 2 && departures.SetEquals(team ? [2, 3] : [2]) &&
+            _layout.Packs[1].NpcId == (team ? 4 : null) && _layout.Stage.AlphaAt(_layout.Stage.IndexOf(2)) <= .01f &&
+            (team ? overlap && _layout.Stage.AlphaAt(_layout.Stage.IndexOf(3)) <= .01f : hp.SetEquals([10, 7, 3])),
+            "同名实例、独立交手、逐击扣血、败退和目标交接顺序");
+        GD.Print($"STATE_WINDOW_OK {label} exchanges={seen.Count} departures={departures.Count}");
     }
 
     private async Task CheckTeamStage()
@@ -450,10 +602,11 @@ internal sealed class ObserverPresentationFixture
             Strike(1, blade, 4, "SheJi", 2151), Strike(4, redCard, 1, "SheJi", 2161));
         await VerifyTeamCase("20-ranged-direct", 4, [(1, false, 4, false), (4, false, 1, false)]);
 
-        Advance(Change(_snapshot, 2, npc => npc with { Status = "Defeated" }) with { CurrentTargetId = 4 });
+        Advance(Change(_snapshot, 2, npc => npc with { Status = "Defeated" }) with { CurrentTargetId = 4 },
+            Defeat(2), Value(1, "Target", 2, 4));
         await Capture("21-new-target", 60, teamStage: true);
         Check(_layout.Packs[0].NpcId == 1 && _layout.Packs[1].NpcId == 4, "右背包只跟随实际切换");
-        Advance(Change(_snapshot, 1, npc => npc with { Status = "Defeated" }) with { CurrentTargetId = null });
+        Advance(Change(_snapshot, 1, npc => npc with { Status = "Defeated" }) with { CurrentTargetId = null }, Defeat(1));
         await Capture("22-no-target", 60, teamStage: true);
         Check(_layout.Packs[0].NpcId == 1 && _layout.Packs[1].NpcId == null, "玩家败退后右背包清空");
     }
@@ -587,7 +740,7 @@ internal sealed class ObserverPresentationFixture
         int settledFrames = 0;
         for (int frame = 0; frame < maximumFrames; frame++)
         {
-            _player.Update(1.0 / 60);
+            _player.Update(playbackSpeed / 60);
             _view.RefreshForFixture();
             _layout.Play.Disabled = _layout.Pause.Disabled = _layout.Step.Disabled = _layout.Restart.Disabled = true;
             await _view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -677,7 +830,7 @@ internal sealed class ObserverPresentationFixture
             events.Length > 0 ? events[0].Sequence : _sequence + 1, _sequence)
         {
             StrikePoints = BattleStrikePoints.Capture(next, events, trace)
-        });
+        }, playbackSpeed);
         File.AppendAllText(Path.Combine(_directory, "fixture-frames.jsonl"), JsonSerializer.Serialize(_player.DisplaySnapshot, BattleJson.Options) + "\n");
     }
 
@@ -698,7 +851,11 @@ internal sealed class ObserverPresentationFixture
     private static StagePresentationCard Copy(CardSnapshot card) => new(card.Id, card.DefineId, card.Name, card.Size,
         card.Keywords ?? (card.IsWound ? new[] { "Wound" } : Array.Empty<string>()), card.RequiredElements.Select(e => new PresentationManaCost(e.Element, e.Amount)).ToArray(),
         card.AssignedElements, card.Cells.Select(c => new PresentationCell(c.X, c.Y)).ToArray(), card.Shape.Select(c => new PresentationCell(c.X, c.Y)).ToArray())
-        { Center = card.Center is { } p ? new(p.X, p.Y) : null, Rotation = (BackpackRotation)card.Rotation };
+        {
+            Center = card.Center is { } p ? new(p.X, p.Y) : null, Rotation = (BackpackRotation)card.Rotation,
+            IsFrozen = card.IsFrozen, UseCount = card.UseCount, ApplyCount = card.ApplyCount,
+            Phase = Enum.Parse<StageCardPhase>(card.Phase), AmmoRemaining = card.AmmoRemaining, AmmoCapacity = card.AmmoCapacity
+        };
     private static CardSnapshot MakeCard(int id, string define, string name, CellSnapshot[] cells, ElementAmount[] need, bool frozen = false, bool wound = false)
     {
         var axial = cells.Select(c => BackpackCoordinates.ToAxial(new(c.X, c.Y))).ToArray();

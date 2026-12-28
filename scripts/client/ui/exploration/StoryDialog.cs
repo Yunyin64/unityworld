@@ -11,6 +11,7 @@ public partial class StoryDialog : Control
 {
     private PanelContainer paper = null!;
     private Vector2 paperSize;
+    private Vector2 contentSize;
     internal StoryPrompt? Prompt { get; private set; }
     internal event Action<StoryPrompt, string>? Chosen;
     internal event Action? PrepareRequested;
@@ -20,6 +21,7 @@ public partial class StoryDialog : Control
     {
         paper = GetNode<PanelContainer>("%Paper");
         paperSize = paper.CustomMinimumSize;
+        contentSize = paperSize;
         Resized += FitPaper;
         GetNode<Button>("%Prepare").Pressed += Prepare;
         FitPaper();
@@ -28,7 +30,7 @@ public partial class StoryDialog : Control
     private void FitPaper()
     {
         // 设计尺寸由场景决定。窄窗口保留四周留白，正文和选项仍各自滚动。
-        paper.CustomMinimumSize = (Size - Vector2.One * 48).Clamp(Vector2.Zero, paperSize);
+        paper.CustomMinimumSize = (Size - Vector2.One * 48).Clamp(Vector2.Zero, contentSize);
     }
 
     internal void Open(StoryPrompt prompt, WorldDate date)
@@ -41,6 +43,10 @@ public partial class StoryDialog : Control
         Action<string> choose)
     {
         Show();
+        // 短遭遇留出两侧人物和地貌，长篇与多选项仍使用完整阅读区。
+        contentSize = text.Length <= 60 && !text.Contains('\n') && options.Count == 1
+            ? paperSize * new Vector2(.9f, .56f) : paperSize;
+        FitPaper();
         GetNode<Label>("%StoryTitle").Text = title;
         GetNode<Label>("%StoryDate").Text = date.ToString();
         GetNode<Label>("%StoryText").Text = text;
@@ -97,7 +103,7 @@ public partial class StoryDialog : Control
     public override void _ExitTree()
     {
         Resized -= FitPaper;
-        GetNode<Button>("%Prepare").Pressed -= Prepare;
+        // 子按钮已随弹窗离树，销毁时由 Godot 释放它持有的信号连接。
         Prompt = null;
     }
 }

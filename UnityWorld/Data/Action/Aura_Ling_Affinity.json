@@ -1,0 +1,28 @@
+[
+  {
+    "ID": "aura_affinity",
+    "Tca": { "APIType": "Aura", "Weight": 2, "Hook": "OnModifierStatAffinity{Element}" },
+    "DisplayName": "五行亲和光环",
+    "Desc": "{Domain}{Element}亲和{Amount}",
+    "Explain": "在场时改变指定五行的抽灵权重。",
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"] },
+      { "Name": "Amount", "Type": "Int", "Value": [-50, -40, -30, -20, -10, 10, 20, 30, 40, 50], "Labels": ["-50", "-40", "-30", "-20", "-10", "+10", "+20", "+30", "+40", "+50"], "Score": [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5] }
+    ],
+    "LuaTemplate": "((\"{Domain}\" == \"Self\" and caller == self.m_Owner or \"{Domain}\" == \"Target\" and caller == self.m_Owner:GetTarget()) and {Amount} or 0)"
+  },
+  {
+    "ID": "aura_affinity_scaled",
+    "Tca": { "APIType": "Aura", "Weight": 1, "ScaleParam": "Amount", "Hook": "OnModifierStatAffinity{Element}" },
+    "DisplayName": "五行亲和光环（可缩放）",
+    "Desc": "{Domain}{Element}亲和{Amount}",
+    "Explain": "在场时改变指定五行的抽灵权重。每次查询时依据当前倍率重新计算。",
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"] },
+      { "Name": "Amount", "Type": "Int", "Value": [-10, -5, 5, 10], "Labels": ["-10", "-5", "+5", "+10"], "Score": [-2, -1, 1, 2] }
+    ],
+    "LuaTemplate": "((\"{Domain}\" == \"Self\" and caller == self.m_Owner or \"{Domain}\" == \"Target\" and caller == self.m_Owner:GetTarget()) and {Amount} or 0)"
+  }
+]

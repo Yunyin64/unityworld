@@ -22,7 +22,7 @@ public static partial class PresentationPlayerChecks
     private static void TerminalSnapshotWaitsForFinalAnimation(CheckContext checks)
     {
         var player = Start();
-        var terminal = Snapshot(1) with
+        var terminal = Change(Snapshot(1), 20, n => n with { Hp = 80 }) with
         {
             IsFinished = true,
             Result = new("HpZero", "left", 1, Array.Empty<CombatantResultSnapshot>())
@@ -47,18 +47,19 @@ public static partial class PresentationPlayerChecks
         var result = new BattleResultSnapshot("AllDefeated", battle.Participants[0].Team, 1,
             battle.Participants.Select(n => new CombatantResultSnapshot(n.Id, n.Team, n.Status)).ToArray());
         var terminal = battle with { IsFinished = true, Result = result };
-        var facts = new[] { Contest(1), Damage(2) with { ContestId = 700, Damage = damage } };
+        var facts = new[] { Contest(1), Damage(2) with { ContestId = 700, Damage = damage },
+            Value(3, damage.TargetNpcId, "Sp", 2, 26), Defeat(4, damage.TargetNpcId) };
         player.Submit(Frame(terminal, 0, facts));
-        checks.Check(player.ActiveCues.Single().Exchange?.FinishingNpcId == damage.TargetNpcId && player.DepartedNpcId == null,
+        checks.Check(player.IsDeparturePending(damage.TargetNpcId) && !player.HasDeparted(damage.TargetNpcId),
             "positive health can end a duel when the terminal result confirms a defeated target");
         checks.Drain(player);
-        checks.Check(player.DepartedNpcId == damage.TargetNpcId, "the defeated actor stays departed after the final shot");
+        checks.Check(player.HasDeparted(damage.TargetNpcId), "the defeated actor stays departed after the final shot");
         checks.Same(terminal, player.DisplaySnapshot, "the finishing shot retains the original terminal values");
         player.Reset();
-        checks.Check(player.DepartedNpcId == null, "a restarted presentation clears the departed actor");
+        checks.Check(!player.HasDeparted(damage.TargetNpcId), "a restarted presentation clears the departed actor");
         var ongoing = Start(initial);
-        ongoing.Submit(Frame(battle, 0, facts));
-        checks.Check(ongoing.ActiveCues.Single().Exchange?.FinishingNpcId == null, "an unfinished battle keeps ordinary contact");
+        ongoing.Submit(Frame(Change(initial with { Tick = 1 }, damage.TargetNpcId, n => n with { Hp = 12 }), 0, facts[..2]));
+        checks.Check(!ongoing.IsDeparturePending(damage.TargetNpcId), "普通命中没有败退事实，不会带走演员");
     }
 
     // 重置取消旧代，迟到的旧会话帧不能复活或覆盖新会话。

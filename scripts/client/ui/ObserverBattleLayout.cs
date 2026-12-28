@@ -53,7 +53,7 @@ internal sealed class ObserverBattleLayout
     }
 
     // 正式回放复用舞台和面板，不绑定测试宿主的单步、重开和窗口控制。
-    internal ObserverBattleLayout(Control host)
+    internal ObserverBattleLayout(Control host, bool receivingBoards = false)
     {
         Canvas = host.GetNode<Control>("%Canvas");
         FieldScroll = Canvas.GetNode<ScrollContainer>("FieldScroll");
@@ -97,7 +97,7 @@ internal sealed class ObserverBattleLayout
             _scanStates[i].Text = "";
             Packs[i] = pack.GetNode<ObserverBackpackView>("Grid");
             Packs[i].GetNode<Control>("GridPreview").Visible = false;
-            Packs[i].Configure(Art);
+            if (!receivingBoards) Packs[i].Configure(Art);
             Actors[i] = new ObserverActorPanel(_duel.GetNode<ObserverDuelActor>(side + "Actor"),
                 Canvas.GetNode<Control>(side + "Stats"), malePortrait, femalePortrait);
         }
@@ -179,7 +179,7 @@ internal sealed class ObserverBattleLayout
         _info.TooltipText = session.Case.ToJson();
         caseName.Text = string.IsNullOrWhiteSpace(session.Case.Name) ? session.Case.Id : session.Case.Name;
         caseName.TooltipText = session.Case.Id;
-        SubmitStage(latest, player, session.IsPlaying, session.Case.CombatSeed, session.Records, dataRoot);
+        SubmitStage(latest, player, session.IsPlaying, session.Case.CombatSeed, player.Reveal(session.Records), dataRoot);
         Status.Text = session.Diagnostic != null ? "观察停止：" + session.Diagnostic.Split('\n')[0]
             : snapshot.Result is { } result ? $"战斗结束 · {result.WinnerTeam} · {result.Reason} · {result.TotalTicks} Tick  |  可查看战报或重开"
             : latest.IsFinished && !player.IsIdle ? "终招结算中"
@@ -230,7 +230,7 @@ internal sealed class ObserverBattleLayout
             }
             var scan = latest.Participants.FirstOrDefault(p => p.Id == npc.Id)?.Backpack ?? npc.Backpack;
             // 败退演出占用同一舞台区域，常驻状态在终镜结束后恢复显示。
-            bool playingDefeat = player.ActiveCues.Any(c => c.Exchange?.FinishingNpcId == npc.Id);
+            bool playingDefeat = player.ActiveCues.Any(c => c.DepartureId == npc.Id);
             Actors[i].Submit(npc, playingDefeat);
             var batch = scan.ScanBatches[scan.BatchIndex];
             var (mode, part) = batch.Mode switch

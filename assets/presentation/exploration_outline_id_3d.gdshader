@@ -1,11 +1,8 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled, cull_disabled;
-
-uniform int profile_id = 0;
+render_mode unshaded, cull_disabled, fog_disabled;
 uniform bool from_terrain = false;
-
+uniform int profile_id = 0;
 void fragment() {
-    // 同一张地表网格里，山体按地形采样权重获得粗线，其余地面保留浅线。
-    int label = from_terrain ? (UV.x >= 0.51 ? 1 : 4) : profile_id;
-    ALBEDO = vec3(float(label & 1), float((label >> 1) & 1), float((label >> 2) & 1));
+    float id = from_terrain && UV.x > .49 ? 1.0 : float(profile_id);
+    ALBEDO = vec3(id*.125,0.0,0.0);
 }

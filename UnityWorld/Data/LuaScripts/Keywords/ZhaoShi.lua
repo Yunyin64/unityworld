@@ -1,4 +1,4 @@
--- 招式以 Active 发动，扫描时检查绑定装备是否仍有效。
+-- 扫描与响应招式都在支付前检查绑定装备是否仍有效。
 local ZhaoShi = setmetatable({ ScanCost = {} }, { __index = KeywordBase })
 
 function ZhaoShi.ScanCost.CanPay(card)

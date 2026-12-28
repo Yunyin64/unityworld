@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.Battle;
 
@@ -16,7 +17,6 @@ internal sealed class DuelExchange(StagePresentationEvent fact)
     internal int? StrikePoints { get; init; }
     internal DamagePresentation? ContestImpact { get; set; }
     internal int? ContestInjuryTarget => ContestImpact is { HpDamage: > 0 } hit ? hit.TargetNpcId : null;
-    internal int? FinishingNpcId { get; set; }
 
     internal static ContestSidePresentation? Winner(ContestPresentation? contest) =>
         contest?.WinnerNpcId is int winner ? (winner == contest.Left.NpcId ? contest.Left : contest.Right) : null;
@@ -35,6 +35,11 @@ public sealed class PresentationCue
     public float Progress { get; internal set; }
     internal double Start { get; }
     internal bool Started { get; set; }
+    internal bool Applied { get; set; }
+    internal int? DepartureId => BattlePresentationPlayer.Departure(Event);
+    internal double ApplyTime => Exchange != null ? ContactTime :
+        DepartureId.HasValue || Event.CardAdded != null || Event.ManaAssigned != null || Event.CardUsed != null ? End :
+        BattlePresentationPlayer.IsCast(Event) ? Start + Duration * BattlePresentationPlayer.CastRelease : Start;
     internal bool Completed { get; set; }
     internal DuelExchange? Exchange { get; init; }
     internal bool IsCloseUp { get; init; }
@@ -122,6 +127,7 @@ public sealed class PresentationCue
 /// <summary>跨 Tick 的显示时间线；仅短位移/资源过渡占用对象，文字淡出不阻塞后续动作。</summary>
 public sealed class BattlePresentationPlayer
 {
+    internal const float CastRelease = .42f;
     internal const float ContestContact = .52f;
     internal const float StrikeContact = .34f;
     internal const double ApproachHoldSeconds = .105;
@@ -139,6 +145,7 @@ public sealed class BattlePresentationPlayer
     private double _elapsed;
     private readonly Queue<(int Tick, double Time, int[] Active)> rosterChanges = new();
     private readonly HashSet<int> animatedDepartures = new();
+    private readonly List<BattleRecord> visibleRecords = new();
     private bool animationsEnabled = true;
     public BattleSnapshot DisplaySnapshot { get; private set; } = BattleSnapshot.Empty;
     public IReadOnlyList<PresentationCue> ActiveCues { get; }
@@ -164,7 +171,6 @@ public sealed class BattlePresentationPlayer
     public string? Diagnostic { get; private set; }
     public long StartedCueCount { get; private set; }
     public long CompletedCueCount { get; private set; }
-    internal int? DepartedNpcId { get; private set; }
     internal BattleStageFootwork? Footwork { get; private set; }
     internal double PresentationSeconds => _elapsed;
     // 含已排队、尚在等待待发卡飞入的特写。只看当前镜头会让下一批提前结算。
@@ -172,9 +178,11 @@ public sealed class BattlePresentationPlayer
     internal bool IsHoldingApproach => _active.Any(cue => cue.IsCloseUp && cue.IsHoldingApproach);
     internal bool IsHoldingImpact => _active.Any(cue => cue.IsCloseUp && cue.IsHoldingImpact);
     internal bool IsDeparturePending(int npcId) =>
-        _timeline.Any(cue => !cue.Completed && cue.Exchange?.FinishingNpcId == npcId);
+        _timeline.Any(cue => !cue.Completed && cue.DepartureId == npcId);
     internal bool HasDeparted(int npcId) => animatedDepartures.Contains(npcId);
     public event Action<PresentationCue>? CueStarted;
+    /// <summary>对应值已提交，在大步更新跨过多次命中时也逐次触发。</summary>
+    public event Action<PresentationCue>? CueApplied;
     public event Action<PresentationCue>? CueCompleted;
     /// <summary>该批局部动画已完成；允许跨 Tick 完成，不会用此旧快照回写当前显示。</summary>
     public event Action<BattleSnapshot>? SnapshotSettled;
@@ -185,20 +193,54 @@ public sealed class BattlePresentationPlayer
         if (_session != null) _retiredSessions.Add(_session);
         ClearPlayback();
         Footwork = null;
-        animatedDepartures.Clear();
+        visibleRecords.Clear();
         _session = null; _lastTick = -1; _lastSequence = 0;
         Diagnostic = null; _latest = DisplaySnapshot = BattleSnapshot.Empty;
     }
     public void Cancel() => Reset();
+
+    // 只有正式回放可以重读自己持有的开场帧。旧观察窗口的帧仍然被排除。
+    internal void ReplayFrom(BattlePresentationFrame opening, double speed)
+    {
+        Reset();
+        _retiredSessions.Remove(opening.SessionId);
+        Submit(opening, speed);
+    }
+
+    internal void SkipTo(BattlePresentationFrame final)
+    {
+        Reset();
+        _lastTick = final.Tick;
+        _lastSequence = final.LastSequence;
+        DisplaySnapshot = _latest = final.Snapshot;
+    }
+
+    // 只释放连续前缀。不用战报文字反推命中，未关联行等待同一步收尾，文字淡出不占用进度。
+    internal IReadOnlyList<BattleRecord> Reveal(IReadOnlyList<BattleRecord> records)
+    {
+        while (visibleRecords.Count < records.Count)
+        {
+            var record = records[visibleRecords.Count];
+            if (record.Tick > _lastTick) break;
+            if (record.PresentationSequence is long sequence)
+            {
+                if (sequence > _lastSequence || _timeline.Any(c => c.Event.Sequence == sequence && !c.Applied)) break;
+            }
+            else if (_timeline.Any(c => c.Event.Tick <= record.Tick && (!c.Applied || c.Exchange != null && !c.Completed))) break;
+            visibleRecords.Add(record);
+        }
+        return visibleRecords;
+    }
+
     private void ClearPlayback()
     {
         Generation++; _frames.Clear(); _timeline.Clear(); _active.Clear(); _ready.Clear();
         rosterChanges.Clear();
         _elapsed = 0;
-        DepartedNpcId = null;
+        animatedDepartures.Clear();
     }
 
-    /// <summary>新 Tick 立即加入时间线；最新普通状态立即可见，局部过渡独立保留。</summary>
+    /// <summary>新 Tick 只推进扫描时钟。交手、效果及离场各自等待依赖。</summary>
     public void Submit(BattlePresentationFrame frame) => Submit(frame, 1);
 
     // 镜头类型在收到本 Tick 时确定。中途换倍率只调整播放速度，不切断当前动作。
@@ -211,13 +253,13 @@ public sealed class BattlePresentationPlayer
         }
         if (frame.Tick <= _lastTick) return;
         if (frame.SchemaVersion != BattlePresentationFrame.CurrentSchemaVersion)
-        { Recover(frame, "表现版本不兼容，已切换为完整状态显示。"); return; }
+        { Recover(frame, "表现帧版本不符，请使用当前版本重新录制。仅显示完整快照。"); return; }
         if (frame.Tick != _lastTick + 1 || frame.Snapshot.Tick != frame.Tick)
         { Recover(frame, "表现批次缺失或 Tick 不一致，已对齐完整快照。"); return; }
         long sequence = _lastSequence;
         foreach (var fact in frame.Events)
         {
-            if (fact.Tick != frame.Tick || fact.Sequence != ++sequence)
+            if (fact.Tick != frame.Tick || fact.Sequence != ++sequence || fact.CauseSequence is long cause && (cause < 1 || cause >= sequence))
             { Recover(frame, "表现事件序号不连续，已对齐完整快照。"); return; }
         }
         if (frame.LastSequence != sequence || (frame.Events.Count > 0 && frame.FirstSequence != frame.Events[0].Sequence))
@@ -251,7 +293,8 @@ public sealed class BattlePresentationPlayer
         var mainPlayerId = frame.Snapshot.MainPlayerId ??
             frame.Snapshot.Participants.FirstOrDefault(n => n.Team == "TeamA")?.Id ?? frame.Snapshot.Participants.FirstOrDefault()?.Id;
         var lastExchange = _timeline.LastOrDefault(c => c.Exchange != null && !c.Completed);
-        foreach (var fact in openingText ?? PlaybackOrder(frame, previous))
+        DisplaySnapshot = BattlePresentationState.AdvanceClock(DisplaySnapshot, _latest);
+        foreach (var fact in openingText ?? PlaybackOrder(frame))
         {
             double start = Math.Max(_elapsed, WaitKeys(fact).Select(k => _ready.GetValueOrDefault(k)).DefaultIfEmpty(0).Max());
             bool isExchange = IsExchange(fact);
@@ -285,19 +328,13 @@ public sealed class BattlePresentationPlayer
                     (exchange.ContestImpact == null || exchange.ContestImpact.HpDamage == 0 && hit.HpDamage > 0))
                     exchange.ContestImpact = hit;
             }
-            foreach (var key in HoldKeys(fact)) _ready[key] = Math.Max(_ready.GetValueOrDefault(key), cue.End);
-            // 本次拼点的伤害可在接触时出现，待发槽仍保留到镜头回场。
-            if (fact.Contest != null && fact.ContestId is { } contestId)
-                _ready["contest-contact:" + contestId] = cue.ContactTime;
-            // 生效关系以出现时点交付；0.7/0.8 秒文字寿命从不成为其他 cue 的锁。
-            if (fact.Applied != null && fact.EffectId.HasValue)
-                _ready["effect:" + fact.EffectId] = Math.Max(_ready.GetValueOrDefault("effect:" + fact.EffectId), cue.Start);
+            Reserve(cue);
         }
         var active = ActiveIds(frame.Snapshot);
         if (!active.SequenceEqual(ActiveIds(previous)))
+            // 站位求解按整批落点提交。演员何时离场由各自的败退动作决定。
             rosterChanges.Enqueue((frame.Tick, Math.Max(_elapsed, lastExchange?.End ?? 0), active));
-        MarkFinishingExchange(frame.Snapshot, previous);
-        RefreshDisplay();
+
         var generation = Generation;
         ApplyAtTime();
         if (Generation != generation) return;
@@ -341,21 +378,11 @@ public sealed class BattlePresentationPlayer
         Footwork.SetActive(ActiveIds(frame.Snapshot));
     }
 
-    private void MarkFinishingExchange(BattleSnapshot snapshot, BattleSnapshot previous)
-    {
-        // 气血只负责确认本次命中，谁离场由核心的角色状态决定。
-        var leaving = snapshot.Result is { } result
-            ? result.Combatants.Where(n => n.Status == "Defeated" && n.Team != result.WinnerTeam).Select(n => n.NpcId)
-            : snapshot.Participants.Where(n => n.Status == "Defeated" &&
-                snapshot.Participants.Any(ally => ally.Team == n.Team && ally.Status == "Active")).Select(n => n.Id);
-        foreach (int npcId in leaving.Where(id => previous.Participants.Any(n => n.Id == id && n.Status == "Active")))
-        {
-            var lastHit = _timeline.LastOrDefault(c => !c.Completed && c.Event.Tick == snapshot.Tick &&
-                c.Exchange != null && (c.Event.Damage ?? c.Exchange.ContestImpact) is { HpDamage: > 0 } hit &&
-                hit.TargetNpcId == npcId);
-            if (lastHit?.Exchange is { } exchange) exchange.FinishingNpcId = npcId;
-        }
-    }
+    internal static int? Departure(StagePresentationEvent fact) =>
+        fact.Changes is [StageStatusChange { After: CombatantStatus.Defeated } status] ? status.NpcId : null;
+
+    internal static bool IsCast(StagePresentationEvent fact) =>
+        fact is { ContestId: null, Applied.IsPassive: false, Card: { } card } && card.Keywords.Contains("FaShu");
 
     private void Recover(BattlePresentationFrame frame, string message, bool replayFrame = false)
     {
@@ -382,43 +409,48 @@ public sealed class BattlePresentationPlayer
 
     private void ApplyAtTime()
     {
-        var transitions = _timeline.SelectMany((c, order) => new[]
-            { (Time: c.Start, Finish: false, Cue: c, Order: order), (Time: c.End, Finish: true, Cue: c, Order: order) })
-            .Where(t => t.Time <= _elapsed + 1e-9 && (t.Finish ? !t.Cue.Completed : !t.Cue.Started))
-            .OrderBy(t => t.Time).ThenBy(t => t.Order).ThenBy(t => t.Finish).ToArray();
-        foreach (var t in transitions)
+        // 每个时点只过一次。相同时刻先交付前因，再启动依赖它的动作。
+        var transitions = new List<(double Time, int Phase, PresentationCue Cue, int Order)>();
+        for (int i = 0; i < _timeline.Count; i++)
         {
-            var cue = t.Cue;
+            var cue = _timeline[i];
+            if (!cue.Started && cue.Start <= _elapsed + 1e-9) transitions.Add((cue.Start, 0, cue, i));
+            if (!cue.Applied && cue.ApplyTime <= _elapsed + 1e-9) transitions.Add((cue.ApplyTime, 1, cue, i));
+            if (!cue.Completed && cue.End <= _elapsed + 1e-9) transitions.Add((cue.End, 2, cue, i));
+        }
+        foreach (var (time, phase, cue, _) in transitions.OrderBy(t => t.Time).ThenBy(t => t.Order).ThenBy(t => t.Phase))
+        {
             if (cue.Generation != Generation) return;
-            if (t.Finish ? cue.Completed : cue.Started) continue;
-            bool rosterChanged = AdvanceRoster(t.Time, cue.Event.Tick);
-            if (!t.Finish)
+            bool rosterChanged = AdvanceRoster(time, cue.Event.Tick);
+            switch (phase)
             {
-                cue.Started = true; StartedCueCount++;
-                if (cue.Exchange != null) cue.SetMotion(Footwork?.Plan(cue.Event));
-                DisplaySnapshot = BattlePresentationState.Apply(DisplaySnapshot, cue, false);
-                RefreshDisplay();
-                CueStarted?.Invoke(cue);
+                case 0:
+                    cue.Started = true;
+                    StartedCueCount++;
+                    if (cue.Exchange != null) cue.SetMotion(Footwork?.Plan(cue.Event));
+                    DisplaySnapshot = BattlePresentationState.Begin(DisplaySnapshot, cue.Event);
+                    CueStarted?.Invoke(cue);
+                    break;
+                case 1:
+                    cue.Applied = true;
+                    DisplaySnapshot = BattlePresentationState.Apply(DisplaySnapshot, cue.Event);
+                    CueApplied?.Invoke(cue);
+                    break;
+                case 2:
+                    cue.Completed = true;
+                    cue.Progress = 1;
+                    CompletedCueCount++;
+                    if (Footwork != null && cue.Motion != null && Footwork.Plan(cue.Event) is { } landing)
+                    {
+                        cue.SetMotion(Footwork.Commit(landing));
+                        RevalidateMovingActors(time);
+                    }
+                    if (cue.DepartureId is int lost) animatedDepartures.Add(lost);
+                    CueCompleted?.Invoke(cue);
+                    break;
             }
-            else
-            {
-                cue.Completed = true; cue.Progress = 1; CompletedCueCount++;
-                if (Footwork != null && cue.Motion != null && Footwork.Plan(cue.Event) is { } landing)
-                {
-                    cue.SetMotion(Footwork.Commit(landing));
-                    RevalidateMovingActors(t.Time);
-                }
-                if (cue.Exchange?.FinishingNpcId is { } lost)
-                {
-                    DepartedNpcId = lost;
-                    animatedDepartures.Add(lost);
-                }
-                DisplaySnapshot = BattlePresentationState.Apply(DisplaySnapshot, cue, true);
-                RefreshDisplay();
-                CueCompleted?.Invoke(cue);
-            }
-            if (rosterChanged) RevalidateMovingActors(t.Time);
             if (cue.Generation != Generation) return;
+            if (rosterChanged) RevalidateMovingActors(time);
         }
         if (AdvanceRoster(_elapsed, int.MaxValue)) RevalidateMovingActors(_elapsed);
         _timeline.RemoveAll(c => c.Completed);
@@ -429,7 +461,8 @@ public sealed class BattlePresentationPlayer
             _active.Add(cue);
         }
         foreach (var key in _ready.Where(p => p.Value <= _elapsed).Select(p => p.Key).ToArray()) _ready.Remove(key);
-        RefreshDisplay();
+        if (_latest.IsFinished && IsIdle)
+            DisplaySnapshot = DisplaySnapshot with { IsFinished = true, Result = _latest.Result };
         var generation = Generation;
         foreach (var pair in _frames.Where(p => !_timeline.Any(c => c.Event.Tick == p.Key)).OrderBy(p => p.Key).ToArray())
         {
@@ -448,9 +481,6 @@ public sealed class BattlePresentationPlayer
             active.SetMotion(Footwork.Plan(active.Event));
         }
     }
-
-    private void RefreshDisplay() => DisplaySnapshot = BattlePresentationState.Reconcile(_latest, DisplaySnapshot,
-        _timeline.Where(c => !c.Completed).ToArray());
 
     private static bool IsExchange(StagePresentationEvent fact) => fact.Contest != null || IsDirectStrike(fact);
 
@@ -473,7 +503,7 @@ public sealed class BattlePresentationPlayer
         damage.DamageType is "Zhan" or "Da" or "Ci" or "SheJi";
 
     private static bool IsShortTransition(StagePresentationEvent e) => e.ManaAssigned != null || e.CardUsed != null ||
-        e.CardAdded != null || e.Kind == StagePresentationKind.CardRecalledFromBackpack || e.Pending != null || IsExchange(e);
+        e.CardAdded != null || e.LeavesBackpack || e.Pending != null || IsExchange(e);
     private static double Duration(StagePresentationEvent fact) => fact.Kind switch
     {
         StagePresentationKind.ManaAssigned => .18,
@@ -489,6 +519,7 @@ public sealed class BattlePresentationPlayer
         },
         StagePresentationKind.CardAddedToBackpack => .40,
         StagePresentationKind.CardRecalledFromBackpack => .25,
+        StagePresentationKind.StateChanged when Departure(fact).HasValue => .61,
         StagePresentationKind.CardApplied => .70,
         StagePresentationKind.CultivationGained => .90,
         StagePresentationKind.ManaDrawPaid => .85,
@@ -503,34 +534,80 @@ public sealed class BattlePresentationPlayer
         _ => 0
     };
 
-    private static IEnumerable<StagePresentationEvent> PlaybackOrder(BattlePresentationFrame frame, BattleSnapshot before)
+    // CardApplied 在执行完毕才封存。先排它的施法动画，让同次效果在释放点交付。
+    private static IEnumerable<StagePresentationEvent> PlaybackOrder(BattlePresentationFrame frame)
     {
-        var existing = before.Participants.SelectMany(n => n.Cards).Select(c => c.Id).ToHashSet();
-        var additions = frame.Events.Where(e => e.CardAdded != null && e.Card != null && !existing.Contains(e.Card.Id))
-            .GroupBy(e => e.Card!.Id).ToDictionary(g => g.Key, g => g.First());
-        var scheduled = new HashSet<long>();
+        var casts = frame.Events.Where(e => e.EffectId.HasValue && IsCast(e)).ToDictionary(e => e.EffectId!.Value);
         foreach (var fact in frame.Events)
         {
-            if (scheduled.Contains(fact.Sequence)) continue;
-            var cards = fact.Contest is { } contest
-                ? new[] { contest.Left.Card.Id, contest.Right.Card.Id }
-                : fact.Card == null ? Array.Empty<int>() : new[] { fact.Card.Id };
-            foreach (var cardId in cards)
-                if (additions.TryGetValue(cardId, out var addition) && addition.Sequence != fact.Sequence && scheduled.Add(addition.Sequence))
-                    yield return addition;
-            if (scheduled.Add(fact.Sequence)) yield return fact;
+            if (fact.EffectId is long id && casts.Remove(id, out var cast)) yield return cast;
+            if (!IsCast(fact) || fact.EffectId == null) yield return fact;
+        }
+    }
+
+    private void Reserve(PresentationCue cue)
+    {
+        var fact = cue.Event;
+        void Hold(string key, double until) => _ready[key] = Math.Max(_ready.GetValueOrDefault(key), until);
+
+        foreach (string key in HoldKeys(fact)) Hold(key, cue.End);
+        foreach (string key in ValueKeys(fact)) Hold(key, cue.ApplyTime);
+        if (fact.ManaAssigned is { } transfer)
+            Hold(CellKey(fact.NpcId, transfer.SourceCell), cue.Start);
+        Hold("cause:" + fact.Sequence, cue.ApplyTime);
+        Hold("settled:" + fact.NpcId, cue.ApplyTime);
+        if (cue.Exchange is { } exchange)
+        {
+            Hold("contact:" + exchange.LeftNpcId, cue.ContactTime);
+            Hold("contact:" + exchange.RightNpcId, cue.ContactTime);
+            if (fact.ContestId is long contestId) Hold("contest-contact:" + contestId, cue.ContactTime);
+        }
+        if (fact.Applied != null && fact.EffectId.HasValue) Hold("effect:" + fact.EffectId, cue.ApplyTime);
+    }
+
+    private static string CellKey(int owner, PresentationCell cell) => $"cell:{owner}:{cell.X}:{cell.Y}";
+
+    private static IEnumerable<string> ValueKeys(StagePresentationEvent fact)
+    {
+        if (fact.Damage is { } hit) yield return $"value:{hit.TargetNpcId}:Hp";
+        if (fact.ManaRemoved != null) yield return CellKey(fact.NpcId, fact.ManaRemoved.Cell);
+        foreach (var change in fact.Changes)
+        {
+            if (change is StageValueChange value) yield return $"value:{value.NpcId}:{value.Field}";
+            if (change is StageStatusChange status) yield return "status:" + status.NpcId;
+            if (change is StageCardChange card) yield return "card:" + card.CardId;
+            if (change is StageEquipmentChange equipment) yield return "equipment:" + equipment.EquipmentId;
+            if (change is StageBuffChange buff) yield return "buff:" + (buff.After ?? buff.Before!).ObservationId;
+            if (change is StageCellChange cell) yield return CellKey(cell.NpcId, cell.Cell);
         }
     }
 
     private static IEnumerable<string> WaitKeys(StagePresentationEvent e)
     {
+        // 终局清理可能在同一步销毁临时伤口。先播完败退，不能提前把超限的 SP 减回去。
+        yield return "status:" + e.NpcId;
+        if (e.ManaAssigned != null) yield return CellKey(e.NpcId, e.ManaAssigned.SourceCell);
+        if (e.CauseSequence is long cause) yield return "cause:" + cause;
+        foreach (string key in ValueKeys(e)) yield return key;
+        if (e.Changes.Count > 0 || e.CardAdded != null || e.ManaDrawMp > 0)
+            yield return "contact:" + e.NpcId;
+        if (e.Changes is [StageValueChange { Field: "Target", Before: int old }])
+            yield return "status:" + old;
+        if (Departure(e) is int lost)
+        {
+            yield return "actor:" + lost;
+            yield return "settled:" + lost;
+            yield return "pending:" + lost;
+        }
+        // 飞入储物阵需要看见背包，先让与本人有关的交手收镜。
+        if (e.CardAdded != null) yield return "actor:" + e.NpcId;
         if (e.Card != null) yield return "card:" + e.Card.Id;
-        if (e.CardAdded != null || e.Kind == StagePresentationKind.CardRecalledFromBackpack)
+        if (e.CardAdded != null || e.LeavesBackpack)
             yield return "backpack-change:" + e.NpcId;
         if (e.ActionId.HasValue) yield return "action:" + e.ActionId;
         if (e.ParentActionId.HasValue) yield return "action:" + e.ParentActionId;
         if (e.ContestId is { } contestId)
-            yield return (e.Damage != null || e.Applied != null || e.CardAdded != null ? "contest-contact:" : "contest:") + contestId;
+            yield return (e.Contest == null ? "contest-contact:" : "contest:") + contestId;
         if (e.EffectId.HasValue) yield return "effect:" + e.EffectId;
         if (e.Pending != null) yield return "pending:" + e.NpcId;
         if (IsExchange(e))
@@ -555,9 +632,9 @@ public sealed class BattlePresentationPlayer
     private static IEnumerable<string> HoldKeys(StagePresentationEvent e)
     {
         if ((e.ManaAssigned != null || e.CardUsed != null || e.CardAdded != null ||
-            e.Kind == StagePresentationKind.CardRecalledFromBackpack) && e.Card != null)
+            e.LeavesBackpack) && e.Card != null)
             yield return "card:" + e.Card.Id;
-        if (e.CardAdded != null || e.Kind == StagePresentationKind.CardRecalledFromBackpack)
+        if (e.CardAdded != null || e.LeavesBackpack)
             yield return "backpack-change:" + e.NpcId;
         if ((e.ManaAssigned != null || e.CardUsed != null || e.Pending is { Entered: true }) && e.ActionId.HasValue)
             yield return "action:" + e.ActionId;

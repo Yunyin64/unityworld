@@ -299,12 +299,25 @@ namespace UnityWorld.Tests
                 actor.ReduceMP(actor.GetMp());
                 actor.Stats.RemoveModifiersBySource("暂停补灵");
                 int round = actor.Backpack.Round;
-                actor.Backpack.Charge(200);
-                stage.Tick();
-                stage.Tick();
+                // 临时的耗尽伤口会在 OnStageEnd 离场，超限的实际占格须在入场时核对。
+                var entries = new List<(int Tick, int Sp)>();
+                var listener = new DelegateEventListener((_, _, args) =>
+                {
+                    if (args is APIContext ctx && ctx.Caster == actor && ctx.SourceCard?.DefineId == StageNpc.ManaExhaustionWoundId)
+                        entries.Add((stage.CurrentTick, actor.GetSp()));
+                });
+                EventMgr.Instance.RegisterEvent("practice-overflow", "OnCardEnter", ScopeKey.Global, listener);
+                try
+                {
+                    actor.Backpack.Charge(200);
+                    stage.Tick();
+                    stage.Tick();
+                }
+                finally { EventMgr.Instance.RemoveEvent("OnCardEnter", ScopeKey.Global, listener); }
                 Check(stage.IsFinished && stage.StoppedBySp && stage.CurrentTick == 201 &&
-                    actor.GetSp() == 11 && actor.Backpack.Round == round + 1 && actor.Backpack.ScanProgress >= stage.TicksPerRow,
-                    "SP 超限立即收功，不继续使用同一 Tick 的剩余充能");
+                    entries.SequenceEqual([(201, 11)]) && actor.GetSp() == 4 &&
+                    actor.Backpack.Round == round + 1 && actor.Backpack.ScanProgress >= stage.TicksPerRow,
+                    "第十一格入场立即收功，清理临时伤势后仅留主功法和一轻一重两张伤势，不再消耗多余充能");
                 var result = CheckPracticeWoundTiming(stage, train, player);
                 Check(stage.CompletedWeeks == 10 && result.BasePoints == 50 && result.OperationPoints == 2 &&
                     result.DurationWeeks == 24 && train.ElapsedWeeks == 24 && action.UsageCount == 1,
@@ -368,6 +381,8 @@ namespace UnityWorld.Tests
             var method = CultivationDefineMgr.Instance.Get(book.DefineId);
             var realm = player.PracticeData.CurrentRealm!;
             player.PracticeData.RealmProgress = realm.ProgressRequired;
+            // 本例比较开关录制的完整收功结果，SP 超限提前结束另有独立用例。
+            player.Stats.AddModifier("SpMax", StatModifier.Override(19, "完整闭关验收"));
             int before = book.CurrentPoint;
             var date = WorldTime.CurrentDate;
             var prepared = cultivation.PreparePractice(player, selected.Id);
@@ -420,7 +435,11 @@ namespace UnityWorld.Tests
                     selected.UsageCount == 1 && other.UsageCount == 0 && WorldTime.CurrentDate == date,
                     "重复收功只记录一次选中的行为，未触发世界过周");
             }
-            finally { stage.Cleanup(); }
+            finally
+            {
+                stage.Cleanup();
+                player.Stats.RemoveModifiersBySource("完整闭关验收");
+            }
         }
 
         private static void PracticeSelection()

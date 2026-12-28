@@ -1,0 +1,17 @@
+[
+  {
+    "ID": "scale_resource",
+    "Tca": { "APIType": "Scale", "Weight": 1, "Multiplier": 3 },
+    "DisplayName": "按资源数值缩放",
+    "Desc": "{Domain}{Mode}{Step}点{Resource}{Limit}则",
+    "Explain": "不足一档的部分舍去。SP 的当前值为场上占用体量，缺失值为剩余体量。",
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"] },
+      { "Name": "Resource", "Type": "String", "Value": ["HP", "MP", "SP"], "Labels": ["HP", "MP", "体量"] },
+      { "Name": "Mode", "Type": "String", "Value": ["Current", "Missing", "Max"], "Labels": ["每有", "每缺失", "上限每有"] },
+      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 5, 10, 20] },
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""] }
+    ],
+    "LuaTemplate": "math.min(math.floor(ReadStageResource(ctx, self.m_Owner, \"{Domain}\", \"{Resource}\", \"{Mode}\") / {Step}), {Limit} == 99 and math.huge or {Limit})"
+  }
+]

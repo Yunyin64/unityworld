@@ -14,7 +14,7 @@
         "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"]
       },
       { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10] },
-      { "Name": "Limit", "Type": "Int", "Value": [2, 3, 4, 5, 10, 99], "Labels": ["(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""] }
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""] }
     ],
     "LuaTemplate": "math.min(math.floor(CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"{StatusId}\") / {Step}), {Limit} == 99 and math.huge or {Limit})"
   }

@@ -18,9 +18,7 @@ internal sealed class ObserverActorPanel
     private readonly Label[] _values;
     private readonly TextureRect portrait;
     private readonly Texture2D? malePortrait, femalePortrait, fixturePortrait;
-    // 部分真实战斗修正没有实例 ID，同一 ID 也可能出现多条；序号只用于本页命中，不写入快照。
-    private readonly record struct BuffKey(string? Id, string? Definition, int Ordinal);
-    private readonly Dictionary<BuffKey, (TextureRect Icon, Label Stacks, BuffSnapshot Buff)> _buffRows = new();
+    private readonly Dictionary<long, (TextureRect Icon, Label Stacks, BuffSnapshot Buff)> _buffRows = new();
     private IReadOnlyList<BuffSnapshot> _buffs = System.Array.Empty<BuffSnapshot>();
     public Marker2D HeadAnchor { get; }
     internal TextureRect Image { get; }
@@ -62,7 +60,7 @@ internal sealed class ObserverActorPanel
         _status.Position = new Vector2(_status.Position.X, _statusTop + (staggerStatus ? 40 : 0));
     }
 
-    public void Submit(NpcSnapshot npc, bool playingDefeat = false)
+    public void Submit(NpcSnapshot npc, bool playingDefeat = false, ClientAssets? buffIcons = null)
     {
         string name = string.IsNullOrWhiteSpace(npc.Name) ? $"角色 {npc.Id}" : npc.Name;
         // 头像依据本人的骨架，旧纯值样例沿用场景头像。
@@ -70,6 +68,7 @@ internal sealed class ObserverActorPanel
         {
             "male" => malePortrait,
             "female" => femalePortrait,
+            _ when npc.NpcType == "Monster" => GameBootstrap.Assets.UiImage("creature.ready"),
             _ => npc.NpcType == null ? fixturePortrait : null
         };
         portrait.Visible = portrait.Texture != null;
@@ -88,19 +87,8 @@ internal sealed class ObserverActorPanel
         // 保留每个实例的命中控件，暂停时光标不动也能在状态移除当帧关闭详情。
         if (ReferenceEquals(_buffs, npc.Buffs) || _buffs.SequenceEqual(npc.Buffs)) return;
         _buffs = npc.Buffs;
-        var identities = new Dictionary<(string? Id, string? Definition), int>();
-        var current = new Dictionary<BuffKey, BuffSnapshot>();
-        foreach (var buff in _buffs)
-        {
-            var identity = (buff.Id, buff.DefineId);
-            int ordinal = identities.GetValueOrDefault(identity);
-            identities[identity] = ordinal + 1;
-            current.Add(new BuffKey(buff.Id, buff.DefineId, ordinal), buff);
-        }
-        // 重复标识减少时无法证明原先哪一个仍在。清掉这组旧命中目标，再按新快照逐条显示。
-        var shortened = _buffRows.Keys.Where(k => k.Ordinal > 0 && !current.ContainsKey(k))
-            .Select(k => (k.Id, k.Definition)).ToHashSet();
-        foreach (var key in _buffRows.Keys.Where(k => !current.ContainsKey(k) || shortened.Contains((k.Id, k.Definition))).ToArray())
+        var current = _buffs.ToDictionary(buff => buff.ObservationId);
+        foreach (var key in _buffRows.Keys.Where(k => !current.ContainsKey(k)).ToArray())
         {
             var icon = _buffRows[key].Icon;
             DetailTips.Hide(icon);
@@ -119,7 +107,7 @@ internal sealed class ObserverActorPanel
                     CustomMinimumSize = new Vector2(34, 34),
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                     StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                    Texture = ObserverArtCatalog.Buff(buff.DefineId),
+                    Texture = ObserverArtCatalog.Buff(buff.DefineId, buffIcons),
                     MouseFilter = Control.MouseFilterEnum.Stop
                 };
                 // 角标只负责显示。指针移到数字上时，仍由同一个图标接收悬停。
@@ -179,7 +167,7 @@ internal sealed class ObserverActorPanel
         _actor.Visible = alpha > .01f;
     }
 
-    private void ShowBuff(BuffKey key)
+    private void ShowBuff(long key)
     {
         if (!_buffRows.TryGetValue(key, out var row)) return;
         var buff = row.Buff;
@@ -196,7 +184,7 @@ internal sealed class ObserverActorPanel
         else if (buff.RemainingRounds == null && buff.DefineId?.StartsWith("Element_", System.StringComparison.Ordinal) == true)
             text += "\n持续至战斗结束，可提前移除。";
 
-        DetailTips.ShowBuff(row.Icon, key.Ordinal.ToString(), title, text.Trim(), row.Icon.Texture);
+        DetailTips.ShowBuff(row.Icon, key.ToString(), title, text.Trim(), row.Icon.Texture);
     }
 
     private static string Amount(int value, int? maximum) => maximum.HasValue ? $"{value}/{maximum.Value}" : $"{value}/?";

@@ -4,7 +4,46 @@ namespace Xianxia.Client.Battle;
 
 public static partial class PresentationPlayerChecks
 {
-    // 初始化直接展示快照，空 Tick 立即提交普通状态。
+    private static void HitsCommitAtContact(CheckContext checks)
+    {
+        var start = Change(Snapshot(0), 20, n => n with { Hp = 10 });
+        var end = Change(start with { Tick = 1 }, 20, n => n with { Hp = 3 });
+        var first = TeamHit(1, 10, 20, "Zhan");
+        var second = TeamHit(2, 10, 20, "Ci");
+        var frame = Frame(end, 0, [
+            first with { Damage = first.Damage! with { HpBefore = 10, HpAfter = 7, ShieldAbsorbed = 0 } },
+            second with { Damage = second.Damage! with { HpBefore = 7, HpAfter = 3, HpDamage = 4, ShieldAbsorbed = 0 } }
+        ]);
+        foreach (bool jump in new[] { false, true })
+        {
+            var player = Start(start);
+            int Hp() => player.DisplaySnapshot.Participants[1].Hp;
+            BattleRecord Row(int row, long? sequence) =>
+                new(row, 1, "event", "hit", $"记录 {row}", null, null, 20, null, new Dictionary<string, string>())
+                    { PresentationSequence = sequence };
+            BattleRecord[] records = [Row(1, 1), Row(2, 2), Row(3, null)];
+            var values = new List<int>();
+            player.CueApplied += _ => values.Add(Hp());
+            player.Submit(frame);
+            checks.Check(Hp() == 10 && player.Reveal(records).Count == 0, "已收齐整步也不能提前扣血或展示战报");
+            if (!jump)
+            {
+                for (int i = 0; i < 150 && Hp() == 10; i++) player.Update(.01);
+                checks.Check(Hp() == 7 && player.Reveal(records).SequenceEqual(records.Take(1)),
+                    "第一击命中时只扣三点，展开战报也只看得到第一击");
+                player.Update(0);
+                player.Submit(frame);
+                checks.Check(Hp() == 7 && values.Count == 1, "暂停与重复提交均保留第一击");
+                for (int i = 0; i < 200 && !player.IsIdle; i++) player.Update(i < 10 ? .005 : .03);
+            }
+            checks.Drain(player);
+            checks.Check(values.SequenceEqual([7, 3]), "单步、切速和跨时点均只提交一次");
+            checks.Check(player.Reveal(records).SequenceEqual(records), "命中与未知关联的记录收尾后保持原序");
+            checks.Same(end, player.DisplaySnapshot, "两次命中之后显示实际血量");
+        }
+    }
+
+    // 初始化直接展示快照，空 Tick 立即提交扫描时钟。
     private static void InitialAndEmptyFramesDisplayImmediately(CheckContext checks)
     {
         var player = new BattlePresentationPlayer();
@@ -14,7 +53,7 @@ public static partial class PresentationPlayerChecks
         player.Submit(Frame(initial, 0, new[] { add }, initialization: true));
         checks.Check(player.IsIdle && player.StartedCueCount == 0, "initial cards do not fly into backpack");
         checks.Same(initial, player.DisplaySnapshot, "initial snapshot direct display");
-        var next = Change(Snapshot(1), 10, n => n with { Mp = 19 });
+        var next = Snapshot(1);
         player.Submit(Frame(next, 1));
         checks.Check(player.IsIdle && player.DisplaySnapshot.Tick == 1, "empty Tick is delivered without animation");
         checks.Same(next, player.DisplaySnapshot, "empty Tick commits all ordinary state");
@@ -86,7 +125,7 @@ public static partial class PresentationPlayerChecks
         player.CueCompleted += c => callbacks.Add("E" + c.Event.Sequence);
         var first = Mana(1, Card(101), 10, 3, Array.Empty<string>(), new[] { "Shui" });
         var second = Mana(2, Card(101), 10, 4, new[] { "Shui" }, new[] { "Shui", "Shui" });
-        var used = Fact(StagePresentationKind.CardUsed, 3, 10, Card(101)) with
+        var used = Fact(StagePresentationKind.CardUsed, 3, 10, Card(101) with { UseCount = 1 }) with
         { CardUsed = new(new[] { "Shui", "Shui" }, Array.Empty<string>()) };
         var end = Change(Snapshot(1), 10, n => n with
         {
@@ -170,7 +209,9 @@ public static partial class PresentationPlayerChecks
         var player = Start();
         var direct = Damage(1) with { ActionId = 91, Damage = Damage(1).Damage! with { DamageType = "Zhan" } };
         var nextStrike = direct with { Sequence = 3, ActionId = 92 };
-        var background = Damage(2) with { ActionId = 91, EffectId = 200 };
+        // 两次改写同一个人的气血有先后关系。独立伤害落到另一个人。
+        var background = Damage(2) with { NpcId = 10, ActionId = 91, EffectId = 200,
+            Damage = Damage(2).Damage! with { SourceNpcId = null, TargetNpcId = 10 } };
         DuelExchange? previousExchange = null;
         player.CueStarted += cue => { if (cue.Event.Sequence == 3) previousExchange = cue.PreviousExchange; };
         player.Submit(Frame(Snapshot(1), 0, new[] { direct, background, nextStrike }));
@@ -306,13 +347,22 @@ public static partial class PresentationPlayerChecks
         player.Submit(Frame(Snapshot(1), 0, new[] { name, Damage(2) with { Card = Card(101), ActionId = 55, EffectId = 77 } }));
         checks.Check(player.ActiveCues.Count == 2, "name and related damage appear together instead of serial full fades");
         player.Update(.05);
-        var next = Change(Snapshot(2), 10, n => n with { Mp = 9, Backpack = n.Backpack with { BatchIndex = 2, ScanProgress = 7 } });
+        var next = Change(Change(Snapshot(2), 10, n => n with
+        {
+            Mp = 9, Backpack = n.Backpack with { BatchIndex = 2, ScanProgress = 7, Mana = n.Backpack.Mana.Skip(1).ToArray() },
+            Cards = n.Cards.Select(c => c with { UseCount = 1 }).ToArray()
+        }), 20, n => n with
+        {
+            Hp = 80, Backpack = n.Backpack with { Mana = n.Backpack.Mana.Skip(1).ToArray() },
+            Cards = n.Cards.Select(c => c with { AssignedElements = ["Shui"] }).ToArray()
+        });
         player.Submit(Frame(next, 2, new[]
         {
             Mana(3, Card(101), 10, 3, Array.Empty<string>(), new[] { "Shui" }) with { Tick = 2 },
-            Fact(StagePresentationKind.CardUsed, 4, 10, Card(101)) with
+            Fact(StagePresentationKind.CardUsed, 4, 10, Card(101) with { UseCount = 1 }) with
                 { Tick = 2, CardUsed = new(new[] { "Shui" }, Array.Empty<string>()) },
-            Mana(5, Card(201), 20, 3, Array.Empty<string>(), new[] { "Shui" }) with { Tick = 2 }
+            Mana(5, Card(201), 20, 3, Array.Empty<string>(), new[] { "Shui" }) with { Tick = 2 },
+            Value(6, 10, "Mp", 30, 9) with { Tick = 2 }
         }));
         checks.Check(player.ActiveCues.Count(c => c.Event.ManaAssigned != null) == 2 &&
               player.ActiveCues.Count(c => c.Event.Applied != null || c.Event.Damage != null) == 2,
@@ -323,11 +373,12 @@ public static partial class PresentationPlayerChecks
         player.Update(.19);
         checks.Check(player.ActiveCues.Any(c => c.Event.CardUsed != null) && player.ActiveCues.Any(c => c.Event.Applied != null),
             "same-card use begins without waiting for old name fade");
-        player.Submit(Frame(Snapshot(3), 5, new[] { Contest(6) with { Tick = 3 } }));
+        var final = next with { Tick = 3 };
+        player.Submit(Frame(final, 6, new[] { Contest(7) with { Tick = 3 } }));
         player.Update(.11);
         checks.Check(player.ActiveCues.Any(c => c.Event.Contest != null) && player.ActiveCues.Any(c => c.Event.Applied != null),
             "next Tick collision overlaps old name and damage tails");
         checks.Drain(player);
-        checks.Same(Snapshot(3), player.DisplaySnapshot, "cross Tick overlapping actors settle latest snapshot");
+        checks.Same(final, player.DisplaySnapshot, "cross Tick overlapping actors settle latest snapshot");
     }
 }

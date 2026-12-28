@@ -95,9 +95,11 @@ internal sealed class RemoteObserver : IBattleObserverState, IDisposable
                 {
                     var frame = packet.Frame ?? throw new InvalidDataException("观察器缺少完整帧。");
                     int expectedTick = Ready ? CurrentSnapshot.Tick + 1 : 0;
-                    if (frame.SchemaVersion != BattlePresentationFrame.CurrentSchemaVersion || frame.SessionId != packet.Session ||
+                    if (frame.SchemaVersion != BattlePresentationFrame.CurrentSchemaVersion)
+                        throw new InvalidDataException($"表现帧版本 v{frame.SchemaVersion} 不符，请使用当前版本重新录制。");
+                    if (frame.SessionId != packet.Session ||
                         frame.Snapshot.Tick != frame.Tick || frame.Tick != expectedTick || frame.IsInitialization != (expectedTick == 0))
-                        throw new InvalidDataException("观察器 Tick、会话或版本不一致。");
+                        throw new InvalidDataException("观察器 Tick 或会话不一致。");
                     if (!Ready)
                     {
                         if (packet.Case is not { } assembled || assembled.Participants.Count != Case.Participants.Count ||

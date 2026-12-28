@@ -288,6 +288,7 @@ public static partial class TcaAlignmentTests
         {
             var expression = ConditionDefineMgr.Instance.Get(id).LuaTemplate
                 .Replace("{Domain}", domain).Replace("{StatusId}", key).Replace("{FlagId}", key)
+                .Replace("{Count}", step.ToString()).Replace("{Resource}", key).Replace("{Mode}", "Missing")
                 .Replace("{Step}", step.ToString()).Replace("{Minimum}", "5").Replace("{Limit}", limit.ToString());
             return (LuaFunction)lua.DoString("return function(owner,ctx) local self={m_Owner=owner} return " + expression + " end")[0];
         }
@@ -309,6 +310,21 @@ public static partial class TcaAlignmentTests
         Check(threshold.Call(enemy, ctx) is [true] && owner.Flags.GetLong(StageNpc.TotalHuoGainedFlag) == 5 &&
             Convert.ToInt64(current.Call(owner, ctx)[0]) == 2 && Convert.ToInt64(units.Call(owner, ctx)[0]) == 2 &&
             Convert.ToInt64(capped.Call(owner, ctx)[0]) == 2, "累计获得五层，当前两层，每满两层计一次，上限2不改累计值");
+        using var exact = Query("cond_consume_element_stacks", "Self", heart, step: 3);
+        using var spendTwo = Query("scale_consume_element_stacks", "Self", heart, limit: 2);
+        using var spendAll = Query("scale_consume_element_stacks", "Self", heart);
+        Check(exact.Call(owner, ctx) is [false] && owner.ReadModifierAmount(heart) == 2, "不足三层不扣心火");
+        owner.AddModifier(heart, 4);
+        Check(exact.Call(owner, ctx) is [true] && owner.ReadModifierAmount(heart) == 3, "固定代价足额扣一次");
+        Check(Convert.ToInt64(spendTwo.Call(owner, ctx)[0]) == 2 && owner.ReadModifierAmount(heart) == 1 &&
+            Convert.ToInt64(spendAll.Call(owner, ctx)[0]) == 1 && Convert.ToInt64(spendAll.Call(owner, ctx)[0]) == 0 &&
+            owner.Flags.GetLong(StageNpc.TotalHuoGainedFlag) == 9, "先限量再耗尽，实付不回退累计心火");
+        using var missing = Query("scale_resource", "Self", "MP", step: 10);
+        owner.RestoreMP(owner.GetMpMax());
+        owner.ReduceMP(10);
+        Check(Convert.ToInt64(missing.Call(owner, ctx)[0]) == 1, "缺失十点 MP 提供一份");
+        owner.RestoreMP(1);
+        Check(Convert.ToInt64(missing.Call(owner, ctx)[0]) == 0, "回蓝后按当前缺失量回落");
     }
 
     private static void VerifyElementTca(Lua lua, StageNpc owner, APIContext ctx, List<APIContext> changes)

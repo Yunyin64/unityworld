@@ -1,0 +1,15 @@
+[
+  {
+    "ID": "scale_consume_element_stacks",
+    "Tca": { "APIType": "Scale", "Weight": 1, "BlockedHooks": ["Aura"], "Multiplier": 2 },
+    "DisplayName": "按实付五行状态层数缩放",
+    "Desc": "消耗全部{StatusId}{Limit}，每消耗1层则",
+    "Explain": "只扣除自身实际拥有的层数。超过上限的层数保留，后续数值按本次实扣量计算。",
+    "Tags": ["Buff"],
+    "ParamDefs": [
+      { "Name": "StatusId", "Type": "String", "Value": ["Element_Buff_Jin", "Element_Debuff_Jin", "Element_Buff_Mu", "Element_Debuff_Mu", "Element_Buff_Shui", "Element_Debuff_Shui", "Element_Buff_Huo", "Element_Debuff_Huo", "Element_Buff_Tu", "Element_Debuff_Tu"], "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"] },
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""] }
+    ],
+    "LuaTemplate": "ConsumeElementStacks(ctx, self.m_Owner, \"{StatusId}\", {Limit}, false)"
+  }
+]

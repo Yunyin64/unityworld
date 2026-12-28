@@ -77,7 +77,7 @@
     "SizeShape": "2",
     "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
     "ManaCost": { "Huo": 2 },
-    "Tags": ["灵修", "法术", "火", "射击", "攻击", "灼烧"]
+    "Tags": ["灵修", "法术", "火", "射击", "攻击", "灼烧", "离火"]
   },
   {
     "ID": "card_ling_xuan_shield_tu",

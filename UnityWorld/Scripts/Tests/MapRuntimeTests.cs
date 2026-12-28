@@ -380,7 +380,16 @@ public static class MapRuntimeTests
         previousCalendar.WeekAdvanced += _ => oldWeekNotifications++;
         int previousTick = WorldTime.CurrentTick;
         float previousTime = WorldTime.TotalTime;
-        Reject(() => WorldMgr.Initialize(12345, baseDir, "missing-profile"), "启动失败不生成空白大陆");
+        // 启动时按 ID 直接读取配置，缺项应原样抛出字典中的配置键。
+        try
+        {
+            WorldMgr.Initialize(12345, baseDir, "missing-profile");
+            throw new InvalidOperationException("启动失败不应生成空白大陆");
+        }
+        catch (KeyNotFoundException error)
+        {
+            Check(error.Message.Contains("missing-profile"), "缺少地图配置时定位到指定 ID");
+        }
         Check(WorldTime.CurrentTick == previousTick && WorldTime.TotalTime == previousTime
             && PlaneMgr.Instance == null && RegionMgr.Instance == null && LandMarkMgr.Instance == null,
             "失败启动不改时间且释放地图管理器，可再次重试");

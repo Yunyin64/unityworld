@@ -75,6 +75,13 @@ internal readonly record struct BackpackHexGrid(Vector2 Start, float Width, int 
         }
     }
 
+    internal void DrawOrigin(CanvasItem view, BackpackCell cell)
+    {
+        var extent = Vector2.One * (Width * .39f);
+        view.DrawTextureRect(GameBootstrap.Assets.UiImage("shape.origin"),
+            new Rect2(Center(cell) - extent, extent * 2), false, UiPalette.Get("shape.center"));
+    }
+
     // 卡名只占用连续一段，不能跨过 L 形缺口或别的卡牌。
     internal static (BackpackCell First, int Count) LabelRow(IReadOnlySet<BackpackCell> cells)
     {

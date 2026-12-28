@@ -1,4 +1,5 @@
 using UnityWorld.Game.Domain;
+using UnityWorld.Game.Domain.Combat;
 
 namespace Xianxia.Client.Battle;
 
@@ -52,6 +53,11 @@ public static partial class PresentationPlayerChecks
         ContestId = 700,
         Contest = new(new(10, Card(101), null, "Attack", "Shui", 12), new(20, Card(201), null, "Attack", "Shui", 10), 10, 2)
     };
+    private static StagePresentationEvent Value(long sequence, int npc, string field, int? before, int? after) =>
+        Fact(StagePresentationKind.StateChanged, sequence, npc) with { Changes = [new StageValueChange(npc, field, before, after)] };
+    private static StagePresentationEvent Defeat(long sequence, int npc) =>
+        Fact(StagePresentationKind.StateChanged, sequence, npc) with
+        { Changes = [new StageStatusChange(npc, CombatantStatus.Active, CombatantStatus.Defeated)] };
     private static StagePresentationEvent Damage(long sequence) => Fact(StagePresentationKind.DamageResolved, sequence, 20) with
     { Damage = new(10, Card(101), 20, 100, 80, 20, 0, "Physical", "Shui") };
 }

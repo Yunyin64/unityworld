@@ -38,5 +38,19 @@
       { "Name": "Count", "Type": "Int", "Value": [1], "Score": [2] }
     ],
     "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Huo\", true, {Count})"
+  },
+  {
+    "ID": "action_add_huo_buff_scaled",
+    "Tca": { "APIType": "Action", "Weight": 1, "ScaleParam": "Count" },
+    "DisplayName": "心火（可缩放）",
+    "Desc": "{Domain}获得{Count}层心火",
+    "Explain": "给{Domain}附加{Count}层心火(火增益)",
+    "Tags": ["灵元", "Buff", "火"],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Count", "Type": "Int", "Value": [1], "Score": [2] }
+    ],
+    "LuaTemplate": "AddElementBuff(ctx, \"{Domain}\", \"Huo\", false, {Count})"
   }
 ]

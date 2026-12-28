@@ -1,7 +1,7 @@
 [
   {
     "ID": "cond_check_mana_charged",
-    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "Any", "AllowedTriggers": ["OnManaCharged"], "Multiplier": 0.75 },
+    "Tca": { "APIType": "Condition", "Weight": 1, "RequiresEvent": "Any", "AllowedHooks": ["OnManaCharged"], "Multiplier": 0.75 },
     "DisplayName": "灵元充入筛选",
     "Desc": "若本次给{Keyword}充入{WantedElement}灵元{OnlyFull?}",
     "Explain": "筛选充入五行、卡种及是否只在充满时匹配",
@@ -66,7 +66,7 @@
   },
   {
     "ID": "cond_this_card_filled",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "SourceCard", "AllowedTriggers": ["OnManaCharged"], "Multiplier": 0.75 },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "SourceCard", "AllowedHooks": ["OnManaCharged"], "Multiplier": 0.75 },
     "DisplayName": "本卡刚充满",
     "Desc": "若本次充入使本卡蓄满",
     "Explain": "只认本卡的最后一枚灵元。选择自己，其他同名卡充满或本卡解冻都不会触发。",
@@ -76,7 +76,7 @@
   },
   {
     "ID": "cond_check_mana_used",
-    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedTriggers": ["OnManaUsed"], "Multiplier": 0.75 },
+    "Tca": { "APIType": "Condition", "Weight": 0, "RequiresEvent": "Any", "AllowedHooks": ["OnManaUsed"], "Multiplier": 0.75 },
     "DisplayName": "实付灵元比较",
     "Desc": "若本次支付的{Measure}至少为{AtLeast}",
     "Explain": "实际使用的{Measure}至少为{AtLeast}。进阶内容，有调整可能",

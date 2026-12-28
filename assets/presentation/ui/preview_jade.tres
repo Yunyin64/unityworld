@@ -1,16 +1,16 @@
 [gd_resource type="StyleBoxTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/ui/common/paper_field.svg" id="Image"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/lacquer/stroke.svg" id="Image"]
 
 [resource]
-resource_name = "art/ui/common/paper_field.png"
+resource_name = "art/ui/lacquer/stroke.png"
 content_margin_left = 0
 content_margin_top = 0
 content_margin_right = 0
 content_margin_bottom = 0
 texture_margin_left = 6
-texture_margin_top = 6
+texture_margin_top = 1
 texture_margin_right = 6
-texture_margin_bottom = 6
+texture_margin_bottom = 1
 texture = ExtResource("Image")
-modulate_color = Color(0.6588235, 0.8588235, 0.7803922, 1)
+modulate_color = Color(0.3922, 0.7765, 0.6784, 1.0)

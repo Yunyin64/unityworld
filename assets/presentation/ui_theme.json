@@ -1,475 +1,2382 @@
 {
-  "font": "parts/body_text",
-  "defaultSize": "reading",
-  "sizes": {
-    "fine": 12,
-    "note": 13,
-    "small": 14,
-    "caption": 15,
-    "body": 16,
-    "reading": 18,
-    "value": 20,
-    "subtitle": 22,
-    "heading": 24,
-    "score": 28,
-    "title": 30,
-    "banner": 36,
-    "marker": 11,
-    "award": 34
-  },
-  "tints": {
-    "ui.action_hover": [1.22, 1.25, 1.15, 1.0],
-    "ui.action_pressed": [0.78, 0.82, 0.82, 1.0],
-    "ui.behavior_hover": [1.1, 1.09, 1.05, 1.0],
-    "ui.contest": [0.85, 0.87, 0.92, 1.0],
-    "ui.contest_won": [1.25, 1.18, 1.0, 1.0],
-    "ui.sample": [1.0, 1.0, 1.0, 0.37],
-    "ui.sample_active": [1.0, 1.0, 1.0, 0.27],
-    "ui.slot_invalid": [1.0, 0.65, 0.63, 1.0],
-    "ui.slot_valid": [0.7, 1.0, 0.85, 1.0],
-    "ui.tile": [0.91, 0.89, 0.84, 1.0],
-    "ui.tile_hover": [1.05, 1.04, 1.0, 1.0],
-    "ui.tip_active": [1.06, 1.04, 0.92, 1.0],
-    "cell.copper": [1.9, 0.57, 0.5, 1],
-    "icon.hot": [1.18, 1.18, 1.12, 1],
-    "icon.pressed": [0.83, 0.87, 0.79, 1],
-    "icon.disabled": [0.68, 0.68, 0.68, 0.7]
-  },
-  "styles": {
-    "action": {"image": "art/ui/common/action.png", "padding": [9, 5], "slice": 10},
-    "action_hover": {"image": "art/ui/common/action.png", "padding": [9, 5], "slice": 10, "expand": 1, "tint": "ui.action_hover"},
-    "action_pressed": {"image": "art/ui/common/action.png", "padding": [9, 6, 9, 4], "slice": 10, "tint": "ui.action_pressed"},
-    "avatar": {"image": "art/ui/common/portrait.png", "padding": 0, "slice": 0},
-    "badge": {"image": "art/ui/common/badge.png", "padding": [10, 4], "slice": 8},
-    "behavior": {"image": "scenes/templates/panel_frame_256.png", "slice": 19},
-    "behavior_hover": {"image": "scenes/templates/panel_frame_256.png", "slice": 19, "tint": "ui.behavior_hover"},
-    "calendar": {"image": "art/ui/common/calendar.png", "padding": 0, "slice": [22, 14]},
-    "caption": {"image": "art/ui/common/label.png", "padding": [18, 5], "slice": [11, 8]},
-    "contest": {"image": "art/ui/common/pending.png", "padding": 0, "slice": 8, "tint": "ui.contest"},
-    "contest_won": {"image": "art/ui/common/pending.png", "padding": 0, "slice": 8, "expand": 1, "tint": "ui.contest_won"},
-    "disabled": {"image": "art/ui/common/inactive.png", "padding": [9, 5], "slice": 8},
-    "duration": {"image": "art/ui/common/label.png", "padding": 0, "slice": [11, 8]},
-    "field": {"image": "art/ui/common/surface.png", "padding": 0, "slice": 16},
-    "focus": {"image": "art/ui/common/focus.png", "padding": 0, "slice": [14, 11], "expand": 2},
-    "folio": {"image": "scenes/templates/panel_frame_256.png", "padding": [31, 30], "slice": 32},
-    "identity": {"image": "scenes/templates/panel_frame_256.png", "padding": 16, "slice": 19},
-    "notification": {"image": "art/ui/common/notification.png", "padding": 0, "slice": [62, 24]},
-    "page": {"image": "scenes/templates/panel_frame_256.png", "padding": 18, "slice": 31},
-    "panel": {"image": "art/ui/common/surface.png", "padding": [14, 7], "slice": 16},
-    "pending": {"image": "art/ui/common/pending.png", "padding": 0, "slice": 8},
-    "primary": {"image": "art/ui/common/primary.png", "padding": [9, 5], "slice": 10},
-    "primary_hover": {"image": "art/ui/common/primary.png", "padding": [9, 5], "slice": 10, "expand": 1, "tint": "ui.action_hover"},
-    "primary_pressed": {"image": "art/ui/common/primary.png", "padding": [9, 6, 9, 4], "slice": 10, "tint": "ui.action_pressed"},
-    "sample": {"image": "art/ui/common/detail.png", "padding": [8, 6], "slice": 13, "tint": "ui.sample"},
-    "sample_active": {"image": "art/ui/common/selected.png", "padding": [8, 6], "slice": 10, "tint": "ui.sample_active"},
-    "section": {"image": "art/ui/common/label.png", "padding": [16, 4], "slice": [11, 8]},
-    "selected": {"image": "art/ui/common/selected.png", "padding": [9, 5], "slice": 10},
-    "selected_hover": {"image": "art/ui/common/selected.png", "padding": [9, 5], "slice": 10, "expand": 1, "tint": "ui.action_hover"},
-    "slot": {"image": "art/ui/common/slot.png", "padding": 0, "slice": 0},
-    "slot_invalid": {"image": "art/ui/common/slot.png", "padding": 0, "slice": 0, "tint": "ui.slot_invalid"},
-    "slot_valid": {"image": "art/ui/common/slot.png", "padding": 0, "slice": 0, "tint": "ui.slot_valid"},
-    "tile": {"image": "art/ui/common/detail.png", "padding": [9, 5], "slice": 13, "tint": "ui.tile"},
-    "tile_hover": {"image": "art/ui/common/detail.png", "padding": [9, 5], "slice": 13, "expand": 1, "tint": "ui.tile_hover"},
-    "tip": {"image": "art/ui/common/detail.png", "padding": [16, 13], "slice": 13},
-    "tip_active": {"image": "art/ui/common/detail.png", "padding": [16, 13], "slice": 13, "expand": 4, "tint": "ui.tip_active"},
-    "tip_dark": {"image": "art/ui/common/surface.png", "padding": [16, 13], "slice": 16},
-    "workspace": {"image": "art/ui/common/detail.png", "padding": 1, "slice": 13},
-    "form_field": {"image": "art/ui/common/paper_field.png", "slice": 6, "padding": [10, 7]},
-    "form_section": {"image": "art/ui/common/paper_field.png", "slice": 6, "padding": [14, 12]},
-    "preview_box": {"image": "art/ui/common/paper_field.png", "slice": 6, "padding": 1},
-    "effect": {"image": "art/ui/common/band.png", "slice": 4, "padding": [10, 7, 8, 8]},
-    "portrait_clip": {"image": "art/ui/common/portrait_mask.png", "slice": 0, "padding": 0},
-    "progress_fill": {"image": "art/ui/common/meter.png", "slice": 0, "padding": 0, "tint": "meter.fill"},
-    "progress_method": {"image": "art/ui/common/meter.png", "slice": 0, "padding": 0, "tint": "meter.method"},
-    "progress_track": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "meter.track"},
-    "contest_art": {"image": "art/ui/common/charge_frame.png", "slice": 5, "padding": 1, "tint": "state.picture"},
-    "preview_cell": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "pack.preview"},
-    "input": {"image": "art/ui/common/inset.png", "slice": 6, "padding": [9, 5]},
-    "cell": {"image": "art/ui/common/cell.png", "slice": 4, "padding": 1},
-    "cell_copper": {"image": "art/ui/common/cell.png", "slice": 4, "padding": 1, "tint": "cell.copper"},
-    "keyword": {"image": "art/ui/common/inset.png", "slice": 5, "padding": [6, 0]},
-    "keyword_detail": {"image": "art/ui/common/band.png", "slice": 4, "padding": [6, 0]},
-    "drag_preview": {"image": "art/ui/common/charge_frame.png", "slice": 5, "padding": 0},
-    "slot_temperament": {"image": "art/ui/common/inset.png", "slice": 4, "padding": [7, 2]},
-    "slot_trait": {"image": "art/ui/common/band.png", "slice": 4, "padding": [7, 2]},
-    "slot_penalty": {"image": "art/ui/common/caution.png", "slice": 4, "padding": [7, 2]},
-    "detail_temperament": {"image": "art/ui/common/inset.png", "slice": 4, "padding": [12, 6, 10, 6]},
-    "detail_trait": {"image": "art/ui/common/band.png", "slice": 4, "padding": [12, 6, 10, 6]},
-    "detail_penalty": {"image": "art/ui/common/caution.png", "slice": 4, "padding": [12, 6, 10, 6]},
-    "fill_layer_scene": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "layer.scene"},
-    "fill_surface_canvas": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "surface.canvas"},
-    "fill_layer_modal": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "layer.modal"},
-    "fill_panel_rule": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "panel.rule"},
-    "fill_layer_shadow": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "layer.shadow"},
-    "fill_state_ally": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.ally"},
-    "fill_state_enemy": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.enemy"},
-    "fill_state_health_track": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.healthTrack"},
-    "fill_state_health": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.health"},
-    "fill_state_mana_track": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.manaTrack"},
-    "fill_state_mana": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.mana"},
-    "fill_state_guard_track": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.guardTrack"},
-    "fill_state_guard": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.guard"},
-    "fill_state_stamina_track": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.staminaTrack"},
-    "fill_state_stamina": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.stamina"},
-    "fill_panel_line": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "panel.line"},
-    "fill_layer_shade": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "layer.shade"},
-    "fill_world_preview": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "world.preview"},
-    "fill_state_health_rule": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.healthRule"},
-    "fill_state_mana_rule": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "state.manaRule"},
-    "fill_layer_wash": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "layer.wash"},
-    "fill_layer_practice": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "layer.practice"},
-    "fill_panel_icon": {"image": "art/ui/common/wash.png", "slice": 0, "padding": 0, "tint": "panel.icon"},
-    "preview_health": {"image": "art/ui/common/meter.png", "slice": 0, "padding": 0, "tint": "state.healthInk"},
-    "preview_mana": {"image": "art/ui/common/meter.png", "slice": 0, "padding": 0, "tint": "state.manaInk"},
-    "preview_guard": {"image": "art/ui/common/meter.png", "slice": 0, "padding": 0, "tint": "text.umber"},
-    "preview_jade": {"image": "art/ui/common/paper_field.png", "slice": 6, "padding": 0, "tint": "state.stamina"},
-    "preview_blue": {"image": "art/ui/common/paper_field.png", "slice": 6, "padding": 0, "tint": "state.mana"},
-    "preview_red": {"image": "art/ui/common/paper_field.png", "slice": 6, "padding": 0, "tint": "state.health"},
-    "preview_gold": {"image": "art/ui/common/paper_field.png", "slice": 6, "padding": 0, "tint": "state.guard"}
-  },
-  "common": {
-    "Button": {
-      "font_sizes/font_size": "body",
-      "colors/font_color": "text.onSurface",
-      "colors/font_hover_color": "status.hover",
-      "colors/font_focus_color": "text.gold",
-      "colors/font_pressed_color": "status.pressed",
-      "colors/font_hover_pressed_color": "status.pressed",
-      "colors/font_disabled_color": "status.disabled",
-      "styles/normal": "action",
-      "styles/hover": "action_hover",
-      "styles/pressed": "action_pressed",
-      "styles/hover_pressed": "action_pressed",
-      "styles/disabled": "disabled",
-      "styles/focus": "focus"
+    "font": "parts/text",
+    "defaultSize": "body",
+    "sizes": {
+        "body": 18,
+        "reading": 18,
+        "small": 15,
+        "caption": 16,
+        "heading": 24,
+        "award": 24,
+        "clashCompact": 20,
+        "fine": 13,
+        "healingPending": 18,
+        "note": 16,
+        "preparationTitleCompact": 20,
+        "subtitle": 21,
+        "value": 20,
+        "title": 30,
+        "banner": 38,
+        "score": 26,
+        "dialogue": 24,
+        "hero": 58,
+        "editor": 16
     },
-    "OptionButton": {
-      "font_sizes/font_size": "body",
-      "colors/font_color": "text.onSurface",
-      "colors/font_hover_color": "status.hover",
-      "colors/font_focus_color": "text.gold",
-      "colors/font_pressed_color": "status.pressed",
-      "colors/font_hover_pressed_color": "status.pressed",
-      "colors/font_disabled_color": "status.disabled",
-      "styles/normal": "action",
-      "styles/hover": "action_hover",
-      "styles/pressed": "action_pressed",
-      "styles/hover_pressed": "action_pressed",
-      "styles/disabled": "disabled",
-      "styles/focus": "focus"
+    "tints": {
+        "behavior_hover": [
+            1.38,
+            1.42,
+            1.48,
+            1
+        ],
+        "action": [
+            0.92,
+            0.94,
+            1,
+            1
+        ],
+        "action_hover": [
+            1.28,
+            1.44,
+            1.65,
+            1
+        ],
+        "primary_hover": [
+            1.48,
+            1.32,
+            1.18,
+            1
+        ],
+        "primary_pressed": [
+            0.75,
+            0.76,
+            0.74,
+            1
+        ],
+        "selected_hover": [
+            1.24,
+            1.28,
+            1.41,
+            1
+        ],
+        "disabled": [
+            0.78,
+            0.77,
+            0.77,
+            0.74
+        ],
+        "slot_valid": [
+            0.8,
+            1.7,
+            1.39,
+            1
+        ],
+        "slot_invalid": [
+            2.3,
+            0.78,
+            0.7,
+            1
+        ],
+        "placement_warning": [
+            0.451,
+            0.149,
+            0.1686,
+            0.9804
+        ],
+        "recruitment_stage": [
+            0.0863,
+            0.1373,
+            0.2118,
+            0.3686
+        ],
+        "recruitment_footer": [
+            0.0627,
+            0.0863,
+            0.1294,
+            0.9098
+        ],
+        "progress_fill": [
+            0.3922,
+            0.7765,
+            0.6784,
+            1.0
+        ],
+        "preview_jade": [
+            0.3922,
+            0.7765,
+            0.6784,
+            1.0
+        ],
+        "progress_method": [
+            0.902,
+            0.7059,
+            0.4549,
+            1.0
+        ],
+        "preview_gold": [
+            0.902,
+            0.7059,
+            0.4549,
+            1.0
+        ],
+        "preview_guard": [
+            0.7804,
+            0.8353,
+            0.9255,
+            1.0
+        ],
+        "preview_red": [
+            0.8392,
+            0.3412,
+            0.3725,
+            1.0
+        ],
+        "preview_health": [
+            0.8392,
+            0.3412,
+            0.3725,
+            1.0
+        ],
+        "preview_blue": [
+            0.4588,
+            0.5882,
+            0.9294,
+            1.0
+        ],
+        "preview_mana": [
+            0.4588,
+            0.5882,
+            0.9294,
+            1.0
+        ],
+        "progress_track": [
+            0.0314,
+            0.0471,
+            0.0824,
+            0.9255
+        ],
+        "clear": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+        ],
+        "scroll": [
+            0.0784,
+            0.1137,
+            0.1686,
+            0.851
+        ],
+        "drag": [
+            0.4549,
+            0.4941,
+            0.5843,
+            1.0
+        ],
+        "white": [
+            1,
+            1,
+            1,
+            1
+        ],
+        "muted": [
+            0.56,
+            0.6,
+            0.68,
+            1
+        ],
+        "dark": [
+            0.03,
+            0.05,
+            0.09,
+            1
+        ],
+        "health": [
+            0.98,
+            0.53,
+            0.55,
+            1
+        ],
+        "mana": [
+            0.54,
+            0.72,
+            1,
+            1
+        ],
+        "stamina": [
+            0.53,
+            0.87,
+            0.78,
+            1
+        ],
+        "shield": [
+            0.78,
+            0.89,
+            1,
+            1
+        ],
+        "select": [
+            0.2,
+            0.35,
+            0.61,
+            1
+        ],
+        "ink_layer_modal": [
+            0.0314,
+            0.0549,
+            0.1098,
+            0.7922
+        ],
+        "ink_layer_practice": [
+            0.0196,
+            0.0353,
+            0.0745,
+            0.7294
+        ],
+        "ink_layer_shade": [
+            0.0314,
+            0.0431,
+            0.0784,
+            0.5804
+        ],
+        "ink_layer_shadow": [
+            0.0196,
+            0.0353,
+            0.0706,
+            0.7294
+        ],
+        "ink_layer_wash": [
+            0.0627,
+            0.0745,
+            0.1176,
+            0.2667
+        ],
+        "ink_panel_icon": [
+            0.5961,
+            0.6745,
+            0.7725,
+            1.0
+        ],
+        "ink_panel_line": [
+            0.5725,
+            0.6078,
+            0.7176,
+            0.0667
+        ],
+        "ink_panel_rule": [
+            0.6275,
+            0.6824,
+            0.7412,
+            0.5608
+        ],
+        "ink_state_ally": [
+            0.4667,
+            0.8118,
+            0.7373,
+            1.0
+        ],
+        "ink_state_enemy": [
+            0.9412,
+            0.5176,
+            0.451,
+            1.0
+        ],
+        "ink_state_guard": [
+            0.8,
+            0.8549,
+            0.9216,
+            1.0
+        ],
+        "ink_state_guard_track": [
+            0.1529,
+            0.1922,
+            0.2745,
+            0.9333
+        ],
+        "ink_state_health": [
+            0.8392,
+            0.3412,
+            0.3725,
+            1.0
+        ],
+        "ink_state_health_rule": [
+            0.9333,
+            0.9059,
+            0.8706,
+            0.9333
+        ],
+        "ink_state_health_track": [
+            0.2235,
+            0.1333,
+            0.1686,
+            0.9373
+        ],
+        "ink_state_mana": [
+            0.4588,
+            0.5882,
+            0.9294,
+            1.0
+        ],
+        "ink_state_mana_rule": [
+            0.8235,
+            0.8667,
+            0.9333,
+            0.8667
+        ],
+        "ink_state_mana_track": [
+            0.0863,
+            0.1294,
+            0.2392,
+            0.9412
+        ],
+        "ink_state_stamina": [
+            0.3882,
+            0.7412,
+            0.651,
+            1.0
+        ],
+        "ink_state_stamina_track": [
+            0.0941,
+            0.2157,
+            0.2275,
+            0.9373
+        ],
+        "ink_world_preview": [
+            0.0431,
+            0.098,
+            0.1451,
+            0.9608
+        ],
+        "CellPanelInner": [
+            0.065,
+            0.095,
+            0.16,
+            0.87
+        ],
+        "CellPanelRim": [
+            0.44,
+            0.56,
+            0.72,
+            0.72
+        ],
+        "PracticeGridInner": [
+            0.055,
+            0.08,
+            0.15,
+            0.68
+        ],
+        "PracticeGridRim": [
+            0.63,
+            0.73,
+            0.92,
+            0.81
+        ],
+        "duration": [
+            0.0627,
+            0.0824,
+            0.1412,
+            0.8941
+        ]
     },
-    "PrimaryButton": {
-      "base_type": "Button",
-      "font_sizes/font_size": "body",
-      "colors/font_color": "text.onSurface",
-      "colors/font_hover_color": "status.hover",
-      "colors/font_focus_color": "text.gold",
-      "colors/font_pressed_color": "status.pressed",
-      "colors/font_hover_pressed_color": "status.pressed",
-      "colors/font_disabled_color": "status.disabled",
-      "styles/normal": "primary",
-      "styles/hover": "primary_hover",
-      "styles/pressed": "primary_pressed",
-      "styles/hover_pressed": "primary_pressed",
-      "styles/disabled": "disabled",
-      "styles/focus": "focus"
-    },
-    "TextureButton": {
-      "colors/icon_hot": "icon.hot",
-      "colors/icon_pressed": "icon.pressed",
-      "colors/icon_disabled": "icon.disabled",
-      "constants/pressed_percent": 95,
-      "constants/hot_percent": 104,
-      "constants/menu_width": 62,
-      "constants/menu_height": 80,
-      "constants/menu_icon_size": 58,
-      "constants/menu_icon_top": 1,
-      "constants/menu_caption_top": 58
-    },
-    "LineEdit": {
-      "colors/font_color": "text.onSurface",
-      "colors/font_placeholder_color": "text.faint",
-      "colors/caret_color": "text.gold",
-      "colors/selection_color": "input.selection",
-      "styles/focus": "focus",
-      "styles/normal": "input",
-      "styles/read_only": "disabled"
-    },
-    "TextEdit": {
-      "colors/font_color": "text.onSurface",
-      "colors/font_placeholder_color": "text.faint",
-      "styles/focus": "focus",
-      "styles/normal": "input",
-      "styles/read_only": "disabled"
-    },
-    "PopupMenu": {"colors/font_color": "text.onSurface", "styles/panel": "input", "styles/hover": "action_hover"},
-    "CellPanel": {"base_type": "Panel", "styles/panel": "cell", "colors/fill": "pack.background", "colors/border": "pack.outline", "constants/stroke": 1},
-    "CardDetails": {"base_type": "PanelContainer", "styles/panel": "tip_active"},
-    "FillLayerScene": {"base_type": "Panel", "styles/panel": "fill_layer_scene"},
-    "AccentHeading": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "heading"},
-    "AccentReading": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "reading"},
-    "InverseReading": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "reading"},
-    "InverseSecondaryReading": {"base_type": "Label", "colors/font_color": "text.secondary", "font_sizes/font_size": "reading"},
-    "FillSurfaceCanvas": {"base_type": "Panel", "styles/panel": "fill_surface_canvas"},
-    "TextHeading": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "heading"},
-    "AccentScore": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "score"},
-    "InverseBody": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "body"},
-    "InverseNote": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "note"},
-    "OverlayInverseBody": {
-      "base_type": "Label",
-      "colors/font_color": "text.onSurface",
-      "font_sizes/font_size": "body",
-      "colors/font_outline_color": "text.outline",
-      "constants/outline_size": 3
-    },
-    "OverlayInverseValue": {
-      "base_type": "Label",
-      "colors/font_color": "text.onSurface",
-      "font_sizes/font_size": "value",
-      "colors/font_outline_color": "text.outline",
-      "constants/outline_size": 3
-    },
-    "InverseCaption": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "caption"},
-    "OverlayAccentValue": {
-      "base_type": "Label",
-      "colors/font_color": "text.gold",
-      "font_sizes/font_size": "value",
-      "colors/font_outline_color": "text.outline",
-      "constants/outline_size": 3
-    },
-    "OverlayInverseCaption": {
-      "base_type": "Label",
-      "colors/font_color": "text.onSurface",
-      "font_sizes/font_size": "caption",
-      "colors/font_outline_color": "text.outline",
-      "constants/outline_size": 3
-    },
-    "InverseSecondaryValue": {"base_type": "Label", "colors/font_color": "text.secondary", "font_sizes/font_size": "value"},
-    "AccentValue": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "value"},
-    "BattleLog": {
-      "base_type": "RichTextLabel",
-      "colors/default_color": "text.onSurface",
-      "colors/selection_color": "input.selection",
-      "font_sizes/normal_font_size": "body",
-      "font_sizes/bold_font_size": "body"
-    },
-    "FillLayerModal": {"base_type": "Panel", "styles/panel": "fill_layer_modal"},
-    "FillPanelRule": {"base_type": "Panel", "styles/panel": "fill_panel_rule"},
-    "FillLayerShadow": {"base_type": "Panel", "styles/panel": "fill_layer_shadow"},
-    "FillStateAlly": {"base_type": "Panel", "styles/panel": "fill_state_ally"},
-    "FillStateEnemy": {"base_type": "Panel", "styles/panel": "fill_state_enemy"},
-    "InverseSubtitle": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "subtitle"},
-    "InverseSecondaryBody": {"base_type": "Label", "colors/font_color": "text.secondary", "font_sizes/font_size": "body"},
-    "InverseScore": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "score"},
-    "InverseSmall": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "small"},
-    "FillStateHealthTrack": {"base_type": "Panel", "styles/panel": "fill_state_health_track"},
-    "FillStateHealth": {"base_type": "Panel", "styles/panel": "fill_state_health"},
-    "HealthBody": {"base_type": "Label", "colors/font_color": "state.health", "font_sizes/font_size": "body"},
-    "FillStateManaTrack": {"base_type": "Panel", "styles/panel": "fill_state_mana_track"},
-    "FillStateMana": {"base_type": "Panel", "styles/panel": "fill_state_mana"},
-    "ManaBody": {"base_type": "Label", "colors/font_color": "state.mana", "font_sizes/font_size": "body"},
-    "FillStateGuardTrack": {"base_type": "Panel", "styles/panel": "fill_state_guard_track"},
-    "FillStateGuard": {"base_type": "Panel", "styles/panel": "fill_state_guard"},
-    "GuardBody": {"base_type": "Label", "colors/font_color": "state.guard", "font_sizes/font_size": "body"},
-    "FillStateStaminaTrack": {"base_type": "Panel", "styles/panel": "fill_state_stamina_track"},
-    "FillStateStamina": {"base_type": "Panel", "styles/panel": "fill_state_stamina"},
-    "StaminaBody": {"base_type": "Label", "colors/font_color": "state.stamina", "font_sizes/font_size": "body"},
-    "EmphasisSmall": {"base_type": "Label", "colors/font_color": "text.umber", "font_sizes/font_size": "small"},
-    "FillPanelLine": {"base_type": "Panel", "styles/panel": "fill_panel_line"},
-    "DisplayTextHeading": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "heading", "fonts/font": "parts/heading_text"},
-    "SecondarySmall": {"base_type": "Label", "colors/font_color": "text.muted", "font_sizes/font_size": "small"},
-    "AccentBody": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "body"},
-    "DisplayAccentValue": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "value", "fonts/font": "parts/heading_text"},
-    "FillLayerShade": {"base_type": "Panel", "styles/panel": "fill_layer_shade"},
-    "DisplayTextTitle": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "title", "fonts/font": "parts/heading_text"},
-    "DisplayAccentReading": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "reading", "fonts/font": "parts/heading_text"},
-    "EmphasisReading": {"base_type": "Label", "colors/font_color": "text.umber", "font_sizes/font_size": "reading"},
-    "TextBody": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "body"},
-    "DisplayElementJinSubtitle": {"base_type": "Label", "colors/font_color": "affinity.Jin", "font_sizes/font_size": "subtitle", "fonts/font": "parts/heading_text"},
-    "DisplayElementMuSubtitle": {"base_type": "Label", "colors/font_color": "affinity.Mu", "font_sizes/font_size": "subtitle", "fonts/font": "parts/heading_text"},
-    "DisplayElementShuiSubtitle": {"base_type": "Label", "colors/font_color": "affinity.Shui", "font_sizes/font_size": "subtitle", "fonts/font": "parts/heading_text"},
-    "DisplayElementHuoSubtitle": {"base_type": "Label", "colors/font_color": "affinity.Huo", "font_sizes/font_size": "subtitle", "fonts/font": "parts/heading_text"},
-    "DisplayElementTuSubtitle": {"base_type": "Label", "colors/font_color": "affinity.Tu", "font_sizes/font_size": "subtitle", "fonts/font": "parts/heading_text"},
-    "MenuCaption": {
-      "base_type": "Label",
-      "colors/font_color": "text.gold",
-      "font_sizes/font_size": "body",
-      "fonts/font": "parts/heading_text",
-      "colors/font_outline_color": "text.outline",
-      "constants/outline_size": 3
-    },
-    "TextCaption": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "caption"},
-    "DisplayAccentHeading": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "heading", "fonts/font": "parts/heading_text"},
-    "TextSmall": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "small"},
-    "DisplayTextScore": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "score", "fonts/font": "parts/heading_text"},
-    "FillWorldPreview": {"base_type": "Panel", "styles/panel": "fill_world_preview"},
-    "AccentTitle": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "title"},
-    "InverseSecondaryCaption": {"base_type": "Label", "colors/font_color": "text.secondary", "font_sizes/font_size": "caption"},
-    "InverseSecondarySmall": {"base_type": "Label", "colors/font_color": "text.secondary", "font_sizes/font_size": "small"},
-    "PrimaryActionValue": {"base_type": "PrimaryButton", "font_sizes/font_size": "value"},
-    "InverseErrorReading": {"base_type": "Label", "colors/font_color": "status.errorLight", "font_sizes/font_size": "reading"},
-    "ActionReading": {"base_type": "Button", "font_sizes/font_size": "reading"},
-    "TextSubtitle": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "subtitle"},
-    "PositiveHeading": {"base_type": "Label", "colors/font_color": "status.success", "font_sizes/font_size": "heading"},
-    "EmphasisSubtitle": {"base_type": "Label", "colors/font_color": "text.umber", "font_sizes/font_size": "subtitle"},
-    "HealthOnPaperValue": {"base_type": "Label", "colors/font_color": "state.healthInk", "font_sizes/font_size": "value"},
-    "FillStateHealthRule": {"base_type": "Panel", "styles/panel": "fill_state_health_rule"},
-    "ManaOnPaperValue": {"base_type": "Label", "colors/font_color": "state.manaInk", "font_sizes/font_size": "value"},
-    "FillStateManaRule": {"base_type": "Panel", "styles/panel": "fill_state_mana_rule"},
-    "TextValue": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "value"},
-    "TextReading": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "reading"},
-    "FillLayerWash": {"base_type": "Panel", "styles/panel": "fill_layer_wash"},
-    "FillLayerPractice": {"base_type": "Panel", "styles/panel": "fill_layer_practice"},
-    "OverlayDisplayAccentTitle": {
-      "base_type": "Label",
-      "colors/font_color": "text.gold",
-      "font_sizes/font_size": "title",
-      "fonts/font": "parts/heading_text",
-      "colors/font_outline_color": "text.outline",
-      "constants/outline_size": 3
-    },
-    "DisplayPositiveBanner": {"base_type": "Label", "colors/font_color": "status.success", "font_sizes/font_size": "banner", "fonts/font": "parts/heading_text"},
-    "DisplayPositiveTitle": {"base_type": "Label", "colors/font_color": "status.success", "font_sizes/font_size": "title", "fonts/font": "parts/heading_text"},
-    "PositiveReading": {"base_type": "Label", "colors/font_color": "status.success", "font_sizes/font_size": "reading"},
-    "OverlayInverseReading": {
-      "base_type": "Label",
-      "colors/font_color": "text.onSurface",
-      "font_sizes/font_size": "reading",
-      "colors/font_outline_color": "text.outline",
-      "constants/outline_size": 3
-    },
-    "DisplayPrimaryActionHeading": {"base_type": "PrimaryButton", "font_sizes/font_size": "heading", "fonts/font": "parts/heading_text"},
-    "DisplayActionHeading": {"base_type": "Button", "font_sizes/font_size": "heading", "fonts/font": "parts/heading_text"},
-    "HeroDisplayAccentBanner": {
-      "base_type": "Label",
-      "colors/font_color": "text.gold",
-      "font_sizes/font_size": "banner",
-      "fonts/font": "parts/heading_text",
-      "colors/font_shadow_color": "text.shadow",
-      "constants/shadow_offset_x": 1,
-      "constants/shadow_offset_y": 2
-    },
-    "ActionValue": {"base_type": "Button", "font_sizes/font_size": "value"},
-    "ErrorReading": {"base_type": "Label", "colors/font_color": "status.error", "font_sizes/font_size": "reading"},
-    "SecondaryReading": {"base_type": "Label", "colors/font_color": "text.muted", "font_sizes/font_size": "reading"},
-    "TextScore": {"base_type": "Label", "colors/font_color": "text.primary", "font_sizes/font_size": "score"},
-    "SecondaryNote": {"base_type": "Label", "colors/font_color": "text.muted", "font_sizes/font_size": "note"},
-    "PreviewBoundary": {"base_type": "Panel", "styles/panel": "focus"},
-    "FillPanelIcon": {"base_type": "Panel", "styles/panel": "fill_panel_icon"},
-    "AccentSubtitle": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "subtitle"},
-    "EmphasisNote": {"base_type": "Label", "colors/font_color": "text.umber", "font_sizes/font_size": "note"},
-    "PositiveCaption": {"base_type": "Label", "colors/font_color": "status.success", "font_sizes/font_size": "caption"},
-    "PositiveSmall": {"base_type": "Label", "colors/font_color": "status.success", "font_sizes/font_size": "small"},
-    "PracticeGrid": {"base_type": "Control", "colors/fill": "pack.preview", "colors/border": "pack.outline", "constants/stroke": 1, "styles/normal": "preview_cell"},
-    "InverseValue": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "value"},
-    "SecondaryBody": {"base_type": "Label", "colors/font_color": "text.muted", "font_sizes/font_size": "body"}
-  },
-  "profiles": {
-    "game": {
-      "uid": "uid://n4uiqj7xb77n",
-      "controls": {
-        "PanelContainer": {"styles/panel": "panel"},
-        "SlotTemperament": {"base_type": "Label", "styles/normal": "slot_temperament"},
-        "DetailTemperament": {"base_type": "Label", "styles/normal": "detail_temperament"},
-        "SlotTrait": {"base_type": "Label", "styles/normal": "slot_trait"},
-        "DetailTrait": {"base_type": "Label", "styles/normal": "detail_trait"},
-        "SlotPenalty": {"base_type": "Label", "styles/normal": "slot_penalty"},
-        "DetailPenalty": {"base_type": "Label", "styles/normal": "detail_penalty"},
-        "Label": {"colors/font_color": "text.onSurface"},
-        "CharacterMenu": {"base_type": "VBoxContainer", "constants/separation": 6}
-      }
-    },
-    "editor": {
-      "uid": "uid://c041crnp8km5a",
-      "controls": {
-        "EditorCanvasButton": {"base_type": "EditorTool", "font_sizes/font_size": "small"},
-        "EditorInset": {"base_type": "PanelContainer", "styles/panel": "tile"},
-        "EditorList": {
-          "base_type": "ItemList",
-          "colors/font_color": "text.primary",
-          "colors/font_hovered_color": "text.primary",
-          "colors/font_selected_color": "text.onSurface",
-          "font_sizes/font_size": "body",
-          "styles/panel": "tile",
-          "styles/selected": "selected",
-          "styles/selected_focus": "selected"
+    "styles": {
+        "window_frame": {
+            "image": "art/ui/lacquer/slab.png",
+            "slice": [40, 35],
+            "padding": [8, 6],
+            "expand": [3, 36, 3, 3]
         },
-        "EditorPaper": {"base_type": "PanelContainer", "styles/panel": "page"},
-        "EditorStatusBar": {"base_type": "PanelContainer", "styles/panel": "action"},
-        "EditorStatusText": {"base_type": "Label", "colors/font_color": "text.onSurface", "font_sizes/font_size": "small"},
+        "panel": {
+            "image": "art/ui/lacquer/slab.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": [
+                8,
+                6
+            ]
+        },
+        "folio": {
+            "image": "art/ui/lacquer/document.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": [
+                9,
+                7
+            ]
+        },
+        "workspace": {
+            "image": "art/ui/lacquer/document.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": [
+                9,
+                7
+            ]
+        },
+        "tip": {
+            "image": "art/ui/lacquer/deep.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": [
+                10,
+                8
+            ]
+        },
+        "tip_dark": {
+            "image": "art/ui/lacquer/deep.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": [
+                10,
+                8
+            ]
+        },
+        "notification": {
+            "image": "art/ui/lacquer/deep.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": [
+                10,
+                8
+            ]
+        },
+        "tip_active": {
+            "image": "art/ui/lacquer/selected.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                6,
+                4
+            ]
+        },
+        "contest_won": {
+            "image": "art/ui/lacquer/selected.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                6,
+                4
+            ]
+        },
+        "form_section": {
+            "image": "art/ui/lacquer/section.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                8,
+                3
+            ]
+        },
+        "section": {
+            "image": "art/ui/lacquer/section.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                8,
+                3
+            ]
+        },
+        "form_field": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 6,
+            "padding": [
+                4,
+                3
+            ]
+        },
+        "field": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 6,
+            "padding": [
+                4,
+                3
+            ]
+        },
+        "tile": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 6,
+            "padding": [
+                4,
+                3
+            ]
+        },
+        "input": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 6,
+            "padding": [
+                8,
+                4
+            ]
+        },
+        "behavior": {
+            "image": "art/ui/lacquer/journey.png",
+            "slice": [
+                46,
+                65
+            ],
+            "padding": [
+                7,
+                5
+            ]
+        },
+        "behavior_hover": {
+            "image": "art/ui/lacquer/journey.png",
+            "slice": [
+                46,
+                65
+            ],
+            "padding": [
+                7,
+                5
+            ],
+            "tint": "behavior_hover"
+        },
+        "action": {
+            "image": "art/ui/lacquer/action.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                9,
+                4
+            ],
+            "tint": "action"
+        },
+        "action_hover": {
+            "image": "art/ui/lacquer/action.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                9,
+                4
+            ],
+            "tint": "action_hover"
+        },
+        "action_pressed": {
+            "image": "art/ui/lacquer/pressed.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                9,
+                4
+            ]
+        },
+        "primary": {
+            "image": "art/ui/lacquer/primary.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                11,
+                5
+            ]
+        },
+        "primary_hover": {
+            "image": "art/ui/lacquer/primary.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                11,
+                5
+            ],
+            "tint": "primary_hover"
+        },
+        "primary_pressed": {
+            "image": "art/ui/lacquer/primary.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                11,
+                5
+            ],
+            "tint": "primary_pressed"
+        },
+        "selected": {
+            "image": "art/ui/lacquer/selected.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                8,
+                4
+            ]
+        },
+        "selected_hover": {
+            "image": "art/ui/lacquer/selected.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                8,
+                4
+            ],
+            "tint": "selected_hover"
+        },
+        "disabled": {
+            "image": "art/ui/lacquer/pressed.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                9,
+                4
+            ],
+            "tint": "disabled"
+        },
+        "focus": {
+            "image": "art/ui/lacquer/focus.png",
+            "slice": [
+                15,
+                11
+            ],
+            "padding": 0
+        },
+        "badge": {
+            "image": "art/ui/lacquer/section.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                5,
+                2
+            ]
+        },
+        "calendar": {
+            "image": "art/ui/lacquer/section.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                5,
+                2
+            ]
+        },
+        "identity": {
+            "image": "art/ui/lacquer/section.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                5,
+                2
+            ]
+        },
+        "caption": {
+            "image": "art/ui/lacquer/section.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                5,
+                2
+            ]
+        },
+        "duration": {
+            "image": "art/ui/lacquer/band.png",
+            "slice": 2,
+            "padding": [
+                4,
+                2
+            ],
+            "tint": "duration"
+        },
+        "effect": {
+            "image": "art/ui/lacquer/section.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                14,
+                12
+            ]
+        },
+        "loadout_tab": {
+            "image": "art/ui/lacquer/band.png",
+            "slice": 2,
+            "padding": [9, 6],
+            "tint": "clear"
+        },
+        "loadout_tab_hover": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 6,
+            "padding": [9, 6]
+        },
+        "loadout_tab_selected": {
+            "image": "art/ui/lacquer/band.png",
+            "slice": 2,
+            "padding": [9, 6],
+            "tint": "status.selection"
+        },
+        "cell": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 5,
+            "padding": 0
+        },
+        "avatar": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 5,
+            "padding": 0
+        },
+        "contest_art": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 5,
+            "padding": 0
+        },
+        "portrait_clip": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 5,
+            "padding": 0
+        },
+        "preview_box": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 5,
+            "padding": 0
+        },
+        "slot": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 5,
+            "padding": 0
+        },
+        "pending": {
+            "image": "art/ui/lacquer/slab.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": 0
+        },
+        "contest": {
+            "image": "art/ui/lacquer/slab.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": 0
+        },
+        "preparation_frame": {
+            "image": "art/ui/lacquer/slab.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": 0
+        },
+        "drag_preview": {
+            "image": "art/ui/lacquer/slab.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": 0
+        },
+        "slot_valid": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 5,
+            "padding": 0,
+            "tint": "slot_valid"
+        },
+        "slot_invalid": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 5,
+            "padding": 0,
+            "tint": "slot_invalid"
+        },
+        "recruitment_separator": {
+            "image": "art/ui/lacquer/line.png",
+            "slice": [
+                8,
+                0
+            ],
+            "padding": 0
+        },
+        "recruitment_highlight": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0
+        },
+        "card_label": {
+            "image": "art/ui/lacquer/band.png",
+            "slice": 2,
+            "padding": 0
+        },
+        "placement_warning": {
+            "image": "art/ui/lacquer/band.png",
+            "slice": 2,
+            "padding": 0,
+            "tint": "placement_warning"
+        },
+        "recruitment_stage": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "recruitment_stage"
+        },
+        "recruitment_footer": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "recruitment_footer"
+        },
+        "trait_tag": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 4,
+            "padding": [
+                4,
+                1
+            ]
+        },
+        "penalty_tag": {
+            "image": "art/ui/lacquer/penalty.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                5,
+                1
+            ]
+        },
+        "keyword": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 4,
+            "padding": [
+                4,
+                2
+            ]
+        },
+        "keyword_selected": {
+            "image": "art/ui/lacquer/selected.png",
+            "slice": [
+                28,
+                12
+            ],
+            "padding": [
+                4,
+                2
+            ]
+        },
+        "sample": {
+            "image": "art/ui/lacquer/tile.png",
+            "slice": 4,
+            "padding": [
+                5,
+                3
+            ]
+        },
+        "layer_scene": {
+            "image": "art/ui/lacquer/veil.png",
+            "slice": 0,
+            "padding": 0
+        },
+        "fill_surface_canvas": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "surface.canvas"
+        },
+        "progress_fill": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "progress_fill"
+        },
+        "preview_jade": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "preview_jade"
+        },
+        "progress_method": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "progress_method"
+        },
+        "preview_gold": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "preview_gold"
+        },
+        "preview_guard": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "preview_guard"
+        },
+        "preview_red": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "preview_red"
+        },
+        "preview_health": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "preview_health"
+        },
+        "preview_blue": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "preview_blue"
+        },
+        "preview_mana": {
+            "image": "art/ui/lacquer/stroke.png",
+            "slice": [
+                6,
+                1
+            ],
+            "padding": 0,
+            "tint": "preview_mana"
+        },
+        "progress_track": {
+            "image": "art/ui/lacquer/band.png",
+            "slice": 2,
+            "padding": 0,
+            "tint": "progress_track"
+        },
+        "clear": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "clear"
+        },
+        "scroll": {
+            "image": "art/ui/lacquer/band.png",
+            "slice": 2,
+            "padding": [
+                4,
+                4
+            ],
+            "tint": "scroll"
+        },
+        "drag": {
+            "image": "art/ui/lacquer/band.png",
+            "slice": 2,
+            "padding": [
+                4,
+                4
+            ],
+            "tint": "drag"
+        },
+        "slab_skin": {
+            "image": "art/ui/lacquer/slab.png",
+            "slice": [
+                40,
+                35
+            ],
+            "padding": 0
+        },
+        "ink_layer_modal": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_layer_modal"
+        },
+        "ink_layer_practice": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_layer_practice"
+        },
+        "ink_layer_shade": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_layer_shade"
+        },
+        "ink_layer_shadow": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_layer_shadow"
+        },
+        "ink_layer_wash": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_layer_wash"
+        },
+        "ink_panel_icon": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_panel_icon"
+        },
+        "ink_panel_line": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_panel_line"
+        },
+        "ink_panel_rule": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_panel_rule"
+        },
+        "ink_state_ally": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_ally"
+        },
+        "ink_state_enemy": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_enemy"
+        },
+        "ink_state_guard": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_guard"
+        },
+        "ink_state_guard_track": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_guard_track"
+        },
+        "ink_state_health": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_health"
+        },
+        "ink_state_health_rule": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_health_rule"
+        },
+        "ink_state_health_track": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_health_track"
+        },
+        "ink_state_mana": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_mana"
+        },
+        "ink_state_mana_rule": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_mana_rule"
+        },
+        "ink_state_mana_track": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_mana_track"
+        },
+        "ink_state_stamina": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_stamina"
+        },
+        "ink_state_stamina_track": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_state_stamina_track"
+        },
+        "ink_world_preview": {
+            "image": "art/ui/lacquer/fill.png",
+            "slice": 0,
+            "padding": 0,
+            "tint": "ink_world_preview"
+        },
+        "story": {
+            "image": "art/ui/lacquer/story.png",
+            "slice": [
+                87,
+                75
+            ],
+            "padding": [
+                15,
+                8
+            ]
+        }
+    },
+    "common": {
+        "Button": {
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "OptionButton": {
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "MenuButton": {
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "ActionValue": {
+            "base_type": "Button",
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "value",
+            "fonts/font": "parts/brush"
+        },
+        "ActionReading": {
+            "base_type": "Button",
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "ReturnAction": {
+            "base_type": "Button",
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "EditorTool": {
+            "base_type": "Button",
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "EditorCanvasButton": {
+            "base_type": "Button",
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "DisplayActionHeading": {
+            "base_type": "Button",
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "heading"
+        },
+        "PrimaryButton": {
+            "base_type": "Button",
+            "styles/normal": "primary",
+            "styles/hover": "primary_hover",
+            "styles/pressed": "primary_pressed",
+            "styles/hover_pressed": "primary_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.gold",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "value"
+        },
+        "PrimaryActionValue": {
+            "base_type": "Button",
+            "styles/normal": "primary",
+            "styles/hover": "primary_hover",
+            "styles/pressed": "primary_pressed",
+            "styles/hover_pressed": "primary_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.gold",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "value"
+        },
+        "DisplayPrimaryActionHeading": {
+            "base_type": "Button",
+            "styles/normal": "primary",
+            "styles/hover": "primary_hover",
+            "styles/pressed": "primary_pressed",
+            "styles/hover_pressed": "primary_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.gold",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "heading",
+            "fonts/font": "parts/brush"
+        },
+        "SelectedButton": {
+            "base_type": "Button",
+            "styles/normal": "selected",
+            "styles/hover": "selected_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "selected_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "KeywordButton": {
+            "base_type": "Button",
+            "styles/normal": "keyword",
+            "styles/hover": "keyword_selected",
+            "styles/pressed": "keyword_selected",
+            "styles/hover_pressed": "keyword_selected",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "small"
+        },
+        "SelectedKeyword": {
+            "base_type": "Button",
+            "styles/normal": "keyword_selected",
+            "styles/hover": "selected_hover",
+            "styles/pressed": "keyword_selected",
+            "styles/hover_pressed": "selected_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "small"
+        },
+        "DeleteAction": {
+            "base_type": "Button",
+            "styles/normal": "penalty_tag",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "status.error",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body"
+        },
+        "TextureButton": {
+            "constants/menu_width": 96,
+            "constants/menu_height": 110,
+            "constants/menu_icon_size": 76,
+            "constants/menu_icon_top": 4,
+            "constants/menu_caption_top": 80,
+            "constants/hot_percent": 108,
+            "constants/pressed_percent": 94,
+            "colors/icon_disabled": "muted",
+            "colors/icon_hot": "white",
+            "colors/icon_pressed": "text.gold"
+        },
+        "Healing": {
+            "colors/pulse": "status.successLight"
+        },
+        "Panel": {
+            "styles/panel": "panel"
+        },
+        "PanelContainer": {
+            "styles/panel": "panel"
+        },
+        "PopupPanel": {
+            "styles/panel": "panel"
+        },
+        "ScrollContainer": {
+            "styles/panel": "clear"
+        },
+        "PopupMenu": {
+            "styles/panel": "tip",
+            "styles/hover": "selected",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_disabled_color": "text.muted"
+        },
+        "Label": {
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "body",
+            "constants/line_spacing": 2
+        },
+        "RichTextLabel": {
+            "colors/default_color": "text.primary",
+            "font_sizes/normal_font_size": "body",
+            "font_sizes/bold_font_size": "body",
+            "constants/line_separation": 3
+        },
+        "BattleLog": {
+            "base_type": "RichTextLabel",
+            "font_sizes/normal_font_size": "caption"
+        },
+        "LineEdit": {
+            "styles/normal": "input",
+            "styles/focus": "focus",
+            "styles/read_only": "field",
+            "colors/font_color": "text.primary",
+            "colors/caret_color": "text.gold",
+            "colors/selection_color": "select",
+            "colors/font_selected_color": "white"
+        },
+        "TextEdit": {
+            "styles/normal": "input",
+            "styles/focus": "focus",
+            "styles/read_only": "field",
+            "colors/font_color": "text.primary",
+            "colors/caret_color": "text.gold",
+            "colors/selection_color": "select",
+            "colors/font_selected_color": "white"
+        },
+        "CodeEdit": {
+            "styles/normal": "input",
+            "styles/focus": "focus",
+            "styles/read_only": "field",
+            "colors/font_color": "text.primary",
+            "colors/caret_color": "text.gold",
+            "colors/selection_color": "select",
+            "colors/font_selected_color": "white"
+        },
+        "HSeparator": {
+            "styles/separator": "parts/separator",
+            "constants/separation": 5
+        },
+        "VSeparator": {
+            "styles/separator": "parts/divider",
+            "constants/separation": 5
+        },
+        "Tree": {
+            "styles/panel": "field",
+            "styles/selected": "selected",
+            "styles/selected_focus": "selected_hover",
+            "styles/hovered": "action",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_selected_color": "white",
+            "constants/v_separation": 5
+        },
+        "ItemList": {
+            "styles/panel": "field",
+            "styles/selected": "selected",
+            "styles/selected_focus": "selected_hover",
+            "styles/hovered": "action",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_selected_color": "white",
+            "constants/v_separation": 5
+        },
+        "TabContainer": {
+            "styles/panel": "workspace",
+            "styles/tab_selected": "selected",
+            "styles/tab_unselected": "action",
+            "styles/tab_hovered": "action_hover",
+            "styles/tab_disabled": "disabled",
+            "colors/font_selected_color": "text.gold",
+            "colors/font_unselected_color": "text.secondary",
+            "colors/font_hovered_color": "white"
+        },
+        "TabBar": {
+            "styles/panel": "workspace",
+            "styles/tab_selected": "selected",
+            "styles/tab_unselected": "action",
+            "styles/tab_hovered": "action_hover",
+            "styles/tab_disabled": "disabled",
+            "colors/font_selected_color": "text.gold",
+            "colors/font_unselected_color": "text.secondary",
+            "colors/font_hovered_color": "white"
+        },
+        "HScrollBar": {
+            "styles/scroll": "scroll",
+            "styles/grabber": "drag",
+            "styles/grabber_highlight": "preview_guard",
+            "styles/grabber_pressed": "progress_method"
+        },
+        "VScrollBar": {
+            "styles/scroll": "scroll",
+            "styles/grabber": "drag",
+            "styles/grabber_highlight": "preview_guard",
+            "styles/grabber_pressed": "progress_method"
+        },
+        "ProgressBar": {
+            "styles/background": "progress_track",
+            "styles/fill": "progress_fill",
+            "colors/font_color": "white"
+        },
+        "Window": {
+            "styles/embedded_border": "window_frame",
+            "styles/embedded_unfocused_border": "window_frame",
+            "colors/title_color": "text.primary",
+            "constants/title_height": 32
+        },
+        "AcceptDialog": {
+            "styles/panel": "workspace"
+        },
+        "PanelFrame": {
+            "base_type": "PanelContainer",
+            "styles/panel": "workspace"
+        },
+        "EditorPaper": {
+            "base_type": "PanelContainer",
+            "styles/panel": "workspace"
+        },
+        "EditorStatusBar": {
+            "base_type": "PanelContainer",
+            "styles/panel": "field"
+        },
+        "EditorInset": {
+            "base_type": "PanelContainer",
+            "styles/panel": "field"
+        },
+        "EditorStatusText": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "caption"
+        },
+        "EditorList": {
+            "base_type": "ItemList",
+            "font_sizes/font_size": "editor"
+        },
         "EditorTabs": {
-          "base_type": "TabContainer",
-          "colors/font_hovered_color": "text.onSurface",
-          "colors/font_selected_color": "text.onSurface",
-          "colors/font_unselected_color": "text.primary",
-          "font_sizes/font_size": "body",
-          "styles/panel": "parts/tab_body",
-          "colors/font_disabled_color": "status.disabled",
-          "styles/tab_disabled": "disabled",
-          "styles/tab_focus": "focus",
-          "styles/tab_hovered": "action_hover",
-          "styles/tab_selected": "selected",
-          "styles/tab_unselected": "tile"
+            "base_type": "TabContainer"
         },
         "EditorToggle": {
-          "base_type": "CheckButton",
-          "colors/font_color": "text.onSurface",
-          "font_sizes/font_size": "body",
-          "styles/disabled": "disabled",
-          "styles/focus": "focus",
-          "styles/hover": "action_hover",
-          "styles/hover_pressed": "selected_hover",
-          "styles/normal": "action",
-          "styles/pressed": "selected"
+            "base_type": "CheckButton",
+            "font_sizes/font_size": "editor"
         },
-        "EditorTool": {"base_type": "Button", "styles/hover_pressed": "selected_hover", "styles/pressed": "selected"},
-        "KeywordButton": {
-          "base_type": "Button",
-          "colors/font_color": "text.primary",
-          "colors/font_focus_color": "text.primary",
-          "styles/hover": "tile_hover",
-          "styles/normal": "tile",
-          "colors/font_hover_color": "text.primary",
-          "colors/font_pressed_color": "text.onSurface"
+        "SaveSlots": {
+            "base_type": "Tree",
+            "constants/v_separation": 12
         },
-        "Label": {"colors/font_color": "text.primary"},
-        "Panel": {"styles/panel": "page"},
-        "SelectedButton": {"base_type": "Button", "colors/font_color": "text.onSurface", "styles/hover": "selected_hover", "styles/normal": "selected"},
-        "SelectedKeyword": {"base_type": "Button", "colors/font_color": "text.onSurface", "styles/hover": "selected_hover", "styles/normal": "selected"},
         "LoadoutTab": {
-          "base_type": "TabBar",
-          "colors/font_selected_color": "text.onSurface",
-          "colors/font_unselected_color": "text.primary",
-          "colors/font_hovered_color": "text.onSurface",
-          "colors/font_disabled_color": "status.disabled",
-          "font_sizes/font_size": "caption",
-          "constants/h_separation": 3,
-          "styles/tab_selected": "selected",
-          "styles/tab_unselected": "tile",
-          "styles/tab_hovered": "action_hover",
-          "styles/tab_disabled": "disabled",
-          "styles/tab_focus": "focus"
+            "base_type": "TabBar"
         },
-        "LoadoutBody": {"base_type": "Label", "font_sizes/font_size": "body"},
-        "LoadoutCaption": {"base_type": "Label", "font_sizes/font_size": "small", "colors/font_color": "text.muted"},
-        "LoadoutSection": {"base_type": "Label", "colors/font_color": "text.gold", "font_sizes/font_size": "reading", "styles/normal": "section"},
-        "TrialToolbar": {"base_type": "Panel", "styles/panel": "action"},
-        "Sample": {"base_type": "PanelContainer", "styles/panel": "sample"},
-        "CurrentSample": {"base_type": "PanelContainer", "styles/panel": "sample_active"},
-        "MainKeyword": {"base_type": "PanelContainer", "styles/panel": "keyword"},
-        "CardKeyword": {"base_type": "PanelContainer", "styles/panel": "keyword_detail"},
-        "ReturnAction": {"base_type": "KeywordButton", "font_sizes/font_size": "heading", "fonts/font": "parts/heading_text"}
-      }
+        "Sample": {
+            "base_type": "PanelContainer",
+            "styles/panel": "sample"
+        },
+        "CurrentSample": {
+            "base_type": "PanelContainer",
+            "styles/panel": "tip_active"
+        },
+        "CardDetails": {
+            "base_type": "PanelContainer",
+            "styles/panel": "tip_active"
+        },
+        "CharacterMenu": {
+            "base_type": "VBoxContainer",
+            "constants/separation": 5
+        },
+        "PracticeGrid": {
+            "base_type": "Control",
+            "colors/fill": "PracticeGridInner",
+            "colors/border": "PracticeGridRim",
+            "constants/stroke": 2
+        },
+        "CellPanel": {
+            "base_type": "Panel",
+            "styles/panel": "cell",
+            "colors/fill": "CellPanelInner",
+            "colors/border": "CellPanelRim",
+            "constants/stroke": 2
+        },
+        "DarkPanel": {
+            "base_type": "Panel",
+            "styles/panel": "slab_skin"
+        },
+        "PaperPanel": {
+            "base_type": "Panel",
+            "styles/panel": "slab_skin"
+        },
+        "JadeCard": {
+            "base_type": "Panel",
+            "styles/panel": "slab_skin"
+        },
+        "PreviewBoundary": {
+            "base_type": "Panel",
+            "styles/panel": "slab_skin"
+        },
+        "TrialToolbar": {
+            "base_type": "Panel",
+            "styles/panel": "slab_skin"
+        },
+        "FillLayerScene": {
+            "base_type": "Panel",
+            "styles/panel": "layer_scene"
+        },
+        "FillSurfaceCanvas": {
+            "base_type": "Panel",
+            "styles/panel": "fill_surface_canvas"
+        },
+        "FillLayerModal": {
+            "base_type": "Panel",
+            "styles/panel": "ink_layer_modal"
+        },
+        "FillLayerPractice": {
+            "base_type": "Panel",
+            "styles/panel": "ink_layer_practice"
+        },
+        "FillLayerShade": {
+            "base_type": "Panel",
+            "styles/panel": "ink_layer_shade"
+        },
+        "FillLayerShadow": {
+            "base_type": "Panel",
+            "styles/panel": "ink_layer_shadow"
+        },
+        "FillLayerWash": {
+            "base_type": "Panel",
+            "styles/panel": "ink_layer_wash"
+        },
+        "FillPanelIcon": {
+            "base_type": "Panel",
+            "styles/panel": "ink_panel_icon"
+        },
+        "FillPanelLine": {
+            "base_type": "Panel",
+            "styles/panel": "ink_panel_line"
+        },
+        "FillPanelRule": {
+            "base_type": "Panel",
+            "styles/panel": "ink_panel_rule"
+        },
+        "FillStateAlly": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_ally"
+        },
+        "FillStateEnemy": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_enemy"
+        },
+        "FillStateGuard": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_guard"
+        },
+        "FillStateGuardTrack": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_guard_track"
+        },
+        "FillStateHealth": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_health"
+        },
+        "FillStateHealthRule": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_health_rule"
+        },
+        "FillStateHealthTrack": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_health_track"
+        },
+        "FillStateMana": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_mana"
+        },
+        "FillStateManaRule": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_mana_rule"
+        },
+        "FillStateManaTrack": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_mana_track"
+        },
+        "FillStateStamina": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_stamina"
+        },
+        "FillStateStaminaTrack": {
+            "base_type": "Panel",
+            "styles/panel": "ink_state_stamina_track"
+        },
+        "FillWorldPreview": {
+            "base_type": "Panel",
+            "styles/panel": "ink_world_preview"
+        },
+        "AccentBody": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "body"
+        },
+        "AccentHeading": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "heading",
+            "fonts/font": "parts/brush"
+        },
+        "AccentReading": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "reading"
+        },
+        "AccentScore": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "score",
+            "fonts/font": "parts/brush"
+        },
+        "AccentSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "AccentTitle": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "title",
+            "fonts/font": "parts/brush"
+        },
+        "AccentValue": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "value"
+        },
+        "CardKeyword": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "small"
+        },
+        "CombatAnnouncement": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "banner",
+            "fonts/font": "parts/brush",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "DisplayAccentHeading": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "heading",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayAccentReading": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "reading",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayAccentTitle": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "fonts/font": "parts/brush",
+            "font_sizes/font_size": "title"
+        },
+        "DisplayAccentValue": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "value",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayElementHuoSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "element.Huo",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayElementJinSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "element.Jin",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayElementMuSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "element.Mu",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayElementShuiSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "element.Shui",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayElementTuSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "element.Tu",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayPositiveBanner": {
+            "base_type": "Label",
+            "colors/font_color": "status.success",
+            "font_sizes/font_size": "banner",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayPositiveTitle": {
+            "base_type": "Label",
+            "colors/font_color": "status.success",
+            "font_sizes/font_size": "title",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayTextHeading": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "heading",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayTextScore": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "score",
+            "fonts/font": "parts/brush"
+        },
+        "DisplayTextTitle": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "title",
+            "fonts/font": "parts/brush"
+        },
+        "EmphasisNote": {
+            "base_type": "Label",
+            "colors/font_color": "status.accent",
+            "font_sizes/font_size": "note"
+        },
+        "EmphasisReading": {
+            "base_type": "Label",
+            "colors/font_color": "status.accent",
+            "font_sizes/font_size": "reading"
+        },
+        "EmphasisSmall": {
+            "base_type": "Label",
+            "colors/font_color": "status.accent",
+            "font_sizes/font_size": "small"
+        },
+        "EmphasisSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "status.accent",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "ErrorReading": {
+            "base_type": "Label",
+            "colors/font_color": "status.error",
+            "font_sizes/font_size": "reading"
+        },
+        "GuardBody": {
+            "base_type": "Label",
+            "colors/font_color": "shield",
+            "font_sizes/font_size": "body"
+        },
+        "HealthBody": {
+            "base_type": "Label",
+            "colors/font_color": "health",
+            "font_sizes/font_size": "body"
+        },
+        "HealthOnPaperValue": {
+            "base_type": "Label",
+            "colors/font_color": "health",
+            "font_sizes/font_size": "value"
+        },
+        "HeroDisplayAccentBanner": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "hero",
+            "fonts/font": "parts/brush"
+        },
+        "InverseBody": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "body"
+        },
+        "InverseCaption": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "caption"
+        },
+        "InverseErrorReading": {
+            "base_type": "Label",
+            "colors/font_color": "status.error",
+            "font_sizes/font_size": "reading"
+        },
+        "InverseNote": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "note"
+        },
+        "InverseReading": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "reading"
+        },
+        "InverseScore": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "score",
+            "fonts/font": "parts/brush"
+        },
+        "InverseSecondaryBody": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "body"
+        },
+        "InverseSecondaryCaption": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "caption"
+        },
+        "InverseSecondaryReading": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "reading"
+        },
+        "InverseSecondarySmall": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "small"
+        },
+        "InverseSecondaryValue": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "value"
+        },
+        "InverseSmall": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "small"
+        },
+        "InverseSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "InverseValue": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "value"
+        },
+        "LoadoutBody": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "body"
+        },
+        "LoadoutCaption": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "caption"
+        },
+        "LoadoutSection": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "MainKeyword": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "note"
+        },
+        "ManaBody": {
+            "base_type": "Label",
+            "colors/font_color": "mana",
+            "font_sizes/font_size": "body"
+        },
+        "ManaOnPaperValue": {
+            "base_type": "Label",
+            "colors/font_color": "mana",
+            "font_sizes/font_size": "value"
+        },
+        "MenuCaption": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "reading",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "OverlayAccentValue": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "value",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "OverlayDisplayAccentTitle": {
+            "base_type": "Label",
+            "colors/font_color": "text.gold",
+            "font_sizes/font_size": "title",
+            "fonts/font": "parts/brush",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "OverlayInverseBody": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "body",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "OverlayInverseCaption": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "caption",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "OverlayInverseReading": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "reading",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "OverlayInverseValue": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "value",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "PositiveCaption": {
+            "base_type": "Label",
+            "colors/font_color": "status.success",
+            "font_sizes/font_size": "caption"
+        },
+        "PositiveHeading": {
+            "base_type": "Label",
+            "colors/font_color": "status.success",
+            "font_sizes/font_size": "heading",
+            "fonts/font": "parts/brush"
+        },
+        "PositiveReading": {
+            "base_type": "Label",
+            "colors/font_color": "status.success",
+            "font_sizes/font_size": "reading"
+        },
+        "PositiveSmall": {
+            "base_type": "Label",
+            "colors/font_color": "status.success",
+            "font_sizes/font_size": "small"
+        },
+        "PreparationAttributes": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "caption"
+        },
+        "PreparationClash": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "score",
+            "fonts/font": "parts/brush"
+        },
+        "PreparationDraw": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "body"
+        },
+        "PreparationHealth": {
+            "base_type": "Label",
+            "colors/font_color": "health",
+            "font_sizes/font_size": "body"
+        },
+        "PreparationInfo": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "reading"
+        },
+        "PreparationMana": {
+            "base_type": "Label",
+            "colors/font_color": "mana",
+            "font_sizes/font_size": "body"
+        },
+        "PreparationName": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "heading",
+            "fonts/font": "parts/brush",
+            "colors/font_outline_color": "dark",
+            "constants/outline_size": 4,
+            "colors/font_shadow_color": "dark",
+            "constants/shadow_offset_y": 2
+        },
+        "PreparationStamina": {
+            "base_type": "Label",
+            "colors/font_color": "stamina",
+            "font_sizes/font_size": "body"
+        },
+        "PreparationTitle": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "heading",
+            "fonts/font": "parts/brush"
+        },
+        "PreparationTraits": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "caption"
+        },
+        "SecondaryBody": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "body"
+        },
+        "SecondaryNote": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "note"
+        },
+        "SecondaryReading": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "reading"
+        },
+        "SecondarySmall": {
+            "base_type": "Label",
+            "colors/font_color": "text.secondary",
+            "font_sizes/font_size": "small"
+        },
+        "StaminaBody": {
+            "base_type": "Label",
+            "colors/font_color": "stamina",
+            "font_sizes/font_size": "body"
+        },
+        "StoryBody": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "dialogue",
+            "fonts/font": "parts/brush",
+            "constants/line_spacing": 9
+        },
+        "TextBody": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "body"
+        },
+        "TextCaption": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "caption"
+        },
+        "TextHeading": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "heading",
+            "fonts/font": "parts/brush"
+        },
+        "TextReading": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "reading"
+        },
+        "TextScore": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "score",
+            "fonts/font": "parts/brush"
+        },
+        "TextSmall": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "small"
+        },
+        "TextSubtitle": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "subtitle",
+            "fonts/font": "parts/brush"
+        },
+        "TextValue": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "value"
+        },
+        "DetailTemperament": {
+            "base_type": "Label",
+            "styles/normal": "trait_tag",
+            "font_sizes/font_size": "small"
+        },
+        "DetailTrait": {
+            "base_type": "Label",
+            "styles/normal": "trait_tag",
+            "font_sizes/font_size": "small"
+        },
+        "DetailPenalty": {
+            "base_type": "Label",
+            "styles/normal": "penalty_tag",
+            "font_sizes/font_size": "small"
+        },
+        "SlotTemperament": {
+            "base_type": "Label",
+            "styles/normal": "trait_tag",
+            "font_sizes/font_size": "small"
+        },
+        "SlotTrait": {
+            "base_type": "Label",
+            "styles/normal": "trait_tag",
+            "font_sizes/font_size": "small"
+        },
+        "SlotPenalty": {
+            "base_type": "Label",
+            "styles/normal": "penalty_tag",
+            "font_sizes/font_size": "small"
+        },
+        "HomeFrame": {
+            "base_type": "PanelContainer",
+            "styles/panel": "clear"
+        },
+        "HomeTool": {
+            "base_type": "Button",
+            "styles/normal": "action",
+            "styles/hover": "action_hover",
+            "styles/pressed": "action_pressed",
+            "styles/hover_pressed": "action_hover",
+            "styles/disabled": "disabled",
+            "styles/focus": "focus",
+            "colors/font_color": "text.primary",
+            "colors/font_hover_color": "white",
+            "colors/font_pressed_color": "text.gold",
+            "colors/font_hover_pressed_color": "white",
+            "colors/font_focus_color": "white",
+            "colors/font_disabled_color": "muted",
+            "font_sizes/font_size": "body",
+            "fonts/font": "parts/brush"
+        },
+        "StorySheet": {
+            "base_type": "PanelContainer",
+            "styles/panel": "story"
+        }
     },
-    "battle": {
-      "uid": "uid://vu7sn1frnnmm",
-      "controls": {
-        "CopperCard": {"base_type": "Panel", "styles/panel": "cell_copper"},
-        "DarkPanel": {"base_type": "Panel", "styles/panel": "field"},
-        "JadeCard": {"base_type": "Panel", "styles/panel": "cell"},
-        "Label": {"colors/font_color": "text.onSurface"},
-        "PaperPanel": {"base_type": "Panel", "styles/panel": "field"}
-      }
+    "profiles": {
+        "game": {
+            "uid": "uid://bst9xhk72u5q0",
+            "controls": {}
+        },
+        "battle": {
+            "uid": "uid://dvhty23mxlf9k",
+            "controls": {}
+        },
+        "editor": {
+            "uid": "uid://ba1q57xf4rd6k",
+            "controls": {
+                "Label": {
+                    "font_sizes/font_size": "editor"
+                },
+                "Button": {
+                    "font_sizes/font_size": "editor"
+                },
+                "OptionButton": {
+                    "font_sizes/font_size": "editor"
+                },
+                "LineEdit": {
+                    "font_sizes/font_size": "editor"
+                },
+                "ItemList": {
+                    "font_sizes/font_size": "editor"
+                },
+                "TabBar": {
+                    "font_sizes/font_size": "editor"
+                },
+                "LoadoutTab": {
+                    "styles/tab_unselected": "loadout_tab",
+                    "styles/tab_selected": "loadout_tab_selected",
+                    "styles/tab_hovered": "loadout_tab_hover",
+                    "styles/tab_disabled": "loadout_tab",
+                    "colors/font_unselected_color": "text.primary",
+                    "colors/font_selected_color": "surface.ink",
+                    "colors/font_hovered_color": "white",
+                    "colors/font_disabled_color": "surface.edge",
+                    "font_sizes/font_size": "value"
+                },
+                "CardTag": {
+                    "base_type": "PanelContainer",
+                    "styles/panel": "keyword"
+                },
+                "CardDescription": {
+                    "base_type": "TextReading",
+                    "constants/line_spacing": 5
+                },
+                "CheckBox": {
+                    "font_sizes/font_size": "editor"
+                },
+                "CheckButton": {
+                    "font_sizes/font_size": "editor"
+                },
+                "TextEdit": {
+                    "font_sizes/font_size": "editor"
+                }
+            }
+        }
     }
-  }
 }

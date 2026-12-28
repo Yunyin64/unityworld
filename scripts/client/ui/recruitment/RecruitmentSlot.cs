@@ -16,6 +16,8 @@ internal partial class RecruitmentSlot : Button
     private readonly Label specialty = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly HBoxContainer temperament = new() { Alignment = BoxContainer.AlignmentMode.Center };
     private readonly HFlowContainer traits = new() { Alignment = FlowContainer.AlignmentMode.Center };
+    private StyleBoxTexture separator = null!;
+    private StyleBoxTexture highlight = null!;
     private bool selected, twoRows;
     private int rarity;
     private float platform;
@@ -28,6 +30,9 @@ internal partial class RecruitmentSlot : Button
         MouseDefaultCursorShape = CursorShape.PointingHand;
         foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
             AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+        // 每个站位的选中和悬停状态独立，调色不能影响同排其他候选人。
+        separator = (StyleBoxTexture)GameBootstrap.Assets.UiStyle("recruitment_separator").Duplicate();
+        highlight = (StyleBoxTexture)GameBootstrap.Assets.UiStyle("recruitment_highlight").Duplicate();
         foreach (Control child in new Control[] { actor, identity, specialty, temperament, traits, mark })
         {
             child.MouseFilter = MouseFilterEnum.Ignore;
@@ -128,10 +133,8 @@ internal partial class RecruitmentSlot : Button
         var gold = UiPalette.Get("status.selection");
         var tint = rarity >= 4 ? new Color(Recruitment.LightInks[rarity]) : gold;
         if (twoRows)
-        {
-            DrawRect(new Rect2(0, 0, Size.X, platform + 2), new Color(UiPalette.Get("recruit.platform"), .30f));
-            DrawRect(new Rect2(0, platform + 2, Size.X, Size.Y - platform - 2), new Color(UiPalette.Get("recruit.footer"), .90f));
-        }
+            DrawStyleBox(GameBootstrap.Assets.UiStyle("recruitment_stage"), new Rect2(0, 0, Size.X, platform + 2));
+        DrawStyleBox(GameBootstrap.Assets.UiStyle("recruitment_footer"), new Rect2(0, platform + 2, Size.X, Size.Y - platform - 2));
         if (selected || IsHovered() || rarity >= 4)
         {
             var ground = new Vector2(cx, platform - 12);
@@ -142,16 +145,17 @@ internal partial class RecruitmentSlot : Button
         }
         var line = new Color(selected ? gold : UiPalette.Get("text.secondary"), selected ? .98f : .40f);
         float y = platform + 3;
-        DrawLine(new Vector2(10, y), new Vector2(cx - 11, y), line, 1, true);
-        DrawLine(new Vector2(cx + 11, y), new Vector2(Size.X - 10, y), line, 1, true);
-        Vector2 center = new(cx, y);
-        float radius = selected ? 7 : 4;
-        DrawColoredPolygon([center + Vector2.Up * radius, center + Vector2.Right * radius,
-            center + Vector2.Down * radius, center + Vector2.Left * radius], line);
+        separator.ModulateColor = line;
+        DrawStyleBox(separator, new Rect2(10, y - 1, cx - 21, 2));
+        DrawStyleBox(separator, new Rect2(cx + 11, y - 1, cx - 21, 2));
+        var markSize = Vector2.One * (selected ? 14 : 8);
+        DrawTextureRect(GameBootstrap.Assets.UiImage("recruitment.divider"),
+            new Rect2(new Vector2(cx, y) - markSize / 2, markSize), false, line);
         if (selected || IsHovered())
         {
-            DrawRect(new Rect2(10, y + 3, Size.X - 20, Size.Y - y - 3), new Color(UiPalette.Get("recruit.highlight"), selected ? .16f : .09f));
-            DrawLine(new Vector2(10, Size.Y - 1), new Vector2(Size.X - 10, Size.Y - 1), line, 1);
+            highlight.ModulateColor = new Color(UiPalette.Get("recruit.highlight"), selected ? .16f : .09f);
+            DrawStyleBox(highlight, new Rect2(10, y + 3, Size.X - 20, Size.Y - y - 3));
+            DrawStyleBox(separator, new Rect2(10, Size.Y - 2, Size.X - 20, 2));
         }
     }
 }

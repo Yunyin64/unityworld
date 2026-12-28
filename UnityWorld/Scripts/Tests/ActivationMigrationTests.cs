@@ -79,6 +79,9 @@ namespace UnityWorld.Tests
             ResponseTiming(true);
             ResponseTiming(false);
             ResponseOrderAndTargets();
+            ResponseContests(false);
+            ResponseContests(true);
+            ResponseFollowups();
             ResponseChain();
             ScanAndApplyPhases();
             MainKeywordScanResult();
@@ -106,12 +109,18 @@ namespace UnityWorld.Tests
             try { card.AddKeyword("Active"); }
             catch (InvalidOperationException error) { rejected = error.Message.Contains("Active") && error.Message.Contains("Response"); }
             Check(rejected && card.MainKeyword == "Response" && !card.HasKeyword("Active"), "写入前拒绝第二个主词");
-            foreach (string conflict in new[] { "ZhaoShi", "Contest", "Zhan" })
+            foreach (string keyword in new[] { "Contest", "Zhan" })
             {
-                card.AddKeyword(conflict);
-                Check(!NpcSystemCard.ValidateCard(card).Success, $"响应不能与 {conflict} 组合");
-                card.RemoveKeyword(conflict);
+                card.AddKeyword(keyword);
+                Check(NpcSystemCard.ValidateCard(card).Success && card.StartsContest, $"响应法术允许 {keyword} 发起拼点");
+                card.RemoveKeyword(keyword);
             }
+            card.AddKeyword("ZhaoShi");
+            Check(!NpcSystemCard.ValidateCard(card).Success, "响应招式需要实际的拼点关键词");
+            card.AddKeyword("Zhan");
+            Check(NpcSystemCard.ValidateCard(card).Success, "响应斩击可以使用招式身份，发动前仍须检查装备来源");
+            card.RemoveKeyword("Zhan");
+            card.RemoveKeyword("ZhaoShi");
             card.BaseData.ManaCost.Clear();
             Check(!NpcSystemCard.ValidateCard(card).Success, "无费用的响应卡不能装配");
             system.Initialize(card, ["Passive"]);
@@ -290,6 +299,88 @@ namespace UnityWorld.Tests
             Check(owner.GetReserve().Contains(third) && first.UseCount == 2 && second.UseCount == 0 && second.LitCount == 1,
                 "指定目标先被召回，后者不换目标也不支付");
             scene.Cleanup();
+        }
+
+        private static void ArmResponse(StageCard card, string trigger, string condition, string contest)
+        {
+            CardMgr.Instance.KeywordSystem.Initialize(card, ["Response", "Contest", "FaShu"]);
+            SetCardScript(card, $$"""
+                return {
+                    ResponseTrigger = "{{trigger}}",
+                    ResponseCondition = function(self, e) return {{condition}} end,
+                    Contest = function(self, ctx) {{contest}} end,
+                    Apply = function(self, ctx) self.origin = ctx.TriggerEvent.SourceCard end
+                }
+                """);
+            card.CallMainKeyword("OnCardPreStart", new APIContext { Caster = card.Owner, SourceCard = card, Scene = card.Scene });
+            Light(card);
+        }
+
+        private static void ResponseContests(bool scanBoth)
+        {
+            var a = NewNpc();
+            var b = NewNpc();
+            var attack = Place(a, "bp_attack", 1, 0);
+            var active = Place(b, "card_huo_shot", 1, 0);
+            // 登记顺序与位置刻意相反。
+            var cards = Enumerable.Range(1, 4).Reverse().Select(x => Place(b, "bp_focus", x, 1)).Reverse().ToArray();
+            var scene = Scene(a, b);
+            try
+            {
+                var source = Find(scene, a, attack);
+                var extra = Find(scene, b, active);
+                var replies = cards.Select(c => Find(scene, b, c)).ToArray();
+                const string incoming = "e.Caster ~= self.m_Owner and e:GetObject('IsAttack') == true";
+                ArmResponse(replies[0], "OnUse", incoming, "Defend(ctx, 'Block', 5)");
+                ArmResponse(replies[1], "OnUse", incoming, "Attack(ctx, 'Huo', 'SheJi', 1)");
+                ArmResponse(replies[2], "OnUse", incoming, "Attack(ctx, 'Huo', 'SheJi', 2)");
+                ArmResponse(replies[3], "OnDamage", "e.Caster == self.m_Owner", "Attack(ctx, 'Huo', 'SheJi', 1)");
+                Light(source);
+                Light(extra);
+                source.Owner.Backpack.Charge(9);
+                if (scanBoth) extra.Owner.Backpack.Charge(9);
+                var order = new List<StageCard>();
+                int hp = extra.Owner.GetHp();
+                WithEvent("OnUse", e =>
+                {
+                    if (replies.Contains(e.SourceCard)) order.Add(e.SourceCard);
+                }, scene.Tick);
+                Check(order.SequenceEqual(replies) && replies.All(card => card.UseCount == 1 && card.ApplyCount == 1 &&
+                    card.LitCount == 0 && Equals(card.env["origin"], source)), "三张响应按位置支付，受伤后再反击，结算仍能读到来源卡");
+                Check(extra.Owner.GetHp() == hp - 1 && extra.UseCount == (scanBoth ? 1 : 0),
+                    "格挡在配对前接住六点斩，响应不等扫描也不挤占主动机会");
+                var shots = scene.ReadPresentationEvents().Where(e => e.Damage?.DamageType == "SheJi")
+                    .Select(e => e.Damage!.SourceCard!.Id).Where(id => id != extra.Id);
+                Check(shots.SequenceEqual(replies.Skip(1).Select(card => card.Id)), "多次响应射击按实际提交顺序全部入伤");
+            }
+            finally { scene.Cleanup(); }
+        }
+
+        private static void ResponseFollowups()
+        {
+            var a = NewNpc();
+            var b = NewNpc();
+            var probes = Enumerable.Range(1, 3).Select(x => Place(a, "bp_focus", x, 0)).ToArray();
+            var scene = Scene(a, b);
+            try
+            {
+                var cards = probes.Select(c => Find(scene, a, c)).ToArray();
+                ArmResponse(cards[0], "OnProbe", "true", "Defend(ctx, 'Block', 5)");
+                ArmResponse(cards[1], "OnProbe", "true", "Attack(ctx, 'Jin', 'Ci', 4)");
+                ArmResponse(cards[2], "OnProbe", "true", "Attack(ctx, 'Jin', 'Zhan', 6)");
+                var owner = cards[0].Owner;
+                var straights = new List<StageCard>();
+                WithEvent("OnStraight", e => straights.Add(e.SourceCard), () =>
+                {
+                    Fire(scene, "OnProbe", owner, cards[0]);
+                    scene.Tick();
+                });
+                Check(straights.SequenceEqual([cards[1]]) && cards[0].ApplyCount == 1 && cards[1].ApplyCount == 1 &&
+                    cards[2].ApplyCount == 0 && owner.PendingSlot?.SourceCard == cards[2], "防招收招不直击，第二张被催出，末招留在唯一待发槽");
+                owner.ForceOwnPending();
+                Check(cards[2].ApplyCount == 1 && Equals(cards[2].env["origin"], cards[0]), "延后出槽的响应仍保留最初事件");
+            }
+            finally { scene.Cleanup(); }
         }
 
         private static void ResponseChain()
@@ -547,29 +638,35 @@ namespace UnityWorld.Tests
             a.EquipFaBao(weapon.Id);
             var forms = a.GetAllCards().Where(c => c.Id != weapon.Id && c.ParentCardId == weapon.Id).ToArray();
             var slash = forms.Single(c => c.DefineId == "card_form_zhan");
-            a.PlaceBackpackCardInternal(slash.Id, 3, 0);
+            var firstAttack = Place(a, "bp_attack", 3, 0);
+            a.PlaceBackpackCardInternal(slash.Id, 4, 0);
             a.PlaceBackpackCardInternal(forms.Single(c => c.DefineId == "card_form_jie").Id, 1, 4);
             var scene = Scene(a, b);
             var fabao = Find(scene, a, artifact);
             var form = Find(scene, a, slash);
+            var attack = Find(scene, a, firstAttack);
             var left = Find(scene, a, spell);
             Script(left, "Contest=function(self) self.contestCalled=true end");
             Light(fabao);
+            Light(attack);
             Light(form);
             To(scene, 10);
-            Check(fabao.UseCount == 1 && form.UseCount == 0 && form.LitCount == 1, "法宝先发动会占用招式的同行额度");
+            Check(fabao.UseCount == 1 && fabao.Phase == StageCardPhase.Active && attack.UseCount == 1 &&
+                form.UseCount == 0 && form.LitCount == 1, "法宝先激活，第一张拼点牌占用同行出招机会，后招保持满灵");
             Light(fabao);
+            fabao.Freeze();
             Light(left);
             To(scene, 60);
-            Check(left.UseCount == 1 && fabao.UseCount == 1 && fabao.Phase != StageCardPhase.Active && fabao.LitCount == 1 && form.UseCount == 0,
-                "法术先发动时右侧法宝到期但保留灵元，招式也等待");
+            Check(left.UseCount == 1 && fabao.UseCount == 1 && fabao.Phase != StageCardPhase.Active &&
+                !fabao.IsFrozen && fabao.LitCount == 1 && attack.UseCount == 1 && form.UseCount == 1 && form.LitCount == 0,
+                "非拼点法术不占出招机会，冻结法宝到期并保留灵元，上轮等待的招式成功出手");
             Check(left.ApplyCount == 1 && left.env["contestCalled"] == null, "没有拼点关键词的主动卡直接结算 Apply");
             scene.Cleanup();
         }
 
         private static void FrozenScanAndPending()
         {
-            var a = NewNpc(); var b = NewNpc(); var left = Place(a, "bp_focus", 1, 0); var right = Place(a, "bp_focus", 3, 0);
+            var a = NewNpc(); var b = NewNpc(); var left = Place(a, "bp_attack", 1, 0); var right = Place(a, "bp_focus", 3, 0);
             var scene = Scene(a, b); var lc = Find(scene, a, left); var rc = Find(scene, a, right);
             Light(lc); Light(rc); Check(lc.Freeze() && !lc.Freeze(), "冻结不叠加"); To(scene, 10);
             Check(!lc.IsFrozen && lc.UseCount == 0 && lc.LitCount == 1 && rc.UseCount == 1, "满灵左卡冻结跳过解冻，右卡使用"); scene.Cleanup();
@@ -578,7 +675,7 @@ namespace UnityWorld.Tests
             Light(lc); rc.Freeze(); To(scene, 10);
             Check(lc.UseCount == 1 && !rc.IsFrozen && rc.UseCount == 0, "缺灵且行额度已用的右卡仍在末格解冻"); scene.Cleanup();
 
-            a = NewNpc(); b = NewNpc(); var multi = BackpackModelTests.Place(a, "bp_charge", 2, 0, BackpackRotation.Clockwise60);
+            a = NewNpc(); b = NewNpc(); var multi = BackpackModelTests.Place(a, "bp_charge", 2, 1, BackpackRotation.Clockwise60);
             scene = Scene(a, b); var card = Find(scene, a, multi); card.Freeze();
             To(scene, 20); Check(card.IsFrozen, "多格冻结非末格不解冻"); To(scene, 30);
             Check(!card.IsFrozen && card.UseCount == 0, "跨行末格缺灵仍解冻"); scene.Cleanup();

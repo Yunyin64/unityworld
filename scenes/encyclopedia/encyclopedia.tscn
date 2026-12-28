@@ -1,0 +1,201 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/encyclopedia/Encyclopedia.cs" id="Book"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Game"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Editor"]
+[ext_resource type="PackedScene" path="res://scenes/encyclopedia/entry_page.tscn" id="Page"]
+
+[node name="Encyclopedia" type="Panel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_force_pass_scroll_events = false
+theme = ExtResource("Game")
+theme_type_variation = &"FillLayerModal"
+script = ExtResource("Book")
+
+[node name="Book" type="PanelContainer" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -754
+offset_top = -438
+offset_right = 754
+offset_bottom = 438
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Padding" type="MarginContainer" parent="Book"]
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Body" type="VBoxContainer" parent="Book/Padding"]
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Book/Padding/Body"]
+custom_minimum_size = Vector2(0, 46)
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Book/Padding/Body/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"DisplayAccentHeading"
+text = "修行百科"
+
+[node name="Total" type="Label" parent="Book/Padding/Body/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"InverseSecondaryBody"
+text = "十卷　共 000 条"
+
+[node name="Spacer" type="Control" parent="Book/Padding/Body/Header"]
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Browse" type="Button" parent="Book/Padding/Body/Header"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"ActionReading"
+text = "目录"
+
+[node name="Back" type="Button" parent="Book/Padding/Body/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"ActionReading"
+custom_minimum_size = Vector2(74, 0)
+text = "后退"
+tooltip_text = "回到上一处阅读位置（Alt + ←）"
+disabled = true
+
+[node name="Forward" type="Button" parent="Book/Padding/Body/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"ActionReading"
+custom_minimum_size = Vector2(74, 0)
+text = "前进"
+tooltip_text = "前往下一处阅读位置（Alt + →）"
+disabled = true
+
+[node name="Close" type="Button" parent="Book/Padding/Body/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"PrimaryActionValue"
+custom_minimum_size = Vector2(120, 0)
+text = "返回首页"
+tooltip_text = "合上百科（Esc）"
+
+[node name="Rule" type="Panel" parent="Book/Padding/Body"]
+custom_minimum_size = Vector2(0, 1)
+theme_type_variation = &"FillPanelRule"
+mouse_filter = 2
+
+[node name="Spread" type="HBoxContainer" parent="Book/Padding/Body"]
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Sections" type="ScrollContainer" parent="Book/Padding/Body/Spread"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 0)
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Chapters" type="VBoxContainer" parent="Book/Padding/Body/Spread/Sections"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="ChapterButton" type="Button" parent="Book/Padding/Body/Spread/Sections/Chapters"]
+unique_name_in_owner = true
+visible = false
+theme = ExtResource("Editor")
+theme_type_variation = &"EditorTool"
+custom_minimum_size = Vector2(0, 35)
+toggle_mode = true
+text = "紫府配装　16"
+
+[node name="Index" type="VBoxContainer" parent="Book/Padding/Body/Spread"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(262, 0)
+theme_override_constants/separation = 9
+
+[node name="SectionPicker" type="OptionButton" parent="Book/Padding/Body/Spread/Index"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 38)
+fit_to_longest_item = false
+
+[node name="Search" type="LineEdit" parent="Book/Padding/Body/Spread/Index"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+placeholder_text = "搜索词条、别名或正文"
+tooltip_text = "在当前目录内搜索（Ctrl + F）。多个词用空格分开。"
+clear_button_enabled = true
+max_length = 80
+
+[node name="Scope" type="HBoxContainer" parent="Book/Padding/Body/Spread/Index"]
+theme_override_constants/separation = 6
+
+[node name="Count" type="Label" parent="Book/Padding/Body/Spread/Index/Scope"]
+unique_name_in_owner = true
+theme_type_variation = &"InverseSecondaryBody"
+size_flags_horizontal = 3
+clip_text = true
+text = "全部词条 · 000 条"
+
+[node name="Reset" type="Button" parent="Book/Padding/Body/Spread/Index/Scope"]
+unique_name_in_owner = true
+text = "重置"
+tooltip_text = "清空搜索，查看所有词条"
+
+[node name="SearchAll" type="Button" parent="Book/Padding/Body/Spread/Index"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 36)
+text = "搜索全部卷"
+tooltip_text = "保留搜索词，扩大到全部词条"
+
+[node name="Results" type="ItemList" parent="Book/Padding/Body/Spread/Index"]
+unique_name_in_owner = true
+theme = ExtResource("Editor")
+theme_type_variation = &"EditorList"
+size_flags_vertical = 3
+allow_reselect = true
+theme_override_constants/v_separation = 15
+theme_override_constants/h_separation = 10
+theme_override_constants/text_highlight_h_padding = 6
+theme_override_constants/text_highlight_v_padding = 6
+
+[node name="Empty" type="VBoxContainer" parent="Book/Padding/Body/Spread/Index"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="EmptyTitle" type="Label" parent="Book/Padding/Body/Spread/Index/Empty"]
+unique_name_in_owner = true
+theme_type_variation = &"AccentValue"
+horizontal_alignment = 1
+text = "没有找到词条"
+
+[node name="EmptyHint" type="Label" parent="Book/Padding/Body/Spread/Index/Empty"]
+unique_name_in_owner = true
+theme_type_variation = &"InverseSecondaryBody"
+custom_maximum_size = Vector2(260, -1)
+size_flags_horizontal = 4
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "试试更短的词，或换个说法。"
+
+[node name="All" type="Button" parent="Book/Padding/Body/Spread/Index/Empty"]
+unique_name_in_owner = true
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(148, 38)
+text = "查找全部词条"
+
+[node name="Page" parent="Book/Padding/Body/Spread" instance=ExtResource("Page")]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="Hints" type="Label" parent="Book/Padding/Body"]
+unique_name_in_owner = true
+theme_type_variation = &"InverseSecondarySmall"
+horizontal_alignment = 1
+text = "Ctrl + F  查找　　　空格组合多个词　　　Enter  阅读　　　Alt + ← / →  浏览记录　　　Esc  返回首页"

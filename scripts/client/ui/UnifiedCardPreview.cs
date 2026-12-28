@@ -203,9 +203,8 @@ public partial class UnifiedCardPreview : Control
         releasing = null;
         void Project(StagePresentationEvent fact, bool finish)
         {
-            var cue = new PresentationCue(fact, snapshot, snapshot, 0, 1, 0, 1);
-            snapshot = BattlePresentationState.Apply(snapshot, cue, false);
-            if (finish) snapshot = BattlePresentationState.Apply(snapshot, cue, true);
+            snapshot = BattlePresentationState.Begin(snapshot, fact);
+            if (finish) snapshot = BattlePresentationState.Apply(snapshot, fact);
             else if (fact.CardUsed != null) releasing = fact.Card!.Id; // 使用记录的峰值帧
         }
         if (index >= 2)
@@ -215,7 +214,7 @@ public partial class UnifiedCardPreview : Control
                 first with { AssignedElements = full }, 1, null, null, null,
                 ManaAssigned: new(new(2, 1), "Huo", first.AssignedElements, full)), true);
             Project(new StagePresentationEvent(1, 2, false, StagePresentationKind.CardUsed, initial.Id,
-                first with { AssignedElements = [] }, 1, null, null, null, CardUsed: new(full, [])), index == 3);
+                first with { AssignedElements = [], UseCount = 1 }, 1, null, null, null, CardUsed: new(full, [])), index == 3);
         }
         var npc = shown = snapshot.Participants[0];
         var scan = npc.Backpack with { BatchIndex = System.Math.Min(index, 2), ScanProgress = index == 1 ? 5 : 0 };

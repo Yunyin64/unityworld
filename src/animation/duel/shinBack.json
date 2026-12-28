@@ -1,21 +1,21 @@
 {
-  "id": "duel.shinBack",
+  "id": "mist.shin.right",
   "part": "shin",
   "side": "right",
-  "templateId": "duel.shin.v1",
+  "templateId": "mist.shin",
   "image": "shinBack.png",
   "size": [
-    67,
-    68
+    78,
+    36
   ],
   "anchors": {
     "knee": [
-      22,
-      34
+      14,
+      18
     ],
     "ankle": [
-      53.739106,
-      34
+      68,
+      18
     ]
   }
 }

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Reflection;
-using NCalc;
 using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.World;
@@ -12,7 +11,8 @@ public static class StatProjectionChecks
 {
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly FieldInfo StatsField = RequiredField(typeof(StatBlock), "_stats", PrivateInstance);
-    private static readonly FieldInfo ExpressionsField = RequiredField(typeof(StatBlock), "_exprCache", BindingFlags.Static | BindingFlags.NonPublic);
+    private static readonly FieldInfo FormulaRevision = RequiredField(typeof(StatEntry), "_formulaRevision", PrivateInstance);
+    private static readonly FieldInfo Contributions = RequiredField(typeof(StatBlock), "observedContributions", PrivateInstance);
     private static readonly FieldInfo DirtyField = RequiredField(typeof(StatEntry), "_isDirty", PrivateInstance);
     private static readonly FieldInfo OwnerField = RequiredField(typeof(StatEntry), "_ownerBlock", PrivateInstance);
 
@@ -66,19 +66,19 @@ public static class StatProjectionChecks
 
             Pair("missing definition", "__absent_projection_stat__", _ => { }, -123.75f, -123.75f);
             Pair("missing entry keeps lazy default", "HpMax", _ => { }, 0f, initialize: false);
-            Pair("derived default without entry", "ManaDrawCost", _ => { }, 5f, initialize: false);
+            Pair("derived default without entry", "ManaDrawCost", _ => { }, 3f, initialize: false);
             Pair("primary initialized clean", "QiXue", _ => { }, 10f);
             Pair("formula initialized dirty", "HpMax", _ => { }, 20f);
             Pair("mana maximum", "MpMax", b => b.SetBase("QiGan", 12.5f), 37.5f);
             Pair("SP maximum differs from 25 cells", "SpMax", b => b.SetBase("ShenShi", 17f), 17f);
             Pair("formula fractional result", "HpMax", b => b.SetBase("QiXue", 12.375f), 24.75f);
-            Pair("valid cache remains valid after source change", "HpMax", b =>
+            Pair("formula invalidated by source change", "HpMax", b =>
             {
                 b.Get("HpMax");
                 b.SetBase("QiXue", 40f);
-            }, 20f);
-            Pair("dirty dependency retains existing final cache", "HpMax", b =>
-                b.GetEntry("QiXue").Add(30f), 20f);
+            }, 80f);
+            Pair("dirty dependency contributes its current value", "HpMax", b =>
+                b.GetEntry("QiXue").Add(30f), 80f);
             Pair("explicit dirty formula uses current dependency cache", "HpMax", b =>
             {
                 b.Get("HpMax");
@@ -131,6 +131,8 @@ public static class StatProjectionChecks
                 b.GetOrCreateEntry("ManaDrawCD").SetAdd(-99f), .1f);
             Pair("definition upper clamp", "ManaDrawCD", b =>
                 b.GetOrCreateEntry("ManaDrawCD").SetAdd(99f), 10f);
+            Pair("reduced resource maximum", "MpMax", b =>
+                b.AddModifier("MpMax", new StatModifier(ModifierType.ClampMax, 7, "drain")), 7f);
             Pair("zero maximum is a real result", "HpMax", b =>
                 b.GetEntry("HpMax").AddModifier(StatModifier.Override(0f)), 0f);
 
@@ -139,7 +141,12 @@ public static class StatProjectionChecks
             var second = CreateBlock();
             first.SetBase("QiXue", 11.25f);
             second.SetBase("QiXue", 43.5f);
-            // 正常查询先将共享表达式 Parameters 指向另一个角色，形成交替污染的回归条件。
+            // 每次求值使用新的表达式，先确认参数隔离，再交替读取两个角色的公式。
+            var formula = StatBlock.GetExpression("QiXue * 2");
+            formula.Parameters["QiXue"] = 17;
+            var independent = StatBlock.GetExpression("QiXue * 2");
+            Check(!ReferenceEquals(formula, independent) && !independent.Parameters.ContainsKey("QiXue"),
+                "formula parameters must be independent");
             second.Get("HpMax");
             second.GetEntry("HpMax").Add(0f);
             var alternatingBefore = Capture(first, second);
@@ -154,8 +161,9 @@ public static class StatProjectionChecks
             Equal(87f, second.Get("HpMax"), "alternating second subsequent Get");
 
             scenarios++;
-            var invalid = new StatBlock();
-            invalid.GetOrCreateEntry("HpMax"); // 公式参数不存在：错误不可冒充零值。
+            // 已有定义可提供缺省值。用独立目录引用确实未定义的参数，核对错误不会冒充零。
+            var invalid = new StatBlock([new StatDefine { ID = "HpMax", ExtraBase = "MissingParameter * 2" }]);
+            invalid.GetOrCreateEntry("HpMax");
             var failureBefore = Capture(invalid);
             var readOnlyError = CaptureError(() => invalid.GetReadOnly("HpMax"));
             Check(readOnlyError != null, "missing formula parameter should fail");
@@ -163,7 +171,7 @@ public static class StatProjectionChecks
             var normalError = CaptureError(() => invalid.Get("HpMax"));
             Check(readOnlyError?.GetType() == normalError?.GetType(), "formula error type matches normal Get");
 
-            Console.WriteLine($"STAT_PROJECTION_OK scenarios={scenarios} assertions={assertions} repeatedReads={repeatedReads} sourceState=unchanged sharedParameters=unchanged");
+            Console.WriteLine($"STAT_PROJECTION_OK scenarios={scenarios} assertions={assertions} repeatedReads={repeatedReads} sourceState=unchanged formulaParameters=isolated");
         }
         finally
         {
@@ -210,18 +218,17 @@ public static class StatProjectionChecks
                 var entryPath = path + "/entry/" + pair.Key;
                 Add(entryPath, entry, entry.StatId + "|" + Scalar(entry.AddValue) + "|" + DirtyField.GetValue(entry));
                 Add(entryPath + "/owner", OwnerField.GetValue(entry));
+                Add(entryPath + "/revision", null, Scalar(FormulaRevision.GetValue(entry)));
                 var modifiers = entry.GetModifiers();
                 Add(entryPath + "/modifiers", modifiers, string.Join(";", modifiers.Select(m =>
                     $"{(int)m.Type}:{Scalar(m.Value)}:{m.SourceId.Length}:{m.SourceId}")));
             }
             Dictionary(path + "/final", block.GetFinalCache(), block.GetFinalCache());
-        }
-        var expressions = (Dictionary<string, Expression>)ExpressionsField.GetValue(null)!;
-        Add("expressions", expressions);
-        foreach (var pair in expressions.OrderBy(p => p.Key, StringComparer.Ordinal))
-        {
-            Add("expression/" + pair.Key, pair.Value);
-            Dictionary("expression/" + pair.Key + "/parameters", pair.Value.Parameters, pair.Value.Parameters);
+            var contributions = (Dictionary<string, float>?)Contributions.GetValue(block);
+            Add(path + "/observed", contributions);
+            if (contributions != null)
+                foreach (var item in contributions.OrderBy(pair => pair.Key))
+                    Add(path + "/observed/" + item.Key, null, Scalar(item.Value));
         }
         return result;
     }

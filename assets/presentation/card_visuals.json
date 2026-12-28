@@ -1,81 +1,20 @@
 {
-  "schemaVersion": 1,
-  "cards": {
-    "card_fabao_jian": {
-      "texture": "cards/jade_sword.png",
-      "region": [
-        495,
-        4,
-        264,
-        1245
-      ],
-      "displayScale": 1.0,
-      "source": "reused",
-      "transpose": true
-    },
-    "Ling_XuanRui": {
-      "texture": "cards/Ling_XuanRui.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
-    },
-    "Ling_XuanYan": {
-      "texture": "cards/Ling_XuanYan.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
-    },
-    "card_jin_slash": {
-      "texture": "cards/card_jin_slash.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
-    },
-    "card_mu_haste": {
-      "texture": "cards/card_mu_haste.png",
-      "region": null,
-      "displayScale": 1.0,
-      "castElement": "Mu",
-      "source": "generated"
-    },
-    "card_huo_burst": {
-      "texture": "cards/card_huo_burst.png",
-      "region": null,
-      "displayScale": 1.0,
-      "castElement": "Huo",
-      "source": "generated"
-    },
-    "card_shui_freeze": {
-      "texture": "cards/card_shui_freeze.png",
-      "region": null,
-      "displayScale": 1.0,
-      "castElement": "Shui",
-      "source": "generated"
-    },
-    "card_tu_slow": {
-      "texture": "cards/card_tu_slow.png",
-      "region": null,
-      "displayScale": 1.0,
-      "castElement": "Tu",
-      "source": "generated"
-    },
-    "card_huo_shot": {
-      "texture": "cards/card_huo_shot.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
-    },
-    "bp_wound_small": {
-      "texture": "cards/bp_wound_small.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
-    },
-    "bp_wound_wide": {
-      "texture": "cards/bp_wound_wide.png",
-      "region": null,
-      "displayScale": 1.0,
-      "source": "generated"
+    "schemaVersion": 1,
+    "cards": {
+        "card_jin_slash": {
+            "castElement": "Jin"
+        },
+        "card_mu_haste": {
+            "castElement": "Mu"
+        },
+        "card_shui_freeze": {
+            "castElement": "Shui"
+        },
+        "card_huo_burst": {
+            "castElement": "Huo"
+        },
+        "card_tu_slow": {
+            "castElement": "Tu"
+        }
     }
-  }
 }

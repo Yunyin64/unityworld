@@ -14,13 +14,14 @@ public static partial class PresentationPlayerChecks
         player.Submit(first);
         player.Submit(first);
         player.Submit(Frame(Snapshot(2), 1));
-        player.Submit(Frame(Snapshot(3), 1, new[] { Damage(2) with { Tick = 3 } }));
+        var third = Change(Snapshot(3), 20, n => n with { Hp = 60 });
+        player.Submit(Frame(third, 1, [Damage(2) with { Tick = 3, Damage = Damage(2).Damage! with { HpBefore = 80, HpAfter = 60 } }]));
         checks.Check(player.StartedCueCount == 2 && player.ActiveCues.Count == 2,
             "duplicate frame is ignored while later Tick damage starts concurrently");
         checks.Drain(player);
         checks.Check(settled.Order().SequenceEqual(new[] { 1, 2, 3 }), "each Tick settles once; independent empty Tick can finish first");
         checks.Check(player.StartedCueCount == 2 && player.CompletedCueCount == 2, "each damage appears exactly once");
-        checks.Same(Snapshot(3), player.DisplaySnapshot, "multiple frame final state");
+        checks.Same(third, player.DisplaySnapshot, "multiple frame final state");
     }
 
     // 缺 Tick、未知版本与 Tick 不匹配均有诊断，并按快照恢复。
@@ -35,7 +36,7 @@ public static partial class PresentationPlayerChecks
         checks.Check(gap.CompletedCueCount == 1, "playback resumes after gap recovery");
         var version = Start();
         version.Submit(Frame(Snapshot(1), 0) with { SchemaVersion = 999 });
-        checks.Check(version.Diagnostic?.Contains("版本") == true && version.IsIdle, "unknown version explicitly recovers");
+        checks.Check(version.Diagnostic?.Contains("版本") == true && version.Diagnostic.Contains("重新录制") && version.IsIdle, "unknown version explicitly recovers");
         checks.Same(Snapshot(1), version.DisplaySnapshot, "version recovery final snapshot");
         var wrongTick = Start();
         wrongTick.Submit(Frame(Snapshot(2), 0) with { Tick = 1 });
@@ -83,7 +84,7 @@ public static partial class PresentationPlayerChecks
         checks.Check(player.CompletedCueCount == completed, "canceled overflow cues cannot complete later");
         player.Submit(Frame(Snapshot(4), 3, new[] { Damage(4) with { Tick = 4 } }));
         checks.Drain(player);
-        checks.Same(Snapshot(4), player.DisplaySnapshot, "overflow resumes at new consumption cursor");
+        checks.Same(Change(Snapshot(4), 20, n => n with { Hp = 80 }), player.DisplaySnapshot, "overflow resumes at new consumption cursor");
     }
 
     // 空 Tick 不占队列，未完成的非空帧仍受容量限制。
@@ -95,7 +96,7 @@ public static partial class PresentationPlayerChecks
         for (var tick = 2; tick <= 4; tick++) player.Submit(Frame(Snapshot(tick), 1));
         checks.Check(!player.IsIdle && player.Diagnostic == null && player.ActiveCues.Count == 1,
             "empty Ticks update immediately and occupy no queued frame storage");
-        checks.Same(Snapshot(4), player.DisplaySnapshot, "latest empty frame is visible during old damage fade");
+        checks.Same(Change(Snapshot(4), 20, n => n with { Hp = 80 }), player.DisplaySnapshot, "latest empty frame is visible during old damage fade");
         player.Submit(Frame(Snapshot(5), 1, new[] { Damage(2) with { Tick = 5 } }));
         player.Submit(Frame(Snapshot(6), 2, new[] { Damage(3) with { Tick = 6 } }));
         checks.Check(player.IsIdle && player.Diagnostic?.Contains("超限") == true,

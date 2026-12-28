@@ -85,6 +85,16 @@ func run():
 	assert(clips.item_count == 2)
 	var clip_id = DirAccess.get_directories_at(clip_dir)[0]
 	var sealed_file = clip_dir.path_join(clip_id).path_join("skeleton.json")
+	# FBX 竖轴反向时仍能生成和回放文件，但整个人会落到画布外。检查实际导出的关节坐标。
+	var exported = JSON.parse_string(FileAccess.get_file_as_string(sealed_file))
+	var frame_area = Rect2(0, 0, exported.skeleton.width, exported.skeleton.height)
+	var tracks = exported.animations.motion.bones
+	for index in range(19):
+		var head = tracks.face.translate[index]
+		assert(frame_area.has_point(Vector2(head.x, -head.y)), "头部超出画幅，选段帧 %s" % index)
+		for ankle in [tracks.bootFront.translate[index], tracks.bootBack.translate[index]]:
+			assert(frame_area.has_point(Vector2(ankle.x, -ankle.y)), "足部超出画幅，选段帧 %s" % index)
+			assert(head.y > ankle.y, "示例动作的头部应高于脚踝，选段帧 %s" % index)
 	var checksum = FileAccess.get_sha256(sealed_file)
 	clips.item_selected.emit(0)
 	assert(info.text.contains("0 / 18") and generate.disabled)

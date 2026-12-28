@@ -1,149 +1,101 @@
 [gd_resource type="SpriteFrames" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_advance.png" id="Advance"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_brace.png" id="Brace"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_cast.png" id="Cast"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_evade.png" id="Evade"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_follow.png" id="FollowThrough"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_guard.png" id="Guard"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_defeat.png" id="Kneel"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_land.png" id="Land"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman.png" id="Ready"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_recoil.png" id="Recoil"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_shot.png" id="Shot"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_slash.png" id="Slash"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_smash.png" id="Smash"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_strike.png" id="Strike"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_windup.png" id="Windup"]
-[ext_resource type="Texture2D" path="res://assets/art/battle/poses/swordsman_withdraw.png" id="Withdraw"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Ready.png" id="P0"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Advance.png" id="P1"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Withdraw.png" id="P2"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Windup.png" id="P3"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Strike.png" id="P4"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Slash.png" id="P5"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Smash.png" id="P6"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Shot.png" id="P7"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Cast.png" id="P8"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/FollowThrough.png" id="P9"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Guard.png" id="P10"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Brace.png" id="P11"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Recoil.png" id="P12"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Evade.png" id="P13"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Land.png" id="P14"]
+[ext_resource type="Texture2D" path="res://assets/art/battle/poses/first/Kneel.png" id="P15"]
 
 [resource]
 animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Advance")
-}],
+"frames": [{"duration": 1.0, "texture": ExtResource("P0")}],
+"loop": true,
+"name": &"Ready",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P1")}],
 "loop": false,
 "name": &"Advance",
 "speed": 1.0
 }, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Brace")
-}],
+"frames": [{"duration": 1.0, "texture": ExtResource("P2")}],
 "loop": false,
-"name": &"Brace",
+"name": &"Withdraw",
 "speed": 1.0
 }, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Cast")
-}],
-"loop": false,
-"name": &"Cast",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Evade")
-}],
-"loop": false,
-"name": &"Evade",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("FollowThrough")
-}],
-"loop": false,
-"name": &"FollowThrough",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Guard")
-}],
-"loop": false,
-"name": &"Guard",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Kneel")
-}],
-"loop": false,
-"name": &"Kneel",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Land")
-}],
-"loop": false,
-"name": &"Land",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Ready")
-}],
-"loop": false,
-"name": &"Ready",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Recoil")
-}],
-"loop": false,
-"name": &"Recoil",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Shot")
-}],
-"loop": false,
-"name": &"Shot",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Slash")
-}],
-"loop": false,
-"name": &"Slash",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Smash")
-}],
-"loop": false,
-"name": &"Smash",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Strike")
-}],
-"loop": false,
-"name": &"Strike",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Windup")
-}],
+"frames": [{"duration": 1.0, "texture": ExtResource("P3")}],
 "loop": false,
 "name": &"Windup",
 "speed": 1.0
 }, {
-"frames": [{
-"duration": 1.0,
-"texture": ExtResource("Withdraw")
-}],
+"frames": [{"duration": 1.0, "texture": ExtResource("P4")}],
 "loop": false,
-"name": &"Withdraw",
+"name": &"Strike",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P5")}],
+"loop": false,
+"name": &"Slash",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P6")}],
+"loop": false,
+"name": &"Smash",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P7")}],
+"loop": false,
+"name": &"Shot",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P8")}],
+"loop": false,
+"name": &"Cast",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P9")}],
+"loop": false,
+"name": &"FollowThrough",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P10")}],
+"loop": false,
+"name": &"Guard",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P11")}],
+"loop": false,
+"name": &"Brace",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P12")}],
+"loop": false,
+"name": &"Recoil",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P13")}],
+"loop": false,
+"name": &"Evade",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P14")}],
+"loop": false,
+"name": &"Land",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("P15")}],
+"loop": false,
+"name": &"Kneel",
 "speed": 1.0
 }]

@@ -1,5 +1,6 @@
 [
   {
+    "ImagePath": "landmarks/building_old_observatory.png",
     "ID": "building_old_observatory",
     "DisplayName": "古观星台",
     "IsNatural": false,

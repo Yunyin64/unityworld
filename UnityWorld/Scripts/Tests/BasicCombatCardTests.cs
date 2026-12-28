@@ -21,6 +21,7 @@ public static class BasicCombatCardTests
         VerifyModifiers();
         VerifyOpening();
         VerifySpells();
+        VerifyLiHuo();
         VerifyTemplates();
         Console.WriteLine("BASIC_COMBAT_CARDS_OK");
     }
@@ -66,7 +67,8 @@ public static class BasicCombatCardTests
             foreach (var row in data.RootElement.EnumerateArray())
                 Check(ids.Add(row.GetProperty("ID").GetString()), "卡 ID 重复");
         }
-        Check(ids.Count == 153, "已选清单应有 153 个独立 ID");
+        // 凡兽诀在原 44 轮之后单独加入同一张功法表，也要核对其功法定义和脚本。
+        Check(ids.Contains("Wu_FanShouJue") && ids.Count == 153 + 1, "已选 153 项和新增的凡兽诀应各有独立 ID");
         foreach (string id in ids)
         {
             var card = CardDefineMgr.Instance.Get(id);
@@ -81,9 +83,117 @@ public static class BasicCombatCardTests
     private static void Use(StageCard card, params ElementType[] mana)
     {
         foreach (var element in mana) Check(card.TryChargeMana(element), card.DefineId + " 蓄灵");
-        bool used = false;
-        card.ResolveScanEnd(ref used);
-        Check(used, card.DefineId + " 末格发动");
+        int before = card.UseCount;
+        bool contestUsed = false;
+        card.ResolveScanEnd(ref contestUsed);
+        Check(card.UseCount == before + 1 && contestUsed == card.StartsContest, card.DefineId + " 发动一次，只在出招时占扫描额度");
+    }
+
+    private static void VerifyLiHuo()
+    {
+        const string prefix = "card_ling_li_huo_";
+        var pool = CardDefineMgr.Instance.GetAll().Where(c => c.Tags.Contains("离火")).ToArray();
+        Check(pool.Length == 17 && pool.Count(c => c.ID.StartsWith(prefix, StringComparison.Ordinal)) == 14 &&
+            pool.All(c => LuaMgr.Instance.HasCardScript(c.ID)), "离火池复用三张已有法术，十七张都有独立脚本入口");
+
+        void Sample((string Id, int X, int Y)[] layout, Action<CombatStage, StageNpc, StageNpc> verify)
+        {
+            var a = BackpackModelTests.CreateNpc();
+            var b = BackpackModelTests.CreateNpc();
+            foreach (var npc in new[] { a, b })
+                npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "lihuo"));
+            foreach (var (id, x, y) in layout)
+                BackpackModelTests.Place(a, id.StartsWith("card_", StringComparison.Ordinal) ? id : prefix + id, x, y);
+            var scene = new CombatStage();
+            try
+            {
+                Check(scene.Init(1728, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)]).Success, "离火样本装配");
+                scene.EnablePresentationRecording(true);
+                scene.PreStart();
+                scene.Start();
+                verify(scene, scene.GetCombatants()[a.Id], scene.GetCombatants()[b.Id]);
+            }
+            finally { scene.Cleanup(); }
+        }
+
+        Sample([("yin_yan", 1, 0), ("card_ling_xuan_shot_huo", 1, 1), ("zhui_yan", 1, 2),
+            ("yan_bao", 1, 3), ("liu_huo", 1, 4)], (scene, owner, enemy) =>
+        {
+            void Shoot(string name, int expected, params ElementType[] payment)
+            {
+                var spell = owner.GetField().Single(c => c.DisplayName == name);
+                Use(spell, payment);
+                scene.Tick();
+                var hit = scene.ReadPresentationEvents().Last(e => e.Damage?.SourceCard?.Id == spell.Id).Damage;
+                Check(hit.HpDamage == expected && hit.Element == "Huo", $"{name}射击{expected}点");
+            }
+            Shoot("追焰术", 3, ElementType.Huo);
+            Shoot("引焰术", 3, ElementType.Huo);
+            Check(owner.ReadModifierAmount("Huo_Changed_Once") == 1 && owner.ReadModifierAmount("Huo_DamageOut_Changed_Once") == 0,
+                "引焰给下一招拼点强化");
+            Shoot("火球术", 11, ElementType.Huo, ElementType.Huo);
+            enemy.AddModifier("Element_Debuff_Huo", 2);
+            Shoot("追焰术", 9, ElementType.Huo);
+            Check(enemy.ReadModifierAmount("Element_Debuff_Huo") == 3, "多层灼烧只增幅一次且不扣层");
+            Shoot("炎爆术", 6, ElementType.Huo, ElementType.Huo);
+            owner.AddModifier("Element_Buff_Huo", 5);
+            Shoot("炎爆术", 11, ElementType.Huo, ElementType.Huo);
+            Shoot("流火术", 7, ElementType.Huo, ElementType.Huo);
+            Check(owner.Backpack.HasteTicks == 20, "流火结算后加速两秒");
+        });
+
+        Sample([("xian_tian_huo_zhong", 1, 0), ("huo_ling_zhi_ti", 3, 0), ("yi_nian_ran_jin", 4, 0),
+            ("ci_xiao_bi_zhang", 1, 1), ("rong_jin_hua_huo", 3, 1), ("huo_du_ru_ti", 5, 1)], (scene, owner, enemy) =>
+        {
+            var burn = owner.GetField().Single(c => c.DefineId == prefix + "yi_nian_ran_jin");
+            enemy.AddModifier("Element_Debuff_Huo", 2);
+            Check(owner.ReadModifierAmount("Element_Buff_Huo") == 5 && scene.CollectModifierStat(owner, "AffinityHuo") == 100 &&
+                scene.CollectModifierStat(owner, "AffinityJin") == -30 && scene.CollectModifierStat(enemy, "AffinityHuo") == 20,
+                "开战五层心火，熔金与心火光环叠加，对手只吃灼烧光环");
+            int haste = owner.Backpack.HasteTicks;
+            Use(burn, ElementType.Huo);
+            Check(owner.Backpack.HasteTicks == haste + 100 && scene.CollectModifierStat(owner, "AffinityHuo") == 50,
+                "燃尽五层加速十秒，动态亲和随之回落");
+            Use(owner.GetField().Single(c => c.DefineId == prefix + "ci_xiao_bi_zhang"), ElementType.Huo, ElementType.Mu);
+            Check(owner.Backpack.HasteTicks == haste + 100 && enemy.Backpack.SlowTicks == 50, "此消彼长仍按累计五层计算");
+            Check(burn.TryChargeMana(ElementType.Huo), "燃尽再次蓄灵");
+            bool used = false;
+            burn.ResolveScanEnd(ref used);
+            Check(burn.UseCount == 1 && burn.LitCount == 1, "无心火时保留已充灵元");
+        });
+
+        Sample([("ling_yu", 1, 1), ("hui_yuan", 3, 1),
+            ("can_yang", 2, 2), ("liao_yuan", 1, 3)], (scene, owner, enemy) =>
+        {
+            StageCard Find(string id) => owner.GetField().Single(c => c.DefineId == prefix + id);
+            long Damage(ElementType element)
+            {
+                var hit = new DamageInfo(owner, null, enemy, 5, DamageType.SheJi, element);
+                enemy.AddDamage(hit);
+                return hit.Damage;
+            }
+            owner.ReduceMP(14);
+            Check(Damage(ElementType.Huo) == 6 && Damage(ElementType.Jin) == 5, "燎原只提高火系伤害");
+            Use(Find("ling_yu"), ElementType.Tu);
+            Use(Find("can_yang"), ElementType.Mu);
+            Check(owner.ShieldValue == 0, "法宝激活不送盾");
+            Use(Find("hui_yuan"), ElementType.Shui, ElementType.Jin);
+            Check(owner.GetMpMax() - owner.GetMp() == 9 && Damage(ElementType.Huo) == 5 && owner.ShieldValue == 1,
+                "回元术接受异色费用，缺蓝回落，灵御按一次法术给盾");
+            // 耗尽只能在战斗中生成。只给首行留一个空位，伤势入场后撤掉占位灵元。
+            var target = new BackpackCell(1, 0);
+            foreach (var cell in owner.Backpack.EmptyCells().Where(c => c != target))
+                Check(owner.Backpack.PlaceMana(cell, ElementType.Jin), "预留耗尽的落格");
+            var exhaustion = owner.AddWound(StageNpc.ManaExhaustionWoundId);
+            owner.DealFieldChange();
+            Check(owner.Backpack.GetCardCells(exhaustion.Id).SequenceEqual([target]), "耗尽落在首行");
+            owner.Backpack.RemoveMana(int.MaxValue, null, scene.Soul);
+            int sp = owner.GetSp();
+            owner.Backpack.Charge(9);
+            scene.Tick();
+            Check(owner.Flags.GetLong(StageNpc.GeneratedManaCountFlag) == 1 && owner.GetSp() == sp &&
+                owner.GetField().Any(c => c.DefineId == StageNpc.ManaExhaustionWoundId), "扫描一次耗尽生成一枚，伤势保留占位");
+        });
     }
 
     private static void VerifyOpening()

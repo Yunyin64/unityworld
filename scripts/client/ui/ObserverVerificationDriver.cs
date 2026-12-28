@@ -49,7 +49,7 @@ internal sealed class ObserverVerificationDriver
         if (_verifyDir.Length == 0 || _captureBusy || _finishedVerification) return;
         if (_verifyStage > 0 && _runIndex == 0 && _verifyMode == "auto")
         {
-            if (_player.ActiveCues.Any(c => c.Exchange?.FinishingNpcId != null) && _capturedEffects.Add("FinalDefeat"))
+            if (_player.ActiveCues.Any(c => c.DepartureId != null) && _capturedEffects.Add("FinalDefeat"))
             {
                 _ = CapturePresentation("FinalDefeat", true);
                 return;
@@ -151,6 +151,8 @@ internal sealed class ObserverVerificationDriver
             }
             if (_session.CurrentSnapshot.IsFinished && _player.IsIdle)
             {
+                if (!_layout.Log.VisibleRecords.SequenceEqual(_session.Records))
+                    throw new InvalidOperationException("独立窗口收尾后战报有遗漏或乱序。");
                 _finishedVerification = true;
                 await Capture("result");
                 if (_runIndex == 0) await CaptureAssetGallery();

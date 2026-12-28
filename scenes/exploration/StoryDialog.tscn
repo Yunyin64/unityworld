@@ -26,7 +26,7 @@ mouse_filter = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1040, 704)
 layout_mode = 2
-theme_type_variation = &"EditorPaper"
+theme_type_variation = &"StorySheet"
 mouse_force_pass_scroll_events = false
 
 [node name="Insets" type="MarginContainer" parent="Center/Paper"]
@@ -49,7 +49,7 @@ horizontal_alignment = 1
 [node name="StoryTitle" type="Label" parent="Center/Paper/Insets/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DisplayTextTitle"
+theme_type_variation = &"DisplayAccentTitle"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -68,9 +68,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_type_variation = &"TextReading"
-theme_override_font_sizes/font_size = 22
-theme_override_constants/line_spacing = 9
+theme_type_variation = &"StoryBody"
 autowrap_mode = 3
 vertical_alignment = 1
 

@@ -1,6 +1,8 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://assets/presentation/exploration_ink_paper.gdshader" id="13"]
+[ext_resource type="Shader" path="res://assets/presentation/exploration_ink_paper_3d.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/exploration/terrain3d/shale.webp" id="2"]
 
 [resource]
-shader = ExtResource("13")
+shader = ExtResource("1")
+shader_parameter/fibers = ExtResource("2")

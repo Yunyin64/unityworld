@@ -12,10 +12,12 @@ internal sealed class ObserverLogPanel
     private readonly Control _overlay;
     private IReadOnlyList<BattleRecord> _records = System.Array.Empty<BattleRecord>();
     private int _cursor;
+    private string? lastAction;
     private readonly Button _expand;
     public Button CompactShortcut { get; }
     public Button ExpandButton => CompactShortcut.Visible ? CompactShortcut : _expand;
     public Button CloseButton { get; }
+    internal IReadOnlyList<BattleRecord> VisibleRecords => _records;
     public bool IsExpanded => _overlay.Visible;
 
     public ObserverLogPanel(Control canvas, Control log, Control history)
@@ -37,6 +39,7 @@ internal sealed class ObserverLogPanel
     {
         _records = System.Array.Empty<BattleRecord>();
         _cursor = 0;
+        lastAction = null;
         _compact.Text = _compact.TooltipText = _expanded.Text = "";
         _overlay.Visible = false;
     }
@@ -50,8 +53,15 @@ internal sealed class ObserverLogPanel
             while (_cursor < records.Count) _expanded.AppendText(Format(records[_cursor++]) + "\n");
         }
         _cursor = records.Count;
-        _compact.Text = string.Join("\n", records.TakeLast(2).Select(Compact));
+        if (lastAction == null) _compact.Text = string.Join("\n", records.TakeLast(2).Select(Compact));
         _compact.TooltipText = string.Join("\n", records.TakeLast(2).Select(Format));
+    }
+
+    // 正式舞台的两行摘要只读实际播到的动作，历史面板始终保留可见的原始战报。
+    internal void ShowAction(string text)
+    {
+        _compact.Text = lastAction == null ? text : lastAction + "\n" + text;
+        lastAction = text;
     }
 
     private void Toggle(bool expanded)

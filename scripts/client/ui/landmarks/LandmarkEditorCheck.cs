@@ -212,6 +212,9 @@ internal static class LandmarkEditorCheck
             var instances = LandMarkMgr.Instance.GetByPlane(plane.Id).ToLookup(landmark => landmark.DefineId);
             var map = view.GetNode<ExplorationMap>("%LocalMap");
             var thumbnail = view.GetNode<Control>("%Thumbnail");
+            // 古观星台也有专图了。另用没有图片字段的独立定义核对默认行为。
+            var optional = JsonSerializer.Deserialize<LandMarkDefine>("{}")!;
+            Check(optional.ImagePath.Length == 0 && optional.DrawType == "Icon", "无图地标应沿用通用标记。");
             foreach (string key in BuiltIns.Append(id).Append("building_old_observatory"))
             {
                 Check(instances.Contains(key), $"默认大陆缺少地标实例：{key}");
@@ -227,11 +230,6 @@ internal static class LandmarkEditorCheck
                 selected.SetValue(view, landmark.Position);
                 present.Invoke(view, [state]);
                 Check(view.GetNode<Label>("%PlaceTitle").Text == tile.LandmarkName, $"地点详情未显示地标：{key}");
-                if (key == "building_old_observatory")
-                {
-                    Check(tile.LandmarkImage.Length == 0, "旧地标没有保留可选图片约定。");
-                    continue;
-                }
                 Check(tile.LandmarkImage == (key == id ? updatedImage : $"landmarks/{key}.png") && GameBootstrap.Assets.Texture(tile.LandmarkImage) != null,
                     $"地标图没有通过正常资产链加载：{key}");
                 if (DisplayServer.GetName() == "headless") continue;
@@ -240,7 +238,7 @@ internal static class LandmarkEditorCheck
                 var mapCenter = map.GetGlobalTransformWithCanvas() * map.TileCenter(landmark.Position);
                 var thumbBounds = thumbnail.GetGlobalRect();
                 var withoutArt = state.Tiles.ToDictionary(pair => pair.Key, pair => pair.Value);
-                withoutArt[landmark.Position] = tile with { LandmarkImage = "" };
+                withoutArt[landmark.Position] = tile with { LandmarkImage = optional.ImagePath, LandmarkDrawType = optional.DrawType };
                 present.Invoke(view, [state with { Tiles = withoutArt }]);
                 using var fallback = await Screenshot(tree);
                 Check(ChangedPixels(rendered, fallback, new Rect2(mapCenter - Vector2.One * 16, Vector2.One * 32)) > 40,
@@ -253,6 +251,7 @@ internal static class LandmarkEditorCheck
                     present.Invoke(view, [state with { Tiles = withoutArt }]);
                     using var noDrawing = await Screenshot(tree);
                     Check(view.GetNode<Label>("%PlaceTitle").Text == tile.LandmarkName, "无绘制地标丢失详情名称。");
+                    Check(ChangedPixels(fallback, noDrawing, sample) > 40, "没有专图的地标未显示通用标记。");
                     foreach (string drawType in new[] { "TerrainMask", "Shader", "Atmosphere" })
                     {
                         withoutArt[landmark.Position] = tile with { LandmarkDrawType = drawType };

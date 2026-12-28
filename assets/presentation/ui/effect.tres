@@ -1,15 +1,15 @@
 [gd_resource type="StyleBoxTexture" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/ui/common/band.svg" id="Image"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/lacquer/section.svg" id="Image"]
 
 [resource]
-resource_name = "art/ui/common/band.png"
-content_margin_left = 10
-content_margin_top = 7
-content_margin_right = 8
-content_margin_bottom = 8
-texture_margin_left = 4
-texture_margin_top = 4
-texture_margin_right = 4
-texture_margin_bottom = 4
+resource_name = "art/ui/lacquer/section.png"
+content_margin_left = 14
+content_margin_top = 12
+content_margin_right = 14
+content_margin_bottom = 12
+texture_margin_left = 28
+texture_margin_top = 12
+texture_margin_right = 28
+texture_margin_bottom = 12
 texture = ExtResource("Image")

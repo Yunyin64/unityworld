@@ -62,8 +62,12 @@ public static partial class StoryOptionTests
         try { action(); }
         catch (Exception ex)
         {
-            Check(diagnostic.All(word => ex.ToString().Contains(word, StringComparison.Ordinal)),
-                $"报错应包含 {string.Join("、", diagnostic)}，实际为 {ex}");
+            // NLua 的 ToString 只展示 Lua 位置，非法 API 名和类型保留在内部异常。
+            var details = ex.ToString();
+            for (var cause = ex.InnerException; cause != null; cause = cause.InnerException)
+                details += Environment.NewLine + cause;
+            Check(diagnostic.All(word => details.Contains(word, StringComparison.Ordinal)),
+                $"报错应包含 {string.Join("、", diagnostic)}，实际为 {details}");
             return;
         }
         throw new InvalidOperationException("应当报错：" + string.Join("、", diagnostic));

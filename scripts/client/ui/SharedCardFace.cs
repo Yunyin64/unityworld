@@ -14,6 +14,8 @@ internal static class SharedCardFace
     internal readonly record struct Cost(string Element, int Required, int? Current = null);
     private static readonly Color Ink = UiPalette.Get("card.ink"), Paper = UiPalette.Get("text.onSurface"), Brass = UiPalette.Get("card.edge");
     private static readonly Color Jade = UiPalette.Get("status.success"), Rust = UiPalette.Get("status.error");
+    private static StyleBoxTexture? labelBacking;
+    private static int labelGeneration;
 
     internal static void Draw(Control view, Rect2 bounds, IReadOnlyList<Rect2> cells, string name,
         Texture2D? texture, int rotation, bool transpose, IEnumerable<Cost> costs, float alpha = 1f,
@@ -185,11 +187,16 @@ internal static class SharedCardFace
     private static void Backing(Control view, Vector2 center, float width, float height, float alpha)
     {
         if (width < 6) return;
-        var x = Vector2.Right * (width / 2);
-        var inset = x - Vector2.Right * 2;
-        var y = Vector2.Down * (height / 2);
-        view.DrawColoredPolygon([center - x, center - inset - y, center + inset - y,
-            center + x, center + inset + y, center - inset + y], new Color(Ink, alpha * .78f));
+        // 飞行中的卡面逐次调透明度，整批绘制复用一份副本，避免修改公共皮肤。
+        var assets = GameBootstrap.Assets;
+        if (labelBacking == null || labelGeneration != assets.Generation)
+        {
+            labelBacking = (StyleBoxTexture)assets.UiStyle("card_label").Duplicate();
+            labelGeneration = assets.Generation;
+        }
+        labelBacking.ModulateColor = new Color(Ink, alpha * .78f);
+        var size = new Vector2(width, height);
+        view.DrawStyleBox(labelBacking, new Rect2(center - size / 2, size));
     }
 
     private static void Label(Control view, Font font, string text, Vector2 center, float width, int size, Color color, float alpha)
@@ -292,7 +299,7 @@ internal static class SharedCardFace
         }
         int size = Math.Clamp((int)(w * .31f), 9, 15);
         var band = new Vector2(Math.Min(w - 3, issue.Length * size + 8), Math.Min(w * .56f, size + 5));
-        view.DrawRect(new Rect2(center - band / 2, band), UiPalette.Get("placement.warning"));
+        view.DrawStyleBox(GameBootstrap.Assets.UiStyle("placement_warning"), new Rect2(center - band / 2, band));
         Label(view, view.GetThemeDefaultFont(), issue, center, w - 4, size, Paper, 1);
     }
 }

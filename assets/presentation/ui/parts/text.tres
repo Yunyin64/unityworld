@@ -1,0 +1,7 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("SimSun", "Songti SC", "Noto Serif CJK SC", "Microsoft YaHei")
+font_weight = 500
+antialiasing = 1
+subpixel_positioning = 0

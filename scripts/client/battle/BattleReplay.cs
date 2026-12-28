@@ -15,14 +15,13 @@ internal sealed class BattleReplay
 {
     private readonly IReadOnlyList<BattlePresentationFrame> frames;
     private readonly IReadOnlyList<BattleRecord> records;
-    private readonly List<BattleRecord> visibleRecords = new();
     private int index;
     private double pendingTicks;
 
     internal BattleOutcome Outcome { get; }
     internal BattlePresentationPlayer Player { get; } = new();
     internal BattleSnapshot Snapshot => frames[index].Snapshot;
-    internal IReadOnlyList<BattleRecord> VisibleRecords => visibleRecords;
+    internal IReadOnlyList<BattleRecord> VisibleRecords => Player.Reveal(records);
     internal bool Paused { get; set; }
     internal bool Complete => Snapshot.IsFinished && Player.IsIdle;
 
@@ -77,11 +76,14 @@ internal sealed class BattleReplay
     // 宿主先保存结果，再让舞台播放首帧。首帧演出异常也不能丢失正式战果。
     internal void Start() => Submit(1);
 
-    private void Submit(double speed)
+    private void Submit(double speed) => Player.Submit(frames[index], speed);
+
+    internal void Restart(double speed)
     {
-        Player.Submit(frames[index], speed);
-        while (visibleRecords.Count < records.Count && records[visibleRecords.Count].Tick <= Snapshot.Tick)
-            visibleRecords.Add(records[visibleRecords.Count]);
+        index = 0;
+        pendingTicks = 0;
+        Paused = false;
+        Player.ReplayFrom(frames[0], speed);
     }
 
     internal void Advance(double delta, double speed)
@@ -106,8 +108,8 @@ internal sealed class BattleReplay
 
     internal void Skip()
     {
-        Player.Cancel();
         index = frames.Count - 1;
+        Player.SkipTo(frames[index]);
         Paused = false;
     }
 }
