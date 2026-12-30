@@ -26,12 +26,41 @@ public static partial class SaveMgr
         foreach (int id in model.World.IssuedIds)
             if (id is < 10_000_000 or >= 100_000_000 || !ids.Add(id))
                 throw new InvalidDataException($"存档「{slot}」已发实例编号 {id} 越界或重复。");
-        if (model.World.PlayerId <= 0 || model.World.TrainId <= 0)
-            throw new InvalidDataException($"存档「{slot}」角色编号 {model.World.PlayerId} 或培养编号 {model.World.TrainId} 无效。");
+        if (model.World.PlayerSectId <= 0)
+            throw new InvalidDataException($"存档「{slot}」玩家组织编号 {model.World.PlayerSectId} 无效。");
+        if (model.World.ActiveNpcId is <= 0 || model.World.TrainId is <= 0 ||
+            model.World.TrainId != null && model.World.ActiveNpcId == null)
+            throw new InvalidDataException($"存档「{slot}」当前修士 {model.World.ActiveNpcId} 与培养 {model.World.TrainId} 的绑定无效。");
         if (model.World.ElapsedWeeks < 0 || model.World.CurrentTick < 0 ||
             !float.IsFinite(model.World.DeltaTime) || !float.IsFinite(model.World.TotalTime) ||
             model.World.DeltaTime < 0 || model.World.TotalTime < 0)
             throw new InvalidDataException($"存档「{slot}」世界周数或物理时钟无效。");
+    }
+
+    // 保存时和读档接回 NPC 后使用同一份名册检查。当前没有打开培养也必须有玩家组织。
+    internal static void ValidateSects(SectMgr sects)
+    {
+        var world = current!.World;
+        var player = sects.GetById(world.PlayerSectId)
+            ?? throw new InvalidDataException($"找不到玩家组织 {world.PlayerSectId}。");
+        if (world.ActiveNpcId is int npcId && !player.HasMember(npcId))
+            throw new InvalidDataException($"当前修士 {npcId} 不属于玩家组织 {player.Id}。");
+
+        var issued = world.IssuedIds.ToHashSet();
+        foreach (var sect in sects.GetAll())
+        {
+            if (!issued.Contains(sect.Id) || NpcMgr.Instance.GetById(sect.Id) != null || CardMgr.Instance.GetById(sect.Id) != null)
+                throw new InvalidDataException($"组织 {sect.Id} 未发号或与修士、卡牌编号冲突。");
+            RequireDefinition(SectDefineMgr.Instance.Get(sect.DefineId), sect.Id, sect.DefineId);
+            if (sect.CreatedWeek < 0 || sect.CreatedWeek > world.ElapsedWeeks ||
+                sect.FoundedWeek is long founded && (founded < sect.CreatedWeek || founded > world.ElapsedWeeks))
+                throw new InvalidDataException($"组织 {sect.Id} 创建周 {sect.CreatedWeek} 或建宗周 {sect.FoundedWeek} 无效。");
+
+            var members = new HashSet<int>();
+            foreach (int id in sects.MemberSystem.GetData(sect.Id).Members)
+                if (!members.Add(id) || NpcMgr.Instance.GetById(id) == null)
+                    throw new InvalidDataException($"组织 {sect.Id} 中的修士 {id} 重复或不存在。");
+        }
     }
 
     // JsonSerializer 读字典时会让后一个同名键覆盖前一个，必须先检查原文件。

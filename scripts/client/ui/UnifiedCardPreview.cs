@@ -123,7 +123,7 @@ public partial class UnifiedCardPreview : Control
             var stock = new CardSnapshot(11 + slot, id, def.DisplayName, shape.Count,
                 "Waiting", false, 0, 0, false, false, shape.Select(BackpackHexGrid.Local).Select(c => new CellSnapshot(c.X, c.Y)).ToArray(),
                 [], def.ManaCost.Select(p => new ElementAmount(p.Key, p.Value)).ToArray()) { Shape = shape, Rotation = (int)turn };
-            var definition = CardTipData.Definition(def, art.Card(id), art, shape, null, PlayerLoadoutAttributes.RewardName) with { Rotation = turn };
+            var definition = CardTipData.Definition(def, art.Card(id), art, shape, null, PlayerLoadoutAttributes.RewardName);
             var view = new Control { Name = slot == 0 ? "First" : "Second", SizeFlagsHorizontal = SizeFlags.ExpandFill };
             row.AddChild(view);
             CardSnapshot sample = stock;
@@ -140,7 +140,7 @@ public partial class UnifiedCardPreview : Control
                 tip = battle ? ObserverBackpackView.CardData(shown, sample, art) : !pair.ButtonPressed ? definition :
                     new CardTipData(sample.Name, "纯值样例 · 战前需求")
                     {
-                        Shape = sample.Shape, Assets = art, Keywords = first.Keywords, Rotation = first.Rotation,
+                        Shape = sample.Shape, Assets = art, Keywords = first.Keywords,
                         Mana = first.ManaCost.Select(m => System.Collections.Generic.KeyValuePair.Create(m.Element, m.Count)).ToArray()
                     };
                 view.QueueRedraw();

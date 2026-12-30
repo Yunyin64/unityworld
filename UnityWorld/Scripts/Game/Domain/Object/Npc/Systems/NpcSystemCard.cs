@@ -23,6 +23,8 @@ namespace UnityWorld.Game.Domain
         {
             data.NpcId = npc.Id;
             foreach (var card in data.AllCards) card.GetBehaviorCard()?.Attach(npc.Id);
+            _dataTable.TryGetValue(npc.Id, out var previous);
+            GongFaMgr.Instance.Stats.SyncField(npc.Stats, previous?.Field ?? [], data.Field);
             base.Register(npc, data);
         }
 
@@ -82,10 +84,8 @@ namespace UnityWorld.Game.Domain
             var main = card.MainKeyword;
             if (main != "Passive" && (mana.Count == 0 || mana.Values.Any(n => n <= 0)))
                 issues.Add("付费卡至少需要一份灵元，且各项需求须为正数。");
-            if (GameDataMgr.Instance.Keywords.Get(main).UsesEventTrigger && card.StartsContest)
-                issues.Add("事件发动的卡不能发起拼点。");
-            if (card.IsZhaoShi && main != "Active")
-                issues.Add("招式必须使用 Active 主词。");
+            if (card.IsZhaoShi && main != "Active" && !(card.StartsContest && GameDataMgr.Instance.Keywords.Get(main).UsesEventTrigger))
+                issues.Add("招式需要主动主词或能提交拼点的响应牌。");
             if (issues.Count == 0) return (true, []);
             return (false, [$"卡 {card.DefineId}/{card.Id}：" + string.Join("；", issues)]);
         }
@@ -135,7 +135,12 @@ namespace UnityWorld.Game.Domain
                 NpcMgr.Instance.BackpackSystem.GetData(npc.Id).GetPosition(cardId) == null))
                 return (false, ["背包卡请通过 PlaceBackpackCard 显式指定位置。"]);
             data.Reserve.Remove(cardId);
-            if (!data.Field.Contains(cardId)) data.Field.Add(cardId);
+            if (!data.Field.Contains(cardId))
+            {
+                data.Field.Add(cardId);
+                if (GongFaMgr.Instance.Stats.GetData(cardId) is { } learned)
+                    GongFaSystemStat.Equip(npc.Stats, learned);
+            }
             return (true, []);
         }
 
@@ -145,6 +150,7 @@ namespace UnityWorld.Game.Domain
             var data = GetWorldData(npc);
             var card = data.AllCards.SingleOrDefault(held => held.Id == cardId);
             if (card == null) return (false, [$"未持有卡 {cardId}。"]);
+            if (card.IsGongFaCard) return (false, ["功法不能放入备战区。"]);
             if (!CanSelect(card)) return (false, [$"消耗卡 {card.DefineId}/{card.Id} 剩余 {card.GetStack()}/{card.GetStackMax()}，不能加入备战。"]);
             // 收回失败时不能让同一张牌同时留在场上和候补中。
             var result = NpcMgr.Instance.BackpackSystem.RemovePlacement(npc, cardId);
@@ -372,12 +378,9 @@ namespace UnityWorld.Game.Domain
             foreach (var card in CardData.AllCards)
                 if (!NpcSystemCard.CanSelect(card))
                     return (false, [$"消耗卡 {card.DefineId}/{card.Id} 剩余 {card.GetStack()}/{card.GetStackMax()}，不能上场。"]);
-            // 先把已有卡全入 Field
+            GongFaMgr.Instance.Stats.SyncField(Stats, CardData.Field, CardData.AllCardIds);
             foreach (var cardId in CardData.AllCardIds)
-            {
-                if (!CardData.Field.Contains(cardId))
-                    CardData.Field.Add(cardId);
-            }
+                if (!CardData.Field.Contains(cardId)) CardData.Field.Add(cardId);
             CardData.Reserve.Clear();
             return (true, []);
         }

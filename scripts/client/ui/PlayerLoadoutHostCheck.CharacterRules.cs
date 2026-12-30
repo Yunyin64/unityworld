@@ -58,38 +58,48 @@ internal static partial class PlayerLoadoutHostCheck
         // 保留特殊格位置和角色区分的要求，允许下一代重新指定颜色。
         var methodColor = UiPalette.Get("detail.method");
         var equipmentColor = UiPalette.Get("detail.equipment");
-        Check(backpack.GetChildCount() == 25 && methodColor != equipmentColor &&
+        Check(backpack.GetChildren().OfType<Polygon2D>().Count() == 25 && methodColor != equipmentColor &&
             backpack.GetChild<Polygon2D>(12).Color == methodColor &&
             backpack.GetChild<Polygon2D>(3).Color == equipmentColor, "磐石体特殊格应读取真实配置。");
-        Check(tip.GetNode<Label>("%Cultivation").Text.Contains("100/180") &&
-            tip.GetNode<Label>("%Reward").Text.Contains("150 · 金甲"), "磐石体修行进度或下一节点错误。");
+        Check(tip.GetNode<Label>("%ProgressLabel").Text == "进度" &&
+            tip.GetNode<Label>("%Cultivation").Text == "100/180" && !tip.GetNode<Label>("%Reward").Visible &&
+            !tip.GetNode<Control>("%Details").FindChildren("*", "Label", true, false).OfType<Label>()
+                .Any(label => label.Text.Contains("末格") || label.Text.Contains("主功法")),
+            "功法详情只显示本册进度，收起下一节点和摆放说明。");
         var practice = tip.GetNode<CheckButton>("%Practice");
         var description = tip.GetNode<Label>("%Description");
         var effect = tip.GetNode<Control>("%EffectPanel");
         Check(!practice.Visible && effect.Visible && description.Visible &&
             description.Text == CardDefineMgr.Instance.Get(method.DefineId).Desc,
             "效果区原样显示功法文案，详情不提供独立选书按钮。");
-        var equipment = Tip(sword.Name).GetNode<Label>("%Equipment").Text;
-        Check(equipment.Contains("攻击") && equipment.Contains("防御") && equipment.Contains("速度") &&
-            equipment.Contains("装备中") == sword.IsEquipped, "法宝属性或装备状态错误。");
+        var swordTip = Tip(sword.Name);
+        var equipment = EquipMgr.Instance.GetById(sword.Id);
+        bool MatchesGear() =>
+            swordTip.GetNode<Label>("%Equipment/Attack/Value").Text == equipment.Attack.ToString() &&
+            swordTip.GetNode<Label>("%Equipment/Defend/Value").Text == equipment.Defend.ToString() &&
+            swordTip.GetNode<Label>("%Equipment/Speed/Value").Text == $"{equipment.Speed:g}" &&
+            swordTip.GetNode<Label>("%Details/Forms/Caption").Text == "招式" &&
+            swordTip.GetNode<Label>("%Details/Forms/Value").Text == string.Join("、",
+                equipment.FormList.Select(id => CardDefineMgr.Instance.Get(id).DisplayName));
+        Check(MatchesGear() && swordTip.HasNode("%Heading/Equipped") == sword.IsEquipped, "法宝属性、招式或装备状态错误。");
         await Capture(tree, "card-tip-loadout.png");
         overlay.TakeOff(sword);
         Check(!ReadView(overlay).Cards.Single(card => card.Id == sword.Id).IsEquipped &&
-            Tip(sword.Name).GetNode<Label>("%Equipment").Text == equipment.Replace("装备中　", ""),
+            MatchesGear() && !swordTip.HasNode("%Heading/Equipped"),
             "卸下装备后应保留属性并收起装备中状态。");
         DetailTips.ClosePinnedCard(overlay, $"{actor.Id}/{sword.Id}");
         overlay.ShowDetails(library, finished, true);
         await Frames(tree, 4);
         var second = layer.GetChildren().OfType<CardTip>().Single(panel => panel.IsVisibleInTree() && panel != tip);
         Check(second.GetNode<Label>("%Title").Text == method.Name &&
-            second.GetNode<Label>("%Cultivation").Text.Contains("180/180　已修满") &&
+            second.GetNode<Label>("%Cultivation").Text == "180/180" && second.GetNode<ProgressBar>("%Progress").Value == 100 &&
             !second.GetNode<Label>("%Reward").Visible, "同名功法须各自显示进度，修满时收起下一节点。");
         var secondPractice = second.GetNode<CheckButton>("%Practice");
         Check(!secondPractice.Visible && !practice.Visible && actor.GetMainGongFa()?.Id == mainId,
             "打开同名功法详情不切换正式主功法。");
         DetailTips.ClearPinnedCards(overlay);
         Check(!layer.GetChildren().OfType<CardTip>().Any(panel => panel.IsVisibleInTree()), "关闭后出现残留详情。");
-        GD.Print("CARD_TIP_LOADOUT_OK stone=100/180 reward=金甲 dantian=(3,3) equipment=(4,1) practice=main");
+        GD.Print("CARD_TIP_LOADOUT_OK stone=100/180 dantian=(3,3) equipment=(4,1) practice=main");
     }
 
     // 验证配装与角色属性、修炼、伤口及战斗快照的联动。

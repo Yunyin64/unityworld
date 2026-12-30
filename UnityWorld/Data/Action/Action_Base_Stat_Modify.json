@@ -1,32 +1,85 @@
 [
     {
       "ID": "action_add_stat_buff",
-      "Tca": { "APIType": "Action", "Weight": 1 },
+      "Tca": {
+        "APIType": "Action", "Weight": 1,
+        "ExcludedParameterCombinations": [
+          { "StatId": "QiGan", "SyncHp": true },
+          { "StatId": "ShenShi", "SyncHp": true },
+          { "StatId": "TiPo", "SyncHp": true }
+        ]
+      },
       "DisplayName": "属性增益",
-      "Desc": "给{Domain}{StatId}增加{Value}点",
+      "Desc": "给{Domain}{StatId}增加{Value}点{SyncHp}",
       "Tags": ["Buff", "属性"],
       "ConflictTags": [],
       "ParamDefs": [
-        { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-        { "Name": "StatId", "Type": "String", "Value": ["QiXue", "QiGan", "ShenShi", "TiPo"], "Labels": ["气血", "气感", "神识", "体魄"], "Score": [0, 0, 0, 0], "Multiplier": [1, 6, 2, 1] },
-        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] },
-        { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
+        { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+        { "Name": "StatId", "Type": "String", "Value": ["QiXue", "QiGan", "ShenShi", "TiPo"], "Labels": ["气血", "气感", "神识", "体魄"], "Weight": [1, 1, 1, 1], "Score": [0, 0, 0, 0], "Multiplier": [1, 6, 2, 1] },
+        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 5] },
+        { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Weight": [1], "Score": [0] },
+        { "Name": "SyncHp", "Type": "Bool", "Value": [false, true], "Labels": ["", "，当前HP随上限同步增加"], "Weight": [3, 1] }
       ],
-      "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value}, \"{ModifierType}\", \"\")"
+      "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value}, \"{ModifierType}\", \"\", {SyncHp})"
     },
     {
       "ID": "action_add_card_stat_buff",
-      "Tca": { "APIType": "Action", "Weight": 1 },
-      "DisplayName": "卡牌属性增益",
-      "Desc": "给{Domain}目标卡牌{StatId}增加{Value}点",
+      "Tca": { "APIType": "Action", "Weight": 0.3 },
+      "DisplayName": "本卡属性增益",
+      "Desc": "{Domain}的{StatId}增加{Value}点，{Duration}",
+      "Explain": "本卡可以发起拼点时，才能增加本卡的拼点值。",
       "Tags": ["Buff", "卡牌属性"],
       "ConflictTags": [],
       "ParamDefs": [
-        { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Random", "Other", "Adjacent", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "相邻卡", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [0, 0, 0, 0, 0, 0, 0], "Multiplier": [1, 1, 2, 2, 2, -2, -1] },
-        { "Name": "StatId", "Type": "String", "Value": ["AmountMaxAdd"], "Score": [0] },
-        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [1, 2, 3, 5] }
+        { "Name": "Domain", "Type": "CardDomain", "Value": ["Self"], "Labels": ["自身"], "Weight": [18], "Score": [0], "Multiplier": [1] },
+        { "Name": "StatId", "Type": "String", "Value": ["AmountMaxAdd", "ContestValueAdd"], "Labels": ["弹药上限", "拼点值"], "Weight": [1, 4], "Score": [0, 0] },
+        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 5] },
+        { "Name": "Duration", "Type": "String", "Value": ["Battle", "UntilUse"], "Labels": ["持续本场", "直到该卡下次使用"], "Weight": [2, 1] }
       ],
-      "LuaTemplate": "AddCardStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value})"
+      "LuaTemplate": "if \"{StatId}\" ~= \"ContestValueAdd\" or self.m_Self.StartsContest then AddCardStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value}, \"{Duration}\") end"
+    },
+    {
+      "ID": "action_add_card_stat_buff_range",
+      "Tca": { "APIType": "Action", "Weight": 0.7 },
+      "DisplayName": "指定范围卡牌属性增益",
+      "Desc": "{Domain}的{StatId}增加{Value}点，{Duration}",
+      "Tags": ["Buff", "卡牌属性"],
+      "ConflictTags": [],
+      "ParamDefs": [
+        { "Name": "Domain", "Type": "CardDomain", "Value": ["Random", "Other", "Adjacent", "All", "TargetAll", "TargetRandom"], "Labels": ["己方随机一卡", "己方其他卡", "相邻卡", "己方全场", "敌方全场", "敌方随机一卡"], "Weight": [3, 6, 9, 18, 4, 2], "Score": [0, 0, 0, 0, 0, 0], "Multiplier": [1, 2, 2, 2, -2, -1] },
+        { "Name": "StatId", "Type": "String", "Value": ["AmountMaxAdd", "ContestValueAdd"], "Labels": ["弹药上限", "拼点值"], "Weight": [1, 4], "Score": [0, 0] },
+        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 5] },
+        { "Name": "Duration", "Type": "String", "Value": ["Battle", "UntilUse"], "Labels": ["持续本场", "直到该卡下次使用"], "Weight": [2, 1] }
+      ],
+      "LuaTemplate": "AddCardStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value}, \"{Duration}\")"
+    },
+    {
+      "ID": "action_add_card_stat_buff_scaled",
+      "Tca": { "APIType": "Action", "Weight": 0.3, "ScaleParam": "Value" },
+      "DisplayName": "本卡属性增益（可缩放）",
+      "Desc": "{Domain}的{StatId}增加{Value}点，{Duration}",
+      "Explain": "本卡可以发起拼点时，才能增加本卡的拼点值。",
+      "Tags": ["Buff", "卡牌属性"],
+      "ParamDefs": [
+        { "Name": "Domain", "Type": "CardDomain", "Value": ["Self"], "Labels": ["自身"], "Weight": [18], "Multiplier": [1] },
+        { "Name": "StatId", "Type": "String", "Value": ["AmountMaxAdd", "ContestValueAdd"], "Labels": ["弹药上限", "拼点值"], "Weight": [1, 4] },
+        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 5] },
+        { "Name": "Duration", "Type": "String", "Value": ["Battle", "UntilUse"], "Labels": ["持续本场", "直到该卡下次使用"], "Weight": [2, 1] }
+      ],
+      "LuaTemplate": "if \"{StatId}\" ~= \"ContestValueAdd\" or self.m_Self.StartsContest then AddCardStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value}, \"{Duration}\") end"
+    },
+    {
+      "ID": "action_add_card_stat_buff_range_scaled",
+      "Tca": { "APIType": "Action", "Weight": 0.7, "ScaleParam": "Value" },
+      "DisplayName": "指定范围卡牌属性增益（可缩放）",
+      "Desc": "{Domain}的{StatId}增加{Value}点，{Duration}",
+      "Tags": ["Buff", "卡牌属性"],
+      "ParamDefs": [
+        { "Name": "Domain", "Type": "CardDomain", "Value": ["Random", "Other", "Adjacent", "All", "TargetAll", "TargetRandom"], "Labels": ["己方随机一卡", "己方其他卡", "相邻卡", "己方全场", "敌方全场", "敌方随机一卡"], "Weight": [3, 6, 9, 18, 4, 2], "Multiplier": [1, 2, 2, 2, -2, -1] },
+        { "Name": "StatId", "Type": "String", "Value": ["AmountMaxAdd", "ContestValueAdd"], "Labels": ["弹药上限", "拼点值"], "Weight": [1, 4] },
+        { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 5] },
+        { "Name": "Duration", "Type": "String", "Value": ["Battle", "UntilUse"], "Labels": ["持续本场", "直到该卡下次使用"], "Weight": [2, 1] }
+      ],
+      "LuaTemplate": "AddCardStatBuff(ctx, \"{Domain}\", \"{StatId}\", {Value}, \"{Duration}\")"
     }
   ]
-  

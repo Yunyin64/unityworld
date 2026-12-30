@@ -1,7 +1,8 @@
 [
   {
-    "SchemaVersion": 2, "ID": "region_central_plain", "DisplayName": "中州平野样例", "MinCount": 0, "MaxCount": -1,
+    "SchemaVersion": 2, "ID": "region_central_plain", "DisplayName": "庆野田乡", "MinCount": 0, "MaxCount": 12,
     "SpawnWeight": 5, "MinSpacing": 15, "Width": 13, "Height": 13,
+    "Description": "一片平野，田间大路交在晒谷集。祠中寄名的木牌上，渐渐多了些仙门的道号。",
     "TerrainLayout": {
       "0,-6": "grassland", "1,-6": "grassland", "2,-6": "grassland", "3,-6": "grassland", "4,-6": "grassland",
       "5,-6": "grassland", "6,-6": "grassland", "-1,-5": "grassland", "0,-5": "grassland", "1,-5": "grassland",
@@ -30,14 +31,17 @@
       "-6,6": "grassland", "-5,6": "grassland", "-4,6": "grassland", "-3,6": "grassland", "-2,6": "grassland",
       "-1,6": "grassland", "0,6": "grassland"
     },
-    "LandMarkLayout": {}, "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0},
-    "Tags": ["开发样例", "中国地貌参考"],
+    "LandMarkLayout": {
+      "0,0": "building_grain_fair",
+      "-2,2": "building_hill_shrine"
+    }, "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0},
+    "Tags": ["平野", "农桑", "乡集"],
     "AnchorEnvironment": {
-      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
+      "Elevation": {"Min": 0, "Max": 0.69}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
       "PreferredElevation": 0.32, "PreferredMoisture": 0.48, "PreferredTemperature": 0.58, "PreferenceStrength": 3
     },
     "OverallEnvironment": {
-      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
+      "Elevation": {"Min": 0, "Max": 0.69}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
       "PreferredElevation": 0.32, "PreferredMoisture": 0.48, "PreferredTemperature": 0.58, "PreferenceStrength": 3
     },
     "RequiredEnvironmentFraction": 0.65, "KeyEnvironment": [], "EnvironmentAdjustments": [], "RiverCells": [],

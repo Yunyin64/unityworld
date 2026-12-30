@@ -16,12 +16,16 @@ namespace UnityWorld.Core
         public static readonly StatBlock Empty = new();
         private readonly Dictionary<string, StatEntry> _stats = new();
 
-        // 只保留底数和独立来源。特质由本局的持有表还原，公式、观察值和最终值缓存都重新计算。
+        // 只保留底数和独立来源。特质由持有表还原，功法加成由已领节点和正式配装还原。
         internal sealed record SavedEntry(float AddValue, StatModifier[] Modifiers);
+
+        internal static bool IsDerivedSource(string source) =>
+            source?.StartsWith("trait:", StringComparison.Ordinal) == true ||
+            source?.StartsWith("gongfa:", StringComparison.Ordinal) == true;
 
         internal Dictionary<string, SavedEntry> SaveEntries() => _stats.ToDictionary(pair => pair.Key, pair =>
             new SavedEntry(pair.Value.AddValue, pair.Value.GetModifiers()
-                .Where(mod => mod.SourceId?.StartsWith("trait:", StringComparison.Ordinal) != true).ToArray()));
+                .Where(mod => !IsDerivedSource(mod.SourceId)).ToArray()));
 
         internal void RestoreEntries(Dictionary<string, SavedEntry> entries)
         {
@@ -197,13 +201,13 @@ namespace UnityWorld.Core
             GetFinalCache()[statId] = entry.FinalValue;
         }
 
-        /// <summary>
-        /// 移除指定来源的所有修正
-        /// </summary>
-        public void RemoveModifiersBySource(string sourceId)
+        /// <summary>移除指定来源的所有修正，返回各属性实际移除的总条数。</summary>
+        public int RemoveModifiersBySource(string sourceId)
         {
+            int removed = 0;
             foreach (var entry in _stats.Values)
-                entry.RemoveModifiersBySource(sourceId);
+                removed += entry.RemoveModifiersBySource(sourceId);
+            return removed;
         }
 
         /// <summary>
@@ -253,17 +257,17 @@ namespace UnityWorld.Core
         }
 
         /// <summary>创建一份独立的 StatBlock 快照（用于战斗等需要隔离的场景）</summary>
-    public StatBlock Snapshot(){
-    var copy = _definitions == null ? new StatBlock() : new StatBlock(_definitions.Values);
-    foreach (var (id, entry) in _stats)
-    {
-        var newEntry = copy.GetOrCreateEntry(id);
-        // 拷贝所有 modifier（StatModifier 是 struct，自动值拷贝）
-        foreach (var mod in entry.GetModifiers())  newEntry.AddModifier(mod);
-        newEntry.SetAdd(entry.AddValue);
-    }
-    foreach (var kv in _finalCache) copy.GetFinalCache()[kv.Key] = kv.Value;
-    return copy;
-}
+        public StatBlock Snapshot()
+        {
+            var copy = _definitions == null ? new StatBlock() : new StatBlock(_definitions.Values);
+            foreach (var (id, entry) in _stats)
+            {
+                var newEntry = copy.GetOrCreateEntry(id);
+                foreach (var mod in entry.GetModifiers()) newEntry.AddModifier(mod);
+                newEntry.SetAdd(entry.AddValue);
+            }
+            foreach (var kv in _finalCache) copy.GetFinalCache()[kv.Key] = kv.Value;
+            return copy;
+        }
     }
 }

@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_wudeng", "DisplayName": "无灯原",
+    "ImagePath": "landmarks/seclusion_cave.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "雪夜驿盟"],
+    "Explain": "雪原驿道不燃烽火。路标是埋在雪下的铜管，吹起来能听出前一站还有多远。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["alpine_meadow", "plateau", "grassland", "frozen_ground"]}
+  }
+]

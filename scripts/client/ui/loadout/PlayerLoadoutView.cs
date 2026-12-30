@@ -132,7 +132,8 @@ internal sealed record PlayerLoadoutView(
 
         return new PlayerLoadoutView(held.MainGongFaCardId, radius.X * 2 + 1, radius.Y * 2 + 1,
             dantian, layout.Path, offset, field, special, soulMain, new(layout.MainOrigin.X + offset.X, layout.MainOrigin.Y + offset.Y),
-            cards, cards.Where(card => card.IsField).Sum(card => card.Card?.GetSize() ?? card.Preview!.Shape.Count), actor.GetSpMax(), scan);
+            cards, cards.Where(card => card.IsField).Sum(card => card.Card?.GetSize() ?? card.Preview!.Shape.Count),
+            (int)actor.Stats.GetReadOnly("SpMax"), scan);
     }
 
     // 编辑坐标有额外留白。用偏移后的格子保留装备位与扩展格标记，颜色由公共盘面决定。
@@ -158,40 +159,27 @@ internal sealed record PlayerLoadoutView(
         if (main && cultivation != null)
             tip = tip with { Layout = layout.ToLevelDefinition(mainLevel, cultivation),
                 MainRow = layout.MainOrigin.Y };
-        var lines = new List<string>();
-        if (tip.State.Length > 0) lines.Add(tip.State);
-        if (card.Card?.IsResident == true) lines.Add("常驻 · 必须随身出战");
-        if (card.Card?.IsFixed == true) lines.Add("固定 · 落位后无法移动");
-        if (card.Stack > 0) lines.Add($"堆叠  ×{card.Stack}");
-        if (editable && card.Card?.CanSplitStack == true) lines.Add("Shift + 右键拆分");
-        lines.AddRange(CardMgr.Instance.GetTraitDefinitions(card.Id)
-            .Select(trait => trait.Description).Where(text => !string.IsNullOrWhiteSpace(text)));
-        if (card.ParentCardId is int sourceId && sourceId != card.Id &&
-            Cards.FirstOrDefault(value => value.Id == sourceId) is { } parent)
-            lines.Add($"来源  {parent.Name}");
-        if (card.IsPhysical)
-        {
-            var forms = Cards.Where(form => form.HasEquippedParent && form.ParentCardId == card.Id)
-                .Select(form => form.Name).ToArray();
-            if (forms.Length > 0) lines.Add($"装备招式  {string.Join("、", forms)}");
-        }
-        if (card.IsVital) lines.Add("本命物");
-        if (card.LastCell is { } last && Scan is { } scan) lines.Add(scan.Describe(last));
-        lines.Add(card.Id == MainCardId ? "丹田 · 主功法"
-            : card.IsField ? card.IsGongFa ? "功法区 · 副功法" : "功法区"
-            : card.BoardPosition.HasValue ? "备战区"
-            : card.IsReserve ? "候补 · 待摆放"
-            : card.IsPhysical ? "储物袋" : "功法与法术");
-        var equip = EquipMgr.Instance?.GetById(card.Id);
+        var parent = card.ParentCardId is int sourceId && sourceId != card.Id
+            ? Cards.FirstOrDefault(value => value.Id == sourceId) : null;
+        var equip = EquipMgr.Instance?.GetById(card.IsEquipmentForm && parent != null ? parent.Id : card.Id);
+        int? capacity = card.Card == null ? tip.AmmoCapacity : card.Card.IsAmount ? card.Card.GetAmountMax() : null;
+        // 招式随装备收起，查看未装备的法宝仍应能知道它会带来哪些招式。
+        string forms = !card.IsEquipmentForm && equip != null
+            ? string.Join("、", equip.FormList.Select(id => ObserverArtCatalog.CardName(CardDefineMgr.Instance.Get(id)?.DisplayName, id))) : "";
         return tip with
         {
-            Title = card.Name, Shape = card.Shape, Assets = art, Rotation = card.Rotation,
-            IsMain = main, CurrentMode = Scan?.Batches[0].Mode,
+            Title = card.Name, Shape = card.Shape, Assets = art,
+            GongFaStats = CardTipData.FormatGongFaStats(method?.GetStatModifiers()),
             Keywords = card.Card?.GetKeywords() ?? tip.Keywords,
             Mana = card.ManaCost.Select(cost => new KeyValuePair<string, int>(cost.Key.ToString(), cost.Value)).ToArray(),
-            State = string.Join("\n", lines),
-            Equipment = equip == null ? card.IsEquipped ? "装备中" : "" :
-                $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
+            Stack = card.Stack, CanSplit = editable && card.Card?.CanSplitStack == true,
+            AmmoCapacity = capacity > 0 ? capacity : null,
+            IsVital = card.IsVital, IsEquipped = card.IsEquipped,
+            Source = parent?.Name ?? "", Forms = forms,
+            Equipment = equip == null ? null : new(equip.Attack, equip.Defend, equip.Speed),
+            Traits = string.Join("\n", CardMgr.Instance.GetTraitDefinitions(card.Id)
+                .Select(trait => trait.Description).Where(text => !string.IsNullOrWhiteSpace(text))),
+            Hint = card.LastCell is { } last ? Scan?.CardHint(last) ?? "" : ""
         };
     }
 

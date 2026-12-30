@@ -1,8 +1,8 @@
 -- 结缘环
 local card = setmetatable({}, { __index = CardBase })
 
-function card:OnModifierStatJiYuan(caller)
-    return caller == self.m_Owner and 1 or 0
+function card:BuildAura(ctx)
+    AddAuraStat(ctx, "Self", "JiYuan", 1, "Flat")
 end
 
 return card

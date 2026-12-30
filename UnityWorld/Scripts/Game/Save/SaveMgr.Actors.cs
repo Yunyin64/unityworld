@@ -64,7 +64,7 @@ public static partial class SaveMgr
             {
                 if (entry?.Modifiers == null || StatDefineMgr.Instance.Get(key) == null ||
                     entry.Modifiers.Any(modifier => !Enum.IsDefined(modifier.Type) ||
-                        modifier.SourceId?.StartsWith("trait:", StringComparison.Ordinal) == true))
+                        StatBlock.IsDerivedSource(modifier.SourceId)))
                     throw new InvalidDataException($"{manager}.Stats[{owner}] 属性 {key} 缺少定义或含无效来源。");
             }
         return stats;
@@ -108,8 +108,8 @@ public static partial class SaveMgr
         foreach (var (id, soul) in souls)
             if (id != soul.Guid || !issued.Contains(id) || cards.ContainsKey(id))
                 throw new InvalidDataException($"NpcMgr.Souls[{id}] 身份与灵魂、发号或卡牌记录冲突。");
-        if (!souls.ContainsKey(current.World.PlayerId))
-            throw new InvalidDataException($"NpcMgr.Souls 缺少受控修士 {current.World.PlayerId}。");
+        if (current.World.ActiveNpcId is int npcId && !souls.ContainsKey(npcId))
+            throw new InvalidDataException($"NpcMgr.Souls 缺少当前修士 {npcId}。");
         return souls;
     }
 

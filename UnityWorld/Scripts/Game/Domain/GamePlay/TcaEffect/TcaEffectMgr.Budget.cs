@@ -74,7 +74,7 @@ namespace UnityWorld.Game.Domain
             var template = CreateTemplate(mode.Value, null);
             var entry = Candidates(snapshot.Slots, template.Effects[0], 0).FirstOrDefault(e => e.Id == locked.TemplateId);
             if (entry == null) return RejectAll($"素材 {locked.TemplateId} 无法单独作为基础效果。");
-            var options = Completions(entry, null, locked, false)
+            var options = Completions(entry, default, locked, false)
                 .Select(slot => (Slot: slot, Score: NodeScore(slot, entry)!.Value * entry.Multiplier))
                 .OrderByDescending(item => item.Score).ToArray();
             if (options.Length == 0) return RejectAll("锁定参数没有相容档位。");

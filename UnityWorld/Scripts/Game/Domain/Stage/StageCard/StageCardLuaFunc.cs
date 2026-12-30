@@ -89,7 +89,7 @@ namespace UnityWorld.Game.Domain
         };
 
         /// <summary>创建卡牌上下文并设置一个参数</summary>
-        private APIContext CreateCtx<T>(string key, T value)
+        internal APIContext CreateCtx<T>(string key, T value)
         {
             var api = CreateCtx();
             api.Set(key, value);

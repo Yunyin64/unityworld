@@ -1,5 +1,6 @@
 #nullable enable
 using System.Text.Json.Serialization;
+using UnityWorld.Core;
 
 namespace UnityWorld.Game.Domain;
 
@@ -27,7 +28,11 @@ public enum StagePresentationKind
     /// <summary>闭关中卡牌直接获得修炼点数。</summary>
     CultivationGained,
     /// <summary>补灵成功落格并支付 MP。</summary>
-    ManaDrawPaid
+    ManaDrawPaid,
+    /// <summary>没有其他表现事实承载的状态变化。</summary>
+    StateChanged,
+    /// <summary>直接移除或销毁在场卡，不进入候补。</summary>
+    CardRemovedFromBackpack
 }
 /// <summary>保存回放用的格坐标</summary>
 /// <param name="X">横向格坐标</param>
@@ -64,10 +69,30 @@ public sealed record StagePresentationCard(int Id, string DefineId, string Name,
     public StageCardPhase Phase { get; init; } = StageCardPhase.Waiting;
     /// <summary>记录本次局内所载入的卡牌说明，供拼点近景与回放展示。</summary>
     public string? Description { get; init; }
+    /// <summary>卡牌关联装备的局内实例。</summary>
+    public int? EquipmentId { get; init; }
+    /// <summary>入场时可以安全取得的装备数值。</summary>
+    public StageEquipmentValue? Equipment { get; init; }
+    /// <summary>入场卡是已装备本体。</summary>
+    public bool IsEquipped { get; init; }
+    /// <summary>本命物本体标记。</summary>
+    public bool IsVital { get; init; }
+    /// <summary>该卡本场的真实使用次数。</summary>
+    public int UseCount { get; init; }
+    /// <summary>该卡本场实际执行 Apply 的次数。</summary>
+    public int ApplyCount { get; init; }
+    /// <summary>该时点的冻结状态。</summary>
+    public bool IsFrozen { get; init; }
     /// <summary>事件发生后本卡的实际余弹。</summary>
     public int? AmmoRemaining { get; init; }
     /// <summary>事件发生时能只读取得的有效弹药上限。</summary>
     public int? AmmoCapacity { get; init; }
+    /// <summary>事件发生时的局内物品数量，非物品为零。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Stack { get; init; }
+    /// <summary>本场带入的功法进度。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GongFaPoints { get; init; }
+    /// <summary>本场带入的功法修炼加成，仅供详情展示。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<StatModifierEntry>? GongFaStats { get; init; }
 }
 /// <summary>记录一枚灵元从盘面分配给卡牌的变化</summary>
 /// <param name="SourceCell">灵元分配前所在的格</param>
@@ -75,7 +100,7 @@ public sealed record StagePresentationCard(int Id, string DefineId, string Name,
 /// <param name="Before">分配前已充入卡牌的元素</param>
 /// <param name="After">分配后已充入卡牌的元素</param>
 public sealed record ManaAssignedPresentation(PresentationCell SourceCell, string Element,
-    IReadOnlyList<string> Before, IReadOnlyList<string> After);
+    IReadOnlyList<string> Before, IReadOnlyList<string> After, bool LeavesDust = false);
 /// <summary>记录卡牌使用时灵元列表的变化</summary>
 /// <param name="Before">使用前卡内的灵元元素</param>
 /// <param name="After">使用后卡内的灵元元素</param>
@@ -152,11 +177,23 @@ public sealed record StagePresentationEvent(
     CardAddedPresentation? CardAdded = null, CardAppliedPresentation? Applied = null,
     PresentationManaCell? ManaRemoved = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int CultivationGain = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ManaDrawMp = 0);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ManaDrawMp = 0)
+{
+    /// <summary>卡牌已经离开实际占格，可能召回、治愈或销毁。</summary>
+    [JsonIgnore]
+    public bool LeavesBackpack => Kind is StagePresentationKind.CardRecalledFromBackpack or StagePresentationKind.CardRemovedFromBackpack;
+
+    /// <summary>产生本次结果的前一笔事实。跨队列只传已发生的序号。</summary>
+    public long? CauseSequence { get; init; }
+
+    /// <summary>与本事件同时交付的附加值，原有载荷已表达的字段不重复记录。</summary>
+    public IReadOnlyList<StageStateChange> Changes { get; init; } = Array.Empty<StageStateChange>();
+}
 
 /// <summary>延迟请求只携带值关联；不改原有伤害来源或玩法上下文。</summary>
 /// <param name="ActionId">延迟请求关联的动作编号</param>
 /// <param name="ParentActionId">延迟请求关联的上游动作编号</param>
 /// <param name="ContestId">延迟请求关联的拼点编号</param>
 /// <param name="EffectId">延迟请求关联的效果编号</param>
-internal sealed record PresentationOrigin(long? ActionId, long? ParentActionId, long? ContestId, long? EffectId);
+internal sealed record PresentationOrigin(long? ActionId, long? ParentActionId, long? ContestId, long? EffectId,
+    long? CauseSequence = null);

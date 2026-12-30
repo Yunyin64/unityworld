@@ -75,6 +75,9 @@ public partial class TemplateEditorView
         var card=id==null?null:Catalog.GetCard(id);
         if(card==null){FlowText(cardDetails,id==null?"点击背包或卡牌库中的卡牌查看。":"定义已缺失："+id,16);if(entry!=null)FlowButton(cardDetails,"移除缺失条目",()=>RemoveEntry(entry.EntryId));return;}
         var unavailable = CardLibraryQuery.UnavailableReason(card, Catalog);
+        CardTip? preview = null;
+        void BindPreview() => preview?.Bind(TemplateCardTile.Describe(card, _art.Card(card.ID), _art,
+            Catalog, unavailable != null, target, entry));
         if (entry?.Position != null || (entry != null && entry.EntryId == target?.MainEntryId))
         {
             if (!existingCardEdits.TryGetValue(card.ID, out var edit))
@@ -83,15 +86,13 @@ public partial class TemplateEditorView
         }
         else
         {
-            var tile = new TemplateCardTile { CustomMinimumSize = new(160, 108) };
-            cardDetails.AddChild(tile);
-            tile.Configure(card, _art.Card(card.ID), _art.CardTranspose(card.ID), false, unavailable, Catalog, _art);
+            // 右栏已有滚动容器，详情按内容撑高，让操作按钮和说明一起滚动。
+            preview = GD.Load<PackedScene>("res://scenes/ui/CardTip.tscn").Instantiate<CardTip>();
+            preview.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            preview.AddThemeStyleboxOverride("panel", GameBootstrap.Assets.UiStyle("tip_dark"));
+            cardDetails.AddChild(preview);
+            BindPreview();
             FlowText(cardDetails, card.ID, 13);
-            if (card.GetSize(Catalog.GetShape) is { } count) FlowText(cardDetails, $"占格 {count}", 17);
-            FlowText(cardDetails, "灵元需求：" + (card.ManaCost.Count == 0 ? "无" :
-                string.Join(" · ", card.ManaCost.Select(p => ObserverArtCatalog.CostName(p.Key) + " × " + p.Value))), 16);
-            FlowText(cardDetails, "关键词：" + KeywordDisplayText(card.Keywords, Catalog.GetKeyword, " · "), 15);
-            if (!string.IsNullOrWhiteSpace(card.Desc)) FlowText(cardDetails, card.Desc, 18);
         }
         if (unavailable != null) FlowText(cardDetails, "不可装配：" + unavailable, 15);
         if(entry==null)
@@ -110,7 +111,7 @@ public partial class TemplateEditorView
         {
             var points=new SpinBox{MinValue=0,MaxValue=gongfa.MaxPoint,Step=1,Value=entry.GongFaProgress??0,Editable=!_readOnly};
             Row(cardDetails,"修炼进度",points);
-            points.ValueChanged+=v=>{if(CanChange(target)){entry.GongFaProgress=(int)v;DraftEdited(target);}};
+            points.ValueChanged+=v=>{if(CanChange(target)){entry.GongFaProgress=(int)v;DraftEdited(target);BindPreview();}};
         }
         var equipIds=new List<string?>{null};var equip=new OptionButton{Disabled=_readOnly};equip.AddItem("无装备绑定");
         foreach(var def in Catalog.Equips){equipIds.Add(def.ID);equip.AddItem(DefinitionName(def));if(def.ID==entry.EquipDefineId)equip.Select(equipIds.Count-1);}

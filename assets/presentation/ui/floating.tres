@@ -1,0 +1,19 @@
+[gd_resource type="StyleBoxTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/lacquer/floating.svg" id="Image"]
+
+[resource]
+resource_name = "art/ui/lacquer/floating.png"
+content_margin_left = 20
+content_margin_top = 16
+content_margin_right = 20
+content_margin_bottom = 16
+texture_margin_left = 122
+texture_margin_top = 92
+texture_margin_right = 122
+texture_margin_bottom = 92
+expand_margin_left = 16
+expand_margin_top = 16
+expand_margin_right = 16
+expand_margin_bottom = 16
+texture = ExtResource("Image")

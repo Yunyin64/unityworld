@@ -6,8 +6,6 @@
 [ext_resource type="PackedScene" path="res://scenes/templates/template_card_library.tscn" id="CardScene"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
 [ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="Background"]
-[ext_resource type="StyleBox" path="res://assets/presentation/ui/tile.tres" id="SkinDetailsTabIdle"]
-[ext_resource type="StyleBox" path="res://assets/presentation/ui/selected.tres" id="SkinDetailsTabSelected"]
 [ext_resource type="StyleBoxEmpty" path="res://assets/presentation/materials/templates/details_body.tres" id="VisualDetailsBody"]
 
 [node name="CharacterTemplateEditor" type="Control"]
@@ -211,9 +209,6 @@ offset_top = 17.0
 offset_right = -22.0
 offset_bottom = -18.0
 theme_override_styles/panel = ExtResource("VisualDetailsBody")
-theme_override_styles/tab_unselected = ExtResource("SkinDetailsTabIdle")
-theme_override_styles/tab_hovered = ExtResource("SkinDetailsTabSelected")
-theme_override_styles/tab_selected = ExtResource("SkinDetailsTabSelected")
 
 [node name="人物属性" type="ScrollContainer" parent="PageScroll/EditorCanvas/CharacterDetails/DetailsTabs"]
 unique_name_in_owner = true

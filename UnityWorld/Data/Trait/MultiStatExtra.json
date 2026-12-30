@@ -5,7 +5,7 @@
         "description": "深谙吐纳养生之法，气色常好。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": 1},
@@ -18,7 +18,7 @@
         "description": "精力充沛，脑子也转得快。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": 1},
@@ -31,7 +31,7 @@
         "description": "气血充足，脸上常带着光彩。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": 1},
@@ -44,7 +44,7 @@
         "description": "幼时得游医赠药，从此少有病痛。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": 1},
@@ -57,7 +57,7 @@
         "description": "常将吐纳融入拳法，内息与筋骨同练。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": 1},
@@ -70,7 +70,7 @@
         "description": "一搭手就能领会对方发力的窍门。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": 1},
@@ -83,7 +83,7 @@
         "description": "身手轻捷，临场变招也快。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": 1},
@@ -96,7 +96,7 @@
         "description": "身姿挺拔，自有一股英气。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": 1},
@@ -109,7 +109,7 @@
         "description": "幼时得高人指点，练就一副好筋骨。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": 1},
@@ -122,7 +122,7 @@
         "description": "深得吐纳要领，几息之间便能理顺真气。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiGan", "type": "flat", "value": 1},
@@ -135,7 +135,7 @@
         "description": "临时变招，真气也能随心而转。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiGan", "type": "flat", "value": 1},
@@ -148,7 +148,7 @@
         "description": "对灵气流向颇为敏感，常能寻得隐泉。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiGan", "type": "flat", "value": 1},
@@ -161,7 +161,7 @@
         "description": "从一点细微的迹象，便能推知事情的原委。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ShenShi", "type": "flat", "value": 1},
@@ -174,7 +174,7 @@
         "description": "茶盏才滑到桌沿，手已接在底下。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ShenShi", "type": "flat", "value": 1},
@@ -187,7 +187,7 @@
         "description": "能察觉旁人的难处，话也说得体贴。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ShenShi", "type": "flat", "value": 1},
@@ -200,7 +200,7 @@
         "description": "逛旧书摊，常能从杂书里挑出珍本。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ShenShi", "type": "flat", "value": 1},
@@ -213,7 +213,7 @@
         "description": "胸有见地，开口便能引人入胜。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "WuXing", "type": "flat", "value": 1},
@@ -226,7 +226,7 @@
         "description": "应答机巧，常逗得满堂欢笑。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "LingJi", "type": "flat", "value": 1},
@@ -239,7 +239,7 @@
         "description": "偶遇良机，总能及时把握。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "LingJi", "type": "flat", "value": 1},
@@ -252,7 +252,7 @@
         "description": "待人亲切，出门常遇热心人。",
         "Type": "Npc",
         "Category": "multi_stat",
-        "WorldCount": 36,
+        "WorldCount": 3600,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "MeiLi", "type": "flat", "value": 1},

@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "building_reed_market", "DisplayName": "芦帆水市",
+    "ImagePath": "landmarks/cloud_ferry.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["水市", "商路"],
+    "Explain": "拦腰一根粗缆，来船系上去便算一家铺面。卖草药的船头都结着白绳。",
+    "InitialPlacement": {
+      "PerTileChance": 0.08,
+      "MinSpacing": 9,
+      "LandMarkConditions": ["Near(2):cloud_ferry"],
+      "TagConditions": ["No:水系", "No:世界边界"]
+    }
+  }
+]

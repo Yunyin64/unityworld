@@ -1,8 +1,8 @@
 -- 凝神环
 local card = setmetatable({}, { __index = CardBase })
 
-function card:OnModifierStatShenShi(caller)
-    return caller == self.m_Owner and 1 or 0
+function card:BuildAura(ctx)
+    AddAuraStat(ctx, "Self", "ShenShi", 1, "Flat")
 end
 
 return card

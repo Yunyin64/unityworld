@@ -56,8 +56,13 @@ internal static class AssetPipelineCheck
             Check(client.UiImage("menu_info") != client.UiImage("menu_zifu") &&
                 ReferenceEquals(client.UiImage("menu_zifu"), client.Texture("art/exploration/character_cell/zifu.png")),
                 "人物菜单的两个入口混淆，或紫府没有读取本次挂载的资源。");
-            Check(ReferenceEquals(client.UiStyle("action").Texture, client.UiStyle("action_hover").Texture) &&
-                client.UiStyle("action").ModulateColor != client.UiStyle("action_hover").ModulateColor,
+            var theme = GD.Load<Theme>("res://assets/presentation/themes/game.tres");
+            var normal = (ButtonStyleBox)theme.GetStylebox("normal", "Button");
+            var hover = (ButtonStyleBox)theme.GetStylebox("hover", "Button");
+            Check(ReferenceEquals(normal.Face.Texture, hover.Face.Texture) &&
+                normal.Face.ModulateColor != hover.Face.ModulateColor &&
+                ReferenceEquals(normal.Frame.Texture, hover.Frame.Texture) &&
+                ReferenceEquals(normal.Corners, client.UiStyle("button_corners")),
                 "常规按钮应当共用原件并保留不同的指向状态。");
             string sampleHash = Convert.ToHexString(SHA256.HashData(assets.Find("cards/Ling_XuanRui.png")[0].Bytes.Span));
             var wardrobe = GameBootstrap.Assets.Appearance(GameBootstrap.ResolveDataRoot());

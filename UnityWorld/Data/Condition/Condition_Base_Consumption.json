@@ -8,8 +8,8 @@
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Comparison", "Type": "String", "Value": ["Equal", "AtLeast", "AtMost"], "Labels": ["为", "至少为", "至多为"], "Score": [0, 0, 0] },
-      { "Name": "Amount", "Type": "Int", "Value": [0, 1, 2, 3, 4, 5], "Score": [0, 0, 0, 0, 0, 0] }
+      { "Name": "Comparison", "Type": "String", "Value": ["Equal", "AtLeast", "AtMost"], "Labels": ["为", "至少为", "至多为"], "Weight": [2, 3, 3], "Score": [0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [0, 1, 2, 3, 4, 5], "Weight": [2, 8, 6, 3, 1, 1], "Score": [0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "CheckConsumeCount(ctx, self.m_Self, \"{Comparison}\", {Amount})"
   },

@@ -291,6 +291,9 @@ internal static partial class PlayerLoadoutHostCheck
             after.GetGrantedCardId(3) is int id && overlay.FindCard(id)?.ShelfPosition != null &&
             actor.GetAllCards().Count == held + 1, "只补入缺少的灵盾术并定位到真实卡牌");
         int draw = actor.GetBaseManaDraw();
+        var tip = GD.Load<PackedScene>("res://scenes/ui/CardTip.tscn").Instantiate<CardTip>();
+        tip.Bind(overlay.Describe(overlay.FindCard(book.Id)!));
+        Check(!tip.GetNode<Control>("%GongFaStats").Visible, "到达门槛但尚未领取时不显示修炼加成");
         await HoverUntil(tree, () => At(1), () => RewardTipText(marks).Contains("灵元抽取数 +1"));
         Check(RewardTipText(marks).Contains("待领取"), "属性节点按配置生成名称和增量");
         Check(PlayerLoadoutAttributes.RewardName(new CultivationPointDefine
@@ -303,6 +306,23 @@ internal static partial class PlayerLoadoutHostCheck
         Click(tree.Root, At(1));
         Check(book.GetRewards()!.GetSelected(1) == $"gongfa:{book.Id}:1" && actor.GetBaseManaDraw() > draw &&
             actor.GetAllCards().Count == held + 1, "属性节点不创建卡牌");
+        Check(tip.Bind(overlay.Describe(overlay.FindCard(book.Id)!)) && tip.GetNode<Control>("%GongFaStats").Visible &&
+            tip.GetNode<Label>("%GongFaStatsLabel").Text == "修炼加成" &&
+            tip.GetNode<Label>("%GongFaStatsText").Text == "灵元抽取数 +1", "领取后进度不变，本册详情仍立即更新加成");
+        var spell = CardDefineMgr.Instance.Get("card_ling_lun_zhuan_wan_yong");
+        tip.Bind(CardTipData.Definition(spell, null, null, spell.GetShape(), null, PlayerLoadoutAttributes.RewardName));
+        Check(tip.GetNode<Label>("%ShapeLabel").Text == "形状" && tip.GetNode<Label>("%ManaLabel").Text == "灵元" &&
+            !tip.GetNode<Control>("%Counts").Visible && tip.GetNode<Label>("%Mana/Cost_None/Amount").Text.Contains("×1") &&
+            !tip.GetNode<Control>("%GongFaStats").Visible && !tip.GetNode<Control>("%ProgressRow").Visible,
+            "切换万用转化后保留一枚灵元的费用，不残留功法栏目");
+        var stone = CardDefineMgr.Instance.Get("card_item_lingshi");
+        var item = CardTipData.Definition(stone, null, null, stone.GetShape(), null, PlayerLoadoutAttributes.RewardName);
+        tip.Bind(item with { Stack = 3, CanSplit = true });
+        Check(tip.HasNode("%Details/Split") && tip.GetNode<Label>("%Counts/Quantity/Value").Text == "×3", "多件灵石可见数量和拆分操作");
+        tip.Bind(item with { Stack = 1 });
+        Check(!tip.GetNode<Control>("%Counts").Visible && !tip.HasNode("%Details/Split") &&
+            tip.GetNode<Label>("%Mana/Cost_None/Amount").Text.Contains("×1"), "仅剩一件时隐藏数量和拆分，保留单枚灵元消耗");
+        tip.Free();
     }
 
     private static async Task CheckVariableChoices(PlayerCardLoadout overlay, Npc actor)

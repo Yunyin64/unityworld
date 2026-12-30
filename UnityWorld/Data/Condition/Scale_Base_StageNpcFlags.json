@@ -3,13 +3,13 @@
     "ID": "scale_stage_npc_flag",
     "Tca": { "APIType": "Scale", "Weight": 1, "Multiplier": 3 },
     "DisplayName": "按本场累计数缩放",
-    "Desc": "{Domain}{FlagId}每有{Step}层{Limit}则",
+    "Desc": "{Domain}每有{Step}层{FlagId}{Limit}则",
     "Explain": "按本场累计数计算。例如每有2层加1点，累计5层加2点。上限只限制本次加成的计算次数，不改变累计值。",
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Weight": [9, 1] },
       { "Name": "FlagId", "Type": "StageNpcFlag" },
-      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10] },
-      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""] }
+      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10], "Weight": [8, 6, 4, 3, 2, 1] },
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""], "Weight": [1, 1, 1, 1, 1, 1, 24] }
     ],
     "LuaTemplate": "math.min(math.floor(ReadStageNpcFlag(ctx, self.m_Owner, \"{Domain}\", \"{FlagId}\") / {Step}), {Limit} == 99 and math.huge or {Limit})"
   }

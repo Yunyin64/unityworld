@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_meili", "DisplayName": "梅里坞",
+    "ImagePath": "landmarks/natural_ancient_tree.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "青梧传习所"],
+    "Explain": "一株空心梧桐撑起了整座书屋。树干里塞满孩童写坏的功课。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["forest", "forest_mountain", "bamboo_forest"]}
+  }
+]

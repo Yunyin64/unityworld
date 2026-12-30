@@ -1,0 +1,139 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/ink_layer_modal.tres" id="ink_layer_modal"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/notification.tres" id="notification"]
+
+[node name="Legend" type="Panel"]
+layout_mode = 3
+theme = ExtResource("Theme")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+theme_override_styles/panel = ExtResource("ink_layer_modal")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Paper" type="PanelContainer" parent="Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(530, 0)
+theme_override_styles/panel = ExtResource("notification")
+
+[node name="Content" type="VBoxContainer" parent="Center/Paper"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_type_variation = &"DisplayAccentTitle"
+text = "舆 图 凡 例"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Marks" type="HBoxContainer" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="Mark0" type="Label" parent="Center/Paper/Content/Marks"]
+layout_mode = 2
+theme_type_variation = &"TextBody"
+text = "◆ 本门"
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.855, 0.54, 1)
+
+[node name="Mark1" type="Label" parent="Center/Paper/Content/Marks"]
+layout_mode = 2
+theme_type_variation = &"TextBody"
+text = "◆ 他方势力"
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.58, 0.91, 0.81, 1)
+
+[node name="Mark2" type="Label" parent="Center/Paper/Content/Marks"]
+layout_mode = 2
+theme_type_variation = &"TextBody"
+text = "● 在场人物"
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.87, 1)
+
+[node name="Mark3" type="Label" parent="Center/Paper/Content/Marks"]
+layout_mode = 2
+theme_type_variation = &"TextBody"
+text = "━ 规划路线"
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.855, 0.54, 1)
+
+[node name="Meaning" type="Label" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_type_variation = &"SecondaryNote"
+text = "菱形旗记跟随门人，圆环标出同门所在。\n点击势力名可查同门，点击地格可查在场人物。"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Divider" type="HSeparator" parent="Center/Paper/Content"]
+layout_mode = 2
+
+
+[node name="Layer" type="Label" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_type_variation = &"DisplayAccentValue"
+text = "五行元气"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Aura" type="Label" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_type_variation = &"TextCaption"
+text = "选择金、木、水、火或土，颜色越亮，元气越浓。\n亮度按所选元气在本界的浓度排名，指向地格可查数值。"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Journey" type="Label" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_type_variation = &"DisplayAccentValue"
+text = "门人行程"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Advice" type="Label" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_type_variation = &"TextCaption"
+text = "选一名门人和目的地，再规划步行路线。\n查看首步会回到个人地图，确认启程才会耗时。"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Divider2" type="HSeparator" parent="Center/Paper/Content"]
+layout_mode = 2
+
+
+[node name="Keys" type="Label" parent="Center/Paper/Content"]
+layout_mode = 2
+theme_type_variation = &"SecondaryNote"
+text = "F  看全境　　 Ctrl + F  查名录　　 Esc  返回"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Close" type="Button" parent="Center/Paper/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(110, 36)
+text = "合卷"
+size_flags_horizontal = 4

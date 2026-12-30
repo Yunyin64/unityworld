@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_suixing", "DisplayName": "碎星港",
+    "ImagePath": "landmarks/cloud_ferry.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "东海试帆局"],
+    "Explain": "各国船旗在堤上排成一线，最后一根高杆留给越过东海又能回来的人。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(13):natural_whale_fall"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

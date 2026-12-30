@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_yongye", "DisplayName": "咏夜城",
+    "ImagePath": "landmarks/building_old_observatory.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "更筹院"],
+    "Explain": "每一更都由不同坊里敲响。城中人闭着眼也知道哪个方向离天亮最近。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+  }
+]

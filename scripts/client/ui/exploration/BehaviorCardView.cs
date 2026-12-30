@@ -25,7 +25,7 @@ public partial class BehaviorCardView : Button
         bool busy = definition?.BehaviorIsPrimary == true && !idle;
         Disabled = !canAct || definition == null || busy;
         MouseDefaultCursorShape = Disabled ? CursorShape.Arrow : CursorShape.PointingHand;
-        Modulate = Disabled ? UiPalette.Get("world.disabled") : Colors.White;
+        SelfModulate = Disabled ? UiPalette.Get("world.disabled") : Colors.White;
 
         // 基础行为的周数与其他行为的秒制计时分开，尚未开放的牌不虚构耗时。
         string duration = definition switch
@@ -50,11 +50,19 @@ public partial class BehaviorCardView : Button
             };
         }
         string status = Disabled ? (busy ? "忙碌中" : "不可用") : selected ? "已选择" : "可选择";
-        GetNode<Label>("%Title").Text = title;
-        GetNode<Label>("%Details").Text = details;
-        GetNode<Label>("%Duration").Text = duration;
-        GetNode<Label>("%Status").Text = status;
+        SetLabel("%Title", title);
+        SetLabel("%Details", details);
+        SetLabel("%Duration", duration);
+        SetLabel("%Status", status);
         GetNode<Control>("%Selected").Visible = selected && !Disabled;
         TooltipText = $"{title}　{duration}　{status}\n{details}".TrimEnd();
+    }
+
+    private void SetLabel(string path, string text)
+    {
+        var label = GetNode<Label>(path);
+        label.Text = text;
+        if (Disabled) label.AddThemeColorOverride("font_color", GetThemeColor("font_disabled_color"));
+        else label.RemoveThemeColorOverride("font_color");
     }
 }

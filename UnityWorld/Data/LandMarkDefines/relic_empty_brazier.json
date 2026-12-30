@@ -1,0 +1,15 @@
+[
+  {
+    "ID": "relic_empty_brazier", "DisplayName": "无火香炉",
+    "ImagePath": "landmarks/array_altar.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["北境", "香火", "遗迹"],
+    "Explain": "铜炉不见香灰，内壁刻着一圈圈名字。最外圈是近几年添的。",
+    "InitialPlacement": {
+      "MinCount": 3,
+      "MaxCount": 3,
+      "MinSpacing": 15,
+      "TerrainConditions": ["gobi", "frozen_ground", "barren_mountain"],
+      "LandMarkConditions": ["Near(2):relic_buried_idol"]
+    }
+  }
+]

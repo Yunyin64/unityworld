@@ -34,6 +34,10 @@ using System.Text.Json.Serialization;
         [JsonPropertyName("Value")]
         public List<System.Text.Json.JsonElement> Value { get; set; } = [];
 
+        /// <summary>指定参数值要求同段使用的选区模板，例如外移要求方位选卡。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, string>? RequiredScopes { get; set; }
+
         /// <summary>与 Value 同序的逐档抽取权重，未配置的档位权重为 1。</summary>
         [JsonPropertyName("Weight")]
         public List<float> Weight { get; set; } = [];

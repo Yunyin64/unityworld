@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "fixed_east_sea", "DisplayName": "东方海域", "Width": 10, "Height": 10,
+    "SchemaVersion": 2, "ID": "fixed_east_sea", "DisplayName": "东海鲸路", "Width": 10, "Height": 10,
     "ForcedPositions": [
       {"Col": 190, "Row": 0}, {"Col": 190, "Row": 10}, {"Col": 190, "Row": 20}, {"Col": 190, "Row": 30},
       {"Col": 190, "Row": 40}, {"Col": 190, "Row": 50}, {"Col": 190, "Row": 60}, {"Col": 190, "Row": 70},
@@ -10,6 +10,7 @@
     ],
     "FixedEnvironment": {"Elevation": 0.02, "Moisture": 0.95, "Temperature": 0.6}, "BlendFixedEnvironment": true,
     "AllowEnvironmentCliff": true, "FixedVariation": {"Elevation": 0.012, "Moisture": 0.04, "Temperature": 0.035},
+    "Description": "三道鲸骨礁沿海岸由北向南排列。潮眼留在海中，灯楼落在陆上。",
     "TerrainLayout": {
       "0,0": "ocean", "1,0": "ocean", "2,0": "ocean", "3,0": "ocean", "4,0": "ocean",
       "5,0": "ocean", "6,0": "ocean", "7,0": "ocean", "8,0": "ocean", "9,0": "ocean",
@@ -32,6 +33,6 @@
       "-4,9": "ocean", "-3,9": "ocean", "-2,9": "ocean", "-1,9": "ocean", "0,9": "ocean",
       "1,9": "ocean", "2,9": "ocean", "3,9": "ocean", "4,9": "ocean", "5,9": "ocean"
     },
-    "LandMarkLayout": {}, "SpawnWeight": 0, "MaxCount": 0, "MinSpacing": 999, "Tags": ["开发样例", "固定地区"]
+    "LandMarkLayout": {}, "SpawnWeight": 0, "MaxCount": 0, "MinSpacing": 999, "Tags": ["固定地区", "东海", "潮汐"]
   }
 ]

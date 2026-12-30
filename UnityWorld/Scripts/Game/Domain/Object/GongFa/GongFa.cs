@@ -70,15 +70,20 @@ namespace UnityWorld.Game.Domain
         public bool TryClaimReward(Npc npc, int node, string cardId) =>
             GongFaMgr.Instance?.Rewards.TryClaim(npc, this, node, cardId) == true;
 
-        /// <summary>领取本册指定条目的永久属性奖励，修正定义由功法节点决定。</summary>
+        /// <summary>领取本册的修炼加成，装备时才对持有者生效。</summary>
         public bool TryClaimModifier(Npc npc, int node) =>
             GongFaMgr.Instance?.Rewards.TryClaimModifier(npc, this, node) == true;
+
+        /// <summary>本册已领的属性，放回卡库后仍可查看。</summary>
+        public IReadOnlyList<StatModifierEntry> GetStatModifiers() =>
+            ReferenceEquals(GongFaMgr.Instance?.GetById(Id), this) ? GongFaMgr.Instance.Stats.GetData(Id)!.GetModifiers() : [];
 
         /// <summary>记录功法实例、进度和各奖励节点。</summary>
         public override void LogAllInfo()
         {
             LogMgr.Instance.Dbg("{0} 修炼点 {1}", this, CurrentPoint);
             GetRewards()?.Log();
+            if (ReferenceEquals(GongFaMgr.Instance?.GetById(Id), this)) GongFaMgr.Instance.Stats.GetData(Id)!.Log();
         }
     }
 

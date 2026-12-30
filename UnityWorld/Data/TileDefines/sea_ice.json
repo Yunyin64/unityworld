@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "sea_ice", "DisplayName": "海冰", "Description": "低温海域中连片冻结的海面，冰脊间散布着狭窄的水道。供固定海域模板布置。",
+    "SchemaVersion": 2, "ID": "sea_ice", "DisplayName": "海冰", "Description": "冰脊之间还留着狭窄的水道。夜里海冰开裂，声音顺着冰面传出很远。",
     "Tags": ["水系", "寒冷"], "Color": "#a3d6e6", "Symbol": "冰", "AssetRef": "",
     "InitialAura": {"Jin": 1.5, "Mu": 0.2, "Shui": 3.5, "Huo": 0.1, "Tu": 0.3}, "AllowFill": false, "FillWeight": 0,
     "Environment": {

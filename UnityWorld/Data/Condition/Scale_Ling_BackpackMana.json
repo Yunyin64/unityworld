@@ -6,7 +6,7 @@
     "Desc": "每有一个{ManaElement}灵元",
     "Explain": "背包格上每有1个{ManaElement}灵元",
     "ParamDefs": [
-      { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"] }
+      { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"], "Weight": [1, 1, 1, 1, 1] }
     ],
     "LuaTemplate": "CountBackpackMana(ctx, \"{ManaElement}\")"
   }

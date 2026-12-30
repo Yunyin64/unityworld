@@ -191,22 +191,14 @@ public partial class TemplateBackpackView : Control
     private CardTipData Describe(TemplateCardEntry entry, CardDefine? card)
     {
         if (card == null) return new CardTipData(entry.CardDefineId, "卡牌定义缺失", null);
-        var body = BackpackCoordinates.RotateShape(card, _catalog!.GetShape, entry.Rotation, out _);
-        var tip = CardTipData.Definition(card, _art?.Card(card.ID), _art, body,
-            _catalog?.GetCultivation(card.ID), node => _catalog?.GetCard(node.RefId)?.DisplayName ?? node.RefId,
-            points: entry.GongFaProgress, findShape: _catalog!.GetShape) with
+        var tip = TemplateCardTile.Describe(card, _art?.Card(card.ID), _art, _catalog,
+            card.GetSize(_catalog!.GetShape) == null, _draft, entry) with
         {
-            Rotation = entry.Rotation, IsMain = entry.EntryId == _draft!.MainEntryId, CurrentMode = scan?.Batches[0].Mode
+            IsEquipped = IsEquipped(entry),
+            Hint = scan?.Last(EntryCells(entry)) is { } last ? scan.CardHint(last) : ""
         };
-        if (tip.IsMain && _layout != null)
+        if (entry.EntryId == _draft!.MainEntryId && _layout != null)
             tip = tip with { Layout = _layout.ToLevelDefinition(1, _draft.GetCultivation(_catalog!)), MainRow = MainOrigin.Y };
-        if (scan?.Last(EntryCells(entry)) is { } last)
-            tip = tip with { State = (tip.State + "\n" + scan!.Describe(last)).Trim() };
-        if (entry.EquipDefineId is { } equipId && _catalog?.GetEquip(equipId) is { } equip)
-            tip = tip with
-            {
-                Equipment = $"{(IsEquipped(entry) ? "装备中　" : "")}攻击 {equip.AttackBase}　防御 {equip.DefendBase}　速度 {equip.SpeedBase:g}"
-            };
         return tip;
     }
 
@@ -401,7 +393,7 @@ public partial class TemplateBackpackView : Control
                 last = scan.Last(EntryCells(selected));
             if (_previewCells.Count > 0) last = scan.Last(_previewCells);
             scan.Draw(surface, grid, default, last);
-            string note = last is { } end ? $"{scan.Summary}　{scan.Describe(end).Split('\n')[0]}" : scan.Summary;
+            string note = last is { } end ? $"{scan.Summary}　{scan.DescribeStep(end)}" : scan.Summary;
             surface.DrawString(font, new Vector2(0, Size.Y - 8), note,
                 HorizontalAlignment.Center, Size.X, 14, UiPalette.Get("text.primary"));
         }

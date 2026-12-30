@@ -78,9 +78,26 @@ namespace UnityWorld.Tests
                 "一次返回备战重叠与 SP 问题，保存失败保留原布局");
         }
 
+        private static void LoadoutDoesNotApplyAuras()
+        {
+            var owner = CreateNpc();
+            var opponent = CreateNpc();
+            var fire = owner.Stats.GetReadOnly("AffinityHuo");
+            var targetFire = opponent.Stats.GetReadOnly("AffinityHuo");
+            Check(owner.PlaceBackpackCard(owner.GainCard("card_item_chu_ling_jie").Id, 2, 1).Success &&
+                owner.PlaceBackpackCard(owner.GainCard("card_item_gan_qi_huan").Id, 3, 1).Success &&
+                owner.PlaceBackpackCard(owner.GainCard("card_item_suo_huo_yin").Id, 4, 1).Success &&
+                opponent.PlaceBackpackCard(opponent.GainCard("card_item_ling_zhu_huo").Id, 2, 1).Success,
+                "双方装配自身与对手光环");
+            Check(owner.Stats.GetReadOnly("MpMax") == 30 && owner.Stats.GetReadOnly("QiGan") == 10 &&
+                owner.Stats.GetReadOnly("AffinityHuo") == fire && opponent.Stats.GetReadOnly("AffinityHuo") == targetFire,
+                "战前装配不提前结算自身或对手光环");
+        }
+
         private static void CombatLoadValidatesPlacement()
         {
             PreparationPlacement();
+            LoadoutDoesNotApplyAuras();
             var npc = CreateNpc();
             var charge = npc.GainCard("bp_charge");
             npc.PlaceBackpackCard(charge.Id, 4, 3, BackpackRotation.Clockwise60);

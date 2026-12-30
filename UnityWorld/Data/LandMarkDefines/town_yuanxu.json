@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_yuanxu", "DisplayName": "元虚山",
+    "ImagePath": "landmarks/array_altar.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "五行外景院"],
+    "Explain": "五色石围成三十处小阵台，雨水落进石槽时，满山响成一片。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(3):natural_leyline_eye"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

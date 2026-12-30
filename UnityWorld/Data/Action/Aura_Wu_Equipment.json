@@ -5,8 +5,8 @@
     "DisplayName": "武器攻击光环",
     "Desc": "{Domain}武器攻击 +{Amount}",
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "Selected"], "Labels": ["己方全场", "所选目标"], "Multiplier": [2, 1] },
-      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [3.5] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "Selected"], "Labels": ["己方全场", "所选目标"], "Weight": [1, 1], "Multiplier": [2, 1] },
+      { "Name": "Amount", "Type": "Int", "Value": [1], "Weight": [1], "Score": [3.5] }
     ],
     "LuaTemplate": "(caller:GetObject('EquipmentDefine').Tags:Contains('武器') and MatchWeaponAuraTarget(ctx, \"{Domain}\", caller:GetObject('Owner'), caller:GetObject('ParentCardId')) and {Amount} or 0)"
   }

@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_qinghe", "DisplayName": "清河堤",
+    "ImagePath": "landmarks/building_old_observatory.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "清河分水司"],
+    "Explain": "分水石上有一条弯曲的刻线。老人说那是大水年，一个孩子划船留下的路。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(3):natural_silver_shoal"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

@@ -232,7 +232,7 @@ public partial class Recruitment
         StyleTrait(label, trait, false, person, actor);
     }
 
-    // 两处名签采用同一种标记。只有纯减益用黑框，带卡或正负并存的词条保留原色。
+    // 两处名签采用同一种标记。只有纯减益用红色底板，带卡或正负并存的词条保留原色。
     internal static void StyleTrait(Label label, TraitDefine trait, bool inSlot, TalentCandidate person, Npc? actor)
     {
         bool fromEra = actor == null ? person.BonusTraits.Contains(trait) : TalentMgr.Instance.IsBonus(actor, trait);
@@ -249,8 +249,8 @@ public partial class Recruitment
         label.ThemeTypeVariation = variation;
         if (personality) return;
         var frame = (StyleBoxTexture)label.GetThemeStylebox("normal", variation).Duplicate();
-        // 负面标记和外边线已经画在对应的原件里，只给这一项叠加稀有度色。
-        frame.ModulateColor = Colors.White.Lerp(paper.Lerp(ink, .58f), .14f);
+        // 稀有度色叠加在主题底色上，保留纯减益的红色提示。
+        frame.ModulateColor *= Colors.White.Lerp(paper.Lerp(ink, .58f), .14f);
         label.AddThemeStyleboxOverride("normal", frame);
     }
 
@@ -286,10 +286,7 @@ public partial class Recruitment
     {
         var card = CardDefineMgr.Instance.Get(cardId);
         var tip = CardTipData.Definition(card, art.Card(cardId), art, card.GetShape(),
-            CultivationDefineMgr.Instance.Get(cardId), PlayerLoadoutAttributes.RewardName) with
-        {
-            Keywords = card.Keywords.Select(ObserverArtCatalog.ContestName).ToArray()
-        };
+            CultivationDefineMgr.Instance.Get(cardId), PlayerLoadoutAttributes.RewardName);
         var button = new Button
         {
             Name = $"ClickableCard{index}", Text = $"《{card.DisplayName}》    {tip.Shape.Count} SP",

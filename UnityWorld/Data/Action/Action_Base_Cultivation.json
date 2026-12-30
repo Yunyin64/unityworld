@@ -6,7 +6,7 @@
     "Desc": "闭关时获得{Amount}点修为",
     "Explain": "只在闭关中计入自身当周运转收益，受修炼速度加成。",
     "ParamDefs": [
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2, 3] }
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3], "Weight": [1, 1, 1], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "GainCultivation(ctx, \"Self\", {Amount})"
   }

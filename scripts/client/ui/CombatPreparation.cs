@@ -22,6 +22,14 @@ public partial class CombatPreparation : Control
     public override void _Ready()
     {
         GetNode<TextureRect>("Body/Sides/Divider").Texture = GameBootstrap.Assets.UiImage("practice.field");
+        // 从紫府回来会同时刷新两边，敌方版面只需镜像一次。
+        var opponent = GetNode<Control>("Body/Sides/Opponent");
+        opponent.GetNode<TextureRect>("Creature").FlipH = true;
+        foreach (string part in new[] { "Portrait", "Creature", "Faction", "Name", "Method" })
+        {
+            var node = opponent.GetNode<Control>(part);
+            (node.AnchorLeft, node.AnchorRight) = (1 - node.AnchorRight, 1 - node.AnchorLeft);
+        }
         Resized += FitText;
         FitText();
         prepare = GetNode<Button>("Body/Actions/PrepareButton");
@@ -33,19 +41,19 @@ public partial class CombatPreparation : Control
 
     internal void Open(Npc actor, Npc opponent)
     {
-        ShowSide(GetNode<Control>("Body/Sides/Opponent"), opponent, false);
         Modulate = Colors.Transparent;
         CreateTween().TweenProperty(this, "modulate", Colors.White, .32).SetTrans(Tween.TransitionType.Sine);
-        RefreshPlayer(actor);
+        RefreshSides(actor, opponent);
     }
 
-    internal void RefreshPlayer(Npc actor)
+    internal void RefreshSides(Npc actor, Npc opponent)
     {
         ShowSide(GetNode<Control>("Body/Sides/Player"), actor, true);
+        ShowSide(GetNode<Control>("Body/Sides/Opponent"), opponent, false);
         var validation = actor.ValidateBackpackLayout();
         start.Disabled = !validation.Success;
         string issue = actor.GetMainGongFa() == null ? "请在整备中将功法放入丹田并保存。" : string.Join("、", validation.Issues);
-        ShowMessage(validation.Success ? "战前基础属性　·　入场效果在开战后生效" : issue + "　Esc 返回");
+        ShowMessage(validation.Success ? "" : issue + "　Esc 返回");
         Show();
         (start.Disabled ? prepare : start).GrabFocus();
     }
@@ -118,15 +126,6 @@ public partial class CombatPreparation : Control
         portrait.SetLook(monster ? null : BattleActorLook.FromData(actor.AppearanceData));
         creature.Visible = monster;
         if (monster) creature.Texture = GameBootstrap.Assets.UiImage("creature.ready");
-        if (!player)
-        {
-            creature.FlipH = true;
-            foreach (string part in new[] { "Portrait", "Creature", "Faction", "Name", "Method" })
-            {
-                var node = side.GetNode<Control>(part);
-                (node.AnchorLeft, node.AnchorRight) = (1 - node.AnchorRight, 1 - node.AnchorLeft);
-            }
-        }
         var faction = side.GetNode<Label>("Faction");
         string realm = actor.PracticeData.CurrentRealm?.DisplayName ?? (monster ? "妖兽" : "未入境");
         faction.Text = (player ? "我方" : "敌方") + "　·　" + realm;
@@ -137,22 +136,17 @@ public partial class CombatPreparation : Control
         var method = side.GetNode<Label>("Method");
         method.Text = method.TooltipText = book == null ? "未装配主功法" :
             $"{CultivationDefineMgr.Instance.Get(book.DefineId).DisplayName}　·　{view.Scan!.Summary}";
-        side.GetNode<Label>("Resources/Hp").Text = $"气血 {actor.GetHpMax()}";
-        side.GetNode<Label>("Resources/Mp").Text = $"灵力 {actor.GetMpMax()}";
+        side.GetNode<Label>("Resources/Hp").Text = $"气血 {(int)actor.Stats.GetReadOnly("HpMax")}";
+        side.GetNode<Label>("Resources/Mp").Text = $"灵力 {(int)actor.Stats.GetReadOnly("MpMax")}";
         side.GetNode<Label>("Resources/Sp").Text = $"SP {view.UsedSp}/{view.SpMax}";
-        side.GetNode<Label>("Resources/Draw").Text = $"补灵 {actor.GetBaseManaDraw()}";
+        side.GetNode<Label>("Resources/Draw").Text = $"补灵 {(int)actor.Stats.GetReadOnly("ManaDrawCost")}";
         var traits = TraitMgr.Instance!.GetDefinitions(nameof(Npc), actor.Id).Select(t => t.DisplayName);
         var summary = side.GetNode<Label>("Traits");
         string traitNames = string.Join("、", traits);
         summary.Text = summary.TooltipText = $"出战 {cards.Field.Count} 张　·　候补 {cards.Reserve.Count} 张" +
             (traitNames.Length > 0 ? $"　·　{traitNames}" : "");
-        var stats = side.GetNode<Label>("Attributes");
-        stats.Text = $"气血 {actor.GetQiXue()}　体魄 {actor.GetTiPo()}　气感 {actor.GetQiGan()}　灵机 {actor.GetLingJi()}\n" +
-            $"神识 {actor.GetShenShi()}　悟性 {actor.GetWuXing()}　机缘 {actor.GetJiYuan()}　魅力 {actor.GetMeiLi()}";
-        stats.TooltipText = "基础属性";
-        var affinity = actor.GetAffinity();
-        side.GetNode<Label>("Affinity").Text =
-            $"金 {affinity.Jin}　木 {affinity.Mu}　水 {affinity.Shui}　火 {affinity.Huo}　土 {affinity.Tu}";
+        side.GetNode<Label>("Attributes").Text = PlayerLoadoutAttributes.PrimaryLines(actor);
+        side.GetNode<Label>("Affinity").Text = PlayerLoadoutAttributes.AffinityLine(actor);
     }
 
     /// <summary>无法开战时允许回到来源页，避免空丹田或无法安置的伤势让玩家困在准备页。</summary>

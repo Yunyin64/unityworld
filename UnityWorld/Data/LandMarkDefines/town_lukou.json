@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_lukou", "DisplayName": "炉口城",
+    "ImagePath": "landmarks/alchemy_pavilion.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "赤锈炉盟"],
+    "Explain": "一整条街的门环都用废剑打成，叩门时没有两声相同。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(3):natural_mineral_vein"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

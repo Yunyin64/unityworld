@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_sichuan",
-    "DisplayName": "蜀地盆地样例",
+    "DisplayName": "蜀中灵盆",
     "MinCount": 0,
-    "MaxCount": -1,
+    "MaxCount": 10,
     "SpawnWeight": 5,
     "MinSpacing": 15,
     "Width": 13,
     "Height": 13,
+    "Description": "山环四合，盆底一眼灵脉。阵坛和药圃分列两边，田塍一直修到坡脚。",
     "TerrainLayout": {
       "1,-6": "hill",
       "3,-6": "hill",
@@ -49,8 +50,8 @@
       "-4,-1": "hill",
       "-3,-1": "plain",
       "-1,-1": "plain",
-      "0,-1": "plain",
-      "1,-1": "plain",
+      "0,-1": "basin",
+      "1,-1": "basin",
       "2,-1": "plain",
       "3,-1": "plain",
       "4,-1": "plain",
@@ -59,9 +60,9 @@
       "-6,0": "hill",
       "-4,0": "plain",
       "-2,0": "plain",
-      "-1,0": "plain",
+      "-1,0": "basin",
       "0,0": "basin",
-      "1,0": "plain",
+      "1,0": "basin",
       "2,0": "plain",
       "4,0": "plain",
       "5,0": "hill",
@@ -71,8 +72,8 @@
       "-4,1": "plain",
       "-3,1": "plain",
       "-2,1": "plain",
-      "-1,1": "plain",
-      "0,1": "plain",
+      "-1,1": "basin",
+      "0,1": "basin",
       "1,1": "plain",
       "2,1": "plain",
       "3,1": "plain",
@@ -113,7 +114,9 @@
       "0,6": "hill"
     },
     "LandMarkLayout": {
-      "0,0": "natural_leyline_eye"
+      "0,0": "natural_leyline_eye",
+      "1,0": "array_altar",
+      "-2,0": "spirit_herb_garden"
     },
     "ExtraTerrainIds": [],
     "AuraProfile": {
@@ -123,17 +126,14 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["盆地", "灵脉"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0,
-        "Max": 1
+        "Max": 0.7
       },
       "Moisture": {
-        "Min": 0,
+        "Min": 0.34,
         "Max": 1
       },
       "Temperature": {
@@ -148,10 +148,10 @@
     "OverallEnvironment": {
       "Elevation": {
         "Min": 0,
-        "Max": 1
+        "Max": 0.7
       },
       "Moisture": {
-        "Min": 0,
+        "Min": 0.34,
         "Max": 1
       },
       "Temperature": {

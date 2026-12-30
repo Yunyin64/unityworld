@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_yuanyang", "DisplayName": "鸳鸯陂",
+    "ImagePath": "landmarks/natural_reed_marsh.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "旧陂护田会"],
+    "Explain": "一陂分作清浊两半，一边种稻，另一边留下了去年决口时冲来的船。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+  }
+]

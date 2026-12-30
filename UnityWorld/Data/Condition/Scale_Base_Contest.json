@@ -1,0 +1,16 @@
+[
+  {
+    "ID": "scale_contest_overflow",
+    "Tca": { "APIType": "Scale", "Weight": 1, "RequiresEvent": "Any", "AllowedHooks": ["OnContestOverflow"], "Multiplier": 1.5 },
+    "DisplayName": "按拼点差值缩放",
+    "Desc": "己方以{SelfType}{Outcome}时，拼点每相差{Step}点{Limit}则",
+    "Explain": "只计算本卡持有者参与的对拼。最终点差不足一份的部分舍去。平局、结果或招式不符时计0份。",
+    "ParamDefs": [
+      { "Name": "Outcome", "Type": "String", "Value": ["Win", "Lose"], "Labels": ["获胜", "落败"], "Weight": [3, 2] },
+      { "Name": "SelfType", "Type": "String", "Value": ["Any", "Attack", "Defense", "Zhan", "Ci", "Da", "SheJi", "Block", "Parry", "Dodge"], "Labels": ["任意招式", "攻击", "防御", "斩击", "刺击", "打击", "射击", "格挡", "招架", "闪避"], "Weight": [48, 12, 12, 3, 3, 3, 3, 4, 4, 4] },
+      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10], "Weight": [12, 6, 4, 2, 2, 1] },
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""], "Weight": [1, 1, 1, 1, 1, 1, 24] }
+    ],
+    "LuaTemplate": "(CheckContestOutcome(ctx, self.m_Owner, \"{Outcome}\", \"{SelfType}\", \"Any\") and math.min(math.floor(ctx:GetObject(\"Overflow\") / {Step}), {Limit} == 99 and math.huge or {Limit}) or 0)"
+  }
+]

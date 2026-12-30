@@ -1,0 +1,19 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "region_taihang_xiya", "DisplayName": "太行西崖",
+    "Description": "旧剑庐依着赤壁。崖顶的试金石常年带着一圈铁锈。",
+    "MinCount": 0, "MaxCount": 1, "SpawnWeight": 7, "MinSpacing": 10,
+    "Width": 6, "Height": 5, "Tags": ["太行", "山隘"],
+    "TerrainLayout": {
+      "0,-2": "mountain", "1,-2": "mountain", "2,-2": "mountain",
+      "-1,-1": "hill", "0,-1": "mountain", "1,-1": "red_cliff", "2,-1": "red_cliff",
+      "-2,0": "hill", "-1,0": "mountain", "0,0": "red_cliff", "1,0": "red_cliff", "2,0": "red_cliff",
+      "-2,1": "hill", "-1,1": "hill", "0,1": "mountain", "1,1": "red_cliff",
+      "-2,2": "hill", "-1,2": "hill", "0,2": "hill"
+    },
+    "LandMarkLayout": {"0,0": "natural_mineral_vein", "1,-1": "natural_stone_gate", "-1,1": "building_ore_kiln"},
+    "SectLayout": {"0,0": "taihang_bladejian_metal"},
+    "AnchorEnvironment": {"Elevation": {"Min": 0.27, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 0.8}, "PreferredElevation": 0.7, "PreferredMoisture": 0.53, "PreferredTemperature": 0.57, "PreferenceStrength": 4},
+    "KeyPoints": [{"ID": "center", "Dq": 0, "Dr": 0}]
+  }
+]

@@ -7,9 +7,9 @@
     "Tags": ["攻击", "伤害", "拼点"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "PhysicalType", "Type": "String", "Value": ["Zhan", "Ci", "Da"], "Labels": ["斩击", "刺击", "打击"], "Score": [0, 0, 0] },
-      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [2, 2.5, 3, 4, 5, 6, 7.5, 9, 11, 13] }
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Weight": [1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "PhysicalType", "Type": "String", "Value": ["Zhan", "Ci", "Da"], "Labels": ["斩击", "刺击", "打击"], "Weight": [1, 1, 1], "Score": [0, 0, 0] },
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14], "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "Score": [2, 2.5, 3, 4, 5, 6, 7.5, 9, 11, 13, 21] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"{PhysicalType}\", {AttackValue})"
   },
@@ -23,22 +23,23 @@
     "Tags": ["攻击", "伤害", "拼点"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [2, 2.5, 3, 4, 5, 6, 7.5, 9, 11, 13] }
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Weight": [1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "Score": [2, 2.5, 3, 4, 5, 6, 7.5, 9, 11, 13] }
     ],
     "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {AttackValue})"
   },
   {
     "ID": "contest_sheji_scaled",
     "Tca": { "APIType": "Contest", "Weight": 2, "ScaleParam": "AttackValue" },
-    "DisplayName": "射击（可缩放）",
-    "Desc": "发起{BaseValue}点{Element}射击，每份再加{AttackValue}点",
-    "Explain": "只发起一次射击。拼点为基础点数加上份数乘以每份增量。0份时仍按基础点数射击。",
+    "DisplayName": "攻击（可缩放）",
+    "Desc": "发起{BaseValue}点{Element}{PhysicalType}，每份再加{AttackValue}点",
+    "Explain": "出招时按基础点数加上份数乘以每份增量，只发起一次攻击。0份时仍按基础点数出招。",
     "ParamDefs": [
-      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"] },
-      { "Name": "BaseValue", "Type": "Int", "Value": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [0, 2, 2.5, 3, 4, 5, 6, 7.5, 9, 11, 13] },
-      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Score": [1, 2, 3.7, 5, 6, 7] }
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["⭐", "🍃", "💧", "🔥", "🟫"], "Weight": [1, 1, 1, 1, 1] },
+      { "Name": "PhysicalType", "Type": "String", "Value": ["Zhan", "Ci", "Da", "SheJi"], "Labels": ["斩击", "刺击", "打击", "射击"], "Weight": [1, 1, 1, 1] },
+      { "Name": "BaseValue", "Type": "Int", "Value": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "Score": [0, 2, 2.5, 3, 4, 5, 6, 7.5, 9, 11, 13] },
+      { "Name": "AttackValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6], "Weight": [1, 1, 1, 1, 1, 1], "Score": [1, 2, 3.7, 5, 6, 7] }
     ],
-    "LuaTemplate": "Attack(ctx, \"{Element}\", \"SheJi\", {BaseValue} + {AttackValue})"
+    "LuaTemplate": "Attack(ctx, \"{Element}\", \"{PhysicalType}\", {BaseValue} + {AttackValue})"
   }
 ]

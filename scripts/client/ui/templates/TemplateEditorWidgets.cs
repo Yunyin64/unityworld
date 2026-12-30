@@ -21,7 +21,6 @@ internal static class TemplateEditorWidgets
         SetKeywordMenuText(button, selected, emptyText, definitionFor);
 
         var popup = new PopupPanel { Name = "KeywordPopup" };
-        popup.AddThemeStyleboxOverride("panel", button.GetThemeStylebox("panel", "PopupMenu"));
         button.AddChild(popup);
         var body = new VBoxContainer();
         popup.AddChild(body);
@@ -97,8 +96,9 @@ internal static class TemplateEditorWidgets
             scroll.ScrollVertical = 0;
             var viewport = button.GetViewportRect();
             var anchor = button.GetGlobalRect();
-            int width = Mathf.RoundToInt(Mathf.Clamp(anchor.Size.X, 180, viewport.Size.X));
-            int desiredHeight = Math.Min(396, 48 + ids.Count * 33);
+            var frame = popup.GetThemeStylebox("panel").GetMinimumSize();
+            int width = Mathf.RoundToInt(Mathf.Min(Mathf.Max(anchor.Size.X, 164 + frame.X), viewport.Size.X));
+            int desiredHeight = Mathf.CeilToInt(frame.Y) + Math.Min(384, 36 + ids.Count * 33);
             float below = viewport.End.Y - anchor.End.Y;
             float above = anchor.Position.Y - viewport.Position.Y;
             bool openAbove = below < desiredHeight && above > below;

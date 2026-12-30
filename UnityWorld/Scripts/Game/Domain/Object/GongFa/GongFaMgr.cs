@@ -31,6 +31,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>本管理器持有的实例奖励系统。</summary>
         public GongFaSystemReward Rewards { get; } = new();
 
+        /// <summary>按功法卡实例管理修炼加成。</summary>
+        public GongFaSystemStat Stats { get; } = new();
+
         /// <summary>登记功法并为其创建独立的奖励记录。</summary>
         public override bool Add(int id, GongFa method)
             => Register(id, method, new GongFaRewardData());
@@ -40,12 +43,14 @@ namespace UnityWorld.Game.Domain
             if (id != method.Id) return false;
             if (ReferenceEquals(GetById(id), method)) return true;
             Rewards.Register(id, rewards);
+            Stats.Register(id, rewards);
             return base.Add(id, method);
         }
 
         /// <summary>注销功法时一并撤销待领奖励。</summary>
         public override void Remove(int id)
         {
+            Stats.Unregister(id);
             Rewards.Unregister(id);
             base.Remove(id);
         }
@@ -70,6 +75,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>清空功法实例并释放管理器</summary>
         public override void End()
         {
+            Stats.Clear();
             Rewards.Clear();
             _allEntities.Clear();
             Instance = null;

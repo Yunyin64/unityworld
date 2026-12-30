@@ -1,0 +1,8 @@
+[
+  {
+    "ID": "building_daqing", "DisplayName": "大庆府城",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["大庆", "城池"],
+    "Explain": "湖岸北边的府城。三十年前的关文仍贴在门里，新告示都钉在门外。"
+  }
+]

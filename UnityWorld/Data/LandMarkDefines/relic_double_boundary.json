@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "relic_double_boundary", "DisplayName": "同文界碑",
+    "ImagePath": "landmarks/natural_stone_gate.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["妖荒之战", "碑记", "南荒"],
+    "Explain": "两块界碑隔山相对，字迹、年月、碑角的缺口都一样。两面碑都说再走三里便到百口榕。",
+    "InitialPlacement": {"ForcedPositions": [{"Col": 44, "Row": 192}, {"Col": 47, "Row": 192}]}
+  }
+]

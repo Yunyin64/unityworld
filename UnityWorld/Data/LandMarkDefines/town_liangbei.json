@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_liangbei", "DisplayName": "两碑铺",
+    "ImagePath": "landmarks/natural_stone_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "归山量地房"],
+    "Explain": "两条旧路在此合拢。掌柜备了两套一模一样的房契，同一块田能说出两段来历。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(5):natural_returned_peak"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

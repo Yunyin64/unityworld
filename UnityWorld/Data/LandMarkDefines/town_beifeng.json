@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_beifeng", "DisplayName": "背风营",
+    "ImagePath": "landmarks/building_old_observatory.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "候雁哨"],
+    "Explain": "营前的旧箭靶上挤着密密的刻痕，每一道都是一群雁南去的日子。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["alpine_meadow", "plateau", "grassland", "frozen_ground"]}
+  }
+]

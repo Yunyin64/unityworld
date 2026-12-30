@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="Background"]
 [ext_resource type="StyleBox" path="res://assets/presentation/ui/field.tres" id="SkinPreviewSurface"]
 [ext_resource type="StyleBox" path="res://assets/presentation/ui/workspace.tres" id="SkinWorkbenchPaper"]
-[ext_resource type="StyleBox" path="res://assets/presentation/ui/section.tres" id="SkinWorkbenchTitle"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/badge.tres" id="SkinWorkbenchTitle"]
 
 [node name="AnimationEditor" type="Control"]
 layout_mode = 3

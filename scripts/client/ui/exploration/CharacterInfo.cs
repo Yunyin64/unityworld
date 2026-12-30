@@ -24,8 +24,10 @@ public partial class CharacterInfo : Control
 
     private void FitPaper()
     {
-        GetNode<PanelContainer>("%Paper").CustomMinimumSize = new Vector2(
-            Mathf.Clamp(Size.X - 24f, 0f, 544f), Mathf.Clamp(Size.Y - 24f, 0f, 594f));
+        var paper = GetNode<PanelContainer>("%Paper");
+        var available = UiPalette.FloatingArea(paper, new Rect2(Vector2.Zero, Size)).Size;
+        paper.CustomMinimumSize = new Vector2(
+            Mathf.Clamp(available.X, 0f, 544f), Mathf.Clamp(available.Y, 0f, 594f));
     }
 
     internal void Open(Npc actor, ExplorationArt art)

@@ -9,20 +9,29 @@ namespace UnityWorld.Game.Domain
         private sealed record EraTalentPool(int Era, Dictionary<TraitDefine, int> Allocated,
             Dictionary<TraitDefine, int> BonusAllocated, List<TalentCandidate> Candidates);
 
-        private EraTalentPool Generate(int eraNumber, EraDefine era, TalentPoolDefine settings, Rng rng)
+        // 散修与各组织成员共抽一批，只用首榜预留后剩下的常规份额。正式出生后由实际持有者计数。
+        internal string[][] DrawWorldTraits(int count, Rng rng)
         {
-            var roster = new List<List<TraitDefine>>(settings.Population);
+            var available = Stock.Where(item => item.Available > 0 && item.Trait.Cards.Count == 0)
+                .ToDictionary(item => item.Trait, item => item.Available);
+            var characters = personalities.Where(trait => trait.Cards.Count == 0).ToArray();
+            return DrawRegular(count, TalentPoolDefineMgr.Instance.Get(PoolId), characters, available, rng)
+                .Select(person => person.Select(trait => trait.ID).ToArray()).ToArray();
+        }
+
+        private static List<List<TraitDefine>> DrawRegular(int population, TalentPoolDefine settings,
+            TraitDefine[] characters, Dictionary<TraitDefine, int> remaining, Rng rng)
+        {
+            var roster = new List<List<TraitDefine>>(population);
             var slots = new List<int>();
-            for (int i = 0; i < settings.Population; i++)
+            for (int i = 0; i < population; i++)
             {
-                roster.Add([personalities[rng.Range(0, personalities.Length)]]);
+                roster.Add([characters[rng.Range(0, characters.Length)]]);
                 int count = DrawCount(settings.CountWeights, rng);
                 for (int j = 0; j < count; j++) slots.Add(i);
             }
 
-            var drawn = DrawEraPool(settings, slots.Count, rng);
-            var allocated = new Dictionary<TraitDefine, int>();
-            foreach (var trait in drawn)
+            foreach (var trait in DrawEraPool(settings, slots.Count, remaining, rng))
             {
                 // 先发稀有词条。从随机位置开始试配，实在无法安放的份额归还大池。
                 int start = rng.Range(0, slots.Count);
@@ -34,10 +43,20 @@ namespace UnityWorld.Game.Domain
                     person.Add(trait);
                     slots[index] = slots[^1];
                     slots.RemoveAt(slots.Count - 1);
-                    allocated[trait] = allocated.GetValueOrDefault(trait) + 1;
                     break;
                 }
             }
+            return roster;
+        }
+
+        private EraTalentPool Generate(int eraNumber, EraDefine era, TalentPoolDefine settings, Rng rng)
+        {
+            // 旧榜未招份额换代归还。历代加赠另计。
+            var remaining = entries.ToDictionary(trait => trait,
+                trait => trait.WorldCount - NpcMgr.Instance.TraitSystem.CountHeld(trait.ID, false));
+            var roster = DrawRegular(settings.Population, settings, personalities, remaining, rng);
+            var allocated = roster.SelectMany(person => person.Skip(1)).GroupBy(trait => trait)
+                .ToDictionary(group => group.Key, group => group.Count());
 
             // 常规分配结束后才加赠。先固定人物种子，调整加赠份数不改变原来的名姓、命数或外貌。
             var seeds = roster.Select(_ => rng.Range(1, int.MaxValue)).ToArray();
@@ -71,13 +90,11 @@ namespace UnityWorld.Game.Domain
             return allocated;
         }
 
-        private List<TraitDefine> DrawEraPool(TalentPoolDefine settings, int count, Rng rng)
+        private static List<TraitDefine> DrawEraPool(TalentPoolDefine settings, int count,
+            Dictionary<TraitDefine, int> remaining, Rng rng)
         {
-            // 旧榜未招份额换代归还。历代加赠另计，标签和分类只改变同色内的抽中率。
-            var remaining = entries.ToDictionary(trait => trait,
-                trait => trait.WorldCount - NpcMgr.Instance.TraitSystem.CountHeld(trait.ID, false));
-            var bias = entries.ToDictionary(trait => trait, settings.WeightMultiplier);
-            var colors = entries.ToLookup(trait => (int)trait.Numbers["Rarity"]);
+            var bias = remaining.Keys.ToDictionary(trait => trait, settings.WeightMultiplier);
+            var colors = remaining.Keys.ToLookup(trait => (int)trait.Numbers["Rarity"]);
             int[] quotas = CalculateQuotas(settings, count, rng);
             var drawn = new List<TraitDefine>(count);
             for (int color = quotas.Length - 1; color > 0; color--)

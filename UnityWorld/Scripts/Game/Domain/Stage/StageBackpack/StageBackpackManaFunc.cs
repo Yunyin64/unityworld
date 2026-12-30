@@ -59,7 +59,7 @@ namespace UnityWorld.Game.Domain
             if (!CanPlaceMana(cell) || element.Equals(ElementType.None) ||
                 (!ManaDustEnabled && element.Equals(ElementType.Dust))) return false;
             manaByCell.Add(cell, element);
-            Owner?.Scene?.MarkPresentationEffect();
+            Owner?.Scene?.RecordManaCell(this, cell, element);
             return true;
         }
 
@@ -68,20 +68,13 @@ namespace UnityWorld.Game.Domain
         {
             // 同源本场可能复用卡 Id，必须确认接收卡属于当前背包实例。
             if (!ReferenceEquals(card.Owner?.Backpack, this) || !placementsByCard.ContainsKey(card.Id) ||
-                !manaByCell.TryGetValue(cell, out var element) || !card.CanAcceptMana(element)) return false;
+                !manaByCell.TryGetValue(cell, out var element) || !card.TryReceiveMana(element, cell)) return false;
             var scene = card.Scene;
-            var before = scene?.PresentationRecordingEnabled == true
-                ? Stage.PresentationCopy(card.AssignedElements.Select(e => e.ToString())) : null;
-            if (!card.TryReceiveMana(element)) return false;
             // 充灵回调可能立刻补回原格。灵元飞入卡牌只播一次，腾格时不另播消散。
             bool leaveDust = ManaDustEnabled;
             if (leaveDust) manaByCell[cell] = ElementType.Dust;
             else manaByCell.Remove(cell);
             var owner = card.Owner;
-            if (before != null)
-                scene.RecordPresentation(StagePresentationKind.ManaAssigned, card.Owner, card,
-                    mana: new ManaAssignedPresentation(new PresentationCell(cell.X, cell.Y), element.ToString(), before,
-                        Stage.PresentationCopy(card.AssignedElements.Select(e => e.ToString()))));
             card.DispatchManaCharged(element);
             if (leaveDust && scene != null)
             {
@@ -107,11 +100,7 @@ namespace UnityWorld.Game.Domain
         private void RemoveManaAt(BackpackCell cell)
         {
             if (!manaByCell.Remove(cell, out var element)) return;
-            var scene = Owner?.Scene;
-            if (scene?.PresentationRecordingEnabled == true)
-                scene.RecordPresentation(StagePresentationKind.ManaRemoved, Owner,
-                    removed: new PresentationManaCell(new PresentationCell(cell.X, cell.Y), element.ToString(), cardByCell.ContainsKey(cell)));
-            scene?.MarkPresentationEffect();
+            Owner?.Scene?.RecordManaCell(this, cell, element, removed: true);
         }
 
         /// <summary>清除实际占格上的普通灵元和软尘，保留原值供调用方在提交后通知监听者。</summary>

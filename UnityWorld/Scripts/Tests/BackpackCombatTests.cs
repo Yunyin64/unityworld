@@ -554,7 +554,7 @@ namespace UnityWorld.Tests
             Check(npc.Backpack.Mana.Count == before - 1 && npc.GetSp() == 2 &&
                 npc.Backpack.GetCardCells(wound.Id).SequenceEqual([dust]) && !npc.Backpack.Mana.ContainsKey(dust),
                 "没有纯空格时，单格伤口按本场种子抽中软尘并清除");
-            Check(wound.env != null && wound.Phase == StageCardPhase.Active && wound.ApplyCount == 0 && wound.Ticks.ContainsKey("Main"), "空被动伤口初始化并占格，无开场Apply");
+            Check(wound.env != null && wound.Phase == StageCardPhase.Active && wound.ApplyCount == 0 && wound.Ticks["Current"] == 0, "空被动伤口入场时从零计时，无开场Apply");
             Check(npc.Backpack.GetCardPosition(wound.Id) == BackpackCoordinates.ToPosition(npc.Backpack.Placements[wound.Id][0]), "动态伤口位置归本场布局");
             var wide = npc.AddWound("bp_wound_wide"); npc.DealFieldChange(); var cells = npc.Backpack.Placements[wide.Id];
             Check(cells.Count == 2 && cells[0].Y == cells[1].Y && cells[1].X == cells[0].X + 1 && npc.Backpack.Mana.Count == before - 3, "多格伤口保持完整形状");

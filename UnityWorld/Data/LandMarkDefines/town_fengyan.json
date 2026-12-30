@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_fengyan", "DisplayName": "封砚山",
+    "ImagePath": "landmarks/natural_mineral_vein.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "开石馆"],
+    "Explain": "过往矿工把捡来的异石丢进一方池里。隔一夜挑出来，石心的色泽便透到了外面。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(3):natural_mineral_vein"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

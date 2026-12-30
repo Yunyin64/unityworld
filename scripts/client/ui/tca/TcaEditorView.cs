@@ -102,7 +102,7 @@ public partial class TcaEditorView : Control
         confirm = GetNode<Button>("%ConfirmSample");
         adopt = GetNode<Button>("%AdoptCard");
         clearSamples = GetNode<Button>("%ClearSamples");
-        slotStyle = GetNode<PanelContainer>("%Description").GetThemeStylebox("panel");
+        slotStyle = GameBootstrap.Assets.UiStyle("form_field");
         BindAiControls();
         GetNode<Button>("%BatchSetup").Pressed += () => Run(OpenBatch);
         GetNode<Button>("%VariantToggle").Pressed += () => ShowVariants(!GetNode<ItemList>("%VariantList").Visible);
@@ -195,29 +195,21 @@ public partial class TcaEditorView : Control
         if (effects == null) return;
         Clear(slotRows);
         bool eventActivation = TcaCardProperties.UsesEventTrigger(card, catalog);
-        var grid = new GridContainer { Name = "EffectSlots", Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        grid.AddThemeConstantOverride("h_separation", 8);
-        grid.AddThemeConstantOverride("v_separation", 6);
-        slotRows.AddChild(grid);
         for (int stage = 0; stage < effects.Template.Effects.Count; stage++)
         {
             var segment = effects.Template.Effects[stage].Slots;
             string mode = string.Join(" → ", segment.Select(slot => slot.Kind));
-            // 标题横跨本段，文字长度不参与槽列宽的计算。
-            var heading = new Control { CustomMinimumSize = new Vector2(0, 18), MouseFilter = MouseFilterEnum.Ignore };
-            grid.AddChild(heading);
             string role = segment.Count > 0 && segment[0].Kind == APIType.Trigger
                 ? eventActivation ? "整卡发动" : "本段触发"
                 : $"第 {stage + 1} 条";
-            var title = FlowText(heading, $"{role} · {mode}", 15, false);
+            var title = FlowText(slotRows, $"{role} · {mode}", 15);
             title.CustomMinimumSize = new Vector2(0, 18);
-            grid.AddChild(new Control { MouseFilter = MouseFilterEnum.Ignore });
-            grid.AddChild(new Control { MouseFilter = MouseFilterEnum.Ignore });
-
-            for (int index = 0; index < segment.Count; index++) RenderSlot(grid, stage, index);
-            // 同一张网格为两段计算列宽。槽少的那段在右侧补空格。
-            for (int index = segment.Count; index < grid.Columns; index++)
-                grid.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+            // 各段独立排版，单槽占满一行，放不下的槽按原顺序换行。
+            var slots = new HFlowContainer { Name = $"EffectSlots{stage}" };
+            slots.AddThemeConstantOverride("h_separation", 8);
+            slots.AddThemeConstantOverride("v_separation", 6);
+            slotRows.AddChild(slots);
+            for (int index = 0; index < segment.Count; index++) RenderSlot(slots, stage, index);
         }
         var issue = eventActivation ? TcaEffectMgr.EventActivationIssue(effects.Template) : null;
         effectText.Text = issue ?? TcaEffectText.Describe(effects, eventActivation).Description;
@@ -230,18 +222,18 @@ public partial class TcaEditorView : Control
         RefreshAiInput();
     }
 
-    private void RenderSlot(GridContainer grid, int stage, int index)
+    private void RenderSlot(HFlowContainer slots, int stage, int index)
     {
         var slot = effects!.Template.Effects[stage].Slots[index];
         var result = effects.SlotResults[stage][index];
         string typeName = slot.Kind.ToString();
         var frame = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(0, 104),
+            CustomMinimumSize = new Vector2(176, 0),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         frame.AddThemeStyleboxOverride("panel", slotStyle);
-        grid.AddChild(frame);
+        slots.AddChild(frame);
         var node = new VBoxContainer();
         node.AddThemeConstantOverride("separation", 3);
         frame.AddChild(node);
@@ -320,7 +312,7 @@ public partial class TcaEditorView : Control
         }
         string scoreText = result.NodeScore.HasValue ? $"{FormatScore(result.NodeScore.Value)} 分" : "待填";
         var summary = FlowText(node, $"节点 {scoreText}" +
-            (result.Multiplier == 1 ? "" : $" · ×{FormatScore(result.Multiplier)}"), 13, false);
+            (result.Multiplier == 1 ? "" : $" · ×{FormatScore(result.Multiplier)}"), 13);
         summary.CustomMinimumSize = new Vector2(0, 16);
         summary.HorizontalAlignment = HorizontalAlignment.Right;
         summary.SizeFlagsVertical = SizeFlags.Expand | SizeFlags.ShrinkEnd;
@@ -340,9 +332,7 @@ public partial class TcaEditorView : Control
         parent.AddChild(picker);
         picker.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("small"));
         picker.AddThemeStyleboxOverride("normal", GetThemeStylebox("normal", "KeywordButton"));
-        picker.AddThemeStyleboxOverride("disabled", slotStyle);
         picker.AddThemeColorOverride("font_color", GetThemeColor("font_color", "Label"));
-        picker.AddThemeColorOverride("font_disabled_color", GetThemeColor("font_color", "Label"));
         foreach (var option in options) picker.AddItem(TcaEffectText.ParameterText(option.Value, option.Label));
         if (current < 0)
         {
@@ -392,7 +382,8 @@ public partial class TcaEditorView : Control
 
     private void Notice(string message, bool error = false)
     {
-        status.Text = message;
+        status.Text = message.ReplaceLineEndings("  ");
+        status.TooltipText = message;
         ((Control)status.GetParent()).Visible = !string.IsNullOrEmpty(message);
         status.AddThemeColorOverride("font_color", error ? UiPalette.Get("status.errorLight") : GetThemeColor("font_color", "Button"));
     }

@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "mountain", "DisplayName": "山地", "Description": "开发样例：山地代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "mountain", "DisplayName": "山地", "Description": "岩层斜插云间，石径沿断崖转折。山风穿过旧日凿出的剑痕，发出长短不一的清鸣。",
     "Tags": ["山类"], "Color": "#8a907c", "Symbol": "山", "AssetRef": "terrain/tiles/mountain.png",
     "InitialAura": {"Jin": 2, "Mu": 0.5, "Shui": 0.8, "Huo": 0.8, "Tu": 1.2}, "AllowFill": true, "FillWeight": 5,
     "Environment": {

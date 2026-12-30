@@ -1,8 +1,8 @@
 -- 兽血
 local card = setmetatable({}, { __index = CardBase })
 
-function card:OnModifierStatQiGan(caller)
-    return caller == self.m_Owner and 1 or 0
+function card:BuildAura(ctx)
+    AddAuraStat(ctx, "Self", "QiGan", 1, "Flat")
 end
 
 return card

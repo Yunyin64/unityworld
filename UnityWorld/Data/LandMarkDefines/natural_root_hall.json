@@ -1,0 +1,10 @@
+[
+  {
+    "ID": "natural_root_hall", "DisplayName": "百口榕",
+    "ImagePath": "landmarks/natural_ancient_tree.png", "IsNatural": true, "IsSingleton": true,
+    "Tags": ["南境", "祖木", "妖族"],
+    "Explain": "百余根垂须各抱一块祖牌。最下面一排写着人名，字迹还很新。",
+    "AuraOffset": {"Jin": 0, "Mu": 6, "Shui": 2, "Huo": 0, "Tu": 0},
+    "InitialPlacement": {"ForcedPositions": [{"Col": 41, "Row": 195}]}
+  }
+]

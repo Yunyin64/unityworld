@@ -1,3 +1,4 @@
+using UnityWorld.Core;
 using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.Battle;
@@ -329,6 +330,16 @@ public static partial class PresentationPlayerChecks
             Buff(3, first, reduced), Buff(4, reduced, null)]));
         checks.Check(shown.SequenceEqual(new int?[] { 3, 3, 2, null }), "同名状态按实例从三层到两层再消失");
         checks.Same(final, player.DisplaySnapshot, "另一轮到期的同名状态保留");
+
+        var seal = first with
+        {
+            Name = "镇元印", Desc = "", SourceCardId = 101,
+            Aura = new(true, new("Self", "MP"), [new("ManaDrawCost", "灵元抽取数", ModifierType.Flat, -1)],
+                [new("Tu_Changed", "土系强化", 1)])
+        };
+        checks.Check(BattleSnapshotProjector.CopyBuff(seal).Desc ==
+            "法宝激活且自身 MP 低于一半时，持续获得 1 点土系强化，基础灵元抽取数 -1",
+            "回放从光环快照还原条件和两项效果，无需加载原世界");
     }
 
     // 旧灵元飞行动画不能移除或覆盖新 Tick 在同格生成的资源。

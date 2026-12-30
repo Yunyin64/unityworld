@@ -114,8 +114,55 @@ public static partial class TcaAlignmentTests
         }
     }
 
+    private static void VerifySelectedSlideAndRecall(Lua lua)
+    {
+        // 中间是来源卡，左右各有一张横三格牌，外侧各留一格。右上另有一张单格牌。
+        var owner = BackpackModelTests.CreateNpc(9, 5, mainCell: new(4, 2));
+        var small = BackpackModelTests.Place(owner, "bp_attack", 4, 1);
+        var leftCard = BackpackModelTests.Place(owner, "bp_charge", 2, 2);
+        var rightCard = BackpackModelTests.Place(owner, "bp_charge", 6, 2);
+
+        var scene = new CombatStage();
+        scene.Init(7356, [(owner, CombatTeam.TeamA), (BackpackModelTests.CreateNpc(), CombatTeam.TeamB)]);
+        try
+        {
+            scene.PreStart();
+            scene.Start();
+            var npc = scene.GetCombatants()[owner.Id];
+            var source = npc.GetField().Single(card => card.IsMainCard());
+            var ctx = new APIContext { Caster = npc, SourceCard = source, Scene = scene };
+            using var select = lua.GetFunction("SelectDirectionalCards");
+            using var all = lua.GetFunction("SelectCards");
+            using var slide = lua.GetFunction("SlideCard");
+            using var recall = lua.GetFunction("Recall");
+            List<StageCard> Neighbors(string size) => (List<StageCard>)select.Call(ctx, "Adjacent", "Any", size)[0];
+
+            Check(Neighbors("<3").Single().Id == small.Id && Neighbors("3").Count == 2, "按整牌占格区分小牌和三格牌");
+            all.Call(ctx, "All");
+            slide.Call(ctx, "Selected", "Outward", "RandomOne");
+            Check(ctx.GetValue("MovedCount", -1) == 0, "全场选区不能沿用上次的相邻方位外移");
+
+            var targets = Neighbors(">2");
+            slide.Call(ctx, "Selected", "Outward", "RandomOne");
+            var left = npc.Backpack.CardAt(new(0, 2));
+            var right = npc.Backpack.CardAt(new(8, 2));
+            Check(targets.Count == 2 && ctx.GetValue("MovedCount", 0) == 1 &&
+                ((left == leftCard.Id && right == null) || (left == null && right == rightCard.Id)),
+                "两张可走的相邻大牌只外移一张，左邻向左、右邻向右");
+            var remaining = Neighbors(">2").Single();
+            Check((bool)recall.Call(ctx, "Selected", "Any", source)[0] && npc.GetReserve().Contains(remaining) &&
+                npc.GetField().Any(card => card.Id == small.Id) && npc.GetField().Any(card => card.Id == (left ?? right)),
+                "召回只取本次选中的相邻大牌，保留小牌和已滑走的大牌");
+        }
+        finally
+        {
+            scene.Cleanup();
+        }
+    }
+
     private static void VerifySpatialEffects(Lua lua)
     {
+        VerifySelectedSlideAndRecall(lua);
         var a = BackpackModelTests.CreateNpc();
         // 专用几何回归直接在实例上构造缺口，正式功法始终给完整矩形。
         NpcMgr.Instance.BackpackSystem.GetData(a.Id).Cells.Remove((0, 4));

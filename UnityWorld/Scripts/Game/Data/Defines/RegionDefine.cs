@@ -47,6 +47,14 @@ public class RegionDefine : DefineBase
     [JsonConverter(typeof(AxialOffsetStringDictConverter))]
     /// <summary>随地区原子生成的固定主地标布局。</summary>
     public Dictionary<(int dq, int dr), string> LandMarkLayout { get; set; } = new();
+    /// <summary>随地区放置的组织中心，值为组织定义编号。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(AxialOffsetStringDictConverter))]
+    public Dictionary<(int dq, int dr), string>? SectLayout { get; set; }
+    /// <summary>随地区放置的独立人物，值为人物模板编号。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(AxialOffsetStringDictConverter))]
+    public Dictionary<(int dq, int dr), string>? NpcLayout { get; set; }
     /// <summary>允许首批独立地标使用该地区的空格。作者放置、已有地标和地形不受开关影响。</summary>
     public bool AllowInitialLandMarks { get; set; } = true;
     /// <summary>在已有主地标的位置依配置顺序附加的地标。</summary>

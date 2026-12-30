@@ -1,0 +1,10 @@
+[
+  {
+    "ID": "natural_boiling_snow", "DisplayName": "沸雪泉",
+    "ImagePath": "landmarks/cloud_spirit_spring.png", "IsNatural": true, "IsSingleton": false,
+    "Tags": ["寒泉", "地火", "水火"],
+    "Explain": "山腹里有两道泉眼，一眼烧滚，一眼凝冰。两股水汇在同一道石槽里。",
+    "AuraOffset": {"Jin": 0, "Mu": 0, "Shui": 3, "Huo": 3, "Tu": 0},
+    "InitialPlacement": {"ForcedPositions": [{"Col": 57, "Row": 3}]}
+  }
+]

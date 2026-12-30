@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "relic_cold_forge", "DisplayName": "古宗门废炉",
+    "ImagePath": "landmarks/alchemy_pavilion.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["遗迹", "魂修", "炼丹", "炼器", "阵法"],
+    "Explain": "屋顶塌了，炉膛里长出半人高的草。丹方刻在炉盖内侧，锻模压在炉底，挪开炉脚才看得清地上的阵纹。",
+    "InitialPlacement": {
+      "PerTileChance": 0.1,
+      "MinSpacing": 12,
+      "TerrainConditions": ["red_cliff", "hill", "mountain", "barren_mountain"],
+      "LandMarkConditions": ["Near(2):relic_red_cliff"]
+    }
+  }
+]

@@ -34,6 +34,10 @@ namespace UnityWorld.Game.Domain
         /// <summary>sc+Au，按当前倍率计算光环贡献。</summary>
         ScaleAura,
         /// <summary>sc+Co，按倍率生成拼点。</summary>
-        ScaleContest
+        ScaleContest,
+        /// <summary>T+Co，响应指定事件发起拼点。</summary>
+        TriggerContest,
+        /// <summary>T+c+Co，响应指定事件并通过条件后发起拼点。</summary>
+        TriggerConditionContest
     }
 }

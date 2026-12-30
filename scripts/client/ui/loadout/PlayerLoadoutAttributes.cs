@@ -11,6 +11,11 @@ namespace Xianxia.Client.UI;
 public partial class PlayerLoadoutAttributes : VBoxContainer
 {
     private static readonly Color Gold = UiPalette.Get("text.umber");
+    private static readonly (string Id, string Name)[] Primary =
+        [("QiXue", "气血"), ("TiPo", "体魄"), ("QiGan", "气感"), ("LingJi", "灵机"),
+            ("ShenShi", "神识"), ("WuXing", "悟性"), ("JiYuan", "机缘"), ("MeiLi", "魅力")];
+    private static readonly (string Id, string Name)[] Affinities =
+        [("AffinityJin", "金"), ("AffinityMu", "木"), ("AffinityShui", "水"), ("AffinityHuo", "火"), ("AffinityTu", "土")];
     private CultivationRewardMilestones marks = null!;
     private ProgressBar progress = null!;
     private Control spMeter = null!;
@@ -61,21 +66,28 @@ public partial class PlayerLoadoutAttributes : VBoxContainer
         marks.Bind(gongfa, method,
             NpcMgr.Instance?.CultivationSystem.GetCultivation(actor)?.ChoosesCultivationRewards == true);
 
-        // HP 和 MP 的当前值由战斗实例持有。世界角色有明确的上限。
-        GetNode<Label>("%Hp").Text = actor.GetHpMax().ToString(CultureInfo.InvariantCulture);
-        GetNode<Label>("%Mp").Text = actor.GetMpMax().ToString(CultureInfo.InvariantCulture);
-        GetNode<Label>("%BaseManaDraw").Text = $"基础补灵 {actor.GetBaseManaDraw()}";
+        // 草稿只改变摆位和占用，角色属性按已保存的状态显示。
+        string Value(string statId) => ((int)actor.Stats.GetReadOnly(statId)).ToString(CultureInfo.InvariantCulture);
+        GetNode<Label>("%Hp").Text = Value("HpMax");
+        GetNode<Label>("%Mp").Text = Value("MpMax");
+        GetNode<Label>("%BaseManaDraw").Text = $"基础补灵 {Value("ManaDrawCost")}";
+        for (int i = 0; i < Primary.Length; i++)
+            GetNode<Label>($"%Value{i / 4 + 1}{i % 4 + 1}").Text = Value(Primary[i].Id);
+        GetNode<Label>("%Affinity").Text = AffinityLine(actor);
+
         usedSp = layout.UsedSp;
         maxSp = layout.SpMax;
         var sp = GetNode<Label>("%Sp");
         sp.Text = $"{usedSp} / {maxSp}";
         sp.AddThemeColorOverride("font_color", usedSp > maxSp ? UiPalette.Get("status.error") : UiPalette.Get("text.primary"));
         spMeter.QueueRedraw();
-        int[] values = [actor.GetQiXue(), actor.GetTiPo(), actor.GetQiGan(), actor.GetLingJi(),
-            actor.GetShenShi(), actor.GetWuXing(), actor.GetJiYuan(), actor.GetMeiLi()];
-        for (int i = 0; i < values.Length; i++)
-            GetNode<Label>($"%Value{i / 4 + 1}{i % 4 + 1}").Text = values[i].ToString(CultureInfo.InvariantCulture);
     }
+
+    internal static string AffinityLine(Npc actor) =>
+        string.Join("　", Affinities.Select(stat => $"{stat.Name} {(int)actor.Stats.GetReadOnly(stat.Id)}"));
+
+    internal static string PrimaryLines(Npc actor) => string.Join("\n", Primary.Chunk(4)
+        .Select(row => string.Join("　", row.Select(stat => $"{stat.Name} {(int)actor.Stats.GetReadOnly(stat.Id)}"))));
 
     private void DrawSp()
     {

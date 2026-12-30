@@ -13,6 +13,10 @@ public static partial class TcaAlignmentTests
     private static void VerifyCatalog(Lua lua, string dataDir)
     {
         VerifyRegisteredLuaExports();
+        lua["package.path"] = Path.Combine(dataDir, "LuaScripts", "?.lua") + ";" + lua["package.path"];
+        lua.DoString("require('TcaAura')");
+        Check(APIMgr.Instance.Get("AddAuraStat") == null && APIMgr.Instance.Get("AddAuraEffect") == null &&
+            lua["AddAuraStat"] is LuaFunction && lua["AddAuraEffect"] is LuaFunction, "TCA 自动合并只由 Lua 素材层提供");
         var triggerIds = VerifyJsonCatalog(Directory.EnumerateFiles(Path.Combine(dataDir, "Trigger"), "*.json"),
             TriggerDefineMgr.Instance.GetAll().Select(entry => entry.ID));
         Check(!triggerIds.Contains("trigger_none") && triggerIds.SetEquals(LuaMgr.HookToEventId.Values),
@@ -59,16 +63,19 @@ public static partial class TcaAlignmentTests
         using var hasKeyword = lua.GetFunction("HasKeyword");
         var probe = new StageCard();
         var query = new APIContext();
+        string[] cardKinds = ["FaBao", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "GongFa", "Item", "Wound"];
         foreach (string id in new[] { "cond_self_has_keyword", "cond_source_has_keyword" })
         {
-            var options = conditions.Single(c => c.ID == id).ParamDefs.Single(p => p.Name == "Keyword").Value;
-            Check(options.Any(v => v.GetString() == "Response") && options.Any(v => v.GetString() == "LianJi"),
-                id + " 提供响应主词和连击附加词");
+            var options = conditions.Single(c => c.ID == id).ParamDefs.Single(p => p.Name == "Keyword");
+            Check(options.Value.Select(v => v.GetString()).SequenceEqual(cardKinds)
+                && options.Labels.Count == cardKinds.Length && options.Labels.All(label => !string.IsNullOrWhiteSpace(label)),
+                id + " 仅提供有显示名称的卡类");
         }
         Check(triggerIds.Contains("OnCardScanned") && !triggerIds.Contains("OnScanEnd"),
             "扫描到卡牌使用独立公开事件，主关键词内部的末格回调仍不参与 TCA 抽取");
-        foreach (var word in conditions.Single(c => c.ID == "cond_self_has_keyword").ParamDefs
-            .Single(p => p.Name == "Keyword").Value.Select(value => value.GetString()!))
+        // 组卡只选卡类，脚本仍可查询发动方式、机制和装备部位。
+        string[] otherKeywords = ["Active", "Passive", "Response", "Amount", "Consume", "Flexible", "LianJi", "Armor", "Shield", "Shoes"];
+        foreach (var word in cardKinds.Concat(otherKeywords))
         {
             var system = CardMgr.Instance.KeywordSystem;
             bool main = GameDataMgr.Instance.Keywords.Get(word).IsMain;
@@ -96,20 +103,24 @@ public static partial class TcaAlignmentTests
             foreach (string file in Directory.GetFiles(directory, "*.lua")) lua.DoString(File.ReadAllText(file));
             foreach (string name in new[] { "CheckContestOutcome", "SelectDirectionalCards", "CountDirectionalCards", "HasDirectionalCard",
                 "WasCardUsedOnSide", "WasCardMovedIntoSide", "GrantFreezeImmunityAura", "SelectNpcs", "SlideCard", "Deploy", "Recall",
-                "ReadStageResource", "ConsumeElementStacks" })
+                "ReadStageResource", "ReadManaUsed", "ConsumeElementStacks", "ScaleIncomingDamage", "AddStatBuff",
+                "CheckResourceBelowHalf", "CreateAuraModifier", "AddModifierStat", "AddModifierEffect", "ApplyAuraModifier" })
             {
-                var inputs = APIMgr.Instance.Get(name).ParamsList.Where(p => p.Name != "Result").Select(p => p.Name);
-                string expected = $"{name} = function(ctx, {string.Join(", ", inputs)})";
+                var inputs = APIMgr.Instance.Get(name).ParamsList.Where(p => p.Name != "Result").Select(p => p.Name).Prepend("ctx");
+                string expected = $"{name} = function({string.Join(", ", inputs)})";
                 Check(Directory.EnumerateFiles(directory, "*.lua").Count(f => File.ReadAllText(f).Contains(expected)) == 1,
                     name + " 导出参数与正式签名同序，含可选参数");
             }
             var ctx = new APIContext { Caster = new StageNpc(0) };
+            using var createModifier = lua.GetFunction("CreateAuraModifier");
+            Check(createModifier.Call(ctx) is [StageNpcModifier { Owner: null }] && ctx.SubmittedAuras == null,
+                "创建返回独立的未提交实例，不提前指定角色");
             using var outcome = lua.GetFunction("CheckContestOutcome");
             using var select = lua.GetFunction("SelectDirectionalCards");
             using var count = lua.GetFunction("CountDirectionalCards");
             using var selectNpcs = lua.GetFunction("SelectNpcs");
             using var slide = lua.GetFunction("SlideCard");
-            Check(outcome.Call(ctx, ctx.Caster, "Win")[0] is false, "生成的条件包装返回实际布尔");
+            Check(outcome.Call(ctx, ctx.Caster, "Win", "Any", "Any")[0] is false, "生成的条件包装返回实际布尔");
             Check(select.Call(ctx, "Right", "Any")[0] is List<StageCard> cards && cards.Count == 0, "方向选区返回卡列表");
             Check(Convert.ToInt32(count.Call(ctx, "Right", "Any")[0]) == 0, "数值条件返回实际整数");
             Check(File.ReadAllText(Path.Combine(directory, "StageCard_Scope.lua")).Contains("SelectNpcs = function(ctx, Domain)")
@@ -154,13 +165,20 @@ public static partial class TcaAlignmentTests
         };
 
         foreach (var (prefix, target, sign, stage, ranges) in cases)
-        foreach (bool once in new[] { false, true })
         {
-            string suffix = once ? "_once" : "";
-            var action = ActionDefineMgr.Instance.Get(prefix + suffix);
-            Check(CallsApi(action, "AddNpcBuff"), prefix + suffix + " 使用通用施加接口");
+            VerifyAction(prefix, target, sign, stage, ranges, false);
+            VerifyAction(prefix + "_once", target, sign, stage, ranges, true);
+        }
+        VerifyAction("action_self_attack_contest_weaken_once", owner, -1, "Contest", attacks, true, 5, "Attack_Changed_Once");
+        VerifyAction("action_target_attack_contest_boost_once", opponent, 1, "Contest", attacks, true);
+
+        void VerifyAction(string actionId, StageNpc target, int sign, string stage, string[] ranges, bool once,
+            int stacks = 2, string? sample = null)
+        {
+            var action = ActionDefineMgr.Instance.Get(actionId);
+            Check(CallsApi(action, "AddNpcBuff"), actionId + " 使用通用施加接口");
             Check(action!.DisplayName.Contains("单次") == once && !action.DisplayName.Contains("下次"),
-                prefix + suffix + " 的时机显示为持续或单次");
+                actionId + " 的时机显示为持续或单次");
             var axes = stage == "Contest" ? "" : "_" + stage;
             var expectedIds = ranges.Select(range => range + axes + "_Changed" + (once ? "_Once" : "")).ToArray();
             var idParam = action.ParamDefs.SingleOrDefault(param => param.Name == "BuffId");
@@ -185,14 +203,23 @@ public static partial class TcaAlignmentTests
                     action.ID + " 候选状态有对应 Lua 回调 " + id);
             }
 
-            string selected = expectedIds[^1];
-            var template = action.LuaTemplate.Replace("{BuffId}", selected).Replace("{Stacks}", "2")
+            if (once && ranges == attacks)
+            {
+                Check(action.ParamDefs.Select(p => p.Name).SequenceEqual(["BuffId", "Stacks"]),
+                    actionId + " 的目标与强化或弱化方向由动作决定");
+                var amounts = action.ParamDefs.Single(p => p.Name == "Stacks").Value;
+                Check(amounts.All(v => v.GetInt32() > 0) && amounts.Any(v => v.GetInt32() == stacks),
+                    actionId + " 提供正数层数选项");
+            }
+
+            string selected = sample ?? expectedIds[^1];
+            var template = action.LuaTemplate.Replace("{BuffId}", selected).Replace("{Stacks}", stacks.ToString())
                 .Replace("{DurationRounds}", "2");
             lua["sampleContext"] = new APIContext { Caster = owner, Scene = owner.Scene };
             lua.DoString("local ctx = sampleContext\n" + template);
             var modifier = target.GetAllModifiers().SingleOrDefault(mod => mod.DefineId == selected);
             var other = target == owner ? opponent : owner;
-            Check(modifier?.CurrentStack == 2 * sign && modifier.HasHook("Modify" + stage)
+            Check(modifier?.CurrentStack == stacks * sign && modifier.HasHook("Modify" + stage)
                 && modifier.Duration == -1 && modifier.RemainingRounds == (once ? null : (int?)2)
                 && other.GetAllModifiers().All(mod => mod.DefineId != selected),
                 action.ID + " 生成 Lua 的挂载目标、层数和时限正确");
@@ -211,7 +238,7 @@ public static partial class TcaAlignmentTests
             ("action_self_mp_recovery_boost", owner, 1, "MpRecovery"),
             ("action_target_mp_recovery_weaken", opponent, -1, "MpRecovery")
         };
-        int[] sustainedRounds = [1, 2, 3];
+        int[] sustainedRounds = [0, 1, 2, 3];
         foreach (var (prefix, target, sign, stage) in cases)
         foreach (bool once in new[] { false, true })
         {
@@ -241,7 +268,7 @@ public static partial class TcaAlignmentTests
                 lua.DoString("local ctx = sampleContext\n" + template);
                 var modifier = target.GetAllModifiers().SingleOrDefault(mod => mod.DefineId == buffId);
                 Check(modifier?.CurrentStack == sign * amount.GetInt32() && modifier.Duration == -1
-                    && modifier.RemainingRounds == (once ? null : (int?)rounds)
+                    && modifier.RemainingRounds == (rounds == 0 ? null : (int?)rounds)
                     && modifier.HasHook("Modify" + stage) && other.GetAllModifiers().All(mod => mod.DefineId != buffId),
                     $"{id} {amount} 点按轮挂载正确");
                 target.RemoveModifier(buffId);
@@ -294,8 +321,13 @@ public static partial class TcaAlignmentTests
             Check(args.Length == 5 && args[3] == "-1" && args[4] is "0" or "{DurationRounds}",
                 id + " 显式使用轮数");
             if (args[4] == "{DurationRounds}")
-                Check(action.ParamDefs.Single(param => param.Name == "DurationRounds").Value
-                    .Select(value => value.GetInt32()).SequenceEqual([1, 2, 3]), id + " 提供三档轮数");
+            {
+                var rounds = action.ParamDefs.Single(param => param.Name == "DurationRounds");
+                Check(rounds.Value.Select(value => value.GetInt32()).SequenceEqual([0, 1, 2, 3])
+                    && rounds.Labels.SequenceEqual(["", "，持续1轮", "，持续2轮", "，持续3轮"])
+                    && rounds.Weight.SequenceEqual([10f, 2f, 1f, 1f]),
+                    id + " 本场持续省略时长，四档按 10、2、1、1 抽取");
+            }
         }
         for (int i = 0; i < args.Length; i++)
         {
@@ -335,7 +367,21 @@ public static partial class TcaAlignmentTests
         lua["sampleContext"] = ctx;
         Check(!Regex.IsMatch(template, @"\{([\p{L}_][\w]*)\}"), id + " Lua 参数已填齐");
         const string setup = "local ctx = sampleContext\nlocal self = {m_Self = templateCard, m_Owner = templateNpc}\n";
-        if (action.Tca.APIType == APIType.Aura && action.Tca.Hook.StartsWith("OnModifierStat", StringComparison.Ordinal))
+        if (action.Tca.APIType == APIType.Aura && action.Tca.Hook == "BuildAura")
+        {
+            ctx.Caster = (StageNpc)lua["templateNpc"];
+            ctx.SourceCard = (StageCard)lua["templateCard"];
+            lua.DoString(setup + template, id);
+            if (id == "aura_modifier_effect")
+                Check(ctx.SubmittedAuras is [var effect] && effect.Owner == ctx.Caster &&
+                    effect.Effects is [("Jin_Changed", 1)],
+                    id + " 在本卡的光环中组装首个持续效果选项");
+            else
+                Check(ctx.SubmittedAuras is [var aura] && aura.Owner == ctx.Caster &&
+                    aura.StatModifiers is [{ Type: ModifierType.Flat }],
+                    id + " 在本卡的同一份光环中组装首个属性选项");
+        }
+        else if (action.Tca.APIType == APIType.Aura && action.Tca.Hook.StartsWith("OnModifierStat", StringComparison.Ordinal))
         {
             // 与战斗中的装备属性查询相同，模板从上下文读取持有者、父卡和原始装备定义。
             ctx.Caster = (StageNpc)lua["templateNpc"];
@@ -355,6 +401,36 @@ public static partial class TcaAlignmentTests
             hit.ElementType = ElementType.Huo;
             lua.DoString(setup + template, id);
             Check(hit.Damage == 6, id + " 不修改其他五行伤害");
+        }
+        else if (action.Tca.APIType == APIType.Aura && action.Tca.Hook == "ModifyDamageIn")
+        {
+            var hit = new DamageInfo { Damage = 5, damageType = DamageType.Da, ElementType = ElementType.Tu };
+            ctx.Set("DamageInfo", hit);
+            using var elements = (LuaTable)lua.DoString("return {}")[0];
+            using var types = (LuaTable)lua.DoString("return {}")[0];
+            foreach (var kind in Enum.GetValues<BaseElementType>()) elements[kind.ToString()] = kind;
+            foreach (var kind in Enum.GetValues<DamageType>()) types[kind.ToString()] = kind;
+            lua["BaseElementType"] = elements;
+            lua["DamageType"] = types;
+            lua.DoString(setup + template, id);
+            Check(hit.Damage == 4, id + " 全伤害抗性每份减一点入伤");
+            foreach (string kind in new[] { "Da", "Tu", "Zhan", "Jin" })
+            {
+                hit.Damage = 5;
+                lua.DoString(setup + action.LuaTemplate.Replace("{Kind}", kind).Replace("{Amount}", "2"), id);
+                Check(hit.Damage == (kind is "Da" or "Tu" ? 3 : 5), id + " 土系打击按指定伤害范围减免 " + kind);
+            }
+        }
+        else if (CallsApi(action, "ScaleIncomingDamage"))
+        {
+            // 即使保留原事件及伤害对象，离开同步派发后也不能再改写这一段。
+            var hit = new DamageInfo { Damage = 7 };
+            ctx.Scene = new CombatStage();
+            ctx.EventName = "OnBeforeDamage";
+            ctx.EventId = 1;
+            ctx.Set("DamageInfo", hit);
+            lua.DoString(setup + template, id);
+            Check(hit.Damage == 7, id + " 不修改已经结束的受伤事件");
         }
         else
         {

@@ -55,6 +55,8 @@ namespace UnityWorld.Tests
             MartialPlacement();
             VitalItemLayouts();
             HealthGameplayTests.Run();
+            // 组织用例会招募一名仙苗，紧接着的奖励用例会重建独立世界。
+            SectTests.Run();
             CultivationRewardTests.Run();
             Console.WriteLine($"TEMPLATE_BACKPACK_TESTS_OK assertions={_assertions}");
         }
@@ -764,6 +766,18 @@ namespace UnityWorld.Tests
             var initial = GlobalSettingMgr.Instance!.GetList("InitialCardIds").EnumerateArray().Select(item => item.GetString()!).ToArray();
             foreach (var definition in NpcDefineMgr.Instance.GetAll())
             {
+                if (definition.IsEmptyLoadout)
+                {
+                    Check(NpcMgr.Instance.Assemble(definition) == null, definition.ID + "空构筑不能作为试战对手");
+                    var actor = NpcMgr.Instance.BirthFixed(definition);
+                    var granted = definition.InitialTraits.SelectMany(id => TraitDefineMgr.Instance.Get(id).Cards);
+                    Check(actor != null && NpcMgr.Instance.GetById(actor.Id) == actor && actor.GetMainGongFa() == null &&
+                        actor.GetFieldIds().Count == 0 && actor.GetReserveIds().Count == 0 && !actor.ValidateBackpackLayout().Success &&
+                        actor.GetAllCards().Select(card => card.DefineId).Order().SequenceEqual(initial.Concat(granted).Order()),
+                        definition.ID + "空构筑按指定身份入世，只领基础卡和特质授卡，不能直接进战");
+                    NpcMgr.Instance.Remove(actor.Id);
+                    continue;
+                }
                 var npc = NpcMgr.Instance.Assemble(definition);
                 var layout = npc.GetBackpackSnapshot().ToLevelDefinition();
                 var expectedLayout = CultivationDefineMgr.Instance.Get(definition.MainGongFaId).GetBackpackDefinition(1);

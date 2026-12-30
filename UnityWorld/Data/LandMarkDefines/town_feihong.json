@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_feihong", "DisplayName": "飞鸿关外市",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "中土归客营"],
+    "Explain": "关外的街道照着中土旧图修，修到城根就断了。门牌却顺着墙一直钉下去。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(5):relic_sealed_pass"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

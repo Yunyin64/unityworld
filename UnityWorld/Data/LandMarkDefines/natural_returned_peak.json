@@ -1,0 +1,10 @@
+[
+  {
+    "ID": "natural_returned_peak", "DisplayName": "归来山",
+    "ImagePath": "landmarks/natural_karst_cave.png", "IsNatural": true, "IsSingleton": true,
+    "Tags": ["妖荒之战", "旧山", "南荒"],
+    "Explain": "榕下人说，荒修死后把整座山还了回来，连山上那一年没收完的稻子也一并还了。",
+    "AuraOffset": {"Jin": 0, "Mu": 2, "Shui": 0, "Huo": 0, "Tu": 4},
+    "InitialPlacement": {"ForcedPositions": [{"Col": 45, "Row": 192}]}
+  }
+]

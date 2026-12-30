@@ -78,11 +78,12 @@ namespace UnityWorld.Core
             MarkDirty();
         }
 
-        /// <summary>移除指定来源的所有修正</summary>
-        public void RemoveModifiersBySource(string sourceId)
+        /// <summary>移除本属性里指定来源的所有修正，返回实际移除的条数。</summary>
+        public int RemoveModifiersBySource(string sourceId)
         {
             int removed = _modifiers.RemoveAll(m => m.SourceId == sourceId);
             if (removed > 0) MarkDirty();
+            return removed;
         }
 
         /// <summary>移除所有修正</summary>

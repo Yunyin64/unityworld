@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "building_river_watch", "DisplayName": "量水楼",
+    "ImagePath": "landmarks/building_old_observatory.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["水文", "交通"],
+    "Explain": "梁柱间挂着几百根长短不同的木尺，背面各写一年水情。",
+    "InitialPlacement": {
+      "PerTileChance": 0.055,
+      "MinSpacing": 12,
+      "LandMarkConditions": ["Near(1):natural_silver_shoal"],
+      "TagConditions": ["No:水系", "No:世界边界"]
+    }
+  }
+]

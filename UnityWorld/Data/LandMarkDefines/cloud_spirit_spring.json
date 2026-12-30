@@ -15,6 +15,12 @@
       "Shui": 1,
       "Huo": 0.5,
       "Tu": 0
+    },
+    "InitialPlacement": {
+      "PerTileChance": 0.075,
+      "MinSpacing": 5,
+      "TerrainConditions": ["barren_mountain", "dry_valley", "volcano", "hill", "red_cliff", "mountain", "gobi", "desert"],
+      "LandMarkConditions": ["Near(3):natural_volcanic_pillar"]
     }
   }
 ]

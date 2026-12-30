@@ -8,15 +8,15 @@ public static partial class SaveMgr
     internal static void ValidateTraining(IReadOnlyDictionary<int, TrainData> rows)
     {
         var world = current!.World;
-        if (!rows.TryGetValue(world.TrainId, out var player) || player.NpcId != world.PlayerId)
-            throw new InvalidDataException($"TrainMgr 培养 {world.TrainId} 与受控修士 {world.PlayerId} 不匹配。");
+        if (world.TrainId is int trainId && (!rows.TryGetValue(trainId, out var selected) || selected.NpcId != world.ActiveNpcId))
+            throw new InvalidDataException($"TrainMgr 培养 {trainId} 与当前修士 {world.ActiveNpcId} 不匹配。");
 
         var actors = new HashSet<int>();
         var issued = world.IssuedIds.ToHashSet();
         foreach (var (id, data) in rows)
         {
             if (!issued.Contains(id) || NpcMgr.Instance.GetById(id) != null || CardMgr.Instance.GetById(id) != null ||
-                !actors.Add(data.NpcId) || NpcMgr.Instance.GetById(data.NpcId) == null)
+                SectMgr.Instance.GetById(id) != null || !actors.Add(data.NpcId) || NpcMgr.Instance.GetById(data.NpcId) == null)
                 throw new InvalidDataException($"TrainMgr 培养 {id} 的编号或所属修士 {data.NpcId} 无效。");
             if (string.IsNullOrWhiteSpace(data.DefineId) || !TrainDefineMgr.Instance.Contains(data.DefineId))
                 throw new InvalidDataException($"TrainMgr 培养 {id} 缺少定义「{data.DefineId}」。");
@@ -43,11 +43,15 @@ public static partial class SaveMgr
     internal static void ValidateStoryQueues(Dictionary<int, SaveModel.NpcStoryRecord> rows, long lastEncounter)
     {
         var encounters = new HashSet<long>();
+        var world = current!.World;
+        var playerSect = SectMgr.Instance.GetById(world.PlayerSectId);
         foreach (var (npcId, row) in rows)
         {
             if (row.Waiting == null)
                 throw new InvalidDataException($"修士 {npcId} 缺少故事队列。");
-            if (npcId == current!.World.PlayerId && (row.Current != null || row.Waiting.Length != 0))
+            // 没有当前绑定时也不能通过退出培养绕过待答检查。其他修士的队列仍照常保存。
+            if ((row.Current != null || row.Waiting.Length != 0) &&
+                (world.ActiveNpcId is int active ? npcId == active : playerSect?.HasMember(npcId) == true))
                 throw new InvalidDataException($"修士 {npcId} 仍有待处理的玩家遭遇。");
 
             void Check(SaveModel.StoryRecord story, bool waiting)

@@ -7,11 +7,12 @@
     "Explain": "检查{Domain}当前是否至少有1层{StatusId}，不消耗层数。",
     "Tags": ["Buff"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Score": [0, 0] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Weight": [2, 1], "Score": [0, 0] },
       {
         "Name": "StatusId", "Type": "String",
         "Value": ["Element_Buff_Jin", "Element_Debuff_Jin", "Element_Buff_Mu", "Element_Debuff_Mu", "Element_Buff_Shui", "Element_Debuff_Shui", "Element_Buff_Huo", "Element_Debuff_Huo", "Element_Buff_Tu", "Element_Debuff_Tu"],
         "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"],
+        "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
         "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
@@ -25,7 +26,7 @@
     "Explain": "检查{Domain}当前是否至少有1层锐意，不消耗层数。",
     "Tags": ["Buff", "金"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Weight": [9, 1], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Jin\") > 0"
   },
@@ -37,7 +38,7 @@
     "Explain": "检查{Domain}当前是否至少有1层出血，不消耗层数。",
     "Tags": ["Buff", "金"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Weight": [1, 9], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Jin\") > 0"
   },
@@ -49,7 +50,7 @@
     "Explain": "检查{Domain}当前是否至少有1层再生，不消耗层数。",
     "Tags": ["Buff", "木"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Weight": [9, 1], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Mu\") > 0"
   },
@@ -61,7 +62,7 @@
     "Explain": "检查{Domain}当前是否至少有1层中毒，不消耗层数。",
     "Tags": ["Buff", "木"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [1, 9], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Mu\") > 0"
   },
@@ -73,7 +74,7 @@
     "Explain": "检查{Domain}当前是否至少有1层浩瀚，不消耗层数。",
     "Tags": ["Buff", "水"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [9, 1], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Shui\") > 0"
   },
@@ -85,7 +86,7 @@
     "Explain": "检查{Domain}当前是否至少有1层寒意，不消耗层数。",
     "Tags": ["Buff", "水"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [1, 9], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Shui\") > 0"
   },
@@ -97,7 +98,7 @@
     "Explain": "检查{Domain}当前是否至少有1层心火，不消耗层数。",
     "Tags": ["Buff", "火"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [9, 1], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Huo\") > 0"
   },
@@ -109,7 +110,7 @@
     "Explain": "检查{Domain}当前是否至少有1层灼烧，不消耗层数。",
     "Tags": ["Buff", "火"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [1, 9], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Huo\") > 0"
   },
@@ -121,7 +122,7 @@
     "Explain": "检查{Domain}当前是否至少有1层载德，不消耗层数。",
     "Tags": ["Buff", "土"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [9, 1], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Buff_Tu\") > 0"
   },
@@ -133,7 +134,7 @@
     "Explain": "检查{Domain}当前是否至少有1层石化，不消耗层数。",
     "Tags": ["Buff", "土"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [1, 9], "Score": [0, 0] }
     ],
     "LuaTemplate": "CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"Element_Debuff_Tu\") > 0"
   },
@@ -160,10 +161,17 @@
           "Element_Buff_Huo",
           "Element_Debuff_Huo",
           "Element_Buff_Tu",
-          "Element_Debuff_Tu"
+          "Element_Debuff_Tu",
+          "Any",
+          "AnyBuff",
+          "AnyDebuff"
         ],
-        "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"],
+        "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化", "任意五行状态", "任意五行增益", "任意五行减益"],
+        "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 10, 5, 5],
         "Score": [
+          0,
+          0,
+          0,
           0,
           0,
           0,
@@ -185,6 +193,7 @@
           "Decrease"
         ],
         "Labels": ["有变化", "增加", "减少"],
+        "Weight": [4, 4, 2],
         "Score": [
           0,
           0,

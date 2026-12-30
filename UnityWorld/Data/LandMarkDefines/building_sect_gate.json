@@ -2,13 +2,11 @@
   {
     "ImagePath": "landmarks/building_sect_gate.png",
     "InitialPlacement": {
-      "ForcedPositions": [],
-      "NeedCount": 100,
-      "MinSpacing": 5,
-      "TerrainConditions": [],
-      "LandMarkConditions": [],
-      "TagConditions": [],
-      "ExtraCondition": ""
+      "MinCount": 16,
+      "MaxCount": 23,
+      "MinSpacing": 14,
+      "TerrainConditions": ["mountain", "forest_mountain", "hill", "plateau", "basin", "bamboo_forest", "forest"],
+      "LandMarkConditions": ["Near(2):natural_leyline_eye"]
     },
     "DrawType": "Icon",
     "IsHide": false,

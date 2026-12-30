@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_huishi", "DisplayName": "回石场",
+    "ImagePath": "landmarks/sword_practice_ground.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "千斤社"],
+    "Explain": "场中压着一块长石，正反两面都是历年搬动它的人留下的手印。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["loess_hill", "hill", "grassland", "barren_mountain"]}
+  }
+]

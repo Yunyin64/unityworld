@@ -1,7 +1,7 @@
 [
   {
     "ID": "cond_self_has_keyword",
-    "Tca": { "APIType": "Condition", "Weight": 1, "Multiplier": 1 },
+    "Tca": { "APIType": "Condition", "Weight": 0, "Multiplier": 1 },
     "DisplayName": "本卡有关键词",
     "Desc": "若本卡有{Keyword}关键词",
     "Explain": "本卡有{Keyword}关键词",
@@ -11,8 +11,10 @@
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes", "Response", "LianJi"], "Labels": ["法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡", "", "", "", "功法", "", "伤势", "", "盾", "Shoes", "响应卡", "连击"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Value": ["FaBao", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "GongFa", "Item", "Wound"],
+        "Labels": ["法宝", "法术", "丹药", "饰品", "材料", "灵石", "招式", "功法", "物品", "伤势"],
+        "Weight": [5, 9, 2, 2, 1, 1, 6, 4, 5, 1],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "HasKeyword(ctx, self.m_Self, \"{Keyword}\")"
@@ -29,8 +31,10 @@
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": ["FaBao", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "Passive", "Amount", "Consume", "Flexible", "GongFa", "Item", "Wound", "Armor", "Shield", "Shoes", "Response", "LianJi"], "Labels": ["法宝", "主动卡", "法术", "丹药", "饰品", "材质", "灵石", "招式", "被动卡", "", "", "", "功法", "", "伤势", "", "盾", "Shoes", "响应卡", "连击"],
-        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        "Value": ["FaBao", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi", "GongFa", "Item", "Wound"],
+        "Labels": ["法宝", "法术", "丹药", "饰品", "材料", "灵石", "招式", "功法", "物品", "伤势"],
+        "Weight": [6, 12, 3, 2, 1, 1, 9, 2, 4, 1],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "ctx.EventSourceCard ~= nil and HasKeyword(ctx, ctx.EventSourceCard, \"{Keyword}\")"

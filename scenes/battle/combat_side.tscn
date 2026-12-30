@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/Backpack.tscn" id="board"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="theme"]
 [ext_resource type="StyleBox" path="res://assets/presentation/ui/preparation_frame.tres" id="frame"]
-[ext_resource type="StyleBox" path="res://assets/presentation/ui/identity.tres" id="paper"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/badge.tres" id="paper"]
 [ext_resource type="Script" path="res://scripts/client/ui/templates/TemplateSpinePreview.cs" id="actor"]
 
 [node name="Side" type="Control"]
@@ -83,7 +83,6 @@ anchor_right = 0.97
 anchor_bottom = 0.305
 alignment = 1
 mouse_filter = 1
-tooltip_text = "战前基础值。功法、装备和状态生效后，以战场数值为准。"
 
 [node name="Hp" type="Label" parent="Resources"]
 layout_mode = 2

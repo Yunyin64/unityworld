@@ -28,16 +28,18 @@ public static partial class TcaAlignmentTests
         CheckShotExchange(lua, ContestType.Block, 7, 0, shield: 1);
         CheckShotExchange(lua, ContestType.Zhan, 7, 5);
         CheckShotExchange(lua, ContestType.SheJi, 5, 5);
-        CheckShotExchange(lua, ContestType.Block, 7, 0, reverseSides: true);
+        CheckShotExchange(lua, ContestType.Block, 7, 5, shotFirst: true);
         CheckShotExchange(lua, ContestType.Parry, 7, 0, recording: false);
 
-        foreach (bool cancelMelee in new[] { false, true })
+        // 斩已待发。格先扫到时可以接箭，箭先扫到时只能由随后入槽的格接斩。
+        // 另验上一批取消斩与格的配对，仍在队首的格应当能接下一批的箭。
+        foreach (var (guardFirst, cancelMelee) in new[] { (false, false), (true, false), (true, true) })
         {
-            var source = BackpackModelTests.CreateNpc();
-            var target = BackpackModelTests.CreateNpc();
+            var (first, second) = CreateScanPair();
+            var (source, target) = guardFirst ? (second, first) : (first, second);
             var attack = BackpackModelTests.Place(source, "bp_attack", 1, 0);
             var arrow = BackpackModelTests.Place(source, "card_huo_shot", 1, 1);
-            var guard = BackpackModelTests.Place(target, "bp_guard", 1, 1);
+            var guard = BackpackModelTests.Place(target, "bp_guard", 1, cancelMelee ? 0 : 1);
             var scene = StartContestScene(source, target);
             var shooter = scene.GetCombatants()[source.Id];
             var defender = scene.GetCombatants()[target.Id];
@@ -56,16 +58,18 @@ public static partial class TcaAlignmentTests
             EventMgr.Instance.RegisterEvent("shot-priority", "OnContestOverflow", ScopeKey.Global, result);
             try
             {
-                LightContest(shooter, attack);
+                var slash = LightContest(shooter, attack);
                 LightContest(shooter, arrow);
                 LightContest(defender, guard);
                 ScanContestRows(scene, shooter, defender);
+                Check(shooter.PendingSlot?.SourceCard == slash && defender.PendingSlot?.SourceCard == (cancelMelee ? block : null),
+                    "首批斩待发，取消过配对的格也留在队首");
                 ScanContestRows(scene, shooter, defender);
                 int bonus = defender.GetAllModifiers().Single(m => m.DefineId == "Attack_Changed_Once").CurrentStack;
-                Check(block.ApplyCount == 1 && defender.GetHp() == hp - (cancelMelee ? 0 : 5) &&
-                    bonus == (cancelMelee ? 2 : 1) && contested == (cancelMelee ? "SheJi" : "Zhan") &&
-                    (shooter.PendingSlot != null) == cancelMelee,
-                    "武招优先。取消斩对格后，箭与同一格正式拼点，斩仍保留");
+                Check(block.ApplyCount == 1 && defender.GetHp() == hp - (guardFirst ? 0 : 5) &&
+                    bonus == (guardFirst ? 2 : 1) && contested == (guardFirst ? "SheJi" : "Zhan") &&
+                    shooter.PendingSlot?.SourceCard == (guardFirst ? slash : null),
+                    "先格后箭时格接箭、旧斩保留，先箭后格时箭直击、格接旧斩");
                 var facts = scene.ReadPresentationEvents();
                 Check(facts.Count(f => f.Contest != null) == 1 &&
                     facts.All(f => f.Pending == null || f.Card.Id != arrow.Id),
@@ -98,16 +102,22 @@ public static partial class TcaAlignmentTests
         Console.WriteLine("SHOT_CONTEST_SCHEDULING_OK");
     }
 
-    // 40 Tick 是扩圈方末批，也是逐列方第 4 列。先处理旧斩与格，再交接新刺。
-    private static void CheckDoubleHit(Lua lua, ContestType? defense, int first, int second)
+    // 同批按实例号升序扫描，与建角、分队、Charge 的调用顺序无关。
+    private static (Npc First, Npc Second) CreateScanPair()
     {
         var a = BackpackModelTests.CreateNpc();
         var b = BackpackModelTests.CreateNpc();
-        var arrow = BackpackModelTests.Place(a, "card_huo_shot", 1, 0);
-        var guard = BackpackModelTests.Place(b, "bp_guard", 1, 0);
-        var scene = StartContestScene(a, b);
-        var shooter = scene.GetCombatants()[a.Id];
-        var defender = scene.GetCombatants()[b.Id];
+        return a.Id < b.Id ? (a, b) : (b, a);
+    }
+
+    private static void CheckDoubleHit(Lua lua, ContestType? defense, int first, int second)
+    {
+        var (target, source) = CreateScanPair();
+        var arrow = BackpackModelTests.Place(source, "card_huo_shot", 1, 0);
+        var guard = BackpackModelTests.Place(target, "bp_guard", 1, 0);
+        var scene = StartContestScene(source, target);
+        var shooter = scene.GetCombatants()[source.Id];
+        var defender = scene.GetCombatants()[target.Id];
         var shot = LightContest(shooter, arrow);
         shot.AddKeyword("LianJi");
         if (defense.HasValue)
@@ -142,6 +152,7 @@ public static partial class TcaAlignmentTests
         }
     }
 
+    // 40 Tick 是扩圈方末批，也是逐列方第 4 列。先处理旧斩与格，再交接新刺。
     private static void CheckMixedBatches(Lua lua, bool cancel)
     {
         var a = BackpackModelTests.CreateNpc(5, 5, mode: BackpackScanMode.Outward, mainCell: new(2, 2));
@@ -220,12 +231,10 @@ public static partial class TcaAlignmentTests
     }
 
     private static void CheckShotExchange(Lua lua, ContestType type, int value, int hpDamage,
-        int deflection = 0, bool cancel = false, int shield = 0, bool reverseSides = false, bool recording = true)
+        int deflection = 0, bool cancel = false, int shield = 0, bool shotFirst = false, bool recording = true)
     {
-        var first = BackpackModelTests.CreateNpc();
-        var second = BackpackModelTests.CreateNpc();
-        var source = reverseSides ? second : first;
-        var target = reverseSides ? first : second;
+        var (first, second) = CreateScanPair();
+        var (source, target) = shotFirst ? (first, second) : (second, first);
         var arrow = BackpackModelTests.Place(source, "card_huo_shot", 1, 0);
         var response = BackpackModelTests.Place(target, "bp_guard", 1, 0);
         var scene = StartContestScene(first, second, recording);
@@ -236,7 +245,9 @@ public static partial class TcaAlignmentTests
         LightContest(defender, response);
         if (deflection > 0) defender.AddModifier("Deflection", deflection);
         if (shield > 0) defender.ChangeShield(shield);
-        bool intercepted = !cancel && value >= 5 && type is ContestType.Parry or ContestType.Block or ContestType.Dodge;
+        bool candidate = !shotFirst && type is ContestType.Parry or ContestType.Block or ContestType.Dodge;
+        bool paired = candidate && !cancel;
+        bool intercepted = paired && value >= 5;
         if (intercepted) shooter.AddModifier("SheJi_DamageOut_Changed_Once", 3);
         int hp = defender.GetHp();
         int attempts = 0;
@@ -273,20 +284,20 @@ public static partial class TcaAlignmentTests
         try
         {
             ScanContestRows(scene, shooter, defender);
-            bool paired = !cancel && type is ContestType.Parry or ContestType.Block or ContestType.Dodge;
             bool draw = paired && value == 5;
             Check(straights == (paired ? 0 : 1), "只有未正式配对的射击触发一次直击");
-            Check(attempts == 1 && formal == (paired ? 1 : 0) && attacks == (draw ? 0 : 1) &&
-                defends == (paired && !draw ? 1 : 0), $"尝试、正式结果、攻防广播次数 {type}/{value}/{cancel}");
+            Check(attempts == (candidate ? 1 : 0) && formal == (paired ? 1 : 0) && attacks == (draw ? 0 : 1) &&
+                defends == (paired && !draw ? 1 : 0), $"只对开火时的防招尝试配对，核对攻防广播 {type}/{value}/{cancel}/{shotFirst}");
             Check(defender.GetHp() == hp - hpDamage && shotCard.UseCount == 1 && shotCard.ApplyCount == 1,
                 $"射击伤害与单次生效 {type}/{value}/{cancel}");
-            bool stays = cancel || type == ContestType.Zhan;
-            Check((defender.PendingSlot != null) == stays && responseCard.ApplyCount == (stays ? 0 : 1),
-                "候选取消保留防招，武招不因射击出槽");
+            bool stays = !paired && type != ContestType.SheJi;
+            Check(defender.PendingSlot?.SourceCard == (stays ? responseCard : null) &&
+                responseCard.ApplyCount == (stays ? 0 : 1) && shooter.PendingSlot == null,
+                "取消配对、晚到的防招和已有攻击留在原处，互射不入槽");
             if (type == ContestType.Parry && value > 5 && paired)
                 Check(defender.GetAllModifiers().Single(m => m.DefineId == "Attack_Changed_Once").CurrentStack ==
                     value - (5 - deflection), "格复用胜差强化");
-            if (type == ContestType.Dodge && value > 5)
+            if (type == ContestType.Dodge && value > 5 && paired)
                 Check(defender.Backpack.ScanProgress == 2, "闪胜出给予 2 基准 Tick");
             if (deflection > 0)
                 Check(defender.GetAllModifiers().Any(m => m.DefineId == "Deflection") == cancel, "卸力仅由获准的正式拼点消费");
@@ -341,8 +352,8 @@ public static partial class TcaAlignmentTests
 
     private static void CheckDefensiveFollowup(Lua lua, bool enemyShot)
     {
-        var first = BackpackModelTests.CreateNpc();
-        var second = BackpackModelTests.CreateNpc();
+        // 先把新格排在旧斩后面，敌箭不得越过队首找到这张格。
+        var (first, second) = CreateScanPair();
         var attack = BackpackModelTests.Place(first, "bp_attack", 1, 0);
         var guard = BackpackModelTests.Place(first, "bp_guard", 1, 1);
         var enemy = BackpackModelTests.Place(second, enemyShot ? "card_huo_shot" : "bp_guard", 1, 1);
@@ -500,13 +511,14 @@ public static partial class TcaAlignmentTests
 
     private static void CheckTwoArrowsOneGuard(Lua lua)
     {
-        var first = BackpackModelTests.CreateNpc();
-        var second = BackpackModelTests.CreateNpc();
-        var target = BackpackModelTests.CreateNpc();
+        var order = Enumerable.Range(0, 3).Select(_ => BackpackModelTests.CreateNpc()).OrderBy(npc => npc.Id).ToArray();
+        var target = order[0];
+        var first = order[1];
+        var second = order[2];
         var firstShot = BackpackModelTests.Place(first, "card_huo_shot", 1, 0);
         var secondShot = BackpackModelTests.Place(second, "card_huo_shot", 1, 0);
         var defense = BackpackModelTests.Place(target, "bp_guard", 1, 0);
-        foreach (var npc in new[] { first, second, target })
+        foreach (var npc in order)
             npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "shot-scheduling-test"));
         var scene = new CombatStage();
         scene.Init(7453, [(first, CombatTeam.TeamA), (second, CombatTeam.TeamA), (target, CombatTeam.TeamB)], 100);
@@ -527,8 +539,9 @@ public static partial class TcaAlignmentTests
             var facts = scene.ReadPresentationEvents();
             Check(guard.ApplyCount == 1 && defender.GetHp() == hp - 5 &&
                 facts.Count(f => f.Contest != null) == 1 &&
+                facts.Single(f => f.Damage != null).Damage!.SourceCard.Id == secondShot.Id &&
                 facts.Count(f => f.Pending?.Entered == false && f.Card.Id == guard.Id) == 1,
-                "同批两箭只消耗一次防招，后续箭按全额入伤");
+                "同批先格后两箭，首箭消耗防招，第二箭按全额入伤");
         }
         finally { scene.Cleanup(); }
     }
@@ -577,16 +590,16 @@ public static partial class TcaAlignmentTests
 
     private static void CheckWeakShotTiming(Lua lua, bool early)
     {
-        var first = BackpackModelTests.CreateNpc();
-        var second = BackpackModelTests.CreateNpc();
-        var attack = BackpackModelTests.Place(first, "bp_attack", 1, early ? 1 : 0);
-        var arrow = BackpackModelTests.Place(first, "card_huo_shot", 1, early ? 0 : 1);
-        var dodge = BackpackModelTests.Place(second, "bp_guard", 1, early ? 0 : 1);
-        var scene = StartContestScene(first, second);
+        // 防方始终在第一行先出闪，只调换攻方两张卡的位置。
+        var (target, source) = CreateScanPair();
+        var attack = BackpackModelTests.Place(source, "bp_attack", 1, early ? 1 : 0);
+        var arrow = BackpackModelTests.Place(source, "card_huo_shot", 1, early ? 0 : 1);
+        var dodge = BackpackModelTests.Place(target, "bp_guard", 1, 0);
+        var scene = StartContestScene(source, target);
         try
         {
-            var shooter = scene.GetCombatants()[first.Id];
-            var defender = scene.GetCombatants()[second.Id];
+            var shooter = scene.GetCombatants()[source.Id];
+            var defender = scene.GetCombatants()[target.Id];
             LightContest(shooter, attack);
             LightContest(shooter, arrow);
             ConfigureContest(lua, defender, dodge, ContestType.Dodge, 7);
@@ -598,7 +611,7 @@ public static partial class TcaAlignmentTests
             var exchange = facts.Single(f => f.Contest != null).Contest!;
             Check(defender.GetHp() == hp - (early ? 6 : 5) &&
                 new[] { exchange.Left, exchange.Right }.Any(side => side.ContestType == (early ? "SheJi" : "Zhan")),
-                "提前一行的弱箭能消耗闪，同批出箭则由武招先接");
+                "先出弱箭可消耗闪再让斩直击，先出斩则由闪接斩、后箭直击");
             Console.WriteLine($"SHOT_PRIORITY_TRACE seed=7453 early={early} hpDamage={hp - defender.GetHp()}");
         }
         finally { scene.Cleanup(); }

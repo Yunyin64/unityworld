@@ -19,6 +19,7 @@
           "Tu"
         ],
         "Labels": ["任意", "金", "木", "水", "火", "土"],
+        "Weight": [5, 1, 1, 1, 1, 1],
         "Score": [
           0,
           0,
@@ -31,22 +32,10 @@
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": [
-          "Any",
-          "FaBao",
-          "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone",
-          "ZhaoShi",
-          "Passive", "Response"
-        ],
-        "Labels": ["卡牌", "法宝卡", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "招式卡", "被动卡", "响应卡"],
-        "Score": [
-          0, 0, 0, 0, 0, 0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Value": ["Any", "FaBao", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi"],
+        "Labels": ["卡牌", "法宝卡", "法术卡", "丹药卡", "饰品卡", "材料卡", "灵石卡", "招式卡"],
+        "Weight": [13, 6, 8, 3, 1, 1, 1, 6],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0]
       },
       {
         "Name": "OnlyFull",
@@ -56,6 +45,7 @@
           true
         ],
         "Labels": ["", "且充满"],
+        "Weight": [3, 2],
         "Score": [
           0,
           0
@@ -97,6 +87,7 @@
           "Tu"
         ],
         "Labels": ["灵元总数", "灵元种类数", "金灵元数量", "木灵元数量", "水灵元数量", "火灵元数量", "土灵元数量"],
+        "Weight": [10, 5, 1, 1, 1, 1, 1],
         "Score": [
           0,
           0,
@@ -115,6 +106,7 @@
           2,
           3
         ],
+        "Weight": [5, 3, 1],
         "Score": [
           0,
           0,
@@ -131,8 +123,8 @@
     "Desc": "若至少有{Minimum}{ManaElement}灵元",
     "Explain": "若背包格上至少有{Minimum}个{ManaElement}灵元",
     "ParamDefs": [
-      { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"] },
-      { "Name": "Minimum", "Type": "Int", "Value": [1, 2, 3, 4] }
+      { "Name": "ManaElement", "Type": "String", "Value": ["Huo", "Jin", "Mu", "Shui", "Tu"], "Labels": ["火", "金", "木", "水", "土"], "Weight": [1, 1, 1, 1, 1] },
+      { "Name": "Minimum", "Type": "Int", "Value": [1, 2, 3, 4], "Weight": [8, 4, 2, 1] }
     ],
     "LuaTemplate": "CountBackpackMana(ctx, \"{ManaElement}\") >= {Minimum}"
   }

@@ -171,6 +171,11 @@ namespace UnityWorld.Game.Domain
         public static void GiveGongFa(StoryContext ctx) =>
             CultivationMgr.Instance.AddCultivation(ctx.Subject, ctx.GetValue("GongFaId"), currentPoint: 0);
 
+        /// <summary>将法宝卡与器形一同交给本次修士，放入装备格时再生成招式。</summary>
+        [APIFunc("GiveEquip", APIType.Action, "授予一件未装配的法宝", Scope.Npc, "CardDefineId:String", "EquipDefineId:String")]
+        public static void GiveEquip(StoryContext ctx) =>
+            ctx.Subject.GainEquip(ctx.GetValue("CardDefineId"), ctx.GetValue("EquipDefineId"));
+
         // ── 事件广播 ─────────────────────────────────────────
 
         /// <summary>通过EventMgr广播事件。参数：EventName(String)</summary>

@@ -1,0 +1,15 @@
+[
+  {
+    "ID": "natural_thunder_scar", "DisplayName": "雷犁沟",
+    "ImagePath": "landmarks/natural_karst_cave.png", "IsNatural": true, "IsSingleton": false,
+    "Tags": ["雷迹", "奇观"],
+    "Explain": "雷沿竹根走过，劈出一道焦沟。沟中每一茬新笋都朝着同一个方向长。",
+    "AuraOffset": {"Jin": 1, "Mu": 1, "Shui": 0, "Huo": 1, "Tu": 0},
+    "InitialPlacement": {
+      "PerTileChance": 0.14,
+      "MinSpacing": 7,
+      "TerrainConditions": ["forest", "bamboo_forest", "forest_mountain", "karst"],
+      "LandMarkConditions": ["Near(2):thunder_bamboo_grove"]
+    }
+  }
+]

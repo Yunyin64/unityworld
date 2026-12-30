@@ -48,6 +48,7 @@ namespace UnityWorld.Game.Domain
 
             int before = ShieldValue;
             ApplyShieldChange(val);
+            Scene?.RecordChange(this, "Shield", before, ShieldValue);
             DispatchShieldExhausted(before, ShieldValue, "Effect", source, sourceCard);
         }
 
@@ -91,13 +92,32 @@ namespace UnityWorld.Game.Domain
             Hp = GetHpMax();
             Mp = GetMpMax();
             Log($"NPC {GetName()}, HP={Hp}/{GetHpMax()}, MP={Mp}/{GetMpMax()}, SP={GetSp()}/{GetSpMax()}");
+            Scene?.RecordLimits(this);
+            Scene?.RecordEquipment(this);
+        }
+
+        // 命中由 DamageResolved 一次交付扣血与吸盾。治疗、归零恢复、截断独立交付。
+        private void SetHP(int value, bool hit = false)
+        {
+            if (!hit) Scene?.RecordChange(this, nameof(Hp), Hp, value);
+            Hp = value;
+        }
+
+        private void SetMP(int value)
+        {
+            Scene?.RecordChange(this, nameof(Mp), Mp, value);
+            Mp = value;
         }
 
         // 上限提高不赠送资源。只有结算阶段截断溢出，界面读取不改变局内状态。
         internal void ClampResources()
         {
-            Hp = Math.Min(Hp, GetHpMax());
-            Mp = Math.Min(Mp, GetMpMax());
+            int hpMax = GetHpMax();
+            Scene?.RecordLimit(this, "HpMax", hpMax);
+            SetHP(Math.Min(Hp, hpMax));
+            int mpMax = GetMpMax();
+            Scene?.RecordLimit(this, "MpMax", mpMax);
+            SetMP(Math.Min(Mp, mpMax));
         }
 
         // ── 招式轮转 ──────────────────────────────────────────

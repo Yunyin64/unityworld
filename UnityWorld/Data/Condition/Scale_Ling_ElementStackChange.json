@@ -1,0 +1,21 @@
+[
+  {
+    "ID": "scale_element_stack_change",
+    "Tca": { "APIType": "Scale", "Weight": 0, "RequiresEvent": "Any", "AllowedHooks": ["OnElementStackChanged"], "Multiplier": 1.5 },
+    "DisplayName": "按五行状态变化层数缩放",
+    "Desc": "若{StatusId}的层数{Change}，每变化{Step}层{Limit}则",
+    "Explain": "只计算本次符合筛选的实际变化量。一次移除3层按3层计算，增加和减少都取正数。",
+    "ParamDefs": [
+      {
+        "Name": "StatusId", "Type": "String",
+        "Value": ["Element_Buff_Jin", "Element_Debuff_Jin", "Element_Buff_Mu", "Element_Debuff_Mu", "Element_Buff_Shui", "Element_Debuff_Shui", "Element_Buff_Huo", "Element_Debuff_Huo", "Element_Buff_Tu", "Element_Debuff_Tu", "Any", "AnyBuff", "AnyDebuff"],
+        "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化", "任意五行状态", "任意五行增益", "任意五行减益"],
+        "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 10, 5, 5]
+      },
+      { "Name": "Change", "Type": "String", "Value": ["Any", "Increase", "Decrease"], "Labels": ["有变化", "增加", "减少"], "Weight": [5, 3, 2] },
+      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10], "Weight": [24, 5, 3, 1, 1, 1] },
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""], "Weight": [1, 1, 1, 1, 1, 1, 24] }
+    ],
+    "LuaTemplate": "(CheckElementStackChange(ctx, \"{StatusId}\", \"{Change}\") and math.min(math.floor(math.abs(ctx:GetObject(\"Delta\")) / {Step}), {Limit} == 99 and math.huge or {Limit}) or 0)"
+  }
+]

@@ -143,7 +143,7 @@ internal partial class RecruitmentSlot : Button
             DrawTextureRect(GameBootstrap.Assets.UiImage("recruitment.target"),
                 new Rect2(ground - size / 2, size), false, new Color(tint, .8f));
         }
-        var line = new Color(selected ? gold : UiPalette.Get("text.secondary"), selected ? .98f : .40f);
+        var line = new Color(selected ? gold : UiPalette.Get("recruit.divider"), selected ? .98f : .40f);
         float y = platform + 3;
         separator.ModulateColor = line;
         DrawStyleBox(separator, new Rect2(10, y - 1, cx - 21, 2));

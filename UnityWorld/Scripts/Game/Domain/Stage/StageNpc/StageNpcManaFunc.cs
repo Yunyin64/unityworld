@@ -20,6 +20,8 @@ namespace UnityWorld.Game.Domain
         {
             if (!IsActive) return;
             Scene.TriggerEvent("OnBaseManaDraw", new APIContext { Caster = this, Scene = Scene });
+            // 轮首回复可能已经跨过光环阈值。确定计划量后，本次支付不再改写它。
+            Scene.RefreshAuras();
             DrawMana((int)GetStat("ManaDrawCost"), true);
         }
 
@@ -40,8 +42,7 @@ namespace UnityWorld.Game.Domain
             {
                 actual = PlaceManaInEmptyCells(empty, actual, ElementType.None);
                 ChangeMP(-actual);
-                // 同一 Tick 可能又回蓝，回放只显示本次补灵实扣的 MP。
-                if (actual > 0) Scene.RecordPresentation(StagePresentationKind.ManaDrawPaid, this, manaDrawMp: actual);
+                if (actual > 0) Scene.RecordManaDraw(this, actual);
             }
             if (exhausted) AddWound(ManaExhaustionWoundId);
             Log($"补灵 计划={planned} 空格={emptyCount} 应补={due} 支付前MP={available} 实际={actual} MP成本={actual} 剩余MP={Mp} 耗尽伤口={exhausted}");
@@ -54,7 +55,22 @@ namespace UnityWorld.Game.Domain
             if (!IsActive || Scene == null || amount <= 0 || (!element.IsBasic && !element.Equals(ElementType.None)))
                 return 0;
 
+            return GenerateMana(Backpack.EmptyCells(), element, amount, sourceCard);
+        }
+
+        // 每个接收者在落格前选一次颜色。枚举五行而非已有灵元，缺色才能以 0 枚参与比较。
+        internal int GenerateManaByCount(bool least, int amount, StageCard? sourceCard)
+        {
             var empty = Backpack.EmptyCells();
+            if (empty.Count == 0) return 0;
+            var groups = ElementType.GeneratingCycle.GroupBy(GetManaCount).OrderBy(group => group.Key);
+            var tied = (least ? groups.First() : groups.Last()).ToArray();
+            var element = tied.Length == 1 ? tied[0] : tied[Scene.Soul.Random(0, tied.Length)];
+            return GenerateMana(empty, element, amount, sourceCard);
+        }
+
+        private int GenerateMana(List<BackpackCell> empty, ElementType element, int amount, StageCard? sourceCard)
+        {
             int actual = Math.Min(amount, empty.Count);
             var placements = new List<string>(actual);
             if (actual > 0) actual = PlaceManaInEmptyCells(empty, actual, element, placements);
@@ -111,7 +127,7 @@ namespace UnityWorld.Game.Domain
 
         // 字典支付签名保留并拒绝；Convert/ReduceMana API直接操作背包格实体。
         /// <summary>统计盘面上尚未分配的指定元素灵元</summary>
-        public int GetManaCount(ElementType element) => Backpack.Mana.Values.Count(e => e.Equals(element));
+        public int GetManaCount(ElementType element) => Backpack?.Mana.Values.Count(e => e.Equals(element)) ?? 0;
         /// <summary>列出盘面上未分配的灵元元素种类</summary>
         public IEnumerable<ElementType> GetUnassignedElements() => Backpack.Mana.Values.Distinct().ToArray();
 
@@ -146,7 +162,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>调整蓝条并派发蓝条变化事件</summary>
         private void ChangeMP(int amount)
         {
-            Mp += amount;
+            SetMP(Mp + amount);
             if (amount != 0) Scene?.MarkPresentationEffect();
             var ctx = new APIContext { Caster = this, Scene = Scene };
             ctx.Set("Before", Mp - amount);

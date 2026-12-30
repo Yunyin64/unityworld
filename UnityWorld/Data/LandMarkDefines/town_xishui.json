@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_xishui", "DisplayName": "洗髓峡",
+    "ImagePath": "landmarks/natural_stone_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "倒悬武院"],
+    "Explain": "岩壁凿满浅窝，谷底铺着厚厚的旧棉被。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(6):natural_stone_gate"]}
+  }
+]

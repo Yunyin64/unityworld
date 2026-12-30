@@ -17,6 +17,7 @@ internal sealed class ObserverActorPanel
     private readonly ScrollContainer _buffScroll;
     private readonly Label[] _values;
     private readonly TextureRect portrait;
+    private readonly ObserverArtCatalog art;
     private readonly Texture2D? malePortrait, femalePortrait, fixturePortrait;
     private readonly Dictionary<long, (TextureRect Icon, Label Stacks, BuffSnapshot Buff)> _buffRows = new();
     private IReadOnlyList<BuffSnapshot> _buffs = System.Array.Empty<BuffSnapshot>();
@@ -24,8 +25,10 @@ internal sealed class ObserverActorPanel
     internal TextureRect Image { get; }
     internal ObserverManaDrawText DrawCost { get; }
 
-    public ObserverActorPanel(ObserverDuelActor actor, Control stats, Texture2D? malePortrait, Texture2D? femalePortrait)
+    public ObserverActorPanel(ObserverDuelActor actor, Control stats, Texture2D? malePortrait, Texture2D? femalePortrait,
+        ObserverArtCatalog art)
     {
+        this.art = art;
         _actor = actor;
         PreferredLeft = actor.OffsetLeft;
         ActorSize = actor.Size;
@@ -107,7 +110,8 @@ internal sealed class ObserverActorPanel
                     CustomMinimumSize = new Vector2(34, 34),
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                     StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                    Texture = ObserverArtCatalog.Buff(buff.DefineId, buffIcons),
+                    Texture = buff.SourceCardId.HasValue ? art.Card(buff.SourceCardDefineId)
+                        : ObserverArtCatalog.Buff(buff.DefineId, buffIcons),
                     MouseFilter = Control.MouseFilterEnum.Stop
                 };
                 // 角标只负责显示。指针移到数字上时，仍由同一个图标接收悬停。
@@ -123,6 +127,14 @@ internal sealed class ObserverActorPanel
                 stacks.AddThemeColorOverride("font_outline_color", UiPalette.Get("battle.outline"));
                 stacks.AddThemeConstantOverride("outline_size", 5);
                 icon.AddChild(stacks);
+                if (icon.Texture == null && buff.SourceCardId.HasValue)
+                {
+                    // 共用卡面的光环用卡名缩写标识，悬停时展示原名和来源。
+                    stacks.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+                    stacks.HorizontalAlignment = HorizontalAlignment.Center;
+                    stacks.VerticalAlignment = VerticalAlignment.Center;
+                    stacks.Text = buff.Name[..System.Math.Min(2, buff.Name.Length)];
+                }
                 row = (icon, stacks, buff);
                 icon.MouseEntered += () => ShowBuff(key);
                 icon.MouseExited += () => DetailTips.Hide(icon);
@@ -130,8 +142,9 @@ internal sealed class ObserverActorPanel
             }
             _buffRows[key] = (row.Icon, row.Stacks, buff);
             _buffList.MoveChild(row.Icon, index++);
-            row.Stacks.Visible = buff.Stacks != 1;
-            row.Stacks.Text = row.Stacks.Visible ? buff.Stacks.ToString() : "";
+            if (!buff.SourceCardId.HasValue)
+                row.Stacks.Text = buff.Stacks != 1 ? buff.Stacks.ToString() : "";
+            row.Stacks.Visible = row.Stacks.Text.Length != 0;
             if (row.Icon.GetViewport().GuiGetHoveredControl() == row.Icon) ShowBuff(key);
         }
     }
@@ -171,6 +184,12 @@ internal sealed class ObserverActorPanel
     {
         if (!_buffRows.TryGetValue(key, out var row)) return;
         var buff = row.Buff;
+        if (buff.SourceCardId is int cardId)
+        {
+            string effect = $"{buff.Desc}\n光环来源  {buff.Name} #{cardId}　作用于  {_name.Text}";
+            DetailTips.ShowBuff(row.Icon, key.ToString(), buff.Name, effect, row.Icon.Texture);
+            return;
+        }
         var title = string.IsNullOrWhiteSpace(buff.Name) || buff.Name == buff.DefineId ? "状态" : buff.Name;
         // 带符号的修正直接显示在效果上，不把负数写成「×-5」。
         if (!buff.Desc.Contains("{SignedStacks}")) title += $" ×{buff.Stacks}";

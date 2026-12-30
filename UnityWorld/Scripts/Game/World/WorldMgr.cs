@@ -38,8 +38,9 @@ namespace UnityWorld.Game.World
             while (steps.MoveNext()) { }
         }
 
-        /// <summary>保存当前世界和受控修士的培养。新建档时传入 overwrite: false，拒绝覆盖同名档。</summary>
-        public static void Save(string directory, string slot, int playerId, int trainId, bool overwrite = true)
+        /// <summary>保存世界与玩家组织，可指定当前成员和培养。新建档时传入 overwrite: false，拒绝覆盖同名档。</summary>
+        public static void Save(string directory, string slot, int playerSectId, int? activeNpcId = null,
+            int? trainId = null, bool overwrite = true)
         {
             BeginSaveOrLoad();
             try
@@ -55,7 +56,8 @@ namespace UnityWorld.Game.World
                         CurrentTick = WorldTime.CurrentTick,
                         DeltaTime = WorldTime.DeltaTime,
                         TotalTime = WorldTime.TotalTime,
-                        PlayerId = playerId,
+                        PlayerSectId = playerSectId,
+                        ActiveNpcId = activeNpcId,
                         TrainId = trainId
                     }
                 };
@@ -259,6 +261,7 @@ namespace UnityWorld.Game.World
             _domains.Add(new StatMgr(seed));
             _domains.Add(new TraitMgr());
             _domains.Add(new NpcMgr(seed));
+            _domains.Add(new SectMgr(seed));
             _domains.Add(new TileMgr());
             _domains.Add(new RegionMgr());
             var landMarks = new LandMarkMgr();

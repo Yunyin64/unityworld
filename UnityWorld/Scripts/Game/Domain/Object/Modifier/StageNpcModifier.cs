@@ -7,10 +7,12 @@ namespace UnityWorld.Game.Domain
     /// <summary>
     /// 局内角色的临时修正，按本场的 Tick 和持有者轮次更新。
     /// </summary>
-    public class StageNpcModifier : IModifierBase,IFormDefine<StageNpcModifierDefine>,ILuaBindable,IStageEntity
+    public partial class StageNpcModifier : IModifierBase,IFormDefine<StageNpcModifierDefine>,ILuaBindable,IStageEntity
     {
         /// <summary>战斗状态实例编号</summary>
         public string Id { get  ; set  ; }
+        /// <summary>本场状态实例的观察编号，不占用实体、事件或随机序号。</summary>
+        public long ObservationId { get; internal set; }
         /// <summary>战斗状态配置编号</summary>
         public string DefineId { get  ; set  ; }
         /// <summary>状态显示名</summary>
@@ -21,11 +23,11 @@ namespace UnityWorld.Game.Domain
         public string SourceId { get  ; set  ; }
         /// <summary>配置的时步持续量</summary>
         public float Duration { get  ; set  ; }
-        /// <summary>扣除已过时步的剩余时长</summary>
+        /// <summary>刷新只重置本次持续时间。没有时限的状态保留原时长标记。</summary>
         public float RemainingTime
         {
-            get => Duration - Ticks["Main"];
-            set => Ticks["Main"] = Duration - value;
+            get => Duration > 0 ? (float)(Duration - Ticks["Duration"]) : Duration;
+            set => Ticks["Duration"] = Duration - value;
         }
         /// <summary>状态脚本的 Lua 环境</summary>
         public LuaTable env { get  ; set  ; }
@@ -47,7 +49,12 @@ namespace UnityWorld.Game.Domain
         internal bool Consumed { get; private set; }
 
         /// <summary>Lua 在匹配的 Modify 回调里消费自身。实例立即失效，本轮回调结束后执行 OnRemove。</summary>
-        public void Consume() => Consumed = true;
+        public void Consume()
+        {
+            if (SourceCard != null) return;
+            Consumed = true;
+            Owner?.Scene?.RecordBuff(this);
+        }
         // 蓄力属于当场的 Buff 实例。每次记录实际吸收，同轮达标后只兑现一次。
         /// <summary>护盾蓄积轮次、吸收量和触发状态</summary>
         internal (int Round, long Absorbed, bool Triggered) ShieldChargeProgress { get; set; }
@@ -59,10 +66,28 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>状态附带的属性修正</summary>
         public List<StatModifierEntry> StatModifiers { get ; set ; }
+
+        // 普通状态与在场光环共用同一套属性修正。
+        internal void ApplyStats(StatBlock stats)
+        {
+            foreach (var item in StatModifiers)
+                stats.AddModifier(item.StatId, new StatModifier(item.Type, item.Value * CurrentStack, StatSource));
+        }
+
         /// <summary>配置的层数上限</summary>
         public int MaxStack { get  ; set  ; }
         /// <summary>当前状态层数</summary>
-        public int CurrentStack { get  ; set  ; }
+        public int CurrentStack
+        {
+            get => currentStack;
+            set
+            {
+                if (currentStack == value) return;
+                currentStack = value;
+                Owner?.Scene?.RecordBuff(this);
+            }
+        }
+        private int currentStack;
         /// <summary>叠加时是否重置持续时间</summary>
         public bool RefreshOnStack { get  ; set  ; }
         /// <summary>状态过期方式</summary>
@@ -70,34 +95,26 @@ namespace UnityWorld.Game.Domain
         /// <summary>触发移除的事件编号</summary>
         public string RemoveTriggerId { get  ; set  ; }
         /// <summary>按名称累计的时步计数</summary>
-        public Dictionary<string, float> Ticks { get  ; set  ; }= new();
+        public Ticks Ticks { get; } = new() { ["Duration"] = 0 };
         /// <summary>状态持有者所在的战场</summary>
         public Stage Scene {get => Owner.Scene;set => Owner.Scene = value;}
 
         // ── 工厂方法 ──────────────────────────────────────────
 
-        /// <summary>
-        /// 从本定义实例化一个 <see cref="StageNpcModifier"/>。
-        /// </summary>
-        public static StageNpcModifier CreateModifier(StageNpcModifierDefine source)
+        /// <summary>从定义创建本场状态。</summary>
+        public static StageNpcModifier CreateModifier(StageNpcModifierDefine source) => new()
         {
-            var buff =  new StageNpcModifier()
-            {
-                DefineId = source.ID,
-                DisplayName = source.DisplayName,
-                Desc = source.Desc,
-                Duration = source.Duration,
-                MaxStack = source.MaxStack,
-                CurrentStack = 1,
-                RefreshOnStack = source.RefreshOnStack,
-                StatModifiers = source.StatModifiers,
-                ExpirePolicy = source.ExpirePolicy,
-                RemoveTriggerId = source.RemoveTriggerId,
-            };
-            buff.Ticks.Add("Main",0);
-
-            return buff;
-        }
+            DefineId = source.ID,
+            DisplayName = source.DisplayName,
+            Desc = source.Desc,
+            Duration = source.Duration,
+            MaxStack = source.MaxStack,
+            CurrentStack = 1,
+            RefreshOnStack = source.RefreshOnStack,
+            StatModifiers = source.StatModifiers,
+            ExpirePolicy = source.ExpirePolicy,
+            RemoveTriggerId = source.RemoveTriggerId
+        };
 
         /// <summary>数值状态在层数归零或计时结束时过期，轮数由持有者另行判断。</summary>
         internal bool IsExpired() => Consumed || (SignedStacks
@@ -160,33 +177,19 @@ namespace UnityWorld.Game.Domain
             
         }
 
-        /// <summary>运行状态时步钩子、清空调用记录并推进计时</summary>
+        /// <summary>所有状态都计时。来源维持的光环不运行普通状态的时步钩子。</summary>
         public void Tick()
         {
-            this.CallLuaHook<bool>("OnTick", env, CreateCtx());
-            HookUse.Clear();
-            if (Duration > 0)
+            if (SourceCard == null)
             {
-                Ticks["Main"] += 1;
+                CallLua("OnTick");
+                HookUse.Clear();
             }
+            Ticks.Tick();
         }
         
-        /// <summary>
-        /// 统一 Lua hook 调用入口（与 StageCard.CallLua 对齐）。
-        /// </summary>
-        public void CallLua(string hookName, APIContext ctx = null)
-        {
-            if (ctx == null) ctx = CreateCtx();
-            this.CallLuaHook<bool>(hookName, env, ctx);
-        }
-
-        /// <summary>以持有者及其场景建立状态回调上下文</summary>
-        private APIContext CreateCtx() => new APIContext
-        {
-            Caster = Owner,
-            Scene = Owner?.Scene
-        };
+        /// <summary>调用状态脚本，默认使用持有者的局内上下文。</summary>
+        public void CallLua(string hookName, APIContext ctx = null) =>
+            this.CallLuaHook<bool>(hookName, env, ctx ?? new APIContext { Caster = Owner, Scene = Owner?.Scene });
     }
-
-
 }

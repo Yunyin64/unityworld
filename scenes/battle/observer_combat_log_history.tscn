@@ -25,7 +25,7 @@ offset_top = -320.0
 offset_right = 560.0
 offset_bottom = 310.0
 mouse_filter = 2
-theme_type_variation = &"PaperPanel"
+theme_type_variation = &"FloatingFrame"
 
 [node name="Title" type="Label" parent="Paper"]
 theme_type_variation = &"AccentHeading"
@@ -61,7 +61,7 @@ offset_bottom = 75.0
 mouse_filter = 2
 
 [node name="Entries" type="RichTextLabel" parent="Paper"]
-theme_type_variation = &"BattleLog"
+theme_type_variation = &"ReadingLog"
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 35.0

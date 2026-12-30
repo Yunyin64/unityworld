@@ -3,14 +3,16 @@
     "ID": "cond_check_contest_outcome",
     "Tca": { "APIType": "Condition", "Weight": 2, "RequiresEvent": "Any", "AllowedHooks": ["OnContestOverflow"], "Multiplier": 0.5 },
     "DisplayName": "本方对拼结果",
-    "Desc": "若{Outcome}",
-    "Explain": "根据本卡主人在实际对拼中的胜、负或平局判定",
+    "Desc": "若己方以{SelfType}对上敌方{OpponentType}，{Outcome}",
+    "Explain": "以本卡持有者为己方，分别筛选己方与对方招式，并判断本次对拼结果。直击不算对拼。",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Outcome", "Type": "String", "Value": ["Win", "Lose", "Draw"], "Labels": ["己方赢得对拼", "己方输掉对拼", "对拼打平"], "Score": [0, 0, 0] }
+      { "Name": "Outcome", "Type": "String", "Value": ["Win", "Lose", "Draw", "Any"], "Labels": ["己方获胜", "己方落败", "双方打平", "结果不限"], "Weight": [4, 3, 1, 2] },
+      { "Name": "SelfType", "Type": "String", "Value": ["Any", "Attack", "Defense", "Zhan", "Ci", "Da", "SheJi", "Block", "Parry", "Dodge"], "Labels": ["任意招式", "攻击", "防御", "斩击", "刺击", "打击", "射击", "格挡", "招架", "闪避"], "Weight": [36, 12, 12, 3, 3, 3, 3, 4, 4, 4] },
+      { "Name": "OpponentType", "Type": "String", "Value": ["Any", "Attack", "Defense", "Zhan", "Ci", "Da", "SheJi", "Block", "Parry", "Dodge"], "Labels": ["任意招式", "攻击", "防御", "斩击", "刺击", "打击", "射击", "格挡", "招架", "闪避"], "Weight": [96, 12, 12, 3, 3, 3, 3, 4, 4, 4] }
     ],
-    "LuaTemplate": "CheckContestOutcome(ctx, self.m_Owner, \"{Outcome}\")"
+    "LuaTemplate": "CheckContestOutcome(ctx, self.m_Owner, \"{Outcome}\", \"{SelfType}\", \"{OpponentType}\")"
   },
   {
     "ID": "cond_use_attack",

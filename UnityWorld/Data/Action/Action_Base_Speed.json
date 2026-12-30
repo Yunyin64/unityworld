@@ -8,8 +8,8 @@
     "Tags": ["辅助", "充能"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "ProgressTicks", "Type": "Int", "Value": [5, 10, 15, 20], "Labels": ["0.5s", "1s", "1.5s", "2s"], "Score": [1, 2, 3, 4] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "ProgressTicks", "Type": "Int", "Value": [5, 10, 15, 20], "Labels": ["0.5s", "1s", "1.5s", "2s"], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 4] }
     ],
     "LuaTemplate": "Charge(ctx, \"{Domain}\", {ProgressTicks})"
   },
@@ -21,7 +21,7 @@
     "Tags": ["控制", "冻结"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Random", "Other", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "己方全场", "敌方全场", "敌方随机一卡"], "Score": [-2, -2, -4, -6, 6, 2] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Random", "Other", "All", "TargetAll", "TargetRandom"], "Labels": ["自身", "己方随机一卡", "己方其他卡", "己方全场", "敌方全场", "敌方随机一卡"], "Weight": [2, 1, 1, 2, 36, 18], "Score": [-2, -2, -4, -6, 6, 2] }
     ],
     "LuaTemplate": "Freeze(ctx, \"{Domain}\")"
   },
@@ -34,8 +34,8 @@
     "Tags": ["控制", "减速"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", ""], "Score": [0, 0], "Multiplier": [-1, 1] },
-      { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Labels": ["1秒", "2秒", "3秒"], "Score": [1, 2, 3] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", ""], "Weight": [1, 9], "Score": [0, 0], "Multiplier": [-1, 1] },
+      { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Labels": ["1秒", "2秒", "3秒"], "Weight": [1, 1, 1], "Score": [1, 2, 3] }
     ],
     "LuaTemplate": "Slow(ctx, \"{Domain}\", {DurationTicks})"
   },
@@ -48,8 +48,8 @@
     "Tags": ["辅助", "加速"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Labels": ["1秒", "2秒", "3秒"], "Score": [2, 4, 6] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "DurationTicks", "Type": "Int", "Value": [10, 20, 30], "Labels": ["1秒", "2秒", "3秒"], "Weight": [1, 1, 1], "Score": [2, 4, 6] }
     ],
     "LuaTemplate": "Haste(ctx, \"{Domain}\", {DurationTicks})"
   },
@@ -62,8 +62,8 @@
     "Tags": ["控制", "眩晕"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [-1, 1] },
-      { "Name": "DurationTicks", "Type": "Int", "Value": [5], "Labels": ["0.5秒"], "Score": [1] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Weight": [1, 9], "Score": [0, 0], "Multiplier": [-1, 1] },
+      { "Name": "DurationTicks", "Type": "Int", "Value": [5], "Labels": ["0.5秒"], "Weight": [1], "Score": [1] }
     ],
     "LuaTemplate": "Stun(ctx, \"{Domain}\", {DurationTicks})"
   },
@@ -76,8 +76,8 @@
     "Tags": ["辅助", "充能"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "ProgressTicks", "Type": "Int", "Value": [5, 10], "Labels": ["0.5秒", "1秒"], "Score": [1, 2] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "ProgressTicks", "Type": "Int", "Value": [5, 10], "Labels": ["0.5秒", "1秒"], "Weight": [1, 1], "Score": [1, 2] }
     ],
     "LuaTemplate": "Charge(ctx, \"{Domain}\", {ProgressTicks})"
   },
@@ -90,8 +90,8 @@
     "Tags": ["控制", "减速"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", ""], "Score": [0, 0], "Multiplier": [-1, 1] },
-      { "Name": "DurationTicks", "Type": "Int", "Value": [5, 10, 20], "Labels": ["0.5秒", "1秒", "2秒"], "Score": [0.5, 1, 2] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", ""], "Weight": [1, 9], "Score": [0, 0], "Multiplier": [-1, 1] },
+      { "Name": "DurationTicks", "Type": "Int", "Value": [5, 10, 20], "Labels": ["0.5秒", "1秒", "2秒"], "Weight": [1, 1, 1], "Score": [0.5, 1, 2] }
     ],
     "LuaTemplate": "Slow(ctx, \"{Domain}\", {DurationTicks})"
   },
@@ -104,8 +104,8 @@
     "Tags": ["辅助", "加速"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "DurationTicks", "Type": "Int", "Value": [5, 10, 20], "Labels": ["0.5秒", "1秒", "2秒"], "Score": [1, 2, 4] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "DurationTicks", "Type": "Int", "Value": [5, 10, 20], "Labels": ["0.5秒", "1秒", "2秒"], "Weight": [1, 1, 1], "Score": [1, 2, 4] }
     ],
     "LuaTemplate": "Haste(ctx, \"{Domain}\", {DurationTicks})"
   }

@@ -39,17 +39,17 @@ namespace UnityWorld.Game.Data
         [JsonPropertyName("Multiplier")]
         public float Multiplier { get; set; } = 1f;
 
-        /// <summary>本模板允许的触发事件 ID，空表表示不限。</summary>
-        [JsonPropertyName("AllowedTriggers")]
-        public List<string> AllowedTriggers { get; set; } = [];
+        /// <summary>允许的事件 ID、结算回调或结尾类别（如 Aura），空表表示不限。</summary>
+        [JsonPropertyName("AllowedHooks")]
+        public List<string> AllowedHooks { get; set; } = [];
 
         /// <summary>本素材需要同一段的触发事件提供什么。</summary>
         [JsonConverter(typeof(JsonStringEnumConverter<TcaEventRequirement>))]
         public TcaEventRequirement RequiresEvent { get; set; }
 
-        /// <summary>本模板排除的触发事件 ID。</summary>
-        [JsonPropertyName("BlockedTriggers")]
-        public List<string> BlockedTriggers { get; set; } = [];
+        /// <summary>排除的事件 ID、结算回调或结尾类别，优先于允许名单。</summary>
+        [JsonPropertyName("BlockedHooks")]
+        public List<string> BlockedHooks { get; set; } = [];
 
         /// <summary>本素材禁止的参数取值组合。一条声明中的参数全部匹配时排除此填法。</summary>
         [JsonPropertyName("ExcludedParameterCombinations")]

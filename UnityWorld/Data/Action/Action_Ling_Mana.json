@@ -8,9 +8,9 @@
     "Tags": ["灵元", "回蓝"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["任意五行的", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
-      { "Name": "MaxAmount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [0.5, 1, 1.5, 2, 2.5] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [4, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["任意五行的", "金", "木", "水", "火", "土"], "Weight": [10, 1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0, 0] },
+      { "Name": "MaxAmount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Weight": [1, 1, 1, 1, 1], "Score": [0.5, 1, 1.5, 2, 2.5] }
     ],
     "LuaTemplate": "Convert(ctx, \"{Domain}\", \"{Element}\", {MaxAmount})"
   },
@@ -23,8 +23,8 @@
     "Tags": ["灵元", "抽取"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Score": [1, 2, 3, 4] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 4] }
     ],
     "LuaTemplate": "Draw(ctx, \"{Domain}\", {Amount})"
   },
@@ -33,13 +33,13 @@
     "Tca": { "APIType": "Action", "Weight": 1 },
     "DisplayName": "生成灵元",
     "Desc": "{Domain}生成{Amount}枚{Element}灵元",
-    "Explain": "{Domain}在空格生成至多{Amount}枚{Element}灵元，随机时按自身五行亲和取色，不消耗 MP，不触发抽灵",
+    "Explain": "在空格生成至多{Amount}枚灵元，不消耗 MP，不触发抽灵。随机五行按接收者亲和逐枚取色。最少或最多只比较接收者格上的游离灵元，包含数量为 0 的五行，不计蓄灵和灵尘。并列时等概率选一种，本次生成同色。",
     "Tags": ["灵元", "生成"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["随机五行", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Score": [1, 2, 3, 4] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu", "Least", "Most"], "Labels": ["随机五行", "金", "木", "水", "火", "土", "游离数量最少的五行", "游离数量最多的五行"], "Weight": [6, 2, 2, 2, 2, 2, 2, 2], "Score": [0, 0, 0, 0, 0, 0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 4] }
     ],
     "LuaTemplate": "GenerateMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
   },
@@ -52,9 +52,9 @@
     "Tags": ["灵元", "填充"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5, 99], "Labels": ["1", "2", "3", "4", "5", "所有"], "Score": [1, 2, 3, 4, 5, 6] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["", "金", "木", "水", "火", "土"], "Weight": [10, 1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5, 99], "Labels": ["1", "2", "3", "4", "5", "所有"], "Weight": [1, 1, 1, 1, 1, 5], "Score": [1, 2, 3, 4, 5, 6] }
     ],
     "LuaTemplate": "AssignMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
   },
@@ -67,9 +67,9 @@
     "Tags": ["灵元", "代价"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["任意", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [-1, -2, -3, -4, -5] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [1, 9], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["任意", "金", "木", "水", "火", "土"], "Weight": [10, 1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Weight": [1, 1, 1, 1, 1], "Score": [-1, -2, -3, -4, -5] }
     ],
     "LuaTemplate": "ReduceMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
   },
@@ -82,9 +82,9 @@
     "Tags": ["灵元", "生成"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["随机五行", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [1, 2] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["随机五行", "金", "木", "水", "火", "土"], "Weight": [6, 2, 2, 2, 2, 2], "Score": [0, 0, 0, 0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Weight": [1, 1], "Score": [1, 2] }
     ],
     "LuaTemplate": "GenerateMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
   },
@@ -97,9 +97,9 @@
     "Tags": ["灵元", "填充"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["", "金", "木", "水", "火", "土"], "Score": [0, 0, 0, 0, 0, 0] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Labels": ["1", "2"], "Score": [1, 2] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自己", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["", "金", "木", "水", "火", "土"], "Weight": [10, 1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0, 0] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Labels": ["1", "2"], "Weight": [1, 1], "Score": [1, 2] }
     ],
     "LuaTemplate": "AssignMana(ctx, \"{Domain}\", \"{Element}\", {Amount})"
   }

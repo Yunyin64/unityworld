@@ -9,6 +9,12 @@ namespace UnityWorld.Game.Domain
         /// <summary>入场脚本和战斗派生的关键词仅写入本场副本。</summary>
         public override CardKeywordData KeywordData => stageKeywords;
 
+        /// <summary>本场开始时的功法进度；候补再入场沿用同一册快照。</summary>
+        public int? GongFaPoints { get; private set; }
+
+        /// <summary>只供详情与回放显示。修炼加成由角色属性带入本场，召回和再部署都不改变它。</summary>
+        public IReadOnlyList<StatModifierEntry> GongFaStatModifiers { get; private set; } = [];
+
         // ── 装备与卡组 ──
 
         /// <summary>读取本场装备快照与当前有效的属性修正。</summary>
@@ -24,6 +30,9 @@ namespace UnityWorld.Game.Domain
         public int GetDeckIndex() => Owner?.GetField().IndexOf(this) ?? -1;
 
         // ── 阶段 ──
+
+        /// <summary>普通攻防从发动到出槽或取消都占用来源卡，包括尚未轮到的后招。</summary>
+        public bool IsPending => Phase == StageCardPhase.InPending;
 
         // 法术与招式每次发动只结算一次。法宝发动与常驻被动的开场结算各走自己的时序。
         /// <summary>已提交的用卡是否仍待生效</summary>
@@ -101,7 +110,7 @@ namespace UnityWorld.Game.Domain
         {
             if (IsFrozen || IsFreezeImmune()) return false;
             IsFrozen = true;
-            Scene?.MarkPresentationEffect();
+            Scene?.RecordCardEffect(this, nameof(IsFrozen), false, true);
             Log("冻结：下次完整扫描跳过后解除");
             return true;
         }
@@ -110,8 +119,8 @@ namespace UnityWorld.Game.Domain
         {
             if (!IsFrozen) return false;
             IsFrozen = false;
+            Scene?.RecordCardEffect(this, nameof(IsFrozen), true, false);
             if (HasEventOpportunity) readyAfterEvent = Scene.LastEventId;
-            Scene?.MarkPresentationEffect();
             return true;
         }
 

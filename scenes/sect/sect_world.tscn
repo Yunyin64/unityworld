@@ -1,0 +1,465 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/panel.tres" id="panel"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/notification.tres" id="notification"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/mist.tres" id="mist"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/sign/recruitment_target.svg" id="Seal"]
+[ext_resource type="Script" path="res://scripts/client/ui/sect/SectWorldView.cs" id="SectWorldView"]
+[ext_resource type="Script" path="res://scripts/client/ui/sect/SectAtlas.cs" id="SectAtlas"]
+[ext_resource type="PackedScene" path="res://scenes/sect/sect_index.tscn" id="sect_index"]
+[ext_resource type="PackedScene" path="res://scenes/sect/sect_inspector.tscn" id="sect_inspector"]
+[ext_resource type="PackedScene" path="res://scenes/sect/sect_key.tscn" id="sect_key"]
+
+[node name="SectWorld" type="Control"]
+layout_mode = 3
+theme = ExtResource("Theme")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+script = ExtResource("SectWorldView")
+
+[node name="Mist" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("mist")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+self_modulate = Color(0.16, 0.27, 0.33, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="PanelContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("panel")
+mouse_force_pass_scroll_events = false
+custom_minimum_size = Vector2(0, 72)
+
+[node name="Bar" type="HBoxContainer" parent="Margin/Column/Header"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Seal" type="TextureRect" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+self_modulate = Color(1, 0.83, 0.53, 1)
+layout_mode = 2
+custom_minimum_size = Vector2(52, 48)
+texture = ExtResource("Seal")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeroDisplayAccentBanner"
+text = "天下舆图"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 33
+
+[node name="ToggleIndex" type="Button" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SelectedButton"
+custom_minimum_size = Vector2(68, 36)
+text = "名录"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "展开或收起名录（Ctrl + F 查找）"
+
+[node name="Census" type="Label" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryNote"
+text = "无名一脉　·　门下 1 人　　天下 29 方势力　486 人"
+mouse_filter = 2
+size_flags_horizontal = 3
+clip_text = true
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="Moon" type="TextureRect" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(28, 28)
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Today" type="Label" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DisplayAccentValue"
+text = "4000（庚）年 新年"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SaveWorld" type="Button" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(70, 36)
+text = "存档"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="GoHome" type="Button" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(70, 36)
+text = "首页"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="Return" type="Button" parent="Margin/Column/Header/Bar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(116, 36)
+text = "返回培养"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "回到之前查看的修士（Esc）"
+
+[node name="Work" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+size_flags_vertical = 3
+
+[node name="Index" parent="Margin/Column/Work" instance=ExtResource("sect_index")]
+unique_name_in_owner = true
+layout_mode = 2
+
+
+[node name="World" type="VBoxContainer" parent="Margin/Column/Work"]
+layout_mode = 2
+theme_override_constants/separation = 4
+size_flags_horizontal = 3
+
+[node name="Tools" type="PanelContainer" parent="Margin/Column/Work/World"]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("panel")
+mouse_force_pass_scroll_events = false
+
+[node name="Row" type="HFlowContainer" parent="Margin/Column/Work/World/Tools"]
+layout_mode = 2
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 4
+
+[node name="Regions" type="Button" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SelectedButton"
+custom_minimum_size = Vector2(60, 36)
+text = "地区"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_pressed = true
+
+[node name="Groups" type="Button" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SelectedButton"
+custom_minimum_size = Vector2(60, 36)
+text = "势力"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_pressed = true
+
+[node name="Sites" type="Button" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SelectedButton"
+custom_minimum_size = Vector2(60, 36)
+text = "地标"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_pressed = true
+
+[node name="People" type="Button" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SelectedButton"
+custom_minimum_size = Vector2(60, 36)
+text = "人物"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_pressed = true
+
+[node name="Aura" type="OptionButton" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(106, 36)
+fit_to_longest_item = false
+clip_text = true
+mouse_default_cursor_shape = 2
+tooltip_text = "查看地貌或各类五行元气的分布"
+
+[node name="Space" type="Control" parent="Margin/Column/Work/World/Tools/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Scale" type="Label" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DisplayAccentValue"
+text = "州郡"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Minus" type="Button" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(40, 36)
+text = "－"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "缩小"
+
+[node name="Plus" type="Button" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(40, 36)
+text = "＋"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "放大"
+
+[node name="Fit" type="Button" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+text = "全境"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "收进整幅天下图（F）"
+
+[node name="Focus" type="Button" parent="Margin/Column/Work/World/Tools/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+text = "近观"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "拉近并定位选中格"
+
+[node name="Atlas" type="Control" parent="Margin/Column/Work/World"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+mouse_force_pass_scroll_events = false
+script = ExtResource("SectAtlas")
+
+[node name="Readout" type="PanelContainer" parent="Margin/Column/Work/World"]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("panel")
+mouse_force_pass_scroll_events = false
+
+[node name="Row" type="HBoxContainer" parent="Margin/Column/Work/World/Readout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Back" type="Button" parent="Margin/Column/Work/World/Readout/Row"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+mouse_default_cursor_shape = 2
+text = "上页"
+tooltip_text = "返回刚才查看的人物、势力或地块"
+
+[node name="Key" type="Button" parent="Margin/Column/Work/World/Readout/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+text = "图例"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "地图标记与操作说明"
+
+[node name="Place" type="Label" parent="Margin/Column/Work/World/Readout/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DisplayAccentReading"
+text = "青山　·　试剑台　(12, 18)"
+mouse_filter = 2
+size_flags_horizontal = 3
+clip_text = true
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="Hint" type="Label" parent="Margin/Column/Work/World/Readout/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondarySmall"
+text = "拖动移图　滚轮缩放　双击近观"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Inspector" parent="Margin/Column/Work" instance=ExtResource("sect_inspector")]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+custom_minimum_size = Vector2(330, 0)
+
+[node name="Dispatch" type="PanelContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_styles/panel = ExtResource("panel")
+mouse_force_pass_scroll_events = false
+custom_minimum_size = Vector2(0, 76)
+
+[node name="Row" type="HBoxContainer" parent="Margin/Column/Dispatch"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DispatchTitle" type="Label" parent="Margin/Column/Dispatch/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DisplayAccentHeading"
+text = "行程"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Traveler" type="OptionButton" parent="Margin/Column/Dispatch/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(158, 40)
+size_flags_vertical = 4
+fit_to_longest_item = false
+clip_text = true
+mouse_default_cursor_shape = 2
+tooltip_text = "选择准备出行的门人"
+
+[node name="Locate" type="Button" parent="Margin/Column/Dispatch/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(66, 36)
+text = "找人"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "定位到这名门人"
+
+[node name="Route" type="VBoxContainer" parent="Margin/Column/Dispatch/Row"]
+layout_mode = 2
+theme_override_constants/separation = 1
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Itinerary" type="Label" parent="Margin/Column/Dispatch/Row/Route"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DisplayAccentValue"
+text = "选中地格后可规划行程"
+mouse_filter = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Guidance" type="Label" parent="Margin/Column/Dispatch/Row/Route"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryNote"
+text = "回到个人地图确认第一步。查图不消耗时间。"
+mouse_filter = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="CancelPlan" type="Button" parent="Margin/Column/Dispatch/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(66, 36)
+text = "清除"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+visible = false
+
+[node name="Plan" type="Button" parent="Margin/Column/Dispatch/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(115, 36)
+text = "规划路线"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="First" type="Button" parent="Margin/Column/Dispatch/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+custom_minimum_size = Vector2(115, 36)
+text = "查看首步"
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+visible = false
+
+[node name="Toast" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_right = 250.0
+offset_top = 94.0
+offset_bottom = 152.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("notification")
+
+[node name="Message" type="Label" parent="Toast"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentBody"
+text = "路线已标记"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Dismiss" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 3.5
+one_shot = true
+
+[node name="Legend" parent="." instance=ExtResource("sect_key")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

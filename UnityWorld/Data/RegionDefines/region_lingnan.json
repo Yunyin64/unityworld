@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_lingnan",
-    "DisplayName": "岭南雨林样例",
+    "DisplayName": "岭南瘴林",
     "MinCount": 0,
     "MaxCount": -1,
     "SpawnWeight": 5,
     "MinSpacing": 13,
     "Width": 11,
     "Height": 11,
+    "Description": "林子里藏着一片小小的芦泽。根桥高过沼气，走在上面的人和树下的兽都很少抬头。",
     "TerrainLayout": {
       "0,-5": "karst",
       "1,-5": "karst",
@@ -44,12 +45,12 @@
       "-2,0": "rainforest",
       "-1,0": "rainforest",
       "0,0": "rainforest",
-      "1,0": "rainforest",
-      "2,0": "rainforest",
+      "1,0": "wetland",
+      "2,0": "wetland",
       "-3,1": "rainforest",
       "-1,1": "rainforest",
       "0,1": "rainforest",
-      "1,1": "rainforest",
+      "1,1": "wetland",
       "2,1": "rainforest",
       "3,1": "karst",
       "4,1": "karst",
@@ -77,7 +78,8 @@
       "-2,5": "karst"
     },
     "LandMarkLayout": {
-      "0,0": "natural_ancient_tree"
+      "0,0": "natural_ancient_tree",
+      "1,1": "natural_reed_marsh"
     },
     "ExtraTerrainIds": [],
     "AuraProfile": {
@@ -87,10 +89,7 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["雨林", "峰林", "妖族"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0,

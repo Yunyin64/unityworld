@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_qinling",
-    "DisplayName": "秦岭林山样例",
+    "DisplayName": "秦岭老林",
     "MinCount": 1,
     "MaxCount": -1,
     "SpawnWeight": 5,
     "MinSpacing": 13,
     "Width": 11,
     "Height": 11,
+    "Description": "古木的树冠遮住了一角雷犁沟。走在林下，只听见竹节里困住的余响。",
     "TerrainLayout": {
       "0,-5": "forest",
       "1,-5": "forest",
@@ -70,7 +71,8 @@
     },
     "LandMarkLayout": {
       "0,0": "natural_ancient_tree",
-      "-2,-2": "thunder_bamboo_grove"
+      "-2,-2": "thunder_bamboo_grove",
+      "-1,-1": "natural_thunder_scar"
     },
     "ExtraTerrainIds": [],
     "AuraProfile": {
@@ -80,10 +82,7 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["林山", "灵植"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0.26,

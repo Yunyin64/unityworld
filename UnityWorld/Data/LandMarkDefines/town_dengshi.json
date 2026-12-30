@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_dengshi", "DisplayName": "灯市桥",
+    "ImagePath": "landmarks/array_altar.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "百戏香灯社"],
+    "Explain": "一年有两夜不点官灯，家家把走失亲人的名字剪成纸花，挂在桥头。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(3):building_hill_shrine"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

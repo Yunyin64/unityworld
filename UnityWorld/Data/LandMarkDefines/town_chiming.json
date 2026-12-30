@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_chiming", "DisplayName": "迟明岭",
+    "ImagePath": "landmarks/building_old_observatory.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "三昼观"],
+    "Explain": "日照越过岭脊要比平地早一刻。观门内并排放着三座日晷，从来没有同时报过午时。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["mountain", "plateau", "forest_mountain", "hill", "alpine_meadow"]}
+  }
+]

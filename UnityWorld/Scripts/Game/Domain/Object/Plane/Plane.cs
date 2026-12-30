@@ -301,6 +301,10 @@ namespace UnityWorld.Game.Domain
         /// <summary>判断NPC是否在本位面</summary>
         public bool ContainsNpc(int npcId) => NpcData.Members.Contains(npcId);
 
+        /// <summary>按人物当前所在格查询，行程完成前仍属于出发格。</summary>
+        public int[] GetNpcIdsAt(TileId tile) => NpcData.Members
+            .Where(id => NpcMgr.Instance.PositionSystem.GetData(id).TileId == tile).Order().ToArray();
+
         // ── 状态控制 ──────────────────────────────────────
 
         /// <summary>封印位面（暂停，保留数据）</summary>

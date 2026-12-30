@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_tianhuo", "DisplayName": "天火坳",
+    "ImagePath": "landmarks/array_altar.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "铸日监"],
+    "Explain": "熔岩凝成的石坪上，一排铜镜全都背朝太阳。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(5):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

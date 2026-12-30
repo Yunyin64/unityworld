@@ -16,7 +16,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>记录实体在本场中的消息</summary>
         public void Log(string msg);
         /// <summary>按名称记录的局内时步计数</summary>
-        public Dictionary<string, float> Ticks { get; set; }
+        public Ticks Ticks { get; }
 
         /// <summary>所属场景引用，由场景初始化时赋值</summary>
         public Stage Scene { get; set; }

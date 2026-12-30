@@ -105,7 +105,7 @@
     "DisplayName": "软尘清除时",
     "desc": "{Subject}背包每清除一格软尘后",
     "Explain": "扫描、减灵、部署、召回或伤口占格实际清除{Subject}背包格上的软尘后，每格一次，提供背包主人和格坐标",
-    "Tca": { "Weight": 2, "Score": 0, "Multiplier": 2 },
+    "Tca": { "Weight": 0, "Score": 0, "Multiplier": 2 },
     "ParamDefs": [
       {
         "Name": "Subject",

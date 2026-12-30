@@ -46,6 +46,7 @@ public static partial class SaveMgr
         var ids = manager switch
         {
             NpcMgr npcs => npcs.GetAll().Select(npc => npc.Id).ToHashSet(),
+            SectMgr sects => sects.GetAll().Select(sect => sect.Id).ToHashSet(),
             CardMgr cards => FormalCardIds(cards),
             _ => null
         };

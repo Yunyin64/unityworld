@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="144" viewBox="0 0 64 72">
+    <defs>
+        <linearGradient id="foil" x1="0" x2="1" y1="0" y2="0.28">
+            <stop offset="0" stop-color="#657E9C"/>
+            <stop offset="0.29" stop-color="#9BB0CA"/>
+            <stop offset="0.53" stop-color="#C3D3E6"/>
+            <stop offset="0.7" stop-color="#8099B9"/>
+            <stop offset="1" stop-color="#91A9C7"/>
+        </linearGradient>
+    </defs>
+    <!-- 每格 32 × 36，按两倍尺寸导入。两排的缩放和锚点独立。 -->
+    <g fill="#A3B6CF" opacity="0.32">
+        <path d="M1 22L10 9L14 5L7 6L25 2L14 3L10 0L3 8L6 8Z" opacity="0.74"/>
+        <path d="M2 25L9 15L16 9L11 20L17 22L12 27L9 24L6 33Z" opacity="0.83"/>
+        <path d="M16 21l.6 2.31 1.95 .69-1.95 .6-.6 2.4-.6-2.4-1.95-.6 1.95-.69Z"/>
+    </g>
+    <g transform="translate(64 36) scale(-1 -1)" fill="#A3B6CF" opacity="0.32">
+        <path d="M1 22L10 9L14 5L7 6L25 2L14 3L10 0L3 8L6 8Z" opacity="0.74"/>
+        <path d="M2 25L9 15L16 9L11 20L17 22L12 27L9 24L6 33Z" opacity="0.83"/>
+        <path d="M16 21l.6 2.31 1.95 .69-1.95 .6-.6 2.4-.6-2.4-1.95-.6 1.95-.69Z"/>
+    </g>
+    <g transform="translate(2 38)" opacity="0.86">
+        <path d="M-2 19.6L.6 9.7 3.9 6.9 3 9.8 10.2 2.3 7.4 2.8 13.3-2 17.7 .05 28.8-.72 20.6 1.6 13.4 2.65 7.6 8.9 4.7 10.35Z"
+              fill="url(#foil)" stroke="#162638" stroke-width=".55" stroke-linejoin="round" opacity=".84"/>
+        <path d="M-2 19.6L.6 9.7 3.9 6.9 1.65 11.35Z M7.4 2.8L13.3-2 17.7 .05 13.4 .1Z" fill="#D2E1F6" opacity=".72"/>
+        <path d="M1.1 16.5L6.75 7.7 5.7 10.15 12.9 4.3 9.55 9.85 6.35 11.15Z" fill="url(#foil)" opacity=".57"/>
+        <path d="M3 9.8L12.35 1.55 22 .44 13.65 2.6 8.55 6.5 9.75 4.65Z" fill="#24344B" opacity=".5"/>
+        <path d="M6.7 7.35L13.6 1.6 20.3 .5 13.8 2.25Z" fill="#D2E1F6" opacity=".86"/>
+        <path d="M-1.88 12.3L-.28 7.9 1.6 6.6Z M17.85-1.5L25-1.8 21.3-.72Z" fill="url(#foil)" opacity=".62"/>
+    </g>
+    <g transform="translate(62 70) scale(-1 -1)" opacity="0.86">
+        <path d="M-2 19.6L.6 9.7 3.9 6.9 3 9.8 10.2 2.3 7.4 2.8 13.3-2 17.7 .05 28.8-.72 20.6 1.6 13.4 2.65 7.6 8.9 4.7 10.35Z"
+              fill="url(#foil)" stroke="#162638" stroke-width=".55" stroke-linejoin="round" opacity=".84"/>
+        <path d="M-2 19.6L.6 9.7 3.9 6.9 1.65 11.35Z M7.4 2.8L13.3-2 17.7 .05 13.4 .1Z" fill="#D2E1F6" opacity=".72"/>
+        <path d="M1.1 16.5L6.75 7.7 5.7 10.15 12.9 4.3 9.55 9.85 6.35 11.15Z" fill="url(#foil)" opacity=".57"/>
+        <path d="M3 9.8L12.35 1.55 22 .44 13.65 2.6 8.55 6.5 9.75 4.65Z" fill="#24344B" opacity=".5"/>
+        <path d="M6.7 7.35L13.6 1.6 20.3 .5 13.8 2.25Z" fill="#D2E1F6" opacity=".86"/>
+        <path d="M-1.88 12.3L-.28 7.9 1.6 6.6Z M17.85-1.5L25-1.8 21.3-.72Z" fill="url(#foil)" opacity=".62"/>
+    </g>
+</svg>

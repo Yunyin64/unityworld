@@ -6,7 +6,7 @@
         "Conflicts": ["temperate"],
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": 1},
@@ -20,7 +20,7 @@
         "description": "经书叠到第三本，恰好托住后颈。",
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "WuXing", "type": "flat", "value": -1},
@@ -34,7 +34,7 @@
         "Conflicts": ["temperate"],
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "JiYuan", "type": "flat", "value": -1},
@@ -49,7 +49,7 @@
         "Conflicts": ["brave"],
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ExploreActionSpeed", "type": "flat", "value": 15},
@@ -63,7 +63,7 @@
         "description": "隔着半座山就能认出债主的背影。",
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ExploreDisplayRadius", "type": "flat", "value": 2},
@@ -76,7 +76,7 @@
         "description": "相士说日后必有出息，哪一年却没说准。",
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "WuXing", "type": "flat", "value": -1},
@@ -90,7 +90,7 @@
         "description": "推演到最后一着，才想起开局漏算了一处。",
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ShenShi", "type": "flat", "value": 1},
@@ -105,7 +105,7 @@
         "Tags": ["Water"],
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "AffinityHuo", "type": "flat", "value": 85},
@@ -120,7 +120,7 @@
         "description": "鼾声一起一落，竟合了周天气数。",
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "QiGan", "type": "flat", "value": 2},
@@ -135,7 +135,7 @@
         "Conflicts": ["honest", "just", "talent_empty_bag"],
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "SpMax", "type": "flat", "value": 1},
@@ -149,7 +149,7 @@
         "description": "连件像样的行李也没有，走南闯北倒是一身轻。",
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ExploreActionSpeed", "type": "flat", "value": 10},
@@ -163,7 +163,7 @@
         "Conflicts": ["talent_phoenix", "talent_ashes", "talent_scar", "talent_rise"],
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": 3},
@@ -178,7 +178,7 @@
         "Conflicts": ["talent_immortal_advice"],
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ExploreDisplayRadius", "type": "flat", "value": 1},
@@ -191,7 +191,7 @@
         "description": "依仙人所指翻过三座山，竟又看见了自家屋顶。",
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "JiYuan", "type": "flat", "value": 2},
@@ -206,7 +206,7 @@
         "Conflicts": ["talent_phoenix", "talent_ashes", "talent_taste", "talent_rise", "talent_scar"],
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "StatModifiers": [
             {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.2},
@@ -219,7 +219,7 @@
         "description": "闻丝竹便能随节拍引气，只是容易听得入神。",
         "Type": "Npc",
         "Category": "quirk",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "ManaDrawCost", "type": "flat", "value": 1},

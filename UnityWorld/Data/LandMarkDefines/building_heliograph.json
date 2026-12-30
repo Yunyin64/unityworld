@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "building_heliograph", "DisplayName": "候日圭表",
+    "ImagePath": "landmarks/building_old_observatory.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["日影", "太阳", "古迹"],
+    "Explain": "横梁下有两列记影长的刻度。左列磨得发白，右列起首刻着一只三足乌，下面一笔未落。",
+    "InitialPlacement": {"ForcedPositions": [{"Col": 134, "Row": 190}]}
+  }
+]

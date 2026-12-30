@@ -122,17 +122,19 @@ namespace UnityWorld.Game.Domain
             return ctx;
         }
 
-        /// <summary>校验属性受支持后向目标卡添加属性修正</summary>
-        [APIFunc("AddCardStatBuff", APIType.Action, "给目标卡牌添加永久属性修正", Scope.StageCard, "Domain:CardDomain", "StatId:String", "Value:Float")]
+        /// <summary>给目标卡增加本场或持续到该卡下次使用的属性修正。</summary>
+        [APIFunc("AddCardStatBuff", APIType.Action, "给目标卡牌添加本场或下次使用前有效的属性修正", Scope.StageCard,
+            "Domain:CardDomain", "StatId:String", "Value:Float", "?Duration:String")]
         public static APIContext AddCardStatBuff(APIContext ctx)
         {
             string statId = ctx.GetValue("StatId", "");
             StageStatValidation.RequireRegisteredStat(statId, nameof(Card));
-            if (ctx.Caster == null || string.IsNullOrEmpty(statId)) return ctx;
-            ctx.CardTargets = APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx);
             float value = ctx.GetValue("Value", 0f);
+            if (ctx.Caster == null || string.IsNullOrEmpty(statId) || value == 0) return ctx;
+            bool untilUse = ctx.GetStringValue("Duration", "Battle") == "UntilUse";
+            ctx.CardTargets = APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx);
             foreach (var card in ctx.CardTargets)
-                card.AddCardBuff(CardModifier.StatBuff("StatBuff_" + statId + "_" + card.Id, statId, value));
+                card.AddCardStatBuff(statId, value, untilUse);
             return ctx;
         }
     }

@@ -1,0 +1,15 @@
+[
+  {
+    "ID": "building_ore_kiln", "DisplayName": "洗砂炉场",
+    "ImagePath": "landmarks/alchemy_pavilion.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["矿脉", "冶炼"],
+    "Explain": "山下水槽把矿砂分作三色。入夜只余炉口一排红光，矿工顺着光走回棚里。",
+    "InitialPlacement": {
+      "MinCount": 23,
+      "MaxCount": 31,
+      "MinSpacing": 8,
+      "TerrainConditions": ["barren_mountain", "mountain", "forest_mountain", "hill", "loess_hill", "plain", "gobi", "red_cliff", "dry_valley"],
+      "LandMarkConditions": ["Near(2):natural_mineral_vein"]
+    }
+  }
+]

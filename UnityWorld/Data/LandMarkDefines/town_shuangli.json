@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_shuangli", "DisplayName": "双鲤埠",
+    "ImagePath": "landmarks/cloud_ferry.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "两江牙行"],
+    "Explain": "两排仓房各用一把钥匙。卸货的人只知道钥匙藏在鱼腹里，却不知是哪条鱼。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(3):natural_silver_shoal"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

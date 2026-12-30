@@ -18,7 +18,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Sword"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "StatModifiers": [
             { "statId": "AffinityJin", "type": "flat", "value": 165 },
@@ -33,7 +33,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Conflicts": ["talent_bad_scar", "talent_phoenix"],
         "StatModifiers": [
@@ -50,7 +50,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Water"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "StatModifiers": [
             { "statId": "AffinityShui", "type": "flat", "value": 165 },
@@ -65,7 +65,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "StatModifiers": [
             { "statId": "AffinityHuo", "type": "flat", "value": 170 },
@@ -81,7 +81,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "StatModifiers": [
             { "statId": "AffinityTu", "type": "flat", "value": 170 },
@@ -97,7 +97,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Sword", "Water"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_jin_slash"],
         "StatModifiers": [
@@ -113,7 +113,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Water"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_shui_heal"],
         "StatModifiers": [
@@ -129,7 +129,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "StatModifiers": [
             { "statId": "AffinityMu", "type": "flat", "value": 95 },
@@ -145,7 +145,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "StatModifiers": [
             { "statId": "AffinityHuo", "type": "flat", "value": 65 },
@@ -161,7 +161,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "StatModifiers": [
             { "statId": "AffinityTu", "type": "flat", "value": 80 },
@@ -177,7 +177,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "StatModifiers": [
             { "statId": "AffinityJin", "type": "flat", "value": 90 },
@@ -194,7 +194,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "StatModifiers": [
             { "statId": "AffinityMu", "type": "flat", "value": 85 },
@@ -211,7 +211,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Water"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "StatModifiers": [
             { "statId": "AffinityTu", "type": "flat", "value": 90 },
@@ -228,7 +228,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Water"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_huo_gift_mixed"],
         "StatModifiers": [
@@ -245,7 +245,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Sword"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_jin_heavy_slash"],
         "StatModifiers": [
@@ -262,7 +262,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Water"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Conflicts": ["talent_ember", "talent_fire_lung", "gift_cinder"],
         "Cards": ["card_shui_freeze"],
@@ -280,7 +280,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Cards": ["card_mu_haste"],
         "StatModifiers": [
@@ -297,7 +297,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Cards": ["card_tu_stun"],
         "StatModifiers": [
@@ -316,7 +316,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Conflicts": ["talent_stone_gate", "talent_closed_channels"],
         "StatModifiers": [
@@ -354,7 +354,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "AffinityJin", "type": "flat", "value": 45 },
@@ -371,7 +371,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Water"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "AffinityShui", "type": "flat", "value": 45 },
@@ -389,7 +389,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiGan", "type": "flat", "value": -2 },
@@ -404,7 +404,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot", "Water"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_mu_convert"],
         "StatModifiers": [
@@ -424,7 +424,7 @@
         "Category": "spirit_root",
         "ExclusiveGroup": "spirit_root",
         "Tags": ["SpiritRoot"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Conflicts": ["talent_gust", "talent_bellows", "talent_silence", "talent_shallow"],
         "StatModifiers": [

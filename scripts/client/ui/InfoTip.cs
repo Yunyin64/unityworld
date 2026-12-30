@@ -35,6 +35,7 @@ public partial class InfoTip : PanelContainer
         var body = GetNode<Label>("%Description");
         body.Text = data.Description;
         body.Visible = data.Description.Length > 0;
+        body.GetParent<PanelContainer>().Visible = body.Visible;
         body.MaxLinesVisible = -1;
         body.LinesSkipped = 0;
         var values = GetNode<HFlowContainer>("%Values");

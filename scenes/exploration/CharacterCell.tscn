@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/client/ui/exploration/CharacterCell.cs" id="Cell"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/Character.tscn" id="Character"]
-[ext_resource type="StyleBox" path="res://assets/presentation/ui/caption.tres" id="SkinPlaceInk"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/badge.tres" id="SkinPlaceInk"]
 
 [ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="SkinRoot"]
 

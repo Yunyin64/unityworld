@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "ocean", "DisplayName": "东海", "Description": "开发样例：东海代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "ocean", "DisplayName": "东海", "Description": "东海潮声昼夜不歇。每到月缺的晚上，水手便收起罗盘，沿着鲸群换气时升起的白雾行船。",
     "Tags": ["水系"], "Color": "#356a97", "Symbol": "东", "AssetRef": "terrain/tiles/ocean.png",
     "InitialAura": {"Jin": 0.5, "Mu": 0.8, "Shui": 4, "Huo": 0.3, "Tu": 0.5}, "AllowFill": true, "FillWeight": 8,
     "Environment": {

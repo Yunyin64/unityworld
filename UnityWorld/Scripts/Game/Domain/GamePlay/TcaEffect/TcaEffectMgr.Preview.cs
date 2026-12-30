@@ -43,13 +43,13 @@ namespace UnityWorld.Game.Domain
                 {
                     var slot = effect.Slots[column];
                     var entry = catalog.Slots.Entries.GetValueOrDefault(slot.TemplateId);
-                    var bound = entry != null && structure == null ? BoundSelection(catalog.Slots, effect, column, entry) : null;
+                    var bound = entry != null && structure == null ? BoundSelection(catalog.Slots, effect, column, entry) : default;
                     var options = ImmutableArray.CreateBuilder<(string, JsonElement, string?, bool)>();
                     if (entry != null && structure == null)
                     {
                         foreach (var parameter in entry.ParamDefs)
                         foreach (int index in ParameterChoices(entry, parameter, bound, slot.Parameters))
-                            options.Add((parameter.Name, parameter.Value[index], parameter.Labels?.ElementAtOrDefault(index), parameter == bound));
+                            options.Add((parameter.Name, parameter.Value[index], parameter.Labels?.ElementAtOrDefault(index), parameter == bound.Target));
                     }
                     results.Add(new TcaSlotResult(slot, entry?.Name ?? slot.TemplateId)
                     {

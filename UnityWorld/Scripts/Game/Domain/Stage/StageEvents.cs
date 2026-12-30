@@ -1,4 +1,5 @@
 using UnityWorld.Core;
+using UnityWorld.Game.Domain.Combat;
 
 namespace UnityWorld.Game.Domain
 {
@@ -7,8 +8,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>同一条事件链的诊断上限。超过上限时终止本场并报告最近的事件。</summary>
         public const int EventChainBudget = 10000;
 
-        /// <summary>等待派发的局内事件队列</summary>
-        private readonly Queue<APIContext> eventQueue = new();
+        // 事件和入队时的来源一起出队。只把玩法上下文交给 Lua 和 EventMgr。
+        private readonly Queue<(APIContext Context, PresentationOrigin? Origin)> eventQueue = new();
         /// <summary>当前尚未退出的卡牌发动栈</summary>
         private readonly Stack<ActivationScope> activationFrames = new();
         /// <summary>最近派发的事件诊断记录</summary>
@@ -34,19 +35,51 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public void TriggerEvent(string eventId, APIContext ctx)
         {
-            ThrowIfEventAborted();
-
             var queued = ctx.CopyForEvent();
-            queued.Scene = this;
-            queued.EventName = eventId;
-            queued.EventId = ++nextEventId;
-            AssignEventChain(queued);
-            CaptureQueuedPresentationOrigin(queued.EventId);
-            eventQueue.Enqueue(queued);
+            PrepareEvent(eventId, queued);
+            eventQueue.Enqueue((queued, CapturePresentationOrigin()));
 
             // 一张牌发动时，先让它提交本次发动产生的全部事件，再让监听者响应。
             if (activationFrames.Count == 0) DrainEvents();
         }
+
+        private void PrepareEvent(string eventId, APIContext ctx)
+        {
+            ThrowIfEventAborted();
+            ctx.Scene = this;
+            ctx.EventName = eventId;
+            ctx.EventId = ++nextEventId;
+            AssignEventChain(ctx);
+        }
+
+        /// <summary>只允许受击者的在场效果同步修改本段伤害，不提交响应卡发动或全场广播。</summary>
+        internal void DispatchBeforeDamage(StageNpc target, DamageInfo hit)
+        {
+            const string hook = "OnBeforeDamage";
+            var cards = target.GetField().Where(card => card.HasHook(hook)).ToArray();
+            if (cards.Length == 0) return;
+
+            var ctx = new APIContext { Caster = target, SourceCard = hit.SourceCard };
+            ctx.Set("DamageInfo", hit);
+            PrepareEvent(hook, ctx);
+            // 沿用当前命中的回放来源。扣层等普通通知仍入队，等全部卡处理完本段再派发。
+            var previous = currentEvent;
+            using (new ScopeExit(() => currentEvent = previous))
+            {
+                currentEvent = ctx;
+                foreach (var card in cards)
+                {
+                    if (hit.Damage <= 0) break;
+                    if (!card.HasFieldEffect || ctx.ActivationPath.Contains(card.Id)) continue;
+                    using var activation = BeginActivation(card);
+                    card.InvokeOwnHook(hook, ctx);
+                }
+            }
+            if (IsDispatchIdle) DrainEvents();
+        }
+
+        /// <summary>只接受正在派发的事件，防止后续卡牌复用已经结束的受伤上下文。</summary>
+        internal bool IsCurrentEvent(APIContext ctx) => ReferenceEquals(currentEvent, ctx);
 
         /// <summary>实际取得场上占格后，广播入场卡及其持有者。</summary>
         internal void NotifyCardEnteredField(StageCard card)
@@ -61,8 +94,7 @@ namespace UnityWorld.Game.Domain
         {
             if (activationFrames.TryPeek(out var frame) && ReferenceEquals(frame.TriggerEvent, currentEvent))
                 return (frame.ChainId, frame.Path);
-            if (currentEvent != null) return (currentEvent.ChainId, currentEvent.ActivationPath);
-            return deferredActivation;
+            return currentEvent?.Activation ?? deferredActivation;
         }
 
         internal IDisposable? EnterDeferredActivation((long ChainId, List<int> Path)? origin)
@@ -70,11 +102,11 @@ namespace UnityWorld.Game.Domain
             if (!origin.HasValue) return null;
             var previous = deferredActivation;
             deferredActivation = origin;
-            return new RestoreScope(() => deferredActivation = previous);
+            return new ScopeExit(() => deferredActivation = previous);
         }
 
         /// <summary>继承发动或触发事件的链路，或开启新链</summary>
-        private void AssignEventChain(APIContext ctx)
+        internal void AssignEventChain(APIContext ctx)
         {
             if (CaptureActivation() is { } origin)
             {
@@ -94,10 +126,11 @@ namespace UnityWorld.Game.Domain
             var chains = new Dictionary<long, EventChain>();
             try
             {
-                while (eventQueue.TryDequeue(out var ctx))
+                while (eventQueue.TryDequeue(out var queued))
                 {
+                    var ctx = queued.Context;
                     currentEvent = ctx;
-                    using var presentation = EnterQueuedPresentationOrigin(ctx.EventId);
+                    using var presentation = EnterQueuedPresentationOrigin(ctx.EventId, queued.Origin);
 
                     if (!chains.TryGetValue(ctx.ChainId, out var chain))
                     {
@@ -115,12 +148,21 @@ namespace UnityWorld.Game.Domain
             finally
             {
                 currentEvent = null;
-                if (EventFailure != null)
-                {
-                    eventQueue.Clear();
-                    queuedPresentationOrigins.Clear();
-                }
+                if (EventFailure != null) eventQueue.Clear();
             }
+        }
+
+        // 发动中的招式需要当场拿到配对许可和直击段数。批末仍走普通派发，等后续响应全部处理完。
+        internal void TriggerContestEvent(string name, APIContext ctx)
+        {
+            if (IsDispatchIdle) { TriggerEvent(name, ctx); return; }
+            PrepareEvent(name, ctx);
+            var previous = currentEvent;
+            using var restore = new ScopeExit(() => currentEvent = previous);
+            currentEvent = ctx;
+            DispatchToLua(ctx, ctx.CopyForEvent(), []);
+            DispatchToEventMgr(ctx);
+            ThrowIfEventAborted();
         }
 
         /// <summary>按场上顺序派发事件给卡牌和角色状态的 Lua 钩子</summary>
@@ -205,21 +247,23 @@ namespace UnityWorld.Game.Domain
             frame.Card == card && ReferenceEquals(frame.TriggerEvent, currentEvent));
 
         /// <summary>入栈记录一次发动，防止同一卡重入</summary>
-        internal IDisposable? BeginActivation(StageCard card)
+        internal IDisposable? BeginActivation(StageCard card, APIContext? trigger = null)
         {
             if (IsActivating(card)) return null;
-            var frame = new ActivationScope(this, card, currentEvent, currentEvent?.ChainId ?? ++nextChainId);
+            // 待发响应的 Apply 可能跨批发生。继续原事件链，防止同牌在后续事件中重入。
+            trigger ??= currentEvent;
+            var frame = new ActivationScope(this, card, currentEvent, trigger?.ChainId ?? ++nextChainId, trigger);
             activationFrames.Push(frame);
             return frame;
         }
 
         /// <summary>保存一次卡牌发动及其所属事件链</summary>
-        private sealed class ActivationScope(Stage scene, StageCard card, APIContext? trigger, long chainId) : IDisposable
+        private sealed class ActivationScope(Stage scene, StageCard card, APIContext? dispatch, long chainId, APIContext? trigger) : IDisposable
         {
             /// <summary>正在发动的卡牌。</summary>
             public StageCard Card { get; } = card;
             /// <summary>进入本次发动时正在派发的事件，独立发动时为空。</summary>
-            public APIContext? TriggerEvent { get; } = trigger;
+            public APIContext? TriggerEvent { get; } = dispatch;
             /// <summary>本次发动产生的事件所属的链。</summary>
             public long ChainId { get; } = chainId;
             /// <summary>从触发事件到当前卡的发动路径，供后续事件继承。</summary>

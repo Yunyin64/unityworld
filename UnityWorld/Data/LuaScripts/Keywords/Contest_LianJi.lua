@@ -2,8 +2,8 @@
 local keyword = setmetatable({}, { __index = KeywordBase })
 
 local function addHit(ctx)
-    local contest = ctx:GetObject("ContestData")
-    contest.DamageCount = contest.DamageCount + 1
+    local params = ctx:GetObject("ContestData").Context
+    params:Set("DamageCount", (params:GetObject("DamageCount") or 1) + 1)
 end
 
 function keyword.OnStraight(card, ctx)

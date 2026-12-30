@@ -8,8 +8,8 @@
       "Tags": ["防御", "拼点"],
       "ConflictTags": [],
       "ParamDefs": [
-        { "Name": "DefendType", "Type": "String", "Value": ["Block", "Parry", "Dodge"], "Labels": ["格挡", "招架", "闪避"], "Score": [0, 0, 0], "Multiplier": [1, 1.25, 1] },
-        { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Score": [1.5, 2, 3, 4, 5, 6.5, 8, 10, 12, 14.5] }
+        { "Name": "DefendType", "Type": "String", "Value": ["Block", "Parry", "Dodge"], "Labels": ["格挡", "招架", "闪避"], "Weight": [1, 1, 1], "Score": [0, 0, 0], "Multiplier": [1, 1.25, 1] },
+        { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "Score": [1.5, 2, 3, 4, 5, 6.5, 8, 10, 12, 14.5] }
       ],
       "LuaTemplate": "Defend(ctx, \"{DefendType}\", {DefendValue})"
     },
@@ -20,8 +20,8 @@
     "Desc": "计{DefendValue}点{DefendType}防御",
     "Explain": "进行一次{DefendType}防御。每份缩放贡献增加{DefendValue}点。",
     "ParamDefs": [
-      { "Name": "DefendType", "Type": "String", "Value": ["Block", "Parry", "Dodge"], "Labels": ["格挡", "招架", "闪避"], "Multiplier": [1, 1.25, 1] },
-      { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3], "Score": [1, 2.2, 4] }
+      { "Name": "DefendType", "Type": "String", "Value": ["Block", "Parry", "Dodge"], "Labels": ["格挡", "招架", "闪避"], "Weight": [1, 1, 1], "Multiplier": [1, 1.25, 1] },
+      { "Name": "DefendValue", "Type": "Int", "Value": [1, 2, 3], "Weight": [1, 1, 1], "Score": [1, 2.2, 4] }
     ],
     "LuaTemplate": "Defend(ctx, \"{DefendType}\", {DefendValue})"
   }

@@ -5,7 +5,7 @@
         "description": "面色红润，脉象有力。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_blood_p2", "talent_blood_p3", "talent_blood_n1", "talent_blood_n2", "talent_blood_n3"],
         "StatModifiers": [
@@ -18,7 +18,7 @@
         "description": "精力充沛，少有病痛。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_blood_p1", "talent_blood_p3", "talent_blood_n1", "talent_blood_n2", "talent_blood_n3"],
         "StatModifiers": [
@@ -31,7 +31,7 @@
         "description": "气血奔腾，搭脉如闻潮声。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_blood_p1", "talent_blood_p2", "talent_blood_n1", "talent_blood_n2", "talent_blood_n3"],
         "StatModifiers": [
@@ -44,7 +44,7 @@
         "description": "面色苍白，易感疲乏。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_blood_p1", "talent_blood_p2", "talent_blood_p3", "talent_blood_n2", "talent_blood_n3"],
         "StatModifiers": [
@@ -57,7 +57,7 @@
         "description": "自幼体弱，常年服药调养。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_blood_p1", "talent_blood_p2", "talent_blood_p3", "talent_blood_n1", "talent_blood_n3"],
         "StatModifiers": [
@@ -70,7 +70,7 @@
         "description": "病根深重，气血久亏。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_blood_p1", "talent_blood_p2", "talent_blood_p3", "talent_blood_n1", "talent_blood_n2"],
         "StatModifiers": [
@@ -83,7 +83,7 @@
         "description": "身骨结实，颇有力气。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_frame_p2", "talent_frame_p3", "talent_frame_n1", "talent_frame_n2", "talent_frame_n3"],
         "StatModifiers": [
@@ -96,7 +96,7 @@
         "description": "筋骨强韧，能吃得住苦。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_frame_p1", "talent_frame_p3", "talent_frame_n1", "talent_frame_n2", "talent_frame_n3"],
         "StatModifiers": [
@@ -109,7 +109,7 @@
         "description": "一身筋骨坚如精铁。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_frame_p1", "talent_frame_p2", "talent_frame_n1", "talent_frame_n2", "talent_frame_n3"],
         "StatModifiers": [
@@ -122,7 +122,7 @@
         "description": "腿脚无力，难站久桩。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_frame_p1", "talent_frame_p2", "talent_frame_p3", "talent_frame_n2", "talent_frame_n3"],
         "StatModifiers": [
@@ -135,7 +135,7 @@
         "description": "筋骨脆弱，经不起磕碰。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_frame_p1", "talent_frame_p2", "talent_frame_p3", "talent_frame_n1", "talent_frame_n3"],
         "StatModifiers": [
@@ -148,7 +148,7 @@
         "description": "稍受外力，便容易伤及筋骨。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_frame_p1", "talent_frame_p2", "talent_frame_p3", "talent_frame_n1", "talent_frame_n2"],
         "StatModifiers": [
@@ -161,7 +161,7 @@
         "description": "入静不久就能察觉灵气。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_breath_p2", "talent_breath_p3", "talent_breath_n1", "talent_breath_n2", "talent_breath_n3"],
         "StatModifiers": [
@@ -174,7 +174,7 @@
         "description": "一呼一吸，气息悠长。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_breath_p1", "talent_breath_p3", "talent_breath_n1", "talent_breath_n2", "talent_breath_n3"],
         "StatModifiers": [
@@ -187,7 +187,7 @@
         "description": "丹田深广，灵气充沛。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_breath_p1", "talent_breath_p2", "talent_breath_n1", "talent_breath_n2", "talent_breath_n3"],
         "StatModifiers": [
@@ -200,7 +200,7 @@
         "description": "呼吸短促，行气易断。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_breath_p1", "talent_breath_p2", "talent_breath_p3", "talent_breath_n2", "talent_breath_n3"],
         "StatModifiers": [
@@ -213,7 +213,7 @@
         "description": "纳气入体，难以久存。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_breath_p1", "talent_breath_p2", "talent_breath_p3", "talent_breath_n1", "talent_breath_n3"],
         "StatModifiers": [
@@ -226,7 +226,7 @@
         "description": "丹田所能容纳的灵气极少。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_breath_p1", "talent_breath_p2", "talent_breath_p3", "talent_breath_n1", "talent_breath_n2"],
         "StatModifiers": [
@@ -239,7 +239,7 @@
         "description": "周遭细微动静，尽收耳目。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_mind_p2", "talent_mind_p3", "talent_mind_n1", "talent_mind_n2", "talent_mind_n3", "talent_misread"],
         "StatModifiers": [
@@ -252,7 +252,7 @@
         "description": "一边煎药一边抄经，火候分毫不差。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_mind_p1", "talent_mind_p3", "talent_mind_n1", "talent_mind_n2", "talent_mind_n3", "gift_hand"],
         "StatModifiers": [
@@ -265,7 +265,7 @@
         "description": "可同时照看数处，心神依旧清明。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_mind_p1", "talent_mind_p2", "talent_mind_n1", "talent_mind_n2", "talent_mind_n3"],
         "StatModifiers": [
@@ -278,7 +278,7 @@
         "description": "入定时容易分心。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_mind_p1", "talent_mind_p2", "talent_mind_p3", "talent_mind_n2", "talent_mind_n3"],
         "StatModifiers": [
@@ -291,7 +291,7 @@
         "description": "专注一处，常忽略了别处。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_mind_p1", "talent_mind_p2", "talent_mind_p3", "talent_mind_n1", "talent_mind_n3"],
         "StatModifiers": [
@@ -304,7 +304,7 @@
         "description": "念头杂乱，极难凝神。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_mind_p1", "talent_mind_p2", "talent_mind_p3", "talent_mind_n1", "talent_mind_n2"],
         "StatModifiers": [
@@ -317,7 +317,7 @@
         "description": "领会新意比旁人快些。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_insight_p2", "talent_insight_p3", "talent_insight_n1", "talent_insight_n2", "talent_insight_n3"],
         "StatModifiers": [
@@ -330,7 +330,7 @@
         "description": "通晓一法，便能触类旁通。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_insight_p1", "talent_insight_p3", "talent_insight_n1", "talent_insight_n2", "talent_insight_n3"],
         "StatModifiers": [
@@ -343,7 +343,7 @@
         "description": "经中疑难，一点即通。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_insight_p1", "talent_insight_p2", "talent_insight_n1", "talent_insight_n2", "talent_insight_n3"],
         "StatModifiers": [
@@ -356,7 +356,7 @@
         "description": "相同的道理，常要多听一遍。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_insight_p1", "talent_insight_p2", "talent_insight_p3", "talent_insight_n2", "talent_insight_n3"],
         "StatModifiers": [
@@ -369,7 +369,7 @@
         "description": "参悟功法颇费时日。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_insight_p1", "talent_insight_p2", "talent_insight_p3", "talent_insight_n1", "talent_insight_n3"],
         "StatModifiers": [
@@ -382,7 +382,7 @@
         "description": "反复研习，也难得其中要领。",
         "Type": "Npc",
         "Category": "single_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_insight_p1", "talent_insight_p2", "talent_insight_p3", "talent_insight_n1", "talent_insight_n2"],
         "StatModifiers": [

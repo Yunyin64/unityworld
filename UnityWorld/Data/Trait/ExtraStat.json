@@ -5,7 +5,7 @@
         "description": "步履轻快，赶路较快。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ExploreActionSpeed", "type": "flat", "value": 15}
@@ -17,7 +17,7 @@
         "description": "足下轻捷，翻山越岭如履平地。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_stride"],
         "StatModifiers": [
@@ -30,7 +30,7 @@
         "description": "脚程较慢，远行多费时日。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_stride", "talent_swift", "gift_slippery"],
         "StatModifiers": [
@@ -43,7 +43,7 @@
         "description": "远处的细小动静也看得见。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ExploreDisplayRadius", "type": "flat", "value": 1}
@@ -55,7 +55,7 @@
         "description": "归帆已远，仍能看清帆上的补丁。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_clear_sight"],
         "StatModifiers": [
@@ -68,7 +68,7 @@
         "description": "远处景物看不真切。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_clear_sight", "talent_far_sight", "talent_mind_p1", "gift_draper"],
         "StatModifiers": [
@@ -81,7 +81,7 @@
         "description": "受伤倒下后，能恢复更多气血。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "HpZeroRecoverRate", "type": "flat", "value": 0.15}
@@ -93,7 +93,7 @@
         "description": "旧伤拖累，倒下后气血恢复较少。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "Conflicts": ["talent_scar"],
         "StatModifiers": [
@@ -107,7 +107,7 @@
         "Conflicts": ["talent_breath_n1"],
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "ManaDrawCost", "type": "flat", "value": 1}
@@ -119,7 +119,7 @@
         "description": "纳气缓慢，丹田却能多蓄些灵气。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "Conflicts": ["talent_gust", "talent_breath_n2", "talent_breath_n3", "talent_map_without_river"],
         "StatModifiers": [
@@ -133,7 +133,7 @@
         "description": "一口气引入大量灵元，也容易耗尽储备。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "Conflicts": ["talent_shallow", "talent_gust"],
         "StatModifiers": [
@@ -147,7 +147,7 @@
         "description": "常比旁人多撑一阵。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "HpMax", "type": "flat", "value": 5}
@@ -160,7 +160,7 @@
         "Conflicts": ["talent_breath_n2", "talent_breath_n3", "talent_map_without_river"],
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "MpMax", "type": "flat", "value": 7}
@@ -172,7 +172,7 @@
         "description": "袖内另有余地，可多容纳些法术。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "SpMax", "type": "flat", "value": 2}
@@ -184,7 +184,7 @@
         "description": "挨打容易见血，筋骨倒不易受损。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": 3},
@@ -197,7 +197,7 @@
         "description": "脚程快，目光也看得远。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "StatModifiers": [
             {"statId": "ExploreActionSpeed", "type": "flat", "value": 20},
@@ -210,7 +210,7 @@
         "description": "赶路太快，容易看漏远处的动静。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "ExploreActionSpeed", "type": "flat", "value": 35},
@@ -223,7 +223,7 @@
         "description": "气血底子薄，倒下后却能迅速缓过来。",
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": {"Rarity": 4},
         "Conflicts": ["talent_scar", "talent_bad_scar"],
         "StatModifiers": [
@@ -238,7 +238,7 @@
         "Tags": ["Sword"],
         "Type": "Npc",
         "Category": "extra_stat",
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": {"Rarity": 4},
         "StatModifiers": [
             {"statId": "SpMax", "type": "flat", "value": 3},

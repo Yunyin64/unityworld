@@ -7,5 +7,14 @@
     "DisplayFormat": "Integer",
     "Category": "战斗",
     "Description": "加到弹药卡的定义容量上，实际容量最低为零。"
+  },
+  {
+    "ID": "ContestValueAdd",
+    "DisplayName": "拼点值修正",
+    "Type": "Card",
+    "DefaultValue": 0,
+    "DisplayFormat": "Integer",
+    "Category": "战斗",
+    "Description": "出招时加到本卡的基础拼点上，连击各段共用本次拼点。"
   }
 ]

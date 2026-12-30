@@ -1,0 +1,33 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "region_wuxing", "DisplayName": "五行旧坛",
+    "Description": "旧坛居中属土，东木西金，南火北水。传法台下有灵脉。东北山径从狼穴旁拐下去，过茶棚和石桥便是晒谷集。",
+    "Tags": ["灵修", "五行", "古迹"],
+    "MinCount": 1, "MaxCount": 1, "SpawnWeight": 0, "MinSpacing": 0,
+    "Width": 8, "Height": 5, "AllowInitialLandMarks": false,
+    "TerrainLayout": {
+      "0,-2": "mountain", "1,-2": "snow_mountain", "2,-2": "cold_forest", "3,-2": "forest_mountain",
+      "-1,-1": "mountain", "0,-1": "hill", "1,-1": "hill", "2,-1": "forest",
+      "3,-1": "hill", "4,-1": "hill", "5,-1": "plain",
+      "-2,0": "barren_mountain", "-1,0": "hill", "0,0": "loess_hill", "1,0": "hill", "2,0": "forest_mountain",
+      "-2,1": "red_cliff", "-1,1": "hill", "0,1": "hill", "1,1": "bamboo_forest",
+      "-2,2": "red_cliff", "-1,2": "volcano", "0,2": "mountain"
+    },
+    "LandMarkLayout": {
+      "1,-2": "natural_snow_spring",
+      "2,-2": "natural_old_wolf_den",
+      "3,-1": "building_tea_shed",
+      "4,-1": "building_book_bridge",
+      "5,-1": "building_grain_fair",
+      "-2,0": "natural_mineral_vein",
+      "0,0": "relic_wuxing_dais",
+      "2,0": "natural_ancient_tree",
+      "-1,2": "natural_volcanic_pillar"
+    },
+    "AdditionalLandMarks": [
+      {"Dq": 0, "Dr": 0, "LandMarkId": "natural_leyline_eye"}
+    ],
+    "SectLayout": {"0,0": "wuxing_school", "3,-1": "book_senders", "4,-1": "bridge_collectors"},
+    "KeyPoints": [{"ID": "center", "Dq": 0, "Dr": 0}]
+  }
+]

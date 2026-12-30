@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_gobi",
-    "DisplayName": "大漠戈壁样例",
+    "DisplayName": "驼铃碛",
     "MinCount": 0,
-    "MaxCount": -1,
+    "MaxCount": 7,
     "SpawnWeight": 5,
     "MinSpacing": 13,
     "Width": 11,
     "Height": 11,
+    "Description": "驼铃井旁一圈矮柳，往西走不远就是盐池。草间留着旧辙，遇上风沙便认不出哪条更新。",
     "TerrainLayout": {
       "2,-5": "desert",
       "3,-5": "desert",
@@ -41,17 +42,17 @@
       "5,-1": "desert",
       "-2,0": "gobi",
       "-1,0": "gobi",
-      "0,0": "gobi",
+      "0,0": "oasis",
       "1,0": "gobi",
-      "2,0": "gobi",
+      "2,0": "dry_valley",
       "3,0": "gobi",
       "4,0": "desert",
       "5,0": "desert",
       "-4,1": "desert",
       "-3,1": "gobi",
-      "-1,1": "gobi",
-      "0,1": "gobi",
-      "1,1": "gobi",
+      "-1,1": "oasis",
+      "0,1": "oasis",
+      "1,1": "dry_valley",
       "3,1": "desert",
       "4,1": "desert",
       "-5,2": "desert",
@@ -78,7 +79,10 @@
       "-4,5": "desert",
       "-2,5": "desert"
     },
-    "LandMarkLayout": {},
+    "LandMarkLayout": {
+      "0,0": "building_salt_station",
+      "-2,0": "natural_salt_mirror"
+    },
     "ExtraTerrainIds": [],
     "AuraProfile": {
       "Jin": 0,
@@ -87,10 +91,7 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["戈壁", "绿洲", "盐路"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0,
@@ -98,7 +99,7 @@
       },
       "Moisture": {
         "Min": 0,
-        "Max": 1
+        "Max": 0.45
       },
       "Temperature": {
         "Min": 0,
@@ -116,7 +117,7 @@
       },
       "Moisture": {
         "Min": 0,
-        "Max": 1
+        "Max": 0.45
       },
       "Temperature": {
         "Min": 0,

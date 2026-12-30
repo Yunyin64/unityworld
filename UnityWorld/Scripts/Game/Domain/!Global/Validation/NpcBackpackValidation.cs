@@ -12,6 +12,9 @@ namespace UnityWorld.Game.Domain
             if (layout.PlacedCards.Select(entry => entry.CardId).Distinct().Count() != layout.PlacedCards.Count)
                 return (false, ["同一张卡出现多条摆放记录。"]);
             var issues = new List<string>();
+            // 只限制战前配装。局内召回写入本场的候补，不改变角色已装备的功法。
+            if (cards.Reserve.Any(id => GongFaMgr.Instance.GetById(id) != null))
+                issues.Add("功法不能放入备战区。");
             var missing = cards.AllCards.Where(card => (card.IsResident || layout.PendingWounds.ContainsKey(card.Id)) &&
                 (!cards.MainGongFaCardId.HasValue || !cards.Field.Contains(card.Id) || !layout.GetPosition(card.Id).HasValue) &&
                 !(replenishWounds && layout.PendingWounds.ContainsKey(card.Id)))

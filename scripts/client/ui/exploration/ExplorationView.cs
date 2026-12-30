@@ -21,13 +21,15 @@ public partial class ExplorationView : Control
     private PracticePreparation? practicePage;
     private BehaviorCard? practiceCard;
     private ExplorationSnapshot? pausedJourney;
+    // 天下存档没有个人快照，窗口状态不能再由快照是否为空来推断。
+    private bool saveOpen;
     private ExplorationSnapshot? saveSnapshot;
     private ExplorationHud _hud = null!;
     private Timer _weekTimer = null!;
     private ExplorationSnapshot? _scheduledWeek;
     private TileId _selected;
     private bool _submitting, _automatic = true, _autoPaused;
-    private bool InputBlocked => _submitting || characterWindow != null || saveSnapshot != null;
+    private bool InputBlocked => _submitting || characterWindow != null || saveOpen || ShowingWorld;
     private Recruitment? recruitment;
     private Button? recruitmentButton;
     private TemplateSpinePreview? recruitPortrait;
@@ -53,12 +55,8 @@ public partial class ExplorationView : Control
             _map.ZoomChanged += _hud.ShowZoom;
 
             _session = playerGame ? GameBootstrap.EnterGame() : ExplorationSession.Open();
-            var state = _session.Snapshot;
-            _selected = state.Position;
             if (playerGame)
             {
-                // 读档只恢复已提交的行程。玩家点「继续」或重新选「自动」后才走下一周。
-                if (state.CanContinueJourney) _automatic = false;
                 characterCell = GetNode<CharacterCell>("%CharacterCell");
                 characterCell.ZoomRequested += _map.ChangeZoom;
                 characterCell.CharacterRequested += OpenCharacterWindow;
@@ -68,10 +66,21 @@ public partial class ExplorationView : Control
                 _hud.SaveDialog.Confirmed += ConfirmSave;
                 _hud.SaveDialog.Canceled += CloseSave;
                 ListenForStories();
+                ConnectSectWorld();
+                if (_session.Training == null)
+                {
+                    OpenSectWorld();
+                    return;
+                }
             }
+            var state = _session.Snapshot;
+            _selected = state.Position;
+            // 读档只恢复已提交的行程。玩家点「继续」或重新选「自动」后才走下一周。
+            if (playerGame && state.CanContinueJourney) _automatic = false;
             Present(state);
             if (playerGame)
             {
+                ShowMemberLook();
                 _map.StartInCell();
                 ShowPendingStory();
             }
@@ -86,6 +95,7 @@ public partial class ExplorationView : Control
         catch (Exception ex)
         {
             ReleaseSession();
+            if (playerGame) GameBootstrap.EndGame();
             GD.PushError($"[Exploration] {ex}");
             GetNode<Control>("Hud/Place").Hide();
             GetNode<Control>("Hud/IdentityPlate").Hide();
@@ -107,19 +117,29 @@ public partial class ExplorationView : Control
         _weekTimer.Stop();
     }
 
-    private bool CanSaveHere => !_submitting && characterWindow == null && combatOpponent == null && combatOutcome == null &&
-        _hud.SaveGame.IsVisibleInTree() && !_map.IsTravelAnimating && (_map.InCharacterCell || characterCell?.Visible == false);
+    private bool CanLeavePersonalView => !_submitting && characterWindow == null && combatOpponent == null &&
+        combatOutcome == null && _hud.SaveGame.IsVisibleInTree() && !_map.IsTravelAnimating && !_map.IsChangingView;
+
+    private bool CanSaveHere => ShowingWorld ? !_submitting : CanLeavePersonalView;
+
+    private void SaveNotice(string message)
+    {
+        if (ShowingWorld) sectWorld!.Notify(message);
+        else NewActorNotice().Open(message, _map, characterCell!);
+    }
 
     private void OpenSave()
     {
-        if (_session == null || characterCell == null || saveSnapshot != null || !CanSaveHere) return;
-        if (!_session.CanSave(_session.Snapshot))
+        if (_session == null || characterCell == null || saveOpen || !CanSaveHere) return;
+        var expected = ShowingWorld ? null : _session.Snapshot;
+        if (!_session.CanSave(expected))
         {
-            NewActorNotice().Open("当前修士还有未完成的行动，暂时无法保存。", _map, characterCell);
+            SaveNotice(ShowingWorld ? "门下还有未处理的遭遇或战斗，暂时无法保存。" : "当前修士还有未完成的行动，暂时无法保存。");
             return;
         }
-        saveSnapshot = _session.Snapshot;
-        PauseJourney();
+        saveOpen = true;
+        saveSnapshot = expected;
+        if (!ShowingWorld) PauseJourney();
         try
         {
             _hud.OpenSaveDialog(SaveMgr.ListSlots(GameBootstrap.SaveDirectory), _session.SaveSlot);
@@ -127,7 +147,7 @@ public partial class ExplorationView : Control
         catch (Exception error)
         {
             CloseSave();
-            NewActorNotice().Open($"无法打开存档列表：{error.Message}", _map, characterCell);
+            SaveNotice($"无法打开存档列表：{error.Message}");
             GD.PushError(error.ToString());
         }
     }
@@ -135,7 +155,7 @@ public partial class ExplorationView : Control
     private void ConfirmSave()
     {
         // 窗口打开后状态也可能变化。只接受本次确认，不排队补写。
-        if (saveSnapshot == null || !_hud.SaveDialog.Visible || _session == null || characterCell == null || !CanSaveHere) return;
+        if (!saveOpen || !_hud.SaveDialog.Visible || _session == null || characterCell == null || !CanSaveHere) return;
         string slot = _hud.SelectedSlot;
         if (slot.Length == 0)
         {
@@ -156,16 +176,17 @@ public partial class ExplorationView : Control
         finally { _submitting = false; }
 
         CloseSave();
-        NewActorNotice().Open($"已保存「{slot}」", _map, characterCell);
+        SaveNotice($"已保存「{slot}」");
     }
 
     private void CloseSave()
     {
-        if (saveSnapshot == null || _submitting) return;
+        if (!saveOpen || _submitting) return;
         var expected = saveSnapshot;
+        saveOpen = false;
         saveSnapshot = null;
         _hud.SaveDialog.Hide();
-        if (ReferenceEquals(pausedJourney, expected) && _session?.CanSave(expected) == true)
+        if (expected != null && ReferenceEquals(pausedJourney, expected) && _session?.CanSave(expected) == true)
             ScheduleNextWeek(expected);
         pausedJourney = null;
         ShowPendingStory();
@@ -354,12 +375,12 @@ public partial class ExplorationView : Control
         }
         if (combatPage != null)
         {
-            // 从紫府回到同一场遭遇。只重读己方正式摆位，敌方模板不再装配。
+            // 保留本次敌手。锁印等光环会影响对面，双方都要按正式摆位重算。
             characterWindow = combatPage;
             if (_session?.CurrentPlayer() is { } actor && combatOpponent != null &&
                 ReferenceEquals(_session.Training?.Opponent, combatOpponent))
             {
-                combatPage.RefreshPlayer(actor);
+                combatPage.RefreshSides(actor, combatOpponent);
                 return;
             }
             ReleaseCharacterWindow();
@@ -429,26 +450,28 @@ public partial class ExplorationView : Control
         // 单纯开合名册不会解除受阻、无进度等情形触发的自动暂停。
         if (previous.NpcId != snapshot.NpcId || previous.Date != snapshot.Date)
             _autoPaused = snapshot.CanContinueJourney && !(snapshot.Speed > 0);
-        if (actor != null)
-        {
-            var look = BattleActorLook.FromData(actor.AppearanceData);
-            _map.SetRecruit(look);
-            var portrait = GetNode<TextureRect>("%Portrait");
-            if (recruitPortrait == null)
-            {
-                recruitPortrait = new TemplateSpinePreview
-                {
-                    MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(-90, -53), Size = new Vector2(252, 240)
-                };
-                portrait.GetParent().AddChild(recruitPortrait);
-            }
-            portrait.SelfModulate = recruitPortrait.SetLook(look) ? Colors.Transparent : Colors.White;
-        }
+        if (actor != null) ShowActorLook(actor);
         recruitment.Hide();
         GetNode<Control>("Hud").Show();
         _map.Show();
         Present(snapshot);
         ScheduleNextWeek(snapshot);
+    }
+
+    private void ShowActorLook(Npc actor)
+    {
+        var look = BattleActorLook.FromData(actor.AppearanceData);
+        _map.SetRecruit(look);
+        var portrait = GetNode<TextureRect>("%Portrait");
+        if (recruitPortrait == null)
+        {
+            recruitPortrait = new TemplateSpinePreview
+            {
+                MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(-90, -53), Size = new Vector2(252, 240)
+            };
+            portrait.GetParent().AddChild(recruitPortrait);
+        }
+        portrait.SelfModulate = recruitPortrait.SetLook(look) ? Colors.Transparent : Colors.White;
     }
 
     private void ResetRecruitmentWorld(int seed)
@@ -542,7 +565,7 @@ public partial class ExplorationView : Control
 
     private void ContinueManually()
     {
-        if (!_automatic && _session?.Snapshot is { CanContinueJourney: true } state)
+        if (!InputBlocked && !_automatic && _session?.Snapshot is { CanContinueJourney: true } state)
             Submit(state, null);
     }
 
@@ -550,7 +573,7 @@ public partial class ExplorationView : Control
     {
         _weekTimer.Stop();
         _scheduledWeek = null;
-        if (saveSnapshot != null || !_automatic || _autoPaused || !state.CanContinueJourney) return;
+        if (saveOpen || ShowingWorld || !_automatic || _autoPaused || !state.CanContinueJourney) return;
 
         // 每次只预约当前行程的下一周，给玩家留出查看进度、切到手动的时间。
         _scheduledWeek = state;
@@ -561,7 +584,7 @@ public partial class ExplorationView : Control
     {
         var expected = _scheduledWeek;
         _scheduledWeek = null;
-        if (_automatic && expected != null && ReferenceEquals(expected, _session?.Snapshot))
+        if (!InputBlocked && _automatic && expected != null && ReferenceEquals(expected, _session?.Snapshot))
             Submit(expected, null);
     }
 
@@ -585,7 +608,7 @@ public partial class ExplorationView : Control
         finally { _submitting = false; }
     }
 
-    /// <summary>切回首页前解除会话和窗口的订阅。子场景由本页的节点树统一释放。</summary>
+    /// <summary>离开本页只解除正式培养的绑定。返回首页时由宿主结束整局。</summary>
     public override void _ExitTree()
     {
         GetNode<Button>("%ReturnHome").Pressed -= GameBootstrap.OpenHome;
@@ -594,11 +617,12 @@ public partial class ExplorationView : Control
 
     private void ReleaseSession()
     {
+        DisconnectSectWorld();
         StopListeningForStories();
         ReleaseCharacterWindow();
         if (practicePage != null || combatPage != null || storyDialog != null)
         {
-            // 结束整个会话时若仍在整备，连同隐藏的准备页一并释放。
+            // 离开时若仍在整备，连同隐藏的准备页一并释放。
             characterWindow = (Control?)practicePage ?? (Control?)combatPage ?? storyDialog;
             ReleaseCharacterWindow();
         }
@@ -614,6 +638,7 @@ public partial class ExplorationView : Control
             _hud.SaveGame.Pressed -= OpenSave;
             _hud.SaveDialog.Confirmed -= ConfirmSave;
             _hud.SaveDialog.Canceled -= CloseSave;
+            saveOpen = false;
             saveSnapshot = null;
             if (_hud.Cards is { } cards)
             {
@@ -645,7 +670,8 @@ public partial class ExplorationView : Control
             _weekTimer = null!;
         }
         _scheduledWeek = null;
-        _session?.Dispose();
+        if (_session?.PlayerSect != null) _session.LeaveTraining();
+        else _session?.Dispose();
         _session = null;
     }
 }

@@ -45,14 +45,12 @@ anchor_bottom = 0.965
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("Theme")
-theme_type_variation = &"EditorPaper"
+theme_type_variation = &"FloatingPanel"
 
 [node name="Padding" type="MarginContainer" parent="Window"]
 layout_mode = 2
-theme_override_constants/margin_left = 13
-theme_override_constants/margin_top = 7
-theme_override_constants/margin_right = 13
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_right = 2
 
 [node name="Frame" type="VBoxContainer" parent="Window/Padding"]
 layout_mode = 2
@@ -277,7 +275,7 @@ alignment = 1
 layout_mode = 2
 theme_type_variation = &"LoadoutSection"
 horizontal_alignment = 1
-text = "战斗属性"
+text = "角色属性"
 
 [node name="HpBlock" type="VBoxContainer" parent="Window/Padding/Frame/Columns/Library/Vitals"]
 layout_mode = 2
@@ -344,14 +342,9 @@ theme_override_constants/separation = 24
 
 [node name="Label" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/SpBlock/Numbers"]
 layout_mode = 2
-theme_type_variation = &"LoadoutBody"
-text = "SP 占用"
-
-[node name="BaseManaDraw" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/SpBlock/Numbers"]
-unique_name_in_owner = true
-layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"LoadoutCaption"
+theme_type_variation = &"LoadoutBody"
+text = "装配 SP"
 
 [node name="Sp" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals/SpBlock/Numbers"]
 theme_type_variation = &"TextValue"
@@ -364,6 +357,11 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 custom_minimum_size = Vector2(0, 4)
+
+[node name="BaseManaDraw" type="Label" parent="Window/Padding/Frame/Columns/Library/Vitals"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LoadoutCaption"
 
 [node name="RightRule" type="VSeparator" parent="Window/Padding/Frame/Columns"]
 layout_mode = 2
@@ -414,7 +412,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_type_variation = &"LoadoutSection"
 horizontal_alignment = 1
-text = "主要属性"
+text = "主要属性与亲和"
 
 [node name="Values" type="HBoxContainer" parent="Window/Padding/Frame/Columns/Bag/Stats"]
 layout_mode = 2
@@ -561,4 +559,10 @@ theme_type_variation = &"TextReading"
 layout_mode = 2
 unique_name_in_owner = true
 text = "—"
+
+[node name="Affinity" type="Label" parent="Window/Padding/Frame/Columns/Bag/Stats"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_type_variation = &"LoadoutCaption"
+horizontal_alignment = 1
 

@@ -1,5 +1,17 @@
 [
   {
+    "ID": "OnBeforeDamage",
+    "DisplayName": "自身即将受到伤害时",
+    "desc": "{Subject}即将受到一段伤害时",
+    "Explain": "伤害抗性结算后、护甲和灵盾抵挡前，在受击者的在场卡上同步触发。仅处理仍为正数的伤害，连击逐段判断。",
+    "Tca": { "SourceCard": "Optional", "Weight": 0, "Score": 0, "Multiplier": 1.5 },
+    "ParamDefs": [
+      { "Name": "Subject", "Value": ["Self"], "Labels": ["自己"], "Weight": [1] }
+    ],
+    "Tags": ["伤害"],
+    "conflictTags": []
+  },
+  {
     "ID": "OnDamage",
     "DisplayName": "扣除 HP 后",
     "desc": "{Subject}因伤害失去 HP 后",

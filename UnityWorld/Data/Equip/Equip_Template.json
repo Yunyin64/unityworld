@@ -2,6 +2,7 @@
   {
     "ID": "short_saber",
     "DisplayName": "短刀",
+    "BaGua": "Qian",
     "Tags": ["刀", "武器", "轻"],
     "Size": 1,
     "AttackBase": 4,
@@ -13,6 +14,7 @@
   {
     "ID": "long_saber",
     "DisplayName": "长刀",
+    "BaGua": "Qian",
     "Tags": ["刀", "武器", "标准"],
     "Size": 2,
     "AttackBase": 5,
@@ -24,6 +26,7 @@
   {
     "ID": "great_saber",
     "DisplayName": "大刀",
+    "BaGua": "Qian",
     "Tags": ["刀", "武器", "重"],
     "Size": 3,
     "AttackBase": 7,
@@ -35,6 +38,7 @@
   {
     "ID": "short_sword",
     "DisplayName": "短剑",
+    "BaGua": "Qian",
     "Tags": ["剑", "武器", "轻"],
     "Size": 1,
     "AttackBase": 4,
@@ -46,6 +50,7 @@
   {
     "ID": "flexible_sword",
     "DisplayName": "软剑",
+    "BaGua": "Qian",
     "Tags": ["剑", "武器", "轻"],
     "Size": 1,
     "AttackBase": 3,
@@ -57,6 +62,7 @@
   {
     "ID": "long_sword",
     "DisplayName": "长剑",
+    "BaGua": "Qian",
     "Tags": ["剑", "武器", "标准"],
     "Size": 2,
     "AttackBase": 5,
@@ -68,6 +74,7 @@
   {
     "ID": "great_sword",
     "DisplayName": "重剑",
+    "BaGua": "Qian",
     "Tags": ["剑", "武器", "重"],
     "Size": 3,
     "AttackBase": 6,
@@ -79,6 +86,7 @@
   {
     "ID": "mirror",
     "DisplayName": "镜",
+    "BaGua": "Kun",
     "Tags": ["镜", "武器", "轻"],
     "Size": 1,
     "AttackBase": 0,
@@ -90,6 +98,7 @@
   {
     "ID": "seal",
     "DisplayName": "印",
+    "BaGua": "Kun",
     "Tags": ["印", "武器", "标准"],
     "Size": 2,
     "AttackBase": 3,
@@ -101,6 +110,7 @@
   {
     "ID": "cauldron",
     "DisplayName": "鼎",
+    "BaGua": "Kun",
     "Tags": ["鼎", "武器", "标准"],
     "Size": 2,
     "AttackBase": 0,
@@ -112,6 +122,7 @@
   {
     "ID": "dharma_body",
     "DisplayName": "法身",
+    "BaGua": "Kun",
     "Tags": ["法身", "武器", "轻"],
     "Size": 1,
     "AttackBase": 4,
@@ -123,6 +134,7 @@
   {
     "ID": "short_bow",
     "DisplayName": "短弓",
+    "BaGua": "Kan",
     "Tags": ["弓", "武器", "轻"],
     "Size": 1,
     "AttackBase": 3,
@@ -134,6 +146,7 @@
   {
     "ID": "long_bow",
     "DisplayName": "长弓",
+    "BaGua": "Kan",
     "Tags": ["弓", "武器", "标准"],
     "Size": 2,
     "AttackBase": 5,
@@ -145,6 +158,7 @@
   {
     "ID": "small_shield",
     "DisplayName": "小盾",
+    "BaGua": "Kan",
     "Tags": ["盾", "武器", "轻"],
     "Size": 1,
     "AttackBase": 0,
@@ -156,6 +170,7 @@
   {
     "ID": "large_shield",
     "DisplayName": "大盾",
+    "BaGua": "Kan",
     "Tags": ["盾", "武器", "标准"],
     "Size": 2,
     "AttackBase": 0,
@@ -167,6 +182,7 @@
   {
     "ID": "light_armor",
     "DisplayName": "轻甲",
+    "BaGua": "Li",
     "Tags": ["甲", "武器", "轻"],
     "Size": 1,
     "AttackBase": 0,
@@ -178,6 +194,7 @@
   {
     "ID": "medium_armor",
     "DisplayName": "铠甲",
+    "BaGua": "Li",
     "Tags": ["甲", "武器", "标准"],
     "Size": 2,
     "AttackBase": 3,
@@ -189,6 +206,7 @@
   {
     "ID": "heavy_armor",
     "DisplayName": "重甲",
+    "BaGua": "Li",
     "Tags": ["甲", "武器", "重"],
     "Size": 3,
     "AttackBase": 4,
@@ -200,6 +218,7 @@
   {
     "ID": "robe",
     "DisplayName": "袍",
+    "BaGua": "Li",
     "Tags": ["袍", "武器", "轻"],
     "Size": 1,
     "AttackBase": 0,
@@ -211,6 +230,7 @@
   {
     "ID": "spear",
     "DisplayName": "矛",
+    "BaGua": "Li",
     "Tags": ["枪矛", "武器", "标准"],
     "Size": 2,
     "AttackBase": 4,
@@ -222,6 +242,7 @@
   {
     "ID": "long_spear",
     "DisplayName": "长枪",
+    "BaGua": "Li",
     "Tags": ["枪矛", "武器", "重"],
     "Size": 3,
     "AttackBase": 6,
@@ -233,6 +254,7 @@
   {
     "ID": "dual_sabers",
     "DisplayName": "双刀",
+    "BaGua": "Dui",
     "Tags": ["双持", "武器", "标准"],
     "Size": 2,
     "AttackBase": 4,
@@ -244,6 +266,7 @@
   {
     "ID": "dual_hooks",
     "DisplayName": "双钩",
+    "BaGua": "Dui",
     "Tags": ["双持", "武器", "标准"],
     "Size": 2,
     "AttackBase": 3,
@@ -255,6 +278,7 @@
   {
     "ID": "light_bracers",
     "DisplayName": "轻臂甲",
+    "BaGua": "Gen",
     "Tags": ["臂甲", "武器", "轻"],
     "Size": 1,
     "AttackBase": 3,
@@ -266,6 +290,7 @@
   {
     "ID": "heavy_bracers",
     "DisplayName": "重臂甲",
+    "BaGua": "Gen",
     "Tags": ["臂甲", "武器", "标准"],
     "Size": 2,
     "AttackBase": 4,
@@ -277,6 +302,7 @@
   {
     "ID": "great_hammer",
     "DisplayName": "大锤",
+    "BaGua": "Zhen",
     "Tags": ["重兵", "武器", "重"],
     "Size": 3,
     "AttackBase": 6,
@@ -288,6 +314,7 @@
   {
     "ID": "great_axe",
     "DisplayName": "大斧",
+    "BaGua": "Zhen",
     "Tags": ["重兵", "武器", "重"],
     "Size": 3,
     "AttackBase": 7,
@@ -299,6 +326,7 @@
   {
     "ID": "soft_boots",
     "DisplayName": "软靴",
+    "BaGua": "Zhen",
     "Tags": ["靴", "武器", "轻"],
     "Size": 1,
     "AttackBase": 2,
@@ -310,6 +338,7 @@
   {
     "ID": "hard_boots",
     "DisplayName": "硬靴",
+    "BaGua": "Zhen",
     "Tags": ["靴", "武器", "轻"],
     "Size": 1,
     "AttackBase": 3,
@@ -321,6 +350,7 @@
   {
     "ID": "leg_guard",
     "DisplayName": "护腿",
+    "BaGua": "Xun",
     "Tags": ["腿甲", "武器", "轻"],
     "Size": 1,
     "AttackBase": 3,
@@ -332,6 +362,7 @@
   {
     "ID": "lower_armor",
     "DisplayName": "下铠",
+    "BaGua": "Xun",
     "Tags": ["腿甲", "武器", "标准"],
     "Size": 2,
     "AttackBase": 4,

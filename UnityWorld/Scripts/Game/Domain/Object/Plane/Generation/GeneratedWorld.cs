@@ -291,22 +291,22 @@ public sealed class MapGenerationException : Exception
 internal sealed class MapRandom
 {
     /// <summary>当前生成阶段的随机源</summary>
-    private readonly UnityWorld.Core.Rng _rng;
+    internal readonly UnityWorld.Core.Rng Stream;
     /// <summary>Derives an independent stream from seed, version, phase and attempt.</summary>
     public MapRandom(int seed, string version, string stage, int attempt)
     {
         ulong h = 14695981039346656037UL;
         foreach (byte b in System.Text.Encoding.UTF8.GetBytes($"{seed.ToString(System.Globalization.CultureInfo.InvariantCulture)}|{version}|{stage}|{attempt.ToString(System.Globalization.CultureInfo.InvariantCulture)}"))
         { h ^= b; h *= 1099511628211UL; }
-        _rng = new UnityWorld.Core.Rng(unchecked((int)(h ^ (h >> 32))));
+        Stream = new UnityWorld.Core.Rng(unchecked((int)(h ^ (h >> 32))));
     }
     /// <summary>Produces a reproducible 32-bit salt using the project's RNG.</summary>
     public uint NextUInt()
     {
-        return ((uint)_rng.Range(0, 65536) << 16) | (uint)_rng.Range(0, 65536);
+        return ((uint)Stream.Range(0, 65536) << 16) | (uint)Stream.Range(0, 65536);
     }
     /// <summary>Produces a unit selection value using the project's RNG.</summary>
-    public double NextDouble() => _rng.Range(0f, 1f);
+    public double NextDouble() => Stream.Range(0f, 1f);
     /// <summary>Produces an integer in [0, max).</summary>
-    public int Next(int max) => _rng.Range(0, max);
+    public int Next(int max) => Stream.Range(0, max);
 }

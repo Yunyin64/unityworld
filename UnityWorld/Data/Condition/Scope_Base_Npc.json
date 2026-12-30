@@ -5,7 +5,7 @@
     "DisplayName": "选角色",
     "Desc": "使{Domain}",
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Weight": [1, 9], "Score": [0, 0], "Multiplier": [1, -1] }
     ],
     "LuaTemplate": "SelectNpcs(ctx, \"{Domain}\")"
   }

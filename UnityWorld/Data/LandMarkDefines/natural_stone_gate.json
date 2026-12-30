@@ -2,7 +2,11 @@
   {
     "ImagePath": "landmarks/natural_stone_gate.png",
     "ID": "natural_stone_gate", "DisplayName": "天门石阙", "IsNatural": true, "IsSingleton": false, "ModifierDefineIds": [],
-    "AuraOffset": {"Jin": 2, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 1}, "Tags": ["开发样例", "自然奇观"],
-    "InitialPlacement": {"PerTileChance": 0.002, "TagConditions": ["山类"], "MinSpacing": 8}
+    "AuraOffset": {"Jin": 2, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 1}, "Tags": ["山隘", "自然奇观"],
+    "InitialPlacement": {
+      "PerTileChance": 0.004,
+      "MinSpacing": 10,
+      "TerrainConditions": ["mountain", "barren_mountain", "red_cliff", "plateau"]
+    }
   }
 ]

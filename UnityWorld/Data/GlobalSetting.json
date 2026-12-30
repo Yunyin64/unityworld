@@ -4,8 +4,1157 @@
     "ListValue": ["Behavior_practice", "Behavior_explore", "Behavior_heal"]
   },
   {
+    "Key": "OpeningSectId",
+    "StringValue": "opening"
+  },
+  {
     "Key": "OpeningNpcId",
     "StringValue": "opening_farm_son"
+  },
+  {
+    "Key": "IndependentNpcs",
+    "ListValue": [
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 23, "Tags": ["灵修", "土", "守城"],
+        "InitialPlacement": {"NeedCount": 37, "MinSpacing": 3, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 31, "Tags": ["灵修", "水", "引水"],
+        "InitialPlacement": {"NeedCount": 63, "MinSpacing": 3, "LandMarkConditions": ["Near(12):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 27, "Tags": ["灵修", "土", "赶驼"],
+        "InitialPlacement": {"NeedCount": 56, "MinSpacing": 3, "TerrainConditions": ["barren_mountain", "grassland"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 38, "Tags": ["灵修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 3, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 33, "Tags": ["灵修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 65, "MinSpacing": 3, "TerrainConditions": ["forest", "forest_mountain", "bamboo_forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 31, "Tags": ["灵修", "土", "摹碑"],
+        "InitialPlacement": {"NeedCount": 83, "MinSpacing": 2, "TerrainConditions": ["forest_mountain", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 43, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 70, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_leyline_eye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 43, "Tags": ["灵修", "木", "金", "制竹"],
+        "InitialPlacement": {"NeedCount": 70, "MinSpacing": 2, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(7):thunder_bamboo_grove"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 31, "Tags": ["灵修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 52, "MinSpacing": 2, "LandMarkConditions": ["Near(4):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 17, "Tags": ["灵修", "木", "围猎"],
+        "InitialPlacement": {"NeedCount": 47, "MinSpacing": 2, "TerrainConditions": ["snow_mountain", "cold_forest", "alpine_meadow", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 44, "Tags": ["灵修", "水", "火", "酿酒"],
+        "InitialPlacement": {"NeedCount": 64, "MinSpacing": 2, "LandMarkConditions": ["Near(12):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 41, "Tags": ["灵修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 50, "MinSpacing": 2, "TerrainConditions": ["forest_mountain", "karst"], "LandMarkConditions": ["Near(55):natural_root_hall"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 39, "Tags": ["灵修", "木", "抄经"],
+        "InitialPlacement": {"NeedCount": 62, "MinSpacing": 3, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 24, "Tags": ["灵修", "水", "木", "染布"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 3, "TerrainConditions": ["basin", "plain", "bamboo_forest", "forest", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 26, "Tags": ["灵修", "土", "金", "琢石"],
+        "InitialPlacement": {"NeedCount": 79, "MinSpacing": 2, "LandMarkConditions": ["Near(5):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 28, "Tags": ["灵修", "土", "辨土"],
+        "InitialPlacement": {"NeedCount": 48, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 40, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 45, "MinSpacing": 2, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(8):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 25, "Tags": ["灵修", "水", "摆渡"],
+        "InitialPlacement": {"NeedCount": 78, "MinSpacing": 2, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 22, "Tags": ["灵修", "土", "守祠"],
+        "InitialPlacement": {"NeedCount": 63, "MinSpacing": 3, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 30, "Tags": ["灵修", "木", "搓索"],
+        "InitialPlacement": {"NeedCount": 34, "MinSpacing": 2, "LandMarkConditions": ["Near(9):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 44, "Tags": ["灵修", "土", "辨土"],
+        "InitialPlacement": {"NeedCount": 78, "MinSpacing": 2, "LandMarkConditions": ["Near(14):town_bailu", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 28, "Tags": ["灵修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 59, "MinSpacing": 2, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 36, "Tags": ["灵修", "木", "斫琴"],
+        "InitialPlacement": {"NeedCount": 67, "MinSpacing": 2, "TerrainConditions": ["forest", "forest_mountain", "bamboo_forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 29, "Tags": ["灵修", "木", "水", "御风"],
+        "InitialPlacement": {"NeedCount": 75, "MinSpacing": 2, "TerrainConditions": ["plateau", "mountain"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 40, "Tags": ["灵修", "水", "清修"],
+        "InitialPlacement": {"NeedCount": 52, "MinSpacing": 2, "LandMarkConditions": ["Near(13):town_yuanxu", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 25, "Tags": ["灵修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 64, "MinSpacing": 3, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(9):thunder_bamboo_grove"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 32, "Tags": ["灵修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 41, "MinSpacing": 3, "LandMarkConditions": ["Near(4):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 23, "Tags": ["灵修", "水", "引水"],
+        "InitialPlacement": {"NeedCount": 48, "MinSpacing": 3, "TerrainConditions": ["snow_mountain", "cold_forest", "alpine_meadow", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 30, "Tags": ["灵修", "火", "守灯"],
+        "InitialPlacement": {"NeedCount": 56, "MinSpacing": 2, "LandMarkConditions": ["Near(8):town_luanhe", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 20, "Tags": ["灵修", "土", "巡山"],
+        "InitialPlacement": {"NeedCount": 45, "MinSpacing": 2, "TerrainConditions": ["wetland", "rainforest"], "LandMarkConditions": ["Near(55):natural_root_hall"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 16, "Tags": ["灵修", "金", "算账"],
+        "InitialPlacement": {"NeedCount": 68, "MinSpacing": 3, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 22, "Tags": ["灵修", "土", "修谱"],
+        "InitialPlacement": {"NeedCount": 37, "MinSpacing": 2, "TerrainConditions": ["bamboo_forest", "forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 33, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 3, "LandMarkConditions": ["Near(9):town_tianhuo", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 17, "Tags": ["灵修", "金", "辨金"],
+        "InitialPlacement": {"NeedCount": 69, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 31, "Tags": ["灵修", "土", "金", "布阵"],
+        "InitialPlacement": {"NeedCount": 50, "MinSpacing": 2, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(10):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 24, "Tags": ["灵修", "木", "土", "架桥"],
+        "InitialPlacement": {"NeedCount": 69, "MinSpacing": 3, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 36, "Tags": ["灵修", "土", "守城"],
+        "InitialPlacement": {"NeedCount": 42, "MinSpacing": 3, "LandMarkConditions": ["Near(12):town_qianmo", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 36, "Tags": ["灵修", "土", "运粮"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 3, "LandMarkConditions": ["Near(14):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 26, "Tags": ["灵修", "金", "练刀"],
+        "InitialPlacement": {"NeedCount": 74, "MinSpacing": 2, "TerrainConditions": ["loess_hill", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 32, "Tags": ["灵修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 3, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 22, "Tags": ["灵修", "木", "采薪"],
+        "InitialPlacement": {"NeedCount": 28, "MinSpacing": 4, "LandMarkConditions": ["Near(14):town_meili", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 28, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 55, "MinSpacing": 3, "TerrainConditions": ["hill", "plateau"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 44, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 67, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_leyline_eye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 28, "Tags": ["灵修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 41, "MinSpacing": 2, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(11):thunder_bamboo_grove"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 42, "Tags": ["灵修", "木", "土", "识草"],
+        "InitialPlacement": {"NeedCount": 70, "MinSpacing": 2, "LandMarkConditions": ["Near(13):town_baishao", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 42, "Tags": ["灵修", "木", "围猎"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 3, "TerrainConditions": ["snow_mountain", "cold_forest", "alpine_meadow", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 17, "Tags": ["灵修", "水", "土", "筑堤"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 2, "LandMarkConditions": ["Near(7):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 42, "Tags": ["灵修", "木", "攀藤"],
+        "InitialPlacement": {"NeedCount": 71, "MinSpacing": 2, "TerrainConditions": ["rainforest", "forest_mountain"], "LandMarkConditions": ["Near(55):natural_root_hall"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 41, "Tags": ["灵修", "火", "守灯"],
+        "InitialPlacement": {"NeedCount": 44, "MinSpacing": 2, "LandMarkConditions": ["Near(9):town_yongye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 20, "Tags": ["灵修", "木", "火", "制茶"],
+        "InitialPlacement": {"NeedCount": 75, "MinSpacing": 2, "TerrainConditions": ["basin", "plain", "bamboo_forest", "forest", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 43, "Tags": ["灵修", "土", "金", "琢石"],
+        "InitialPlacement": {"NeedCount": 55, "MinSpacing": 2, "LandMarkConditions": ["Near(5):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 35, "Tags": ["灵修", "木", "修栈"],
+        "InitialPlacement": {"NeedCount": 72, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 34, "Tags": ["灵修", "土", "金", "制印"],
+        "InitialPlacement": {"NeedCount": 60, "MinSpacing": 3, "LandMarkConditions": ["Near(14):town_xishui", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 40, "Tags": ["灵修", "木", "修栈"],
+        "InitialPlacement": {"NeedCount": 34, "MinSpacing": 3, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 24, "Tags": ["灵修", "土", "传拳"],
+        "InitialPlacement": {"NeedCount": 71, "MinSpacing": 2, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 29, "Tags": ["灵修", "木", "搓索"],
+        "InitialPlacement": {"NeedCount": 67, "MinSpacing": 2, "LandMarkConditions": ["Near(10):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 18, "Tags": ["灵修", "土", "辨土"],
+        "InitialPlacement": {"NeedCount": 65, "MinSpacing": 3, "LandMarkConditions": ["Near(10):town_bailu", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 43, "Tags": ["灵修", "水", "捕鱼"],
+        "InitialPlacement": {"NeedCount": 61, "MinSpacing": 2, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 29, "Tags": ["灵修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 28, "MinSpacing": 2, "TerrainConditions": ["forest", "forest_mountain", "bamboo_forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 42, "Tags": ["灵修", "水", "摄念"],
+        "InitialPlacement": {"NeedCount": 64, "MinSpacing": 2, "TerrainConditions": ["alpine_meadow", "plateau"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 28, "Tags": ["灵修", "火", "木", "炼丹"],
+        "InitialPlacement": {"NeedCount": 40, "MinSpacing": 2, "LandMarkConditions": ["Near(10):town_yuanxu", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 18, "Tags": ["灵修", "木", "协律"],
+        "InitialPlacement": {"NeedCount": 81, "MinSpacing": 2, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(13):thunder_bamboo_grove"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 21, "Tags": ["灵修", "木", "火", "合香"],
+        "InitialPlacement": {"NeedCount": 43, "MinSpacing": 2, "LandMarkConditions": ["Near(4):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 24, "Tags": ["灵修", "风", "传书"],
+        "InitialPlacement": {"NeedCount": 48, "MinSpacing": 3, "TerrainConditions": ["snow_mountain", "cold_forest", "alpine_meadow", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 42, "Tags": ["灵修", "水", "摆渡"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 4, "LandMarkConditions": ["Near(9):town_luanhe", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 20, "Tags": ["灵修", "木", "土", "识草"],
+        "InitialPlacement": {"NeedCount": 33, "MinSpacing": 3, "TerrainConditions": ["rainforest", "karst"], "LandMarkConditions": ["Near(55):natural_root_hall"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 35, "Tags": ["灵修", "土", "金", "制印"],
+        "InitialPlacement": {"NeedCount": 74, "MinSpacing": 2, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 22, "Tags": ["灵修", "土", "修谱"],
+        "InitialPlacement": {"NeedCount": 73, "MinSpacing": 2, "TerrainConditions": ["basin", "plain", "bamboo_forest", "forest", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 37, "Tags": ["灵修", "火", "御火"],
+        "InitialPlacement": {"NeedCount": 40, "MinSpacing": 3, "LandMarkConditions": ["Near(11):town_tianhuo", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 41, "Tags": ["灵修", "金", "练刀"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 24, "Tags": ["灵修", "木", "抄经"],
+        "InitialPlacement": {"NeedCount": 55, "MinSpacing": 3, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(10):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 19, "Tags": ["灵修", "水", "摆渡"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 3, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 36, "Tags": ["灵修", "土", "碾谷"],
+        "InitialPlacement": {"NeedCount": 61, "MinSpacing": 2, "LandMarkConditions": ["Near(10):town_mailei", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 40, "Tags": ["灵修", "水", "清修"],
+        "InitialPlacement": {"NeedCount": 75, "MinSpacing": 2, "LandMarkConditions": ["Near(11):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 28, "Tags": ["灵修", "水", "土", "凿井"],
+        "InitialPlacement": {"NeedCount": 69, "MinSpacing": 3, "TerrainConditions": ["barren_mountain", "loess_hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 44, "Tags": ["灵修", "火", "守灯"],
+        "InitialPlacement": {"NeedCount": 48, "MinSpacing": 2, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 41, "Tags": ["灵修", "木", "习弓"],
+        "InitialPlacement": {"NeedCount": 79, "MinSpacing": 2, "LandMarkConditions": ["Near(14):town_meili", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_qi_refining", "InitAge": 43, "Tags": ["灵修", "土", "摹碑"],
+        "InitialPlacement": {"NeedCount": 69, "MinSpacing": 3, "TerrainConditions": ["alpine_meadow", "forest_mountain"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 42, "Tags": ["灵修", "火", "画符"],
+        "InitialPlacement": {"NeedCount": 37, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_leyline_eye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 47, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 3, "TerrainConditions": ["alpine_meadow", "plateau"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 33, "Tags": ["灵修", "木", "火", "制茶"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 3, "TerrainConditions": ["bamboo_forest", "forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 40, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 27, "MinSpacing": 4, "TerrainConditions": ["snow_mountain", "cold_forest", "alpine_meadow", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 56, "Tags": ["灵修", "木", "斫琴"],
+        "InitialPlacement": {"NeedCount": 34, "MinSpacing": 2, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(12):thunder_bamboo_grove"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 43, "Tags": ["灵修", "木", "水", "行医"],
+        "InitialPlacement": {"NeedCount": 17, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 60, "Tags": ["灵修", "水", "火", "酿酒"],
+        "InitialPlacement": {"NeedCount": 42, "MinSpacing": 3, "LandMarkConditions": ["Near(4):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 57, "Tags": ["灵修", "土", "金", "琢石"],
+        "InitialPlacement": {"NeedCount": 28, "MinSpacing": 3, "LandMarkConditions": ["Near(10):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 43, "Tags": ["灵修", "火", "土", "守炉"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 41, "Tags": ["灵修", "土", "水", "探幽"],
+        "InitialPlacement": {"NeedCount": 41, "MinSpacing": 2, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 26, "Tags": ["灵修", "水", "土", "寻泉"],
+        "InitialPlacement": {"NeedCount": 39, "MinSpacing": 2, "LandMarkConditions": ["Near(12):sword_practice_ground", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 53, "Tags": ["灵修", "水", "土", "筑堤"],
+        "InitialPlacement": {"NeedCount": 16, "MinSpacing": 4, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 30, "Tags": ["灵修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 4, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 61, "Tags": ["灵修", "木", "修栈"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 2, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(14):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 32, "Tags": ["灵修", "木", "养木"],
+        "InitialPlacement": {"NeedCount": 37, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_leyline_eye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 28, "Tags": ["灵修", "土", "摹碑"],
+        "InitialPlacement": {"NeedCount": 18, "MinSpacing": 3, "TerrainConditions": ["mountain", "plateau", "forest_mountain", "hill", "alpine_meadow"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 35, "Tags": ["灵修", "木", "养木"],
+        "InitialPlacement": {"NeedCount": 37, "MinSpacing": 2, "LandMarkConditions": ["Near(14):town_meili", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 55, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 41, "MinSpacing": 3, "TerrainConditions": ["snow_mountain", "alpine_meadow"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 39, "Tags": ["灵修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 35, "MinSpacing": 3, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(5):thunder_bamboo_grove"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 35, "Tags": ["灵修", "水", "土", "筑堤"],
+        "InitialPlacement": {"NeedCount": 35, "MinSpacing": 3, "LandMarkConditions": ["Near(6):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 27, "Tags": ["灵修", "木", "水", "行医"],
+        "InitialPlacement": {"NeedCount": 13, "MinSpacing": 3, "LandMarkConditions": ["Near(10):town_yanzhi", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 31, "Tags": ["灵修", "金", "练武"],
+        "InitialPlacement": {"NeedCount": 17, "MinSpacing": 4, "LandMarkConditions": ["Near(5):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 41, "Tags": ["灵修", "火", "金", "冶铁"],
+        "InitialPlacement": {"NeedCount": 39, "MinSpacing": 3, "LandMarkConditions": ["Near(12):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 49, "Tags": ["灵修", "水", "摆渡"],
+        "InitialPlacement": {"NeedCount": 32, "MinSpacing": 3, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 30, "Tags": ["灵修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 28, "MinSpacing": 4, "LandMarkConditions": ["Near(11):town_luoshuang", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 41, "Tags": ["灵修", "水", "火", "酿酒"],
+        "InitialPlacement": {"NeedCount": 42, "MinSpacing": 2, "LandMarkConditions": ["Near(6):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 56, "Tags": ["灵修", "水", "摆渡"],
+        "InitialPlacement": {"NeedCount": 17, "MinSpacing": 4, "TerrainConditions": ["plain", "wetland"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 48, "Tags": ["灵修", "水", "绘像"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 3, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(6):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 57, "Tags": ["灵修", "火", "木", "炼丹"],
+        "InitialPlacement": {"NeedCount": 17, "MinSpacing": 4, "LandMarkConditions": ["Near(13):town_yuanxu", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 26, "Tags": ["灵修", "水", "清修"],
+        "InitialPlacement": {"NeedCount": 15, "MinSpacing": 4, "TerrainConditions": ["plateau", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 50, "Tags": ["灵修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 4, "TerrainConditions": ["forest", "forest_mountain", "bamboo_forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 61, "Tags": ["灵修", "金", "练刀"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 2, "TerrainConditions": ["cold_forest", "alpine_meadow"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 24, "Tags": ["灵修", "木", "火", "引雷"],
+        "InitialPlacement": {"NeedCount": 41, "MinSpacing": 3, "LandMarkConditions": ["Near(12):town_jizhu", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 41, "Tags": ["灵修", "水", "土", "筑堤"],
+        "InitialPlacement": {"NeedCount": 18, "MinSpacing": 4, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 48, "Tags": ["灵修", "水", "土", "寻泉"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 2, "LandMarkConditions": ["Near(13):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 55, "Tags": ["灵修", "金", "练武"],
+        "InitialPlacement": {"NeedCount": 27, "MinSpacing": 2, "LandMarkConditions": ["Near(5):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_foundation", "InitAge": 42, "Tags": ["灵修", "金", "炼器"],
+        "InitialPlacement": {"NeedCount": 39, "MinSpacing": 2, "LandMarkConditions": ["Near(11):town_lukou", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 66, "Tags": ["灵修", "土", "摹碑"],
+        "InitialPlacement": {"NeedCount": 6, "MinSpacing": 5, "TerrainConditions": ["mountain", "plateau", "forest_mountain", "hill", "alpine_meadow"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 66, "Tags": ["灵修", "火", "观星"],
+        "InitialPlacement": {"NeedCount": 10, "MinSpacing": 2, "LandMarkConditions": ["Near(11):natural_leyline_eye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 69, "Tags": ["灵修", "水", "捕鱼"],
+        "InitialPlacement": {"NeedCount": 10, "MinSpacing": 4, "LandMarkConditions": ["Near(13):natural_whale_fall", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 48, "Tags": ["灵修", "金", "练武"],
+        "InitialPlacement": {"NeedCount": 9, "MinSpacing": 4, "LandMarkConditions": ["Near(10):sword_practice_ground", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 71, "Tags": ["灵修", "水", "清修"],
+        "InitialPlacement": {"NeedCount": 8, "MinSpacing": 2, "TerrainConditions": ["snow_mountain", "cold_forest", "alpine_meadow", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 42, "Tags": ["灵修", "木", "金", "制竹"],
+        "InitialPlacement": {"NeedCount": 14, "MinSpacing": 4, "TerrainConditions": ["forest_mountain", "forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 71, "Tags": ["灵修", "火", "土", "守炉"],
+        "InitialPlacement": {"NeedCount": 11, "MinSpacing": 3, "LandMarkConditions": ["Near(5):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 50, "Tags": ["灵修", "水", "引水"],
+        "InitialPlacement": {"NeedCount": 8, "MinSpacing": 2, "LandMarkConditions": ["Near(7):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 54, "Tags": ["灵修", "土", "金", "制印"],
+        "InitialPlacement": {"NeedCount": 6, "MinSpacing": 3, "LandMarkConditions": ["Near(5):natural_returned_peak", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 50, "Tags": ["灵修", "土", "金", "布阵"],
+        "InitialPlacement": {"NeedCount": 9, "MinSpacing": 4, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(6):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "ling_golden_core", "InitAge": 42, "Tags": ["灵修", "木", "围猎"],
+        "InitialPlacement": {"NeedCount": 8, "MinSpacing": 3, "TerrainConditions": ["gobi", "desert", "dry_valley", "oasis", "barren_mountain"], "LandMarkConditions": ["No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 23, "Tags": ["武修", "木", "金", "绣衣"],
+        "InitialPlacement": {"NeedCount": 64, "MinSpacing": 2, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 19, "Tags": ["武修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 37, "MinSpacing": 3, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(14):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 28, "Tags": ["武修", "金", "算账"],
+        "InitialPlacement": {"NeedCount": 28, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 31, "Tags": ["武修", "木", "习弓"],
+        "InitialPlacement": {"NeedCount": 57, "MinSpacing": 2, "LandMarkConditions": ["Near(8):relic_sealed_pass", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 21, "Tags": ["武修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 63, "MinSpacing": 2, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(10):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 33, "Tags": ["武修", "金", "土", "探矿"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 4, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 34, "Tags": ["武修", "风", "传书"],
+        "InitialPlacement": {"NeedCount": 33, "MinSpacing": 2, "TerrainConditions": ["alpine_meadow", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 30, "Tags": ["武修", "土", "木", "种稻"],
+        "InitialPlacement": {"NeedCount": 56, "MinSpacing": 3, "LandMarkConditions": ["Near(14):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 22, "Tags": ["武修", "木", "采薪"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 3, "TerrainConditions": ["rainforest", "forest_mountain"], "LandMarkConditions": ["Near(55):natural_root_hall"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 20, "Tags": ["武修", "木", "火", "合香"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 2, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 29, "Tags": ["武修", "风", "传书"],
+        "InitialPlacement": {"NeedCount": 54, "MinSpacing": 2, "TerrainConditions": ["loess_hill", "hill", "grassland", "barren_mountain"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 37, "Tags": ["武修", "木", "搓索"],
+        "InitialPlacement": {"NeedCount": 33, "MinSpacing": 3, "LandMarkConditions": ["Near(13):natural_whale_fall", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 18, "Tags": ["武修", "木", "水", "制伞"],
+        "InitialPlacement": {"NeedCount": 59, "MinSpacing": 3, "TerrainConditions": ["basin", "plain", "bamboo_forest", "forest", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 16, "Tags": ["武修", "金", "练刀"],
+        "InitialPlacement": {"NeedCount": 41, "MinSpacing": 2, "TerrainConditions": ["gobi", "desert", "dry_valley", "oasis", "barren_mountain"], "LandMarkConditions": ["No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 21, "Tags": ["武修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 49, "MinSpacing": 3, "TerrainConditions": ["forest_mountain", "forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 39, "Tags": ["武修", "木", "水", "行医"],
+        "InitialPlacement": {"NeedCount": 38, "MinSpacing": 3, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 31, "Tags": ["武修", "木", "抄经"],
+        "InitialPlacement": {"NeedCount": 50, "MinSpacing": 3, "LandMarkConditions": ["Near(14):town_chuanxin", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 33, "Tags": ["武修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 44, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 19, "Tags": ["武修", "金", "走镖"],
+        "InitialPlacement": {"NeedCount": 34, "MinSpacing": 2, "LandMarkConditions": ["Near(8):relic_sealed_pass", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 33, "Tags": ["武修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 42, "MinSpacing": 2, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(14):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 17, "Tags": ["武修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 67, "MinSpacing": 3, "LandMarkConditions": ["Near(15):town_lukou", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 38, "Tags": ["武修", "土", "放牧"],
+        "InitialPlacement": {"NeedCount": 34, "MinSpacing": 3, "TerrainConditions": ["grassland", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 25, "Tags": ["武修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 42, "MinSpacing": 2, "LandMarkConditions": ["Near(7):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 30, "Tags": ["武修", "木", "养木"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 3, "TerrainConditions": ["forest_mountain", "rainforest"], "LandMarkConditions": ["Near(55):natural_root_hall"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 32, "Tags": ["武修", "水", "木", "育莲"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 2, "LandMarkConditions": ["Near(13):town_xingzhou", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 28, "Tags": ["武修", "土", "木", "种稻"],
+        "InitialPlacement": {"NeedCount": 48, "MinSpacing": 3, "TerrainConditions": ["loess_hill", "hill", "grassland", "barren_mountain"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 28, "Tags": ["武修", "水", "木", "结网"],
+        "InitialPlacement": {"NeedCount": 43, "MinSpacing": 2, "LandMarkConditions": ["Near(13):natural_whale_fall", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 36, "Tags": ["武修", "木", "斫琴"],
+        "InitialPlacement": {"NeedCount": 35, "MinSpacing": 2, "TerrainConditions": ["basin", "plain", "bamboo_forest", "forest", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 26, "Tags": ["武修", "金", "土", "探矿"],
+        "InitialPlacement": {"NeedCount": 21, "MinSpacing": 2, "LandMarkConditions": ["Near(14):town_jinding", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 18, "Tags": ["武修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 56, "MinSpacing": 3, "TerrainConditions": ["bamboo_forest", "forest_mountain"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 20, "Tags": ["武修", "水", "土", "筑堤"],
+        "InitialPlacement": {"NeedCount": 47, "MinSpacing": 3, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 32, "Tags": ["武修", "土", "金", "制印"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 4, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(10):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 16, "Tags": ["武修", "水", "引水"],
+        "InitialPlacement": {"NeedCount": 59, "MinSpacing": 2, "LandMarkConditions": ["Near(11):town_zhaoyin", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_body_forging", "InitAge": 21, "Tags": ["武修", "土", "修谱"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 2, "LandMarkConditions": ["Near(8):relic_sealed_pass", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 52, "Tags": ["武修", "土", "守城"],
+        "InitialPlacement": {"NeedCount": 51, "MinSpacing": 2, "TerrainConditions": ["alpine_meadow", "plateau", "grassland", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 48, "Tags": ["武修", "风", "传书"],
+        "InitialPlacement": {"NeedCount": 51, "MinSpacing": 3, "TerrainConditions": ["basin", "grassland"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 31, "Tags": ["武修", "土", "守城"],
+        "InitialPlacement": {"NeedCount": 39, "MinSpacing": 3, "LandMarkConditions": ["Near(8):relic_sealed_pass", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 26, "Tags": ["武修", "风", "引路"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 3, "TerrainConditions": ["gobi", "desert", "dry_valley", "oasis", "barren_mountain"], "LandMarkConditions": ["No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 46, "Tags": ["武修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 40, "MinSpacing": 2, "LandMarkConditions": ["Near(6):natural_whale_fall", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 35, "Tags": ["武修", "土", "金", "琢石"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 30, "Tags": ["武修", "金", "练刀"],
+        "InitialPlacement": {"NeedCount": 49, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 49, "Tags": ["武修", "土", "丈量"],
+        "InitialPlacement": {"NeedCount": 20, "MinSpacing": 3, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(9):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 37, "Tags": ["武修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 55, "MinSpacing": 3, "TerrainConditions": ["karst", "hill"], "LandMarkConditions": ["Near(6):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 38, "Tags": ["武修", "水", "火", "酿酒"],
+        "InitialPlacement": {"NeedCount": 20, "MinSpacing": 4, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 42, "Tags": ["武修", "火", "观星"],
+        "InitialPlacement": {"NeedCount": 34, "MinSpacing": 2, "TerrainConditions": ["mountain", "plateau", "forest_mountain", "hill", "alpine_meadow"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 26, "Tags": ["武修", "木", "采薪"],
+        "InitialPlacement": {"NeedCount": 25, "MinSpacing": 3, "TerrainConditions": ["forest_mountain", "bamboo_forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 23, "Tags": ["武修", "土", "木", "种稻"],
+        "InitialPlacement": {"NeedCount": 38, "MinSpacing": 2, "TerrainConditions": ["loess_hill", "hill", "grassland", "barren_mountain"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 41, "Tags": ["武修", "金", "炼器"],
+        "InitialPlacement": {"NeedCount": 35, "MinSpacing": 3, "LandMarkConditions": ["Near(9):sword_practice_ground", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 46, "Tags": ["武修", "土", "放牧"],
+        "InitialPlacement": {"NeedCount": 38, "MinSpacing": 2, "TerrainConditions": ["plateau", "grassland"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 38, "Tags": ["武修", "土", "守城"],
+        "InitialPlacement": {"NeedCount": 21, "MinSpacing": 3, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 25, "Tags": ["武修", "金", "走镖"],
+        "InitialPlacement": {"NeedCount": 44, "MinSpacing": 2, "LandMarkConditions": ["Near(12):town_feihong", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 30, "Tags": ["武修", "土", "赶驼"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 3, "TerrainConditions": ["gobi", "oasis"], "LandMarkConditions": ["No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 45, "Tags": ["武修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 22, "MinSpacing": 4, "LandMarkConditions": ["Near(13):natural_whale_fall", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 49, "Tags": ["武修", "木", "修栈"],
+        "InitialPlacement": {"NeedCount": 54, "MinSpacing": 3, "LandMarkConditions": ["Near(12):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 51, "Tags": ["武修", "土", "运粮"],
+        "InitialPlacement": {"NeedCount": 61, "MinSpacing": 3, "LandMarkConditions": ["Near(9):town_qinghe", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 40, "Tags": ["武修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 27, "MinSpacing": 4, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 39, "Tags": ["武修", "Sword", "金", "习剑"],
+        "InitialPlacement": {"NeedCount": 22, "MinSpacing": 4, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(7):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 36, "Tags": ["武修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 61, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 44, "Tags": ["武修", "土", "传拳"],
+        "InitialPlacement": {"NeedCount": 44, "MinSpacing": 3, "LandMarkConditions": ["Near(8):town_chiming", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 36, "Tags": ["武修", "木", "养木"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 4, "TerrainConditions": ["forest", "forest_mountain", "bamboo_forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 47, "Tags": ["武修", "土", "辨土"],
+        "InitialPlacement": {"NeedCount": 57, "MinSpacing": 3, "TerrainConditions": ["hill", "grassland"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 30, "Tags": ["武修", "金", "制兵"],
+        "InitialPlacement": {"NeedCount": 46, "MinSpacing": 3, "LandMarkConditions": ["Near(10):sword_practice_ground", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 42, "Tags": ["武修", "土", "放牧"],
+        "InitialPlacement": {"NeedCount": 47, "MinSpacing": 3, "LandMarkConditions": ["Near(10):town_beifeng", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 46, "Tags": ["武修", "土", "守祠"],
+        "InitialPlacement": {"NeedCount": 53, "MinSpacing": 2, "TerrainConditions": ["hill", "grassland"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 38, "Tags": ["武修", "土", "金", "制印"],
+        "InitialPlacement": {"NeedCount": 42, "MinSpacing": 2, "LandMarkConditions": ["Near(8):relic_sealed_pass", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 41, "Tags": ["武修", "风", "引路"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 2, "TerrainConditions": ["gobi", "desert", "dry_valley", "oasis", "barren_mountain"], "LandMarkConditions": ["No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 36, "Tags": ["武修", "水", "金", "采珠"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 2, "LandMarkConditions": ["Near(13):town_suixing", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 39, "Tags": ["武修", "金", "辨金"],
+        "InitialPlacement": {"NeedCount": 49, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 43, "Tags": ["武修", "水", "捕鱼"],
+        "InitialPlacement": {"NeedCount": 23, "MinSpacing": 2, "LandMarkConditions": ["Near(13):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_copper_skin", "InitAge": 31, "Tags": ["武修", "水", "火", "酿酒"],
+        "InitialPlacement": {"NeedCount": 61, "MinSpacing": 2, "TerrainConditions": ["loess_hill", "basin"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 42, "Tags": ["武修", "火", "金", "冶铁"],
+        "InitialPlacement": {"NeedCount": 7, "MinSpacing": 4, "LandMarkConditions": ["Near(10):sword_practice_ground", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 49, "Tags": ["武修", "土", "木", "种稻"],
+        "InitialPlacement": {"NeedCount": 9, "MinSpacing": 4, "TerrainConditions": ["plain", "grassland"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 37, "Tags": ["武修", "土", "金", "制印"],
+        "InitialPlacement": {"NeedCount": 7, "MinSpacing": 4, "TerrainConditions": ["plain", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 62, "Tags": ["武修", "金", "土", "探矿"],
+        "InitialPlacement": {"NeedCount": 10, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 43, "Tags": ["武修", "金", "走镖"],
+        "InitialPlacement": {"NeedCount": 10, "MinSpacing": 3, "LandMarkConditions": ["Near(10):relic_sealed_pass", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 43, "Tags": ["武修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 10, "MinSpacing": 4, "TerrainConditions": ["dry_valley", "gobi"], "LandMarkConditions": ["No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 51, "Tags": ["武修", "水", "清修"],
+        "InitialPlacement": {"NeedCount": 8, "MinSpacing": 2, "TerrainConditions": ["forest_mountain", "alpine_meadow"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 38, "Tags": ["武修", "火", "观星"],
+        "InitialPlacement": {"NeedCount": 8, "MinSpacing": 2, "TerrainConditions": ["alpine_meadow", "plateau", "grassland", "frozen_ground"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 41, "Tags": ["武修", "土", "金", "布阵"],
+        "InitialPlacement": {"NeedCount": 5, "MinSpacing": 2, "TerrainConditions": ["red_cliff", "mountain"], "LandMarkConditions": ["Near(6):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 41, "Tags": ["武修", "水", "木", "结网"],
+        "InitialPlacement": {"NeedCount": 10, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 63, "Tags": ["武修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 10, "MinSpacing": 4, "TerrainConditions": ["forest", "forest_mountain", "bamboo_forest"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "wu_iron_bone", "InitAge": 38, "Tags": ["武修", "土", "守城"],
+        "InitialPlacement": {"NeedCount": 5, "MinSpacing": 2, "TerrainConditions": ["grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 39, "Tags": ["魂修", "火", "守灯"],
+        "InitialPlacement": {"NeedCount": 46, "MinSpacing": 3, "LandMarkConditions": ["Near(9):relic_buried_idol", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 32, "Tags": ["魂修", "水", "引水"],
+        "InitialPlacement": {"NeedCount": 37, "MinSpacing": 3, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(8):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 26, "Tags": ["魂修", "火", "守灯"],
+        "InitialPlacement": {"NeedCount": 43, "MinSpacing": 3, "TerrainConditions": ["hill", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 20, "Tags": ["魂修", "金", "土", "探矿"],
+        "InitialPlacement": {"NeedCount": 51, "MinSpacing": 3, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(6):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 21, "Tags": ["魂修", "土", "守祠"],
+        "InitialPlacement": {"NeedCount": 38, "MinSpacing": 2, "LandMarkConditions": ["Near(7):building_hill_shrine", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 27, "Tags": ["魂修", "木", "水", "行医"],
+        "InitialPlacement": {"NeedCount": 21, "MinSpacing": 4, "LandMarkConditions": ["Near(4):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 39, "Tags": ["魂修", "木", "水", "制伞"],
+        "InitialPlacement": {"NeedCount": 34, "MinSpacing": 3, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(5):thunder_bamboo_grove"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 18, "Tags": ["魂修", "土", "丈量"],
+        "InitialPlacement": {"NeedCount": 49, "MinSpacing": 2, "LandMarkConditions": ["Near(10):natural_returned_peak", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 32, "Tags": ["魂修", "土", "水", "探幽"],
+        "InitialPlacement": {"NeedCount": 25, "MinSpacing": 2, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 20, "Tags": ["魂修", "木", "金", "裁衣"],
+        "InitialPlacement": {"NeedCount": 48, "MinSpacing": 2, "TerrainConditions": ["basin", "plain", "bamboo_forest", "forest", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 40, "Tags": ["魂修", "木", "金", "绣衣"],
+        "InitialPlacement": {"NeedCount": 50, "MinSpacing": 2, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 17, "Tags": ["魂修", "火", "御火"],
+        "InitialPlacement": {"NeedCount": 47, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 33, "Tags": ["魂修", "水", "捕鱼"],
+        "InitialPlacement": {"NeedCount": 39, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 29, "Tags": ["魂修", "水", "引水"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 3, "LandMarkConditions": ["Near(14):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 44, "Tags": ["魂修", "火", "守灯"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 3, "LandMarkConditions": ["Near(9):relic_buried_idol", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 23, "Tags": ["魂修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 47, "MinSpacing": 3, "TerrainConditions": ["wetland", "plain", "rainforest", "forest"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 44, "Tags": ["魂修", "土", "守祠"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 3, "LandMarkConditions": ["Near(15):town_yongye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 23, "Tags": ["魂修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 18, "MinSpacing": 4, "TerrainConditions": ["karst", "hill"], "LandMarkConditions": ["Near(6):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 36, "Tags": ["魂修", "土", "守祠"],
+        "InitialPlacement": {"NeedCount": 18, "MinSpacing": 2, "LandMarkConditions": ["Near(3):building_hill_shrine", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 44, "Tags": ["魂修", "木", "土", "识草"],
+        "InitialPlacement": {"NeedCount": 54, "MinSpacing": 2, "LandMarkConditions": ["Near(12):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 47, "Tags": ["魂修", "木", "修栈"],
+        "InitialPlacement": {"NeedCount": 43, "MinSpacing": 2, "LandMarkConditions": ["Near(15):town_jizhu", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 19, "Tags": ["魂修", "土", "丈量"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 2, "LandMarkConditions": ["Near(5):natural_returned_peak", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 43, "Tags": ["魂修", "木", "修栈"],
+        "InitialPlacement": {"NeedCount": 35, "MinSpacing": 3, "LandMarkConditions": ["Near(6):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 19, "Tags": ["魂修", "木", "火", "制茶"],
+        "InitialPlacement": {"NeedCount": 30, "MinSpacing": 3, "TerrainConditions": ["forest", "plain"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 43, "Tags": ["魂修", "土", "木", "种稻"],
+        "InitialPlacement": {"NeedCount": 52, "MinSpacing": 2, "LandMarkConditions": ["Near(13):town_qianmo", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 41, "Tags": ["魂修", "土", "金", "琢石"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 3, "LandMarkConditions": ["Near(6):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 25, "Tags": ["魂修", "木", "土", "架桥"],
+        "InitialPlacement": {"NeedCount": 47, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 23, "Tags": ["魂修", "水", "清修"],
+        "InitialPlacement": {"NeedCount": 18, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 44, "Tags": ["魂修", "土", "赶驼"],
+        "InitialPlacement": {"NeedCount": 23, "MinSpacing": 4, "LandMarkConditions": ["Near(14):town_tinghui", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 30, "Tags": ["魂修", "木", "水", "行医"],
+        "InitialPlacement": {"NeedCount": 52, "MinSpacing": 2, "TerrainConditions": ["rainforest", "wetland"], "LandMarkConditions": ["Near(5):natural_reed_marsh"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 39, "Tags": ["魂修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 20, "MinSpacing": 4, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 27, "Tags": ["魂修", "土", "金", "制印"],
+        "InitialPlacement": {"NeedCount": 52, "MinSpacing": 3, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(12):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 36, "Tags": ["魂修", "木", "抄经"],
+        "InitialPlacement": {"NeedCount": 52, "MinSpacing": 2, "LandMarkConditions": ["Near(14):town_dengshi", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 33, "Tags": ["魂修", "火", "木", "炼丹"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 3, "LandMarkConditions": ["Near(4):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 28, "Tags": ["魂修", "木", "斫琴"],
+        "InitialPlacement": {"NeedCount": 44, "MinSpacing": 3, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(11):thunder_bamboo_grove"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 43, "Tags": ["魂修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 51, "MinSpacing": 2, "LandMarkConditions": ["Near(5):natural_returned_peak", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 34, "Tags": ["魂修", "木", "修栈"],
+        "InitialPlacement": {"NeedCount": 44, "MinSpacing": 2, "LandMarkConditions": ["Near(15):town_wuxia", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 44, "Tags": ["魂修", "水", "木", "染布"],
+        "InitialPlacement": {"NeedCount": 47, "MinSpacing": 3, "TerrainConditions": ["basin", "plain", "bamboo_forest", "forest", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 24, "Tags": ["魂修", "土", "守城"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 2, "TerrainConditions": ["plain", "grassland"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 17, "Tags": ["魂修", "土", "金", "琢石"],
+        "InitialPlacement": {"NeedCount": 33, "MinSpacing": 2, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_perception", "InitAge": 45, "Tags": ["魂修", "土", "金", "布阵"],
+        "InitialPlacement": {"NeedCount": 21, "MinSpacing": 3, "LandMarkConditions": ["Near(9):town_luanhe", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 53, "Tags": ["魂修", "木", "水", "御风"],
+        "InitialPlacement": {"NeedCount": 14, "MinSpacing": 2, "LandMarkConditions": ["Near(9):relic_buried_idol", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 38, "Tags": ["魂修", "木", "水", "御风"],
+        "InitialPlacement": {"NeedCount": 36, "MinSpacing": 2, "TerrainConditions": ["alpine_meadow", "hill"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 49, "Tags": ["魂修", "土", "辨土"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_mineral_vein", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 33, "Tags": ["魂修", "水", "引水"],
+        "InitialPlacement": {"NeedCount": 22, "MinSpacing": 3, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 35, "Tags": ["魂修", "金", "炼器"],
+        "InitialPlacement": {"NeedCount": 28, "MinSpacing": 3, "LandMarkConditions": ["Near(10):sword_practice_ground", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 27, "Tags": ["魂修", "火", "御火"],
+        "InitialPlacement": {"NeedCount": 18, "MinSpacing": 3, "LandMarkConditions": ["Near(5):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 34, "Tags": ["魂修", "火", "画符"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_leyline_eye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 31, "Tags": ["魂修", "金", "练武"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 4, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(9):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 29, "Tags": ["魂修", "火", "守灯"],
+        "InitialPlacement": {"NeedCount": 35, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 34, "Tags": ["魂修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 31, "MinSpacing": 2, "LandMarkConditions": ["Near(3):building_hill_shrine", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 47, "Tags": ["魂修", "木", "水", "造纸"],
+        "InitialPlacement": {"NeedCount": 29, "MinSpacing": 3, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(7):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 45, "Tags": ["魂修", "木", "水", "行医"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 3, "LandMarkConditions": ["Near(3):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 29, "Tags": ["魂修", "木", "水", "采药"],
+        "InitialPlacement": {"NeedCount": 28, "MinSpacing": 4, "LandMarkConditions": ["Near(4):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 54, "Tags": ["魂修", "土", "金", "布阵"],
+        "InitialPlacement": {"NeedCount": 13, "MinSpacing": 3, "LandMarkConditions": ["Near(11):natural_returned_peak", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 29, "Tags": ["魂修", "火", "观星"],
+        "InitialPlacement": {"NeedCount": 32, "MinSpacing": 2, "LandMarkConditions": ["Near(9):relic_buried_idol", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 44, "Tags": ["魂修", "火", "观星"],
+        "InitialPlacement": {"NeedCount": 21, "MinSpacing": 3, "TerrainConditions": ["mountain", "plateau", "forest_mountain", "hill", "alpine_meadow"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 55, "Tags": ["魂修", "金", "炼器"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 4, "LandMarkConditions": ["Near(10):town_lukou", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 55, "Tags": ["魂修", "木", "土", "架桥"],
+        "InitialPlacement": {"NeedCount": 26, "MinSpacing": 2, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 47, "Tags": ["魂修", "水", "土", "寻泉"],
+        "InitialPlacement": {"NeedCount": 20, "MinSpacing": 2, "LandMarkConditions": ["Near(10):sword_practice_ground", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 42, "Tags": ["魂修", "金", "练武"],
+        "InitialPlacement": {"NeedCount": 20, "MinSpacing": 4, "LandMarkConditions": ["Near(13):natural_volcanic_pillar", "No:Near(17):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 54, "Tags": ["魂修", "木", "养木"],
+        "InitialPlacement": {"NeedCount": 19, "MinSpacing": 3, "LandMarkConditions": ["Near(12):town_yuanxu", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 35, "Tags": ["魂修", "土", "传拳"],
+        "InitialPlacement": {"NeedCount": 13, "MinSpacing": 3, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(6):natural_stone_gate"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 35, "Tags": ["魂修", "水", "捕鱼"],
+        "InitialPlacement": {"NeedCount": 32, "MinSpacing": 3, "LandMarkConditions": ["Near(14):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 37, "Tags": ["魂修", "木", "抄经"],
+        "InitialPlacement": {"NeedCount": 32, "MinSpacing": 2, "LandMarkConditions": ["Near(3):building_hill_shrine", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 28, "Tags": ["魂修", "土", "守祠"],
+        "InitialPlacement": {"NeedCount": 23, "MinSpacing": 2, "LandMarkConditions": ["Near(15):town_yongye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 30, "Tags": ["魂修", "水", "木", "造船"],
+        "InitialPlacement": {"NeedCount": 28, "MinSpacing": 3, "LandMarkConditions": ["Near(8):natural_silver_shoal", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 44, "Tags": ["魂修", "木", "火", "合香"],
+        "InitialPlacement": {"NeedCount": 25, "MinSpacing": 3, "LandMarkConditions": ["Near(4):spirit_herb_garden", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_telekinesis", "InitAge": 31, "Tags": ["魂修", "土", "金", "布阵"],
+        "InitialPlacement": {"NeedCount": 14, "MinSpacing": 2, "LandMarkConditions": ["Near(5):natural_returned_peak", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_soul_split", "InitAge": 45, "Tags": ["魂修", "土", "赶驼"],
+        "InitialPlacement": {"NeedCount": 1, "MinSpacing": 4, "LandMarkConditions": ["Near(9):relic_buried_idol", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_soul_split", "InitAge": 51, "Tags": ["魂修", "火", "守灯"],
+        "InitialPlacement": {"NeedCount": 1, "MinSpacing": 6, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(8):building_grain_fair"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_soul_split", "InitAge": 41, "Tags": ["魂修", "水", "土", "寻泉"],
+        "InitialPlacement": {"NeedCount": 2, "MinSpacing": 4, "TerrainConditions": ["frozen_ground", "alpine_meadow"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_soul_split", "InitAge": 64, "Tags": ["魂修", "金", "土", "探矿"],
+        "InitialPlacement": {"NeedCount": 1, "MinSpacing": 5, "LandMarkConditions": ["Near(4):natural_karst_cave", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_soul_split", "InitAge": 52, "Tags": ["魂修", "土", "摹碑"],
+        "InitialPlacement": {"NeedCount": 1, "MinSpacing": 4, "LandMarkConditions": ["Near(9):natural_returned_peak", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_soul_split", "InitAge": 41, "Tags": ["魂修", "土", "金", "布阵"],
+        "InitialPlacement": {"NeedCount": 2, "MinSpacing": 4, "LandMarkConditions": ["Near(3):natural_leyline_eye", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_soul_split", "InitAge": 51, "Tags": ["魂修", "木", "火", "合香"],
+        "InitialPlacement": {"NeedCount": 1, "MinSpacing": 6, "LandMarkConditions": ["Near(3):building_hill_shrine", "No:Near(16):natural_glass_dunes"]}
+      },
+      {
+        "NpcType": "Human", "RealmId": "hun_soul_split", "InitAge": 65, "Tags": ["魂修", "火", "画符"],
+        "InitialPlacement": {"NeedCount": 1, "MinSpacing": 6, "TerrainConditions": ["red_cliff", "mountain", "hill", "karst"], "LandMarkConditions": ["Near(12):natural_stone_gate"]}
+      }
+    ]
   },
   {
     "Key": "CombatMaxTicks",
@@ -42,11 +1191,11 @@
       { "First": "Action", "Weight": 50 },
       { "First": "TriggerAction", "Weight": 100 },
       { "First": "Aura", "Weight": 50 },
-      { "First": "Contest", "Weight": 50 },
-      { "First": "ConditionAction", "Weight": 100 },
+      { "First": "Contest", "Weight": 20 },
+      { "First": "ConditionAction", "Weight": 0 },
       { "First": "TriggerConditionAction", "Weight": 50 },
       { "First": "ConditionAura", "Weight": 50 },
-      { "First": "ConditionContest", "Weight": 25 },
+      { "First": "ConditionContest", "Weight": 0 },
       { "First": "ScopeAction", "Weight": 25 },
       { "First": "TriggerScopeAction", "Weight": 25 },
       { "First": "ScopeAura", "Weight": 0 },
@@ -57,17 +1206,15 @@
       { "First": "ScaleContest", "Weight": 25 },
       { "First": "TriggerContest", "Weight": 25 },
       { "First": "TriggerConditionContest", "Weight": 25 },
-      { "First": "Action", "Second": "Action", "Weight": 20 },
-      { "First": "Action", "Second": "ConditionAction", "Weight": 20 },
-      { "First": "Action", "Second": "ScopeAction", "Weight": 5 },
-      { "First": "Action", "Second": "ScaleAction", "Weight": 5 },
-      { "First": "Action", "Second": "Aura", "Weight": 8 },
-      { "First": "Action", "Second": "ConditionAura", "Weight": 8 },
-      { "First": "Action", "Second": "ScaleAura", "Weight": 8 },
-      { "First": "Action", "Second": "Contest", "Weight": 8 },
-      { "First": "ConditionAction", "Second": "Action", "Weight": 16 },
+      { "First": "Action", "Second": "Action", "Weight": 40 },
+      { "First": "Action", "Second": "ConditionAction", "Weight": 40 },
+      { "First": "Action", "Second": "ScopeAction", "Weight": 25 },
+      { "First": "Action", "Second": "ScaleAction", "Weight": 25 },
+      { "First": "Action", "Second": "Aura", "Weight": 28 },
+      { "First": "Action", "Second": "ConditionAura", "Weight": 28 },
+      { "First": "Action", "Second": "ScaleAura", "Weight": 28 },
+      { "First": "Action", "Second": "Contest", "Weight": 28 },
       { "First": "ConditionAction", "Second": "ConditionAction", "Weight": 16 },
-      { "First": "ConditionAction", "Second": "Aura", "Weight": 16 },
       { "First": "ConditionAction", "Second": "ConditionAura", "Weight": 8 },
       { "First": "ConditionAction", "Second": "ScaleAura", "Weight": 8 },
       { "First": "ConditionAction", "Second": "Contest", "Weight": 16 },
@@ -77,20 +1224,15 @@
       { "First": "Aura", "Second": "ConditionAura", "Weight": 8 },
       { "First": "Aura", "Second": "ScaleAura", "Weight": 8 },
       { "First": "Aura", "Second": "Contest", "Weight": 8 },
-      { "First": "ConditionAura", "Second": "Action", "Weight": 8 },
       { "First": "ConditionAura", "Second": "ConditionAction", "Weight": 8 },
-      { "First": "ConditionAura", "Second": "Aura", "Weight": 8 },
       { "First": "ConditionAura", "Second": "Contest", "Weight": 8 },
-      { "First": "ScaleAura", "Second": "Action", "Weight": 8 },
       { "First": "ScaleAura", "Second": "ConditionAction", "Weight": 8 },
       { "First": "ScaleAura", "Second": "Aura", "Weight": 8 },
       { "First": "ScaleAura", "Second": "Contest", "Weight": 8 },
-      { "First": "Contest", "Second": "Action", "Weight": 8 },
       { "First": "Contest", "Second": "ConditionAction", "Weight": 16 },
       { "First": "Contest", "Second": "Aura", "Weight": 8 },
       { "First": "Contest", "Second": "ConditionAura", "Weight": 8 },
       { "First": "Contest", "Second": "ScaleAura", "Weight": 8 },
-      { "First": "TriggerAction", "Second": "Action", "Weight": 8 },
       { "First": "Action", "Second": "TriggerAction", "Weight": 8 },
       { "First": "TriggerAction", "Second": "ConditionAction", "Weight": 20 },
       { "First": "Action", "Second": "TriggerConditionAction", "Weight": 12 },

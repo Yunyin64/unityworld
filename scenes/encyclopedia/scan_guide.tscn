@@ -4,18 +4,18 @@
 [ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Game"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Editor"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/cell.tres" id="Cell"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/action_hover.tres" id="CellHover"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/primary.tres" id="Lit"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/primary_hover.tres" id="Hot"]
 
 [node name="ScanGuide" type="PanelContainer"]
 theme = ExtResource("Game")
+theme_type_variation = &"ReadingPanel"
 script = ExtResource("Guide")
 
 [node name="Margin" type="MarginContainer" parent="."]
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_bottom = 10
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_right = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_bottom = 4
 
 [node name="Body" type="VBoxContainer" parent="Margin"]
 theme_override_constants/separation = 10
@@ -62,6 +62,7 @@ custom_minimum_size = Vector2(42, 35)
 focus_mode = 0
 toggle_mode = true
 theme_override_styles/normal = ExtResource("Cell")
+theme_override_styles/hover = ExtResource("CellHover")
 theme_override_styles/pressed = ExtResource("Lit")
 theme_override_styles/hover_pressed = ExtResource("Hot")
 text = "25"

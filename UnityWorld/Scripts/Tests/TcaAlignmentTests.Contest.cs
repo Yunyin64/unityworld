@@ -36,7 +36,7 @@ public static partial class TcaAlignmentTests
         }
 
         using var addStat = lua.GetFunction("AddStatBuff");
-        addStat.Call(ctx, "Self", "HpMax", 3, "Flat", "tca-test-hp-cap");
+        addStat.Call(ctx, "Self", "HpMax", 3, "Flat", "tca-test-hp-cap", false);
         Check(owner.GetCombatHpMax() == maxHp + 3 && owner.GetHp() == maxHp,
             "直接增加生命上限立即生效，但不等同于治疗");
         heal.Call(ctx, "Self", 5);
@@ -54,7 +54,7 @@ public static partial class TcaAlignmentTests
         foreach (var (statId, limitId, increase, readLimit) in primaryLimits)
         {
             int original = readLimit();
-            addStat.Call(ctx, "Self", statId, 1, "Flat", primaryBuff);
+            addStat.Call(ctx, "Self", statId, 1, "Flat", primaryBuff, false);
             Check(readLimit() == original + increase, $"{statId} 增益立即更新 {limitId}");
 
             owner.RemoveStatBuff(primaryBuff);
@@ -343,12 +343,19 @@ public static partial class TcaAlignmentTests
                 && result.GetObject("IsDraw") is false && result.GetValue("Overflow", 0) == 1,
                 "按入槽的 4 对 5 判胜负");
             Check(result.Caster == opponent && result.SourceCard == rival
+                && result.Get<ContestData>("ContestDataA") == first && result.Get<ContestData>("ContestDataB") == other
                 && result.GetValue("ContestValueA", 0) == 4 && result.GetValue("ContestValueB", 0) == 5,
-                "胜负事件保留胜方来源和双方最终拼点");
+                "胜负事件保留胜方来源、原配对顺序的两份招式和双方最终拼点");
             using var outcome = lua.GetFunction("CheckContestOutcome");
-            Check((bool)outcome.Call(result, opponent, "Win")[0] && (bool)outcome.Call(result, owner, "Lose")[0]
-                && !(bool)outcome.Call(result, owner, "Win")[0] && !(bool)outcome.Call(result, owner, "Draw")[0],
+            Check((bool)outcome.Call(result, opponent, "Win", "Attack", "Any")[0]
+                && (bool)outcome.Call(result, owner, "Lose", "Zhan", "Ci")[0]
+                && !(bool)outcome.Call(result, owner, "Win", "Any", "Any")[0]
+                && !(bool)outcome.Call(result, owner, "Draw", "Any", "Any")[0],
                 "对拼结果条件按实际参战方判断");
+            Check((bool)outcome.Call(result, opponent, "Any", "Ci", "Zhan")[0]
+                && !(bool)outcome.Call(result, opponent, "Any", "Defense", "Zhan")[0]
+                && !(bool)outcome.Call(result, opponent, "Any", "Ci", "Ci")[0],
+                "以第二方为本方时，双方招式独立筛选，结果可不限");
 
             owner.ResolveContest(new ContestData { SourceCard = attacker, ContestValue = 5 }, other);
             Check(pairs.Count == 2 && results.Count == 2, "平局和胜负均报告一次配对与结算");
@@ -356,8 +363,11 @@ public static partial class TcaAlignmentTests
             Check(draw.GetObject("IsDraw") is true && draw.GetValue("Overflow", -1) == 0
                 && draw.Get<StageNpc>("Winner") == null && draw.Get<StageNpc>("Loser") == null,
                 "平局差值为零，没有胜负角色");
-            Check((bool)outcome.Call(draw, owner, "Draw")[0] && (bool)outcome.Call(draw, opponent, "Draw")[0]
-                && !(bool)outcome.Call(draw, owner, "Win")[0] && !(bool)outcome.Call(draw, owner, "Lose")[0],
+            Check((bool)outcome.Call(draw, owner, "Draw", "Any", "Any")[0]
+                && (bool)outcome.Call(draw, opponent, "Draw", "Ci", "Attack")[0]
+                && (bool)outcome.Call(draw, owner, "Any", "Attack", "Ci")[0]
+                && !(bool)outcome.Call(draw, owner, "Win", "Any", "Any")[0]
+                && !(bool)outcome.Call(draw, owner, "Lose", "Any", "Any")[0],
                 "平局条件匹配双方，胜负条件均不匹配");
             owner.Straight(first);
             Check(pairs.Count == 2 && results.Count == 2, "轮末直击不派发配对或对拼结算");

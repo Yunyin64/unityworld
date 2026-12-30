@@ -80,9 +80,9 @@ public partial class PlayerCardLoadout
                 issues = ["卡牌占格与功法区边界重叠。"];
                 return null;
             }
-            if (!useField && card.IsEquipmentForm)
+            if (!useField && (card.IsGongFa || card.IsEquipmentForm))
             {
-                issues = ["招式只能在功法区内移动。"];
+                issues = [card.IsGongFa ? GongFaReserveIssue : "招式只能在功法区内移动。"];
                 return null;
             }
 

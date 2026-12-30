@@ -27,7 +27,7 @@ mouse_filter = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(544, 594)
 layout_mode = 2
-theme_type_variation = &"EditorPaper"
+theme_type_variation = &"FloatingPanel"
 
 [node name="Content" type="VBoxContainer" parent="Center/Paper"]
 layout_mode = 2
@@ -80,6 +80,7 @@ layout_mode = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Center/Paper/Content"]
 layout_mode = 2
+theme_type_variation = &"ReadingScroll"
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 

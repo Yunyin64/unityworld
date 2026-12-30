@@ -13,6 +13,7 @@ internal static class SharedCardFace
     // null 是装配需求；负数是未知快照，不能画成未充。
     internal readonly record struct Cost(string Element, int Required, int? Current = null);
     private static readonly Color Ink = UiPalette.Get("card.ink"), Paper = UiPalette.Get("text.onSurface"), Brass = UiPalette.Get("card.edge");
+    private static readonly Color SelectionPoint = UiPalette.Get("card.selectionPoint");
     private static readonly Color Jade = UiPalette.Get("status.success"), Rust = UiPalette.Get("status.error");
     private static StyleBoxTexture? labelBacking;
     private static int labelGeneration;
@@ -141,8 +142,8 @@ internal static class SharedCardFace
                 area.Size.X - 6, 16 * rows, 13, 1, rows);
     }
 
-    private static Color Ground(Cost[] costs) => costs.Length == 0 ? UiPalette.Get("text.muted") :
-        UiPalette.Get("text.primary").Lerp(ObserverArtCatalog.ElementColor(costs[0].Element), .19f);
+    private static Color Ground(Cost[] costs) => costs.Length == 0 ? UiPalette.Get("card.neutralGround") :
+        UiPalette.Get("card.ground").Lerp(ObserverArtCatalog.ElementColor(costs[0].Element), .19f);
 
     private static void Body(Control view, Rect2 bounds, IReadOnlyList<Rect2> cells, Texture2D? texture,
         int rotation, bool transpose, float alpha, Color fill, Color edge, bool dashed, bool selected)
@@ -179,7 +180,7 @@ internal static class SharedCardFace
                 var inset = (cell.GetCenter() - (a + b) / 2).Normalized() * Math.Min(3, w * .08f);
                 if (dashed) view.DrawDashedLine(a + inset, b + inset, UiPalette.Get("status.selection"), 2.2f, Math.Clamp(w * .11f, 2.5f, 6));
                 else view.DrawLine(a + inset, b + inset, UiPalette.Get("status.selection"), 2.2f, true);
-                view.DrawCircle(a + inset, 1.8f, Paper);
+                view.DrawCircle(a + inset, 1.8f, SelectionPoint);
             }
         }
     }

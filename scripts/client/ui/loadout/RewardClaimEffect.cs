@@ -21,7 +21,7 @@ public partial class RewardClaimEffect : Control
     public override void _Ready()
     {
         // 每次领取单独控制透明度，不能修改全局共用的九宫格资源。
-        notice = (StyleBoxTexture)GameBootstrap.Assets.UiStyle("notification").Duplicate();
+        notice = (StyleBoxTexture)GameBootstrap.Assets.UiStyle("floating").Duplicate();
         orb = GetNode<Node2D>("Orb");
         orb.Draw += DrawOrb;
         Stop();

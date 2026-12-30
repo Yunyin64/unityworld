@@ -35,15 +35,32 @@ namespace UnityWorld.Game.Domain
         }
 
         // ── Card ──────────────────────────────────────────
-        /// <summary>按来源卡的方位及关键词查找目标卡</summary>
-        internal static List<StageCard> GetDirectionalCards(StageCard source, string direction, string keyword)
+        /// <summary>按来源卡的方位、关键词及目标的实际占格数查找共边卡。</summary>
+        internal static List<StageCard> GetDirectionalCards(StageCard source, string direction, string keyword, string size = "Any")
         {
             var owner = source?.Owner;
             if (owner == null || !owner.Backpack.Placements.TryGetValue(source.Id, out var reference)) return new();
             return owner.GetField().Where(card => card != source && (keyword == "Any" || card.GetKeywords().Contains(keyword)))
-                .Where(card => owner.Backpack.HasSharedEdge(reference, owner.Backpack.GetCardCells(card.Id), direction))
+                .Where(card =>
+                {
+                    var cells = owner.Backpack.GetCardCells(card.Id);
+                    return MatchesSize(cells.Count) && owner.Backpack.HasSharedEdge(reference, cells, direction);
+                })
                 .OrderBy(card => owner.Backpack.GetCardPosition(card.Id)?.Y)
                 .ThenBy(card => owner.Backpack.GetCardPosition(card.Id)?.X).ThenBy(card => card.Id).ToList();
+
+            bool MatchesSize(int count) => size switch
+            {
+                "Any" => true,
+                "1" => count == 1,
+                "2" => count == 2,
+                "3" => count == 3,
+                ">1" => count > 1,
+                ">2" => count > 2,
+                ">3" => count > 3,
+                "<3" => count < 3,
+                _ => false
+            };
         }
 
 

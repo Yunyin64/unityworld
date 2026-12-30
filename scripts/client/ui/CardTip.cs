@@ -2,13 +2,16 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.Domain;
 
 namespace Xianxia.Client.UI;
 
 /// <summary>按共享场景的区块展示卡牌数据，窗口层统一管理位置和操作。</summary>
 public partial class CardTip : PanelContainer
 {
+    private static readonly PackedScene Field = GD.Load<PackedScene>("res://scenes/ui/CardTipField.tscn");
     private static readonly Color Ink = UiPalette.Get("text.primary");
     private static readonly Color Paper = UiPalette.Get("surface.paper");
     private static readonly Color Grid = UiPalette.Get("detail.grid");
@@ -19,7 +22,8 @@ public partial class CardTip : PanelContainer
         ["Active"] = "主动", ["Passive"] = "被动", ["SubPassive"] = "附带被动", ["FaShu"] = "法术", ["FaBao"] = "法宝",
         ["GongFa"] = "功法", ["Behavior"] = "行为", ["ZhaoShi"] = "招式", ["Amount"] = "弹药", ["Consume"] = "消耗",
         ["Resident"] = "常驻", ["Fixed"] = "固定", ["Item"] = "物品", ["Material"] = "材料",
-        ["Pill"] = "丹药", ["Wound"] = "伤口", ["Parry"] = "招架", ["Dodge"] = "闪避", ["Shield"] = "盾牌"
+        ["Pill"] = "丹药", ["Wound"] = "伤口", ["Shield"] = "盾牌", ["SpiritStone"] = "灵石", ["Accessory"] = "饰品",
+        ["Armor"] = "护甲", ["Shoes"] = "鞋履", ["Flexible"] = "灵活", ["FuLu"] = "符箓", ["Temp"] = "临时", ["Contest"] = "拼点"
     };
 
     private CardTipData? current;
@@ -41,8 +45,12 @@ public partial class CardTip : PanelContainer
                 AssignedElements = data.AssignedElements, Layout = data.Layout } == data &&
             prior.Shape.SequenceEqual(data.Shape) && prior.Keywords.SequenceEqual(data.Keywords) && prior.Mana.SequenceEqual(data.Mana))
             return false;
-        // 保留上次绘制的布局与逐项充能，避免原地修改被相同引用掩盖。
-        current = data with { Layout = data.Layout?.Clone(), AssignedElements = data.AssignedElements?.ToArray() };
+        // 留存实际绘制的内容，防止同一张卡的关键词、形状或充能原地变化后仍显示旧值。
+        current = data with
+        {
+            Layout = data.Layout?.Clone(), AssignedElements = data.AssignedElements?.ToArray(),
+            Shape = data.Shape.ToArray(), Keywords = data.Keywords.ToArray(), Mana = data.Mana.ToArray()
+        };
 
         var title = GetNode<Label>("%Title");
         title.Text = data.Title;
@@ -50,52 +58,53 @@ public partial class CardTip : PanelContainer
             .GetStringSize(data.Title, fontSize: title.GetThemeFontSize("font_size")).X), 0);
         GetNode<TextureRect>("%Image").Texture = data.Art;
         GetNode<Control>("%ImageSlot").Visible = data.Art != null;
-        var keywords = GetNode<Control>("%Keywords");
-        // 签条和标题在同一个流式容器里，超过一行时自然换行。
-        var heading = keywords.GetParent();
+        // 关键词和当前状态跟随标题换行，数值留在下方的独立字段中。
+        var heading = GetNode<HFlowContainer>("%Heading");
         foreach (Node child in heading.GetChildren())
         {
-            if (child == title || child == keywords) continue;
+            if (child == title) continue;
             heading.RemoveChild(child);
             child.QueueFree();
         }
-        keywords.Hide();
-        foreach (string keyword in data.Keywords)
+        void Tag(string name, string text, string style)
         {
-            var definition = CardTipData.Keyword(keyword);
-            bool main = definition?.IsMain == true;
             var chip = new PanelContainer
             {
+                Name = name,
                 MouseFilter = MouseFilterEnum.Ignore,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter,
                 ThemeTypeVariation = "CardTag"
             };
-            string name = string.IsNullOrEmpty(definition?.DisplayName)
-                ? KeywordNames.GetValueOrDefault(keyword, keyword) : definition.DisplayName;
-            chip.AddChild(new Label
-            {
-                Text = name, MouseFilter = MouseFilterEnum.Ignore,
-                ThemeTypeVariation = main ? "MainKeyword" : "CardKeyword"
-            });
+            chip.AddChild(new Label { Text = text, MouseFilter = MouseFilterEnum.Ignore, ThemeTypeVariation = style });
             heading.AddChild(chip);
         }
+        foreach (string keyword in data.Keywords.Distinct())
+        {
+            if (keyword == "Amount" && (data.AmmoRemaining.HasValue || data.AmmoCapacity.HasValue)) continue;
+            var definition = CardTipData.Keyword(keyword);
+            string name = string.IsNullOrEmpty(definition?.DisplayName)
+                ? KeywordNames.GetValueOrDefault(keyword, ObserverArtCatalog.ContestName(keyword)) : definition.DisplayName;
+            Tag($"Keyword{heading.GetChildCount()}", name, definition?.IsMain == true ? "MainKeyword" : "CardKeyword");
+        }
+        if (data.IsEquipped) Tag("Equipped", "装备中", "PositiveCaption");
+        if (data.IsVital) Tag("Vital", "本命物", "AccentBody");
+        if (data.IsActive) Tag("Active", "已激活", "PositiveCaption");
+        if (data.IsWaiting) Tag("Waiting", "满灵待命", "PositiveCaption");
+        if (data.IsFrozen) Tag("Frozen", "冻结", "EmphasisNote");
 
         GetNode<Control>("%ShapeRow").Visible = data.Shape.Count != 0;
+        // 各入口传入的都是实际朝向的占格，形状本身即可表达旋转。
         if (data.Shape.Count > 0)
-        {
-            GetNode<Label>("%ShapeLabel").Text = data.Rotation is { } rotation ? $"形状  {(int)rotation * 60}°" : "形状";
             PaintGrid(GetNode<Control>("%Shape"), data.Shape.Select(BackpackHexGrid.Local).ToArray());
-        }
 
         var mana = GetNode<Control>("%Mana");
         ClearChildren(mana);
-        GetNode<Control>("%ManaRow").Visible = data.Mana.Count != 0;
         // 与卡面共用指定／通用份额的分配，详情仍按传入的需求顺序展示。
         var charged = data.AssignedElements == null ? null : ObserverCardPainter.Costs(data.Mana, data.AssignedElements)
             .ToDictionary(cost => cost.Element, cost => cost.Current);
-        GetNode<Label>("%ManaLabel").Text = charged == null ? "灵元需求" : "灵元充能";
         foreach (var cost in data.Mana)
         {
+            if (cost.Value <= 0) continue;
             var item = new HBoxContainer { Name = $"Cost_{cost.Key}", MouseFilter = MouseFilterEnum.Ignore };
             // 通用费用没有对应的五行灵元，使用与卡面相同的通用标识。
             var icon = cost.Key == "None" ? GameBootstrap.Assets.UiImage("cost.None.full") : data.Assets?.Mana(cost.Key);
@@ -118,37 +127,76 @@ public partial class CardTip : PanelContainer
             item.AddChild(label);
             mana.AddChild(item);
         }
+        GetNode<Control>("%ManaRow").Visible = mana.GetChildCount() > 0;
 
+        BindFields(data);
         GetNode<Control>("%BackpackRow").Visible = data.Layout != null;
         if (data.Layout is { } layout)
-        {
-            PaintGrid(GetNode<Control>("%Backpack"), layout.GetValidCells(), layout, data.MainRow);
-            GetNode<Label>("%BackpackLabel").Text = $"背包布局\n{layout.Width} × {layout.Height}";
-            var legend = new List<string> { "丹田" };
-            if (layout.ScanCenter.HasValue) legend.Add("扫描中心");
-            if (layout.EquipmentCells.Any()) legend.Add("装备格");
-            GetNode<Label>("%EquipmentLegend").Text = string.Join("\n", legend);
-        }
+            PaintGrid(GetNode<Control>("%Backpack"), layout.GetValidCells(), layout, data.MainRow, data.ScanMode);
 
-        string scan = "";
-        if (data.ScanMode is { } mode && data.Layout != null)
-        {
-            scan = (data.IsMain ? "出战扫法　" : "任主功法时　") + BackpackScanPreview.ModeName(mode);
-            if (data.Layout.ScanCenter is { } center) scan += $" · 圆心 {BackpackCoordinates.ToPosition(center)}";
-            if (!data.IsMain && data.CurrentMode is { } active)
-                scan += $"\n当前背包　{BackpackScanPreview.ModeName(active)}";
-        }
-        SetText("%ScanMode", scan);
         GetNode<Control>("%EffectPanel").Visible = SetText("%Description", data.Description);
-        SetText("%State", data.State);
-        SetText("%Equipment", data.Equipment);
-        SetText("%Cultivation", data.Cultivation);
+        GetNode<Control>("%GongFaStats").Visible = SetText("%GongFaStatsText", data.GongFaStats);
         bool hasReward = SetText("%Reward", data.Reward);
+        GetNode<Control>("%RewardLabel").Visible = hasReward;
         var progress = GetNode<ProgressBar>("%Progress");
         progress.Visible = data.Points.HasValue && data.MaxPoints > 0;
+        GetNode<Control>("%ProgressRow").Visible = progress.Visible;
         GetNode<Control>("%GrowthDivider").Visible = progress.Visible || hasReward;
-        if (progress.Visible) progress.Value = 100.0 * data.Points!.Value / data.MaxPoints;
+        if (progress.Visible)
+        {
+            int points = data.Points!.Value;
+            GetNode<Label>("%Cultivation").Text = $"{points}/{data.MaxPoints}";
+            progress.Value = 100.0 * points / data.MaxPoints;
+        }
         return true;
+    }
+
+    private void BindFields(CardTipData data)
+    {
+        var counts = GetNode<HFlowContainer>("%Counts");
+        var equipment = GetNode<HFlowContainer>("%Equipment");
+        var details = GetNode<VBoxContainer>("%Details");
+        ClearChildren(counts);
+        ClearChildren(equipment);
+        ClearChildren(details);
+
+        if (data.Stack > 1) AddField(counts, "Quantity", "数量", $"×{data.Stack}");
+        if (data.AmmoRemaining is int ammo)
+            AddField(counts, "Ammo", "弹药", data.AmmoCapacity is int max ? $"{ammo}/{max}" : ammo.ToString());
+        else if (data.AmmoCapacity is int capacity)
+            AddField(counts, "Ammo", "弹药", capacity.ToString());
+        if (data.UseCount > 0) AddField(counts, "Uses", "使用", $"{data.UseCount} 次");
+        if (data.Equipment is { } stats)
+        {
+            AddField(equipment, "Attack", "攻击", stats.Attack.ToString());
+            AddField(equipment, "Defend", "防御", stats.Defend.ToString());
+            AddField(equipment, "Speed", "速度", $"{stats.Speed:g}");
+        }
+        AddField(details, "Forms", "招式", data.Forms);
+        AddField(details, "Source", "来源", data.Source);
+        AddField(details, "Traits", "特质", data.Traits);
+        AddField(details, "Hint", "提示", data.Hint);
+        if (data.CanSplit && data.Stack > 1) AddField(details, "Split", "拆分", "Shift + 右键");
+        counts.Visible = counts.GetChildCount() > 0;
+        equipment.Visible = equipment.GetChildCount() > 0;
+        details.Visible = details.GetChildCount() > 0;
+    }
+
+    private static void AddField(Container group, string key, string caption, string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var row = Field.Instantiate<HBoxContainer>();
+        row.Name = key;
+        row.GetNode<Label>("Caption").Text = caption;
+        var value = row.GetNode<Label>("Value");
+        value.Text = text;
+        // 数值字段整项换行，说明类字段可在标题右侧折行。
+        if (group is HFlowContainer)
+        {
+            value.AutowrapMode = TextServer.AutowrapMode.Off;
+            value.ThemeTypeVariation = "PositiveReading";
+        }
+        group.AddChild(row);
     }
 
     private bool SetText(string path, string text)
@@ -181,7 +229,7 @@ public partial class CardTip : PanelContainer
     }
 
     private static void PaintGrid(Control host, IReadOnlyCollection<BackpackCell> cells,
-        BackpackLevelDefine? layout = null, int mainRow = 0)
+        BackpackLevelDefine? layout = null, int mainRow = 0, BackpackScanMode? scanMode = null)
     {
         ClearChildren(host);
         var extent = layout?.ScanCenter is { } pivot ? cells.Append(pivot) : cells;
@@ -219,6 +267,34 @@ public partial class CardTip : PanelContainer
                     Position = grid.Center(cell), Scale = Vector2.One * (grid.Width * .62f) / icon.GetSize()
                 });
             }
+        }
+        if (layout?.ScanCenter is { } origin)
+        {
+            // 扩圈沿第一圈六个邻格的格心连线，错行和扩包偏移与底图保持一致。
+            host.AddChild(new Line2D
+            {
+                Name = "ScanRing", Closed = true, Antialiased = true,
+                DefaultColor = UiPalette.Get("sweep.direction"), Width = 2,
+                Position = -bounds.Position,
+                Points = Enumerable.Range(0, 6).Select(i =>
+                    grid.Center(BackpackCoordinates.Neighbor(origin, i, new(0, mainRow)))).ToArray()
+            });
+        }
+        else if (layout != null && scanMode is BackpackScanMode.LeftToRight or BackpackScanMode.TopDown)
+        {
+            // 只标出起扫的一排格子。逐行扫画顶排横线，逐列扫画左列竖线。
+            bool rows = scanMode == BackpackScanMode.TopDown;
+            int Batch(BackpackCell cell) => rows ? cell.Y : cell.X;
+            int first = cells.Min(Batch);
+            var band = cells.Where(cell => Batch(cell) == first).Select(grid.Box).Aggregate((a, b) => a.Merge(b));
+            var middle = band.GetCenter() - bounds.Position;
+            var axis = rows ? Vector2.Right : Vector2.Down;
+            var half = axis * (band.Size.Dot(axis) / 2 - grid.Width * .25f);
+            host.AddChild(new Line2D
+            {
+                Name = "ScanLine", DefaultColor = UiPalette.Get("sweep.direction"), Width = 2, Antialiased = true,
+                Points = [middle - half, middle + half]
+            });
         }
     }
 
@@ -260,17 +336,33 @@ internal sealed record CardTipData(string Title, string Description, Texture2D? 
     internal IReadOnlyList<string>? AssignedElements { get; init; }
     internal ObserverArtCatalog? Assets { get; init; }
     internal BackpackLevelDefine? Layout { get; init; }
-    internal BackpackRotation? Rotation { get; init; }
     internal BackpackScanMode? ScanMode { get; init; }
-    internal BackpackScanMode? CurrentMode { get; init; }
-    internal bool IsMain { get; init; }
     internal int MainRow { get; init; }
-    internal string State { get; init; } = "";
-    internal string Equipment { get; init; } = "";
-    internal string Cultivation { get; init; } = "";
+    internal bool IsEquipped { get; init; }
+    internal bool IsVital { get; init; }
+    internal bool IsActive { get; init; }
+    internal bool IsWaiting { get; init; }
+    internal bool IsFrozen { get; init; }
+    internal int Stack { get; init; }
+    internal bool CanSplit { get; init; }
+    internal int UseCount { get; init; }
+    internal int? AmmoRemaining { get; init; }
+    internal int? AmmoCapacity { get; init; }
+    internal StageEquipmentValue? Equipment { get; init; }
+    internal string Forms { get; init; } = "";
+    internal string Source { get; init; } = "";
+    internal string Traits { get; init; } = "";
+    internal string Hint { get; init; } = "";
+    internal string GongFaStats { get; init; } = "";
     internal string Reward { get; init; } = "";
     internal int? Points { get; init; }
     internal int MaxPoints { get; init; }
+
+    // 只展示本册实际领到的加成。相同进度的两册功法可以有不同的领取结果。
+    internal static string FormatGongFaStats(IReadOnlyList<StatModifierEntry>? entries) =>
+        entries is { Count: > 0 }
+            ? string.Join("\n", entries.Select(item => DetailTips.StatAmount(item.StatId, item.Type, item.Value)))
+            : "";
 
     internal static CardTipData Definition(CardDefine card, Texture2D? art, ObserverArtCatalog? assets,
         IReadOnlyList<BackpackCell> shape, CultivationDefine? method, Func<CultivationPointDefine, string> rewardName,
@@ -285,25 +377,18 @@ internal sealed record CardTipData(string Title, string Description, Texture2D? 
         }
 
         string reward = "";
-        if (method != null && method.Points.Length > 0)
+        // 无实例进度的图鉴、模板预览仍列完整奖励，已持有功法在进度条上查看和领取。
+        if (method != null && points == null)
         {
             var milestones = method.Points.GroupBy(node => node.Threshold).OrderBy(group => group.Key);
-            if (points is int current)
-            {
-                var next = milestones.FirstOrDefault(group => group.Key > current);
-                if (next != null) reward = $"下一节点　{next.Key} · {string.Join("、", next.Select(rewardName))}";
-            }
-            else
-                reward = string.Join("\n", milestones.Select(group =>
-                    $"{group.Key} · {string.Join("、", group.Select(rewardName))}"));
+            reward = string.Join("\n", milestones.Select(group =>
+                $"{group.Key} · {string.Join("、", group.Select(rewardName))}"));
         }
         return new CardTipData(ObserverArtCatalog.CardName(card.DisplayName, card.ID), card.Desc, art)
         {
             Keywords = card.Keywords, Shape = shape, Mana = card.ManaCost.ToArray(),
             Assets = assets, Layout = layout, ScanMode = method?.ScanMode,
-            State = card.Keywords.Contains("Amount") ? $"弹药上限　{card.AmountMax}" : "",
-            Cultivation = method == null || points == null ? "" : points >= method.MaxPoint
-                ? $"修行进度　{points}/{method.MaxPoint}　已修满" : $"修行进度　{points}/{method.MaxPoint}",
+            AmmoCapacity = card.Keywords.Contains("Amount") && card.AmountMax > 0 ? card.AmountMax : null,
             Reward = reward, Points = points, MaxPoints = method?.MaxPoint ?? 0
         };
     }

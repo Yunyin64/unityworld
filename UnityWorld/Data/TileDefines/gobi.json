@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "gobi", "DisplayName": "戈壁", "Description": "开发样例：戈壁代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "gobi", "DisplayName": "戈壁", "Description": "黑砾铺地，远处的石堆指着水井。商队过一处便添一块石头，倒下的石堆旁常有白骨。",
     "Tags": ["干旱"], "Color": "#bba88a", "Symbol": "戈", "AssetRef": "terrain/tiles/gobi.png",
     "InitialAura": {"Jin": 1.7, "Mu": 0.2, "Shui": 0.2, "Huo": 1.5, "Tu": 1.8}, "AllowFill": true, "FillWeight": 4,
     "Environment": {
@@ -8,7 +8,10 @@
       "PreferredElevation": 0.56, "PreferredMoisture": 0.12, "PreferredTemperature": 0.5, "PreferenceStrength": 6
     },
     "AllowedNeighborIds": [], "ForbiddenNeighborIds": [],
-    "NeighborWeights": {"gobi": 8, "desert": 1.6, "barren_mountain": 1.6, "loess_hill": 1.6, "dry_valley": 1.6},
+    "NeighborWeights": {
+      "gobi": 8, "desert": 1.6, "barren_mountain": 1.6, "loess_hill": 1.6, "dry_valley": 1.6,
+      "oasis": 3, "river": 0.7
+    },
     "MovementModes": ["walk", "fly"], "MovementCost": 1.8, "WaterKind": "none", "BlocksAllMovement": false,
     "ResourceRefs": [], "EncounterRefs": []
   }

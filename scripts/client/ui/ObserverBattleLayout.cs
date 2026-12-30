@@ -99,7 +99,7 @@ internal sealed class ObserverBattleLayout
             Packs[i].GetNode<Control>("GridPreview").Visible = false;
             if (!receivingBoards) Packs[i].Configure(Art);
             Actors[i] = new ObserverActorPanel(_duel.GetNode<ObserverDuelActor>(side + "Actor"),
-                Canvas.GetNode<Control>(side + "Stats"), malePortrait, femalePortrait);
+                Canvas.GetNode<Control>(side + "Stats"), malePortrait, femalePortrait, Art);
         }
         Stage = Field.GetNode<ObserverDuelStage>("Stage");
         Stage.Configure(this);

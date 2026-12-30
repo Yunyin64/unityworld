@@ -83,7 +83,10 @@ internal static class ObserverDetailFixture
         void Expect(string title, params string[] fields)
         {
             var tip = Tip() ?? throw new InvalidOperationException($"详情未命中：{title}");
-            string actual = tip.GetNode<Label>(tip is CardTip ? "%State" : "%Description").Text;
+            string actual = tip is CardTip
+                ? string.Join(" ", tip.FindChildren("*", "Label", true, false).OfType<Label>()
+                    .Where(label => label.IsVisibleInTree()).Select(label => label.Text))
+                : tip.GetNode<Label>("%Description").Text;
             if (tip.GetNode<Label>("%Title").Text != title || fields.Any(field => !actual.Contains(field, StringComparison.Ordinal)))
                 throw new InvalidOperationException($"详情绑定不符：{title} / {actual}");
             if (tip.SceneFilePath == "res://scenes/ui/BuffTip.tscn" &&
@@ -127,8 +130,8 @@ internal static class ObserverDetailFixture
         layout.FieldScroll.EnsureControlVisible(pack);
         await view.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         // 第二格仍命中同一卡，换到同名卡才显示这张卡的冻结和余弹。
-        HoverCell(0, 1); Expect("两格水卡", "点亮");
-        if (Tip()!.GetNode<Label>("%State").Text.Contains("弹药"))
+        HoverCell(0, 1); Expect("两格水卡", "水 0/2");
+        if (Tip()!.HasNode("%Counts/Ammo"))
             throw new InvalidOperationException("无弹药机制的卡出现弹药行。");
         var page = pack.GetParent<Control>();
         var originalPosition = page.Position;
@@ -136,16 +139,18 @@ internal static class ObserverDetailFixture
         page.Position += new Vector2(40, 0);
         Hover(oldPoint);
         if (Tip() != null) throw new InvalidOperationException("背包移位 40 像素后仍残留旧热区。");
-        HoverCell(0, 1); Expect("两格水卡", "点亮");
+        HoverCell(0, 1); Expect("两格水卡", "水 0/2");
         page.Position = originalPosition;
-        HoverCell(1, 1); Expect("两格水卡", "点亮");
-        HoverCell(0, 3); Expect("两格水卡", "弹药 0/3", "已激活", "冻结");
+        HoverCell(1, 1); Expect("两格水卡", "水 0/2");
+        HoverCell(0, 3); Expect("两格水卡", "水 1/3", "弹药 0/3", "已激活", "冻结");
+        if (!Tip()!.HasNode("%Heading/Active") || !Tip()!.HasNode("%Heading/Frozen"))
+            throw new InvalidOperationException("激活和冻结须在卡名旁独立显示。");
         await Screenshot(view, directory, "detail-card");
         pack.Submit(fixture with
         {
             Cards = cards.Select(c => c.Id == 103 ? c with { AmmoRemaining = 1, AmmoCapacity = null } : c).ToArray()
         }, snapshot.TicksPerBatch, false);
-        Expect("两格水卡", "余弹 1");
+        Expect("两格水卡", "弹药 1");
         foreach (bool frozen in new[] { true, false })
         {
             pack.Submit(fixture with
@@ -156,9 +161,10 @@ internal static class ObserverDetailFixture
                     AssignedElements = ["Shui", "Shui", "Shui"], AmmoRemaining = null, AmmoCapacity = null
                 } : c).ToArray()
             }, snapshot.TicksPerBatch, false);
-            Expect("两格水卡", "点亮 3/3", frozen ? "冻结期间错过事件" : "满灵待命，等待新事件");
-            if (Tip()!.GetNode<Label>("%State").Text.Contains("已激活"))
-                throw new InvalidOperationException("待命被显示为已经发动。");
+            Expect("两格水卡", "水 3/3", frozen ? "冻结期间错过事件" : "等待新事件");
+            if (Tip()!.HasNode("%Heading/Active") || Tip()!.HasNode("%Heading/Frozen") != frozen ||
+                Tip()!.HasNode("%Heading/Waiting") == frozen || Tip()!.HasNode("%Counts/Ammo"))
+                throw new InvalidOperationException("满灵待命、冻结状态或旧余弹残留。");
         }
         pack.Submit(fixture with { Cards = cards.Where(c => c.Id != 103).ToArray() }, snapshot.TicksPerBatch, false);
         if (Tip() != null) throw new InvalidOperationException("鼠标静止时，离场卡的提示未回收。");

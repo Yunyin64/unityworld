@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_xiangxue", "DisplayName": "香雪市",
+    "ImagePath": "landmarks/sect_archive.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "留香印局"],
+    "Explain": "东西两街都卖香，东街凭鼻子，西街却只认纸上年号。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(6):building_letter_house"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

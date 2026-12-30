@@ -111,8 +111,10 @@ internal static class HealthGameplayTests
             """);
         WorldMgr.Initialize(12345, directory);
         WorldMgr.Start();
+        var sect = SectMgr.Instance.Create("opening");
         var actor = PlaneMgr.Instance.MainPlane.SpawnPlayer();
-        var train = TrainMgr.Instance.Create(actor, new WorldDate(0), "opening")!;
+        Check(sect.TryAddMember(actor), "首位修士进入玩家组织");
+        var train = sect.StartTraining(actor.Id, "opening")!;
         Check(actor.SelectMainGongFa(actor.GetAllSlots().Single().Id).Success && actor.AgeWeeks == 800 &&
             actor.GetHealth() == 14200, "首徒十六岁开局并装上主功法");
         int wound = TakeWound(actor);
@@ -129,11 +131,13 @@ internal static class HealthGameplayTests
         Check(!HealthMgr.Instance.TryUseLongevityPill(actor, -1) && actor.GetHealth() == 14152, "无药不延寿");
         Check(HealthMgr.Instance.TryUseLongevityPill(actor, pill) && actor.GetHealth() == 14202 &&
             actor.GetWeeklyWoundLoss() == 2 && CardMgr.Instance.GetById(pill).GetStack() == 1, "延寿一份，两张伤均保留");
-        WorldMgr.Save(directory, "健康", actor.Id, train.Id);
+        WorldMgr.Save(directory, "健康", sect.Id, actor.Id, train.Id);
         WorldMgr.End();
         var header = WorldMgr.Load(directory, "健康", directory);
-        actor = NpcMgr.Instance.GetById(header.PlayerId);
-        train = TrainMgr.Instance.GetById(header.TrainId);
+        Check(header.PlayerSectId == sect.Id && header.ActiveNpcId == actor.Id && header.TrainId == train.Id,
+            "恢复原组织、受伤成员和培养轮次");
+        actor = NpcMgr.Instance.GetById(header.ActiveNpcId.Value);
+        train = TrainMgr.Instance.GetById(header.TrainId.Value);
         Check(actor.GetBackpackCardPosition(wound) == at && actor.GetBackpackSnapshot().PendingWounds.ContainsKey(twin) &&
             actor.GetWeeklyWoundLoss() == 2 && actor.AgeWeeks == 824 && actor.GetHealth() == 14202 &&
             actor.InventoryData.GetAllItems().Single(c => c.Id == pill).GetStack() == 1,

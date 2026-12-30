@@ -1,0 +1,43 @@
+[
+    {
+        "Type": "Story",
+        "ID": "tutorial_bandit",
+        "IsHide": false,
+        "Title": "拦路强盗",
+        "Text": "石桥上蹲着个汉子，正把一捆捆眼熟的薄册拆开，分成五摞。见你走近，他拿剑鞘点了点最矮的那摞。\n\n「《玄德诀》留一本，凑个整，放你过桥。」\n\n你往山脚的茶棚一指。「那里白送的。」\n\n「我知道。」他拔剑横在桥头，「下山的人都得走这座桥。」",
+        "OptionIds": ["tutorial_bandit_fight"],
+        "Triggers": [
+            { "Event": "OnBattleVictory", "StoryId": "tutorial_bandit_surrender" }
+        ]
+    },
+    {
+        "Type": "Option",
+        "ID": "tutorial_bandit_fight",
+        "Text": "迎战",
+        "Actions": [
+            { "Action": "RequestBattle", "OpponentDefineId": "bandit_swordsman" }
+        ]
+    },
+    {
+        "Type": "Story",
+        "ID": "tutorial_bandit_surrender",
+        "IsHide": false,
+        "Title": "强盗求饶",
+        "Text": "长剑落在你脚边。汉子刚伸出手，见你低头看他，赶忙把剑柄往你这边一推。\n\n「饶命！剑归你。我这儿还有四本武修功法，茶棚可领不着。」\n\n他翻开磨破了角的《临阵磨枪》。「我主修的就是这本。你瞧，剑摆在这儿。」\n\n扉页上画着一方紫府，长剑横压着第一排的装备格。剑下引出三道墨线，分别写着斩、刺、格。",
+        "Actions": [
+            { "Action": "GiveEquip", "CardDefineId": "card_fabao_jian", "EquipDefineId": "long_sword" }
+        ],
+        "OptionIds": ["tutorial_bandit_accept"]
+    },
+    {
+        "Type": "Option",
+        "ID": "tutorial_bandit_accept",
+        "Text": "收下四本功法，放他走",
+        "Actions": [
+            { "Action": "GiveGongFa", "GongFaId": "wu_stone_body" },
+            { "Action": "GiveGongFa", "GongFaId": "Wu_SuiYuQiangZhan" },
+            { "Action": "GiveGongFa", "GongFaId": "Wu_SuiYuQiangCi" },
+            { "Action": "GiveGongFa", "GongFaId": "Wu_PingFenQiuSe" }
+        ]
+    }
+]

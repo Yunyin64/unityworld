@@ -141,8 +141,21 @@ internal static partial class PlayerLoadoutHostCheck
         var changed = new CardTipData("圆心检查", "") { Layout = layout, ScanMode = BackpackScanMode.Outward };
         tip.Bind(changed);
         layout.ScanCenter = null;
+        bool HasScanLine(Vector2 axis)
+        {
+            var boardSize = tip.GetNode<Control>("%Backpack").CustomMinimumSize;
+            var line = tip.GetNode<Line2D>("%Backpack/ScanLine");
+            var points = line.Points;
+            return line.DefaultColor == UiPalette.Get("sweep.direction") && line.GetChildCount() == 0 &&
+                points.Length == 2 && (points[1] - points[0]).Normalized().IsEqualApprox(axis) &&
+                (axis == Vector2.Right ? points[0].Y < boardSize.Y / 4 : points[0].X < boardSize.X / 4);
+        }
         Check(tip.Bind(changed with { ScanMode = BackpackScanMode.TopDown }) &&
-            !tip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center"), "切换直扫后清除扩圈标记");
+            !tip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center") &&
+            !tip.GetNode<Control>("%Backpack").HasNode("ScanRing") &&
+            HasScanLine(Vector2.Right), "纵扫清除扩圈标记，在顶排画一条蓝色横线");
+        Check(tip.Bind(changed with { ScanMode = BackpackScanMode.LeftToRight }) &&
+            HasScanLine(Vector2.Down), "横扫在左列画一条蓝色竖线");
         DetailTips.ClearPinnedCards(overlay);
         await Drag(tree, Field(3, 0), Field(3, 3));
         Check(!Find(sword.DefineId).IsEquipped && !View().Cards.Any(c => c.IsEquipmentForm && c.IsField), "离开装备格收回招式");
@@ -250,6 +263,9 @@ internal static partial class PlayerLoadoutHostCheck
         await Drag(tree, At(library, Find("Ling_GuiYuan").ShelfPosition!.Value), Field(2, 4));
         var sub = Find("Ling_GuiYuan");
         Check(sub.IsField && View().Scan!.Batches[0].Mode == BackpackScanMode.TopDown, "副功法不改扫法");
+        await Drag(tree, Field(2, 4), Field(0, -1));
+        Check(Find("Ling_GuiYuan").BoardPosition == sub.BoardPosition && Find("Ling_GuiYuan").IsField &&
+            overlay.GetNode<Label>("%Notice").Text.Contains("功法不能放入备战区"), "副功法拖到备战区应留在原格并提示原因");
         overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 1;
         await Frames(tree, 2);
         var pair = View().Cards.Where(c => c.DefineId == "card_jin_heavy_slash").ToArray();
@@ -269,28 +285,37 @@ internal static partial class PlayerLoadoutHostCheck
         Check(actor.GetReserveIds().Contains(reserve.Id), $"按实占格保存备战卡 {overlay.GetNode<Label>("%Notice").Text}");
         await Capture(tree, "player-hex.png");
         var layer = tree.Root.GetNode<DetailTips>("ClientDetailTips");
-        foreach (var (x, angle) in new[] { (0, 60), (3, 300) })
+        foreach (var (x, id) in new[] { (0, pair[0].Id), (3, pair[1].Id) })
         {
+            var cells = overlay.FindCard(id)!.Shape.Select(BackpackHexGrid.Local).ToArray();
             bool Matches() => layer.GetChildren().OfType<CardTip>().Any(t => t.IsVisibleInTree() &&
-                t.GetNode<Label>("%ShapeLabel").Text.EndsWith($"{angle}°") && t.GetNode<Label>("%State").Text.Contains("同批争用"));
+                t.GetNode<Label>("%ShapeLabel").Text == "形状" &&
+                t.GetNode<Control>("%Shape").GetChildCount() == cells.Length &&
+                cells.All(cell => t.HasNode($"%Shape/Cell_{cell.X}_{cell.Y}")) &&
+                t.GetNodeOrNull<Label>("%Details/Hint/Value")?.Text is { } hint &&
+                hint.Contains("同批争用") && !hint.Contains("末格") && !hint.Contains("功法区"));
             await HoverUntil(tree, () => Field(x, 1), Matches);
-            Check(Matches(), $"同名异向实例切换详情和争用批次 {angle}°");
+            Check(Matches(), $"同名异向实例按实际占格切换形状图和争用提示 {id}");
         }
         Move(tree.Root, Field(1, 2), Vector2.One);
         overlay.ShowDetails(board, Find("Ling_ZeYuan"), true);
         overlay.ShowDetails(board, Find("Ling_GuiYuan"), true);
         await Frames(tree, 4);
         var subTip = layer.GetChildren().OfType<CardTip>().Single(t => t.GetNode<Label>("%Title").Text == sub.Name && t.Visible);
-        var mode = subTip.GetNode<Label>("%ScanMode").Text;
-        Check(mode.Contains("从功法格扩圈") && mode.Contains("从上到下") &&
-            subTip.GetNode<Label>("%Cultivation").Text.Contains("16/150") && subTip.GetNode<Label>("%Reward").Text.Contains("30") &&
-            subTip.GetNode<Control>("%Backpack").HasNode("Cell_2_2/Center"), "副功法详情区分出战扫法、圆心及修行节点");
+        var ring = subTip.GetNode<Line2D>("%Backpack/ScanRing");
+        var center = subTip.GetNode<Sprite2D>("%Backpack/Cell_2_2/Center");
+        Check(ring.Closed && ring.Points.Length == 6 && ring.DefaultColor == UiPalette.Get("sweep.direction") &&
+            ((ring.Points[0] + ring.Points[3]) / 2).IsEqualApprox(center.Position) &&
+            !subTip.HasNode("%Backpack/ScanLine") && subTip.GetNode<Label>("%BackpackLabel").Text == "布局" &&
+            subTip.GetNode<Label>("%Cultivation").Text == "16/150" && !subTip.GetNode<Label>("%Reward").Visible,
+            "副功法用自己的蓝色六边框表示扩圈，保留进度，不显示扫法和下一节点文字");
         var wheel = CultivationDefineMgr.Instance.Get("Ling_WuXinLunZhuan");
         var wheelCard = CardDefineMgr.Instance.Get(wheel.ID);
         var wheelTip = CardTipData.Definition(wheelCard, null, null, wheelCard.GetShape(), wheel,
             PlayerLoadoutAttributes.RewardName, points: wheel.Points[1].Threshold);
-        Check(wheelTip.Reward.Contains("灵气射击") && wheelTip.Reward.Contains("灵盾术") && !wheelTip.Reward.Contains('\n'),
-            "功法详情的下一进度位置同时说明攻防两份奖励");
+        var preview = CardTipData.Definition(wheelCard, null, null, wheelCard.GetShape(), wheel, PlayerLoadoutAttributes.RewardName);
+        Check(wheelTip.Reward.Length == 0 && preview.Reward.Split('\n').Any(line =>
+            line.Contains("灵气射击") && line.Contains("灵盾术")), "持有的功法隐藏下一节点，未持有的预览仍按进度合并奖励");
         await Capture(tree, "hex-tips.png");
         DetailTips.ClearPinnedCards(overlay);
         overlay.GetNode<TabBar>("%LibraryTabs").CurrentTab = 0;

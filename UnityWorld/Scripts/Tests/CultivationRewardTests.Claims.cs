@@ -17,6 +17,7 @@ internal static partial class CultivationRewardTests
     private static void ModifierClaims(CultivationDefine method)
     {
         var saved = method.Points;
+        var path = method.PathType;
         var owner = NewPlayer();
         var other = NpcMgr.Instance.AssembleGenerated(new NpcDefine { ID = "auto-reward-holder" });
         var point = new CultivationPointDefine
@@ -27,6 +28,8 @@ internal static partial class CultivationRewardTests
         };
         try
         {
+            // 隔离灵修道途的抽灵翻倍，直接核对每册提供的 +1。
+            method.PathType = PracticePath.None;
             method.Points = [point, new() { Threshold = 30, RefId = "missing_after_modifier" }];
             int initial = owner.GetBaseManaDraw();
             int health = owner.GetQiXue();
@@ -36,7 +39,7 @@ internal static partial class CultivationRewardTests
             snapshot.Modifiers[0][0].Value = 100;
             snapshot.Modifiers.Clear();
             int held = owner.GetAllCards().Count;
-            Check(book.GetRewards()!.IsPending(0) && !locked.TryClaimModifier(owner, 0) &&
+            Check(book.GetRewards()!.IsPending(0) && book.GetStatModifiers().Count == 0 && !locked.TryClaimModifier(owner, 0) &&
                 !book.TryClaimReward(owner, 0, "card_jin_slash") && !book.TryClaimModifier(other, 0) &&
                 owner.GetBaseManaDraw() == initial && owner.GetQiXue() == health, "属性待领，副本、错册、错类型与错持有人不影响原记录");
             point.StatModifiers[1].StatId = "missing_stat";
@@ -47,12 +50,41 @@ internal static partial class CultivationRewardTests
             Check(!book.TryClaimModifier(owner, 0) && book.GetRewards()!.IsPending(0), "解锁后不能换成另一组属性领取");
             point.StatModifiers[1].Value = 2;
             Check(book.TryClaimModifier(owner, 0) && !book.TryClaimModifier(owner, 0) &&
-                owner.GetBaseManaDraw() == initial + 1 && owner.GetQiXue() == health + 2 &&
+                book.GetStatModifiers().SequenceEqual(point.StatModifiers) && locked.GetStatModifiers().Count == 0 &&
+                owner.GetBaseManaDraw() == initial && owner.GetQiXue() == health &&
                 owner.GetAllCards().Count == held && book.GetRewards()!.GetSelected(0) == $"gongfa:{book.Id}:0" &&
-                book.GetRewards()!.GetGrantedCardId(0) == null, "领取一次写入整组属性，共用本册节点来源");
+                book.GetRewards()!.GetGrantedCardId(0) == null, "整组加成只领到本册，未装备不改变角色属性");
+            Check(owner.SelectMainGongFa(locked.Id).Success && CultivationMgr.Instance.AddProgress(owner, 25) == 25 &&
+                locked.TryClaimModifier(owner, 0) && owner.GetBaseManaDraw() == initial + 1 && owner.GetQiXue() == health + 2,
+                "已装备的同名主功法领到加成立即生效");
+            Check(owner.PlaceBackpackCard(book.Id, 1, 1).Success &&
+                owner.GetBaseManaDraw() == initial + 2 && owner.GetQiXue() == health + 4, "主副功法按册叠加");
+            Check(!owner.AssignToReserve(book.Id).Success && !owner.GetReserveIds().Contains(book.Id) &&
+                owner.GetBackpackCardPosition(book.Id) == new BackpackPosition(1, 1) &&
+                owner.GetBaseManaDraw() == initial + 2 && owner.GetQiXue() == health + 4, "战前拒绝把副功法放入备战区，原装备和加成不变");
+            var stage = new PracticeStage();
+            try
+            {
+                Check(stage.Init(12345, owner, 20).Success, "用已装备的两册功法进入运转");
+                stage.PreStart();
+                stage.Start();
+                var actor = stage.GetParticipants()[owner.Id];
+                var sub = actor.GetField().Single(card => card.Id == book.Id);
+                Check(actor.TryRecall(sub) && actor.GetReserve().Contains(sub) &&
+                    actor.GetBaseManaDraw() == initial + 2 && actor.GetQiXue() == health + 4, "局内召回副功法保留开场修炼加成");
+                Check(actor.TryDeploy(sub, new BackpackPosition(1, 1)) &&
+                    actor.GetBaseManaDraw() == initial + 2 && actor.GetQiXue() == health + 4, "重新部署副功法不重复增加属性");
+            }
+            finally { stage.Cleanup(); }
+            Check(owner.UnassignCard(book.Id).Success && book.GetStatModifiers().SequenceEqual(point.StatModifiers) &&
+                owner.GetBaseManaDraw() == initial + 1 && owner.GetQiXue() == health + 2, "战前卸回卡库才撤销角色加成，保留卡上加成");
+            Check(owner.PlaceBackpackCard(book.Id, 1, 1).Success && !book.TryClaimModifier(owner, 0) &&
+                owner.GetBaseManaDraw() == initial + 2 && owner.GetQiXue() == health + 4, "重新装备恢复加成，不重复领取");
             owner.RemoveCard(owner.GetAllCards().Single(c => c.Id == book.Id));
             Check(owner.GetBaseManaDraw() == initial + 1 && owner.GetQiXue() == health + 2 &&
-                !book.TryClaimModifier(owner, 0), "失去功法保留已学属性");
+                !book.TryClaimModifier(owner, 0), "失去副功法只撤销该册加成");
+            owner.RemoveCard(owner.GetAllCards().Single(c => c.Id == locked.Id));
+            Check(owner.GetBaseManaDraw() == initial && owner.GetQiXue() == health, "失去主功法恢复初始属性");
 
             int previous = other.GetBaseManaDraw();
             int previousHealth = other.GetQiXue();
@@ -66,6 +98,7 @@ internal static partial class CultivationRewardTests
         finally
         {
             method.Points = saved;
+            method.PathType = path;
             NpcMgr.Instance.Remove(owner.Id);
             NpcMgr.Instance.Remove(other.Id);
         }

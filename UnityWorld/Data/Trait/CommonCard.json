@@ -5,7 +5,7 @@
         "description": "练的是绣花手艺，出手却快如金针。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_jin_needle"]
     },
@@ -16,7 +16,7 @@
         "Tags": ["Sword"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_mu_stab"]
     },
@@ -27,7 +27,7 @@
         "Tags": ["Sword"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_jin_slash"]
     },
@@ -37,7 +37,7 @@
         "description": "石子打了七个漂，第八下敲在河神脑门上。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_tu_strike"]
     },
@@ -48,7 +48,7 @@
         "Tags": ["Water"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_shui_heal"]
     },
@@ -58,7 +58,7 @@
         "description": "脚下抢出半步，随后的术法也快了几分。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_mu_haste"]
     },
@@ -68,7 +68,7 @@
         "description": "袖中一道清风，能催动自身术法。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_jin_charge"]
     },
@@ -78,7 +78,7 @@
         "description": "熟知泥沼深浅，能借土气迟滞对手。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_tu_slow"]
     },
@@ -88,7 +88,7 @@
         "description": "一点炉火引动体内灵气。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Cards": ["card_huo_drain"]
     },
@@ -99,7 +99,7 @@
         "Tags": ["Water"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_shui_shield"]
     },
@@ -109,7 +109,7 @@
         "description": "善察对手运气时的疏漏。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_mu_vulnerable"]
     },
@@ -119,7 +119,7 @@
         "description": "顺势架开来招，借其余力还击。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_tu_block"]
     },
@@ -129,7 +129,7 @@
         "description": "摸清灵盾的关窍，便知该从何处破开。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_jin_armor_break"]
     },
@@ -140,7 +140,7 @@
         "Tags": ["Sword"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_jin_heavy_slash"]
     },
@@ -150,7 +150,7 @@
         "description": "屈指一弹，火光便落向远处。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_huo_shot"]
     },
@@ -160,7 +160,7 @@
         "description": "火势一起，连带周围的术法也快了起来。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_huo_burst"]
     },
@@ -171,7 +171,7 @@
         "Tags": ["Water"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_shui_displace"]
     },
@@ -181,7 +181,7 @@
         "description": "在医馆长大，熟悉接骨疗伤的手法。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_mu_heal_wound"]
     },
@@ -191,7 +191,7 @@
         "description": "枪尖扫过一树寒梅，落花竟烫得沾不得手。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_huo_spear"]
     },
@@ -202,7 +202,7 @@
         "Tags": ["Sword"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_jin_whirlwind"]
     },
@@ -213,7 +213,7 @@
         "Tags": ["Water"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_shui_freeze"]
     },
@@ -223,7 +223,7 @@
         "description": "一声断喝，足以震住对手片刻。",
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_tu_stun"]
     },
@@ -234,7 +234,7 @@
         "Tags": ["Water"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Cards": ["card_shui_heal", "card_mu_heal_wound"]
     },
@@ -245,7 +245,7 @@
         "Tags": ["Water"],
         "Type": "Npc",
         "Category": "common_card",
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Cards": ["card_jin_armor", "card_shui_shield"]
     }

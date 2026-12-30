@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_yanchao", "DisplayName": "檐巢坊",
+    "ImagePath": "landmarks/sect_archive.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "百家悬丝局"],
+    "Explain": "整座坊市用悬丝传信。打个喷嚏，半条街的铜铃都要响。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["basin", "plain", "bamboo_forest", "forest", "hill"]}
+  }
+]

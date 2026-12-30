@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "building_storm_hut", "DisplayName": "听雷棚",
+    "ImagePath": "landmarks/seclusion_cave.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["竹海", "手艺"],
+    "Explain": "棚顶盖着半开的竹筒。雨落下来，守棚人循声挑出已经裂心的竹子。",
+    "InitialPlacement": {
+      "PerTileChance": 0.08,
+      "MinSpacing": 8,
+      "TerrainConditions": ["bamboo_forest", "forest", "forest_mountain", "karst"],
+      "LandMarkConditions": ["Near(2):natural_thunder_scar"]
+    }
+  }
+]

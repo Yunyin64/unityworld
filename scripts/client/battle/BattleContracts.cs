@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
 using UnityWorld.Game.Domain;
 
@@ -23,6 +24,10 @@ public sealed record BuffSnapshot(string Id, string DefineId, string Name, int S
     public long ObservationId { get; init; }
     /// <summary>录制时的效果说明模板，独立试战窗口无需重新加载出战方的配置。</summary>
     public string Desc { get; init; } = "";
+    /// <summary>维持光环的卡牌实例，区分同名来源。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? SourceCardId { get; init; }
+    /// <summary>光环所用的来源卡图，普通状态仍按自身定义查图。</summary>
+    public string SourceCardDefineId { get; init; } = "";
     /// <summary>剩余的持有者轮数，包含当前轮。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? RemainingRounds { get; init; }
 }
@@ -47,12 +52,16 @@ public sealed record CardSnapshot(int Id, string DefineId, string Name, int Size
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AmmoRemaining { get; init; }
     /// <summary>仅在可安全读取有效上限时填入。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? AmmoCapacity { get; init; }
+    /// <summary>这一帧的局内物品数量，非物品为零。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Stack { get; init; }
     /// <summary>招式和装备本体的关联编号。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? EquipmentId { get; init; }
     /// <summary>本卡装备或绑定装备在该时点的实际属性。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StageEquipmentValue? Equipment { get; init; }
     /// <summary>随战斗快照带出的功法实例进度。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GongFaPoints { get; init; }
+    /// <summary>录制时这册功法已领取的修炼加成。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<StatModifierEntry>? GongFaStats { get; init; }
 }
 /// <summary>一名角色的实际布局和独立时钟。BatchIndex 指向下一批，从 0 开始。</summary>
 public sealed record BackpackSnapshot(int Width, int Height, int Capacity, int MainCardId, int BatchIndex, int Round,

@@ -46,6 +46,21 @@ public partial class ExplorationMap : Control
     private float cellTarget;
     private float CellBlend => Mathf.SmoothStep(0f, 1f, cellProgress);
     internal bool InCharacterCell => cellProgress == 1f && cellTarget == 1f;
+    internal bool IsChangingView => cellProgress != cellTarget;
+
+    // 从天下选定邻格后让本人和邻格都在画面中心附近，行走仍需玩家再次确认。
+    internal void CenterOnLocalMap()
+    {
+        Zoom = 1.5f;
+        _pan = Vector2.Zero;
+        _pressedTile = _hovered = null;
+        _dragging = false;
+        MouseDefaultCursorShape = CursorShape.Arrow;
+        cellProgress = cellTarget = 0f;
+        CellBlendChanged?.Invoke(0f);
+        ZoomChanged?.Invoke(Zoom);
+        RedrawMap();
+    }
 
     internal void StartInCell()
     {

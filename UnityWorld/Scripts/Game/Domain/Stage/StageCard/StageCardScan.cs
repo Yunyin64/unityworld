@@ -5,7 +5,7 @@ namespace UnityWorld.Game.Domain
     public partial class StageCard
     {
         /// <summary>本次用卡的回放动作编号</summary>
-        internal long? PresentationActionId { get; private set; }
+        internal long? PresentationActionId { get; set; }
         /// <summary>本次用卡的回放拼点编号</summary>
         internal long? PresentationContestId { get; set; }
 
@@ -47,22 +47,13 @@ namespace UnityWorld.Game.Domain
         {
             Scene.ThrowIfEventAborted();
             var paidMana = AssignedElements.ToArray();
-            var resourcesBefore = Scene.PresentationRecordingEnabled
-                ? Stage.PresentationCopy(paidMana.Select(e => e.ToString())) : null;
             ClearAssignedMana();
             UseCount++;
-            var parentOrigin = Scene.CapturePresentationOrigin();
-            PresentationActionId = Scene.NextPresentationIdentity();
-            PresentationContestId = null;
-            using var presentationOrigin = Scene.EnterPresentationOrigin(new PresentationOrigin(PresentationActionId,
-                parentOrigin?.ActionId, parentOrigin?.ContestId, null));
+            using var action = Scene.EnterCardUse(this);
             using var activation = Scene.BeginActivation(this);
             CallMainKeyword(trigger == null ? "OnScanCommitted" : "OnEventCommitted", trigger);
             Log(trigger == null ? "末格扫描提交发动" : $"事件 {trigger.EventName} #{trigger.EventId} 触发用卡");
-            if (resourcesBefore != null)
-                Scene.RecordPresentation(StagePresentationKind.CardUsed, Owner, this,
-                    origin: new PresentationOrigin(PresentationActionId, parentOrigin?.ActionId, parentOrigin?.ContestId, null),
-                    used: new CardUsedPresentation(resourcesBefore, Array.AsReadOnly(Array.Empty<string>())));
+            Scene.RecordCardUsed(this, paidMana);
             Use(paidMana, trigger);
         }
     }

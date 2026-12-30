@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_jizhu", "DisplayName": "积竹坞",
+    "ImagePath": "landmarks/thunder_bamboo_grove.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "断节琴门"],
+    "Explain": "积竹坞把裂竹挂满了向风的一面。削去一节，整面山坡的声音都会变。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["bamboo_forest", "karst", "forest", "forest_mountain"], "LandMarkConditions": ["Near(5):thunder_bamboo_grove"]}
+  }
+]

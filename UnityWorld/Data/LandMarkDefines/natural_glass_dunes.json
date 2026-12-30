@@ -1,0 +1,10 @@
+[
+  {
+    "ID": "natural_glass_dunes", "DisplayName": "琉璃沙丘",
+    "ImagePath": "landmarks/natural_volcanic_pillar.png", "IsNatural": true, "IsSingleton": false,
+    "Tags": ["火", "沙海"],
+    "Explain": "天火把沙砾烧结成了琉璃。迎风一面裂作千百片，走近时像一场下不完的碎雨。",
+    "AuraOffset": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 4, "Tu": 1},
+    "InitialPlacement": {"ForcedPositions": [{"Col": 127, "Row": 197}, {"Col": 146, "Row": 192}, {"Col": 172, "Row": 195}]}
+  }
+]

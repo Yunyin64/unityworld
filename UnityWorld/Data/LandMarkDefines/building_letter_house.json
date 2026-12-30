@@ -1,0 +1,15 @@
+[
+  {
+    "ID": "building_letter_house", "DisplayName": "候信驿",
+    "ImagePath": "landmarks/sect_archive.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["长城", "驿舍", "书信"],
+    "Explain": "驿墙上横竖划了三十道年痕。信从东荒一路送到这里，照旧按中土的州县分柜。",
+    "InitialPlacement": {
+      "MinCount": 3,
+      "MaxCount": 3,
+      "MinSpacing": 20,
+      "LandMarkConditions": ["Near(5):relic_sealed_pass"],
+      "TagConditions": ["No:水系", "No:世界边界"]
+    }
+  }
+]

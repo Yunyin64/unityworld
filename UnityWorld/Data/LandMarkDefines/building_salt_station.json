@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "building_salt_station", "DisplayName": "驼铃井",
+    "ImagePath": "landmarks/cloud_spirit_spring.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["商路", "绿洲"],
+    "Explain": "一口井边挂满了旧驼铃。过路人若在风沙里迷了路，守井人便把铃一齐摇响。",
+    "InitialPlacement": {
+      "PerTileChance": 0.12,
+      "MinSpacing": 8,
+      "TerrainConditions": ["desert", "gobi", "dry_valley", "oasis"],
+      "LandMarkConditions": ["Near(2):natural_salt_mirror"]
+    }
+  }
+]

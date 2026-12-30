@@ -46,7 +46,8 @@ public static partial class TcaAlignmentTests
         var denied = manager.DrawSlot(draft, 0, 1, new Rng(71), "cond_check_contest_outcome");
         Check(denied.Template.Effects[0].Slots[1].TemplateId.Length == 0, "已选轮首时不能接拼点结果条件");
         draft.Effects[0].Slots[0] = Material(APIType.Trigger, "");
-        draft.Effects[0].Slots[1] = Material(APIType.Condition, "cond_check_contest_outcome", ("Outcome", "Win"));
+        draft.Effects[0].Slots[1] = Material(APIType.Condition, "cond_check_contest_outcome",
+            ("Outcome", "Win"), ("SelfType", "Attack"), ("OpponentType", "Any"));
         Check(manager.Evaluate(draft).SlotResults[0][0].TemplateChoices.Select(item => item.Id).SequenceEqual(["OnContestOverflow"]),
             "先选拼点胜负，触发只剩实际对拼结算");
         draft.Effects[0].Slots[0] = Material(APIType.Trigger, "OnContestOverflow");
@@ -72,7 +73,8 @@ public static partial class TcaAlignmentTests
         var scaledShot = Chain(TcaMode.ScaleContest,
             Material(APIType.Scale, "scale_stage_npc_flag", ("Domain", "Self"),
                 ("FlagId", StageNpc.TotalHuoGainedFlag), ("Step", 2), ("Limit", 3)),
-            Material(APIType.Contest, "contest_sheji_scaled", ("Element", "Huo"), ("BaseValue", 6), ("AttackValue", 1)));
+            Material(APIType.Contest, "contest_sheji_scaled", ("Element", "Huo"), ("PhysicalType", "SheJi"),
+                ("BaseValue", 6), ("AttackValue", 1)));
         var flags = manager.Evaluate(new TcaTemplate { Effects = [gate, scaledShot] });
         var counters = GlobalSettingMgr.Instance!.GetList("StageNpcFlags").EnumerateArray()
             .Where(item => item.GetProperty("Type").ValueEquals("Long"))
@@ -83,7 +85,7 @@ public static partial class TcaAlignmentTests
         scaledShot.Slots[0] = Material(APIType.Scale, "scale_element_stacks",
             ("Domain", "Target"), ("StatusId", "Element_Debuff_Huo"), ("Step", 2), ("Limit", 10));
         scaledShot.Slots[1] = Material(APIType.Contest, "contest_sheji_scaled",
-            ("Element", "Huo"), ("BaseValue", 3), ("AttackValue", 6));
+            ("Element", "Huo"), ("PhysicalType", "SheJi"), ("BaseValue", 3), ("AttackValue", 6));
         Check(manager.Evaluate(new TcaTemplate { Effects = [scaledShot] }).Complete, "敌方灼烧每有2层加6点，上限10，基础射击3点");
         var intercept = new TcaTemplate { Effects = [Chain(TcaMode.TriggerConditionContest,
             Material(APIType.Trigger, "OnUse", ("Subject", "Target")),
@@ -110,6 +112,12 @@ public static partial class TcaAlignmentTests
         var costAura = new TcaTemplate { Effects = [Chain(TcaMode.ConditionAura, payment, Material(APIType.Aura, ""))] };
         Check(manager.Evaluate(costAura).SlotResults[0][0].TemplateChoices.All(choice => choice.Id != payment.TemplateId),
             "未选择具体光环前也排除消耗型条件");
+        var lowMana = Material(APIType.Condition, "cond_resource_below_half", ("Domain", "Self"), ("Resource", "MP"));
+        var lowManaAura = Chain(TcaMode.ConditionAura, lowMana, Material(APIType.Aura, "aura_affinity",
+            ("Domain", "Self"), ("Element", "All"), ("Amount", 10)));
+        Check(manager.Evaluate(new TcaTemplate { Effects = [lowManaAura] }).Complete &&
+            manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.ConditionAction, lowMana, plain.Slots[0])] }).Complete,
+            "低于一半的资源条件可以拼入全五行光环和普通动作");
         VerifySpecificDeployOptions(dataRoot);
         var random = new Rng(715);
         var action = Chain(TcaMode.Action, Material(APIType.Action, ""));
@@ -123,25 +131,113 @@ public static partial class TcaAlignmentTests
             "交换两段时保留各自的槽位，整卡总分不变");
         VerifyCompositionWeights();
         VerifyTriggerSubjects(manager);
+        VerifyTuDeComposition(manager);
         VerifyActionEventRestriction();
         VerifyEventSourceRequirement(manager);
         VerifyScopedWeaponPreview(manager);
-        var slide = Material(APIType.Action, "action_slide_card", ("Domain", "Selected"), ("Direction", "Left"));
-        var selectCards = Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Right"), ("Keyword", "Any"));
+        var slide = Material(APIType.Action, "action_slide_card", ("Domain", "Selected"), ("Direction", "Left"), ("Pick", "All"));
+        var selectCards = Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Right"), ("Keyword", "Any"), ("Size", "Any"));
         var scopedSlide = manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.ScopeAction, selectCards, slide)] });
         Check(ActionDefineMgr.Instance.Get(slide.TemplateId).ParamDefs.Single(parameter => parameter.Name == "Domain").Type == "CardDomain" &&
             scopedSlide.Complete && scopedSlide.SlotResults[0][1].ParameterChoices.Any(choice => choice.ParameterName == "Domain" && choice.IsBound),
             "滑移素材直接声明 CardDomain，Selected 接收本段选中的卡");
         var directed = new TcaTemplate { Effects = [Chain(TcaMode.Action,
-            Material(APIType.Action, "action_slide_card", ("Domain", "DownRight"), ("Direction", "Up")))] };
+            Material(APIType.Action, "action_slide_card", ("Domain", "DownRight"), ("Direction", "Up"), ("Pick", "All")))] };
         var preview = manager.Evaluate(directed);
         var choices = preview.SlotResults[0][0].ParameterChoices;
         Check(preview.Score == 1 && choices.Any(p => p.ParameterName == "Direction" && p.Value.GetString() == "Up") &&
-            !choices.Any(p => p.ParameterName == "Domain" && p.Value.GetString() is "Up" or "Down"),
+            !choices.Any(p => p.ParameterName == "Domain" && p.Value.GetString() is "Up" or "Down") &&
+            !choices.Any(p => p.ParameterName == "Direction" && p.Value.GetString() == "Outward"),
             "右下选卡与沿中线上滑独立，单侧按一分计");
         directed.Effects[0].Slots[0].Parameters["Direction"] = JsonSerializer.SerializeToElement("Random");
         Check(manager.Evaluate(directed).Score == 0.75, "只把滑动方向换为随机，保留原倍率");
         Console.WriteLine("TCA_COMPOSITION_OK");
+    }
+
+    private static void VerifyTuDeComposition(TcaEffectMgr manager)
+    {
+        var shield = Material(APIType.Scale, "scale_resource", ("Domain", "Self"), ("Resource", "Shield"),
+            ("Mode", "Current"), ("Step", 1), ("Limit", 99));
+        var strike = Material(APIType.Contest, "contest_sheji_scaled", ("Element", "Tu"),
+            ("PhysicalType", "Da"), ("BaseValue", 0), ("AttackValue", 1));
+        var bash = new TcaTemplate { Effects = [Chain(TcaMode.ScaleContest, shield, strike)] };
+        var bashResult = manager.Evaluate(bash);
+        Check(bashResult.Complete && bashResult.SlotResults[0][0].ParameterChoices
+            .Where(choice => choice.ParameterName == "Mode").Select(choice => choice.Value.GetString())
+            .SequenceEqual(["Current"]), "盾猛可按当前灵盾值发起打击，灵盾只提供当前值");
+        shield.Parameters["Mode"] = JsonSerializer.SerializeToElement("Missing");
+        Check(!manager.Evaluate(bash).Complete, "手填缺失灵盾也不能通过拼装");
+
+        var gainShield = Material(APIType.Action, "action_shield_scaled", ("Domain", "Self"), ("Amount", 1));
+        var gap = Material(APIType.Scale, "scale_contest_overflow", ("Outcome", "Win"), ("SelfType", "Block"),
+            ("Step", 1), ("Limit", 99));
+        var armor = new TcaTemplate { Effects = [Chain(TcaMode.TriggerScaleAction,
+            Material(APIType.Trigger, "OnContestOverflow"), gap, gainShield)] };
+        var armorResult = manager.Evaluate(armor);
+        Check(armorResult.Complete && armorResult.SlotResults[0][0].TemplateChoices.Select(choice => choice.Id)
+            .SequenceEqual(["OnContestOverflow"]) &&
+            !manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.ScaleAction, gap, gainShield)] }).Complete,
+            "厚土按己方格挡胜差获盾，差值必须接对拼结果事件");
+        var payment = Material(APIType.Scale, "scale_mana_used", ("Keyword", "FaShu"), ("Measure", "Kinds"),
+            ("Step", 1), ("Limit", 99));
+        var colors = new TcaTemplate { Effects = [Chain(TcaMode.TriggerScaleAction,
+            Material(APIType.Trigger, "OnManaUsed", ("Subject", "Self")), payment, gainShield)] };
+        var colorsResult = manager.Evaluate(colors);
+        Check(colorsResult.Complete && colorsResult.SlotResults[0][0].TemplateChoices.Select(choice => choice.Id)
+            .SequenceEqual(["OnManaUsed"]), "五霞按法术实付种类获盾，只接受本次支付事件");
+
+        var consume = Material(APIType.Condition, "cond_consume_element_stacks",
+            ("StatusId", "Element_Buff_Tu"), ("Count", 1));
+        var halve = Material(APIType.Action, "action_incoming_damage_percent", ("Percent", 50));
+        var jade = new TcaTemplate { Effects = [Chain(TcaMode.TriggerConditionAction,
+            Material(APIType.Trigger, "OnBeforeDamage", ("Subject", "Self")), consume, halve)] };
+        Check(manager.Evaluate(jade).Complete && TcaEffectMgr.EventActivationIssue(jade) != null,
+            "承伤玉可在受伤前消耗载德减半伤害，此时机不能发动响应卡");
+        jade.Effects[0].Slots[0] = Material(APIType.Trigger, "OnDamage", ("Subject", "Self"));
+        Check(!manager.Evaluate(jade).Complete, "扣血后的事件不能修改本段伤害倍率");
+        var resistance = Chain(TcaMode.ScaleAura, Material(APIType.Scale, "scale_element_stacks",
+            ("Domain", "Self"), ("StatusId", "Element_Buff_Tu"), ("Step", 1), ("Limit", 99)),
+            Material(APIType.Aura, "aura_damage_resist_scaled", ("Kind", "All"), ("Amount", 1)));
+        Check(manager.Evaluate(new TcaTemplate { Effects = [resistance] }).Complete, "载德当前层数可以缩放全伤害抗性光环");
+
+        var adjacent = Material(APIType.Scope, "cond_select_directional_cards",
+            ("Direction", "Adjacent"), ("Keyword", "Any"), ("Size", ">2"));
+        var push = Material(APIType.Action, "action_slide_card", ("Domain", "Selected"),
+            ("Direction", "Outward"), ("Pick", "RandomOne"));
+        var move = new TcaTemplate { Effects = [Chain(TcaMode.ScopeAction, adjacent, push)] };
+        var moveResult = manager.Evaluate(move);
+        Check(moveResult.Complete && moveResult.SlotResults[0][0].TemplateChoices.Select(c => c.Id)
+            .SequenceEqual([adjacent.TemplateId]), "移山只与共边选区相容");
+        move.Effects[0].Slots[0] = Material(APIType.Scope, "cond_all_cards_in_domain", ("Domain", "All"));
+        var invalid = manager.Evaluate(move);
+        Check(!invalid.Complete && !invalid.SlotResults[0][1].ParameterChoices.Any(p =>
+            p.ParameterName == "Direction" && p.Value.GetString() == "Outward"), "全场选区不能手填或抽到外移");
+        var recall = Material(APIType.Action, "action_recall", ("Selection", "Selected"), ("Keyword", "Any"));
+        var returned = manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.ScopeAction, adjacent, recall)] });
+        Check(returned.Complete && returned.SlotResults[0][1].ParameterChoices.Single(p => p.ParameterName == "Selection").IsBound,
+            "填海的召回绑定方位选卡");
+
+        var weaken = Material(APIType.Action, "action_self_attack_contest_weaken_once",
+            ("BuffId", "Attack_Changed_Once"), ("Stacks", 5));
+        TcaEffect EarthStrike(int value) => Chain(TcaMode.Contest, Material(APIType.Contest, "action_atk",
+            ("Element", "Tu"), ("PhysicalType", "Da"), ("AttackValue", value)));
+        Check(manager.Evaluate(new TcaTemplate { Effects = [EarthStrike(14), Chain(TcaMode.Action, weaken)] }).Complete,
+            "覆岳的高点打击和自身单次弱化可合用");
+        var change = Material(APIType.Scale, "scale_element_stack_change", ("StatusId", "AnyDebuff"),
+            ("Change", "Decrease"), ("Step", 1), ("Limit", 99));
+        var bonus = Material(APIType.Action, "action_add_card_stat_buff_scaled", ("Domain", "Self"),
+            ("StatId", "ContestValueAdd"), ("Value", 1), ("Duration", "UntilUse"));
+        var punch = new TcaTemplate { Effects = [Chain(TcaMode.TriggerScaleAction,
+            Material(APIType.Trigger, "OnElementStackChanged", ("Subject", "Self")), change, bonus), EarthStrike(2)] };
+        var punchResult = manager.Evaluate(punch);
+        Check(punchResult.Complete && punchResult.SlotResults[0][0].TemplateChoices.Select(c => c.Id)
+            .SequenceEqual(["OnElementStackChanged"]), "涤尘拳按减益实际减少量累计本卡下次拼点");
+
+        var low = Material(APIType.Condition, "cond_resource_below_half", ("Domain", "Self"), ("Resource", "MP"));
+        var draw = Material(APIType.Aura, "aura_owner_physique", ("StatId", "ManaDrawCost"), ("Amount", -1));
+        var earth = Material(APIType.Aura, "aura_modifier_effect", ("BuffId", "Tu_Changed"), ("Amount", 1));
+        Check(manager.Evaluate(new TcaTemplate { Effects = [Chain(TcaMode.ConditionAura, low, draw),
+            Chain(TcaMode.ConditionAura, low, earth)] }).Complete, "镇元印两段光环可用相同的半蓝条件");
     }
 
     private static void VerifySpecificDeployOptions(string dataRoot)
@@ -176,6 +272,13 @@ public static partial class TcaAlignmentTests
         foreach (var definition in triggers.Where(trigger => !withoutSubject.Contains(trigger.ID)))
         {
             var subject = definition.ParamDefs.Single();
+            if (definition.ID == "OnBeforeDamage")
+            {
+                Check(subject.Name == "Subject" && subject.Value.Select(value => value.GetString()).SequenceEqual(["Self"]) &&
+                    subject.Labels.SequenceEqual(["自己"]) && subject.Weight.SequenceEqual([1f]) &&
+                    definition.Desc.Contains("{Subject}", StringComparison.Ordinal), "受伤前只对受击者本人提供同步时机");
+                continue;
+            }
             // 省略己方主语是卡面文案的选择，仍保留 Self 档和对应的抽取权重。
             string selfLabel = definition.ID switch
             {
@@ -416,7 +519,7 @@ public static partial class TcaAlignmentTests
                 Check(preview.Complete && preview.SlotResults[0][1].ParameterChoices.Single(choice => choice.ParameterName == "Domain").IsBound,
                     domain + " 的角色选区能绑定后续的角色动作");
             }
-            draft.Effects[0].Slots[0] = Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Right"), ("Keyword", "Any"));
+            draft.Effects[0].Slots[0] = Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Right"), ("Keyword", "Any"), ("Size", "Any"));
             Check(!mgr.Evaluate(draft).Complete, "选卡的 Scope 不能接角色灼烧");
             foreach (string id in new[] { "scope_missing_domain", "scope_invalid_domain" })
             {
@@ -432,7 +535,7 @@ public static partial class TcaAlignmentTests
     private static void VerifyScopedWeaponPreview(TcaEffectMgr manager)
     {
         var draft = new TcaTemplate { Effects = [Chain(TcaMode.ScopeAura,
-            Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Adjacent"), ("Keyword", "FaBao")),
+            Material(APIType.Scope, "cond_select_directional_cards", ("Direction", "Adjacent"), ("Keyword", "FaBao"), ("Size", "Any")),
             Material(APIType.Aura, "aura_weapon_attack", ("Domain", "Selected"), ("Amount", 1)))] };
         var preview = manager.Evaluate(draft);
         Check(preview.Complete && preview.SlotResults[0][1].ParameterChoices.Any(choice => choice.IsBound &&

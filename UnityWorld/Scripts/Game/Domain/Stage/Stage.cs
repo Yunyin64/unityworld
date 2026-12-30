@@ -19,8 +19,10 @@ namespace UnityWorld.Game.Domain
         /// <summary>本场允许推进的最大 Tick 数。</summary>
         public int MaxTicks { get; private set; }
 
+        /// <summary>本场独立的计时器。</summary>
+        public Ticks Ticks { get; } = new();
         /// <summary>本场已推进的自然 Tick 数。</summary>
-        public int CurrentTick { get; private set; }
+        public int CurrentTick => (int)Ticks["Current"];
 
         /// <summary>扫描一批消耗的进度，适用于逐行、逐列和扩圈。</summary>
         public int TicksPerRow { get; init; } = 10;
@@ -29,6 +31,13 @@ namespace UnityWorld.Game.Domain
         public bool IsFinished => phase == StagePhase.Finished;
 
         internal bool IsRunning => phase == StagePhase.Running;
+
+        // 延迟发动和观察都只在退出本次操作时恢复来源或封存变化。
+        private sealed class ScopeExit(Action finish) : IDisposable
+        {
+            /// <summary>结束本次局部操作。</summary>
+            public void Dispose() => finish();
+        }
 
         /// <summary>先检查所有配装，再一次性建立局内副本。玩法状态由调用方在成功后登记。</summary>
         protected (bool Success, List<string> Issues) InitializeStage(int guid, IReadOnlyList<Npc> participants,
@@ -73,7 +82,10 @@ namespace UnityWorld.Game.Domain
         public void Start()
         {
             if (phase != StagePhase.PreStarted) return;
-            foreach (var npc in OrderedParticipants) npc.Start();
+            foreach (var npc in OrderedParticipants) npc.StartFieldCards();
+            RefreshAuras(conditional: false);
+            foreach (var npc in OrderedParticipants) npc.InitData();
+            RefreshAuras(conditional: true);
             phase = StagePhase.Running;
             // 入场回调可能改变场上牌。先固定本次需要通知的初始阵容。
             foreach (var card in OrderedParticipants.SelectMany(npc => npc.GetField()).ToArray())
@@ -85,7 +97,7 @@ namespace UnityWorld.Game.Domain
         public void Tick()
         {
             if (!IsRunning) return;
-            CurrentTick++;
+            Ticks.Tick();
             foreach (var npc in OrderedParticipants) npc.DestroyMarkedCards();
 
             // 先统一推进时钟。任何角色在回调中新增的速度效果都从下个自然 Tick 生效。
@@ -136,6 +148,7 @@ namespace UnityWorld.Game.Domain
         {
             SetPhaseFinished();
             foreach (var npc in OrderedParticipants) EndParticipant(npc);
+            foreach (var npc in OrderedParticipants) npc.ClearAuras();
             foreach (var npc in OrderedParticipants) npc.DestroyMarkedCards();
             settlements = Array.AsReadOnly(OrderedParticipants.Select(npc => npc.CollectSettlement()).ToArray());
         }
@@ -145,14 +158,12 @@ namespace UnityWorld.Game.Domain
         {
             foreach (var npc in OrderedParticipants) npc.Cleanup();
             eventQueue.Clear();
-            ClearPresentationEvents();
-            queuedPresentationOrigins.Clear();
+            EnablePresentationRecording(false);
         }
 
         // 单人、协作场景默认没有对手。需要交互的玩法自行安排目标，不在此处猜测阵营。
         internal virtual bool CanAct(StageNpc npc) => true;
         internal virtual StageNpc GetTarget(StageNpc npc) => null;
-        internal virtual bool IsPending(StageCard card) => false;
         protected virtual void AssignTargets() { }
         protected virtual void EndParticipant(StageNpc npc) => npc.End();
 
@@ -165,6 +176,7 @@ namespace UnityWorld.Game.Domain
         protected virtual void FlushChanges()
         {
             foreach (var npc in OrderedParticipants) npc.DealFieldChange();
+            RefreshAuras();
             foreach (var npc in OrderedParticipants) npc.ClampResources();
         }
 

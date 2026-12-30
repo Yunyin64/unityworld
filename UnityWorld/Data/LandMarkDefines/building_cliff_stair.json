@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "building_cliff_stair", "DisplayName": "悬绳栈",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["峰林", "栈道"],
+    "Explain": "两峰间架着藤索，入夜才有人把盖着黑布的背篓从崖下吊上来。",
+    "InitialPlacement": {
+      "PerTileChance": 0.1,
+      "MinSpacing": 8,
+      "TerrainConditions": ["karst", "forest_mountain", "forest"],
+      "LandMarkConditions": ["Near(2):natural_karst_cave"]
+    }
+  }
+]

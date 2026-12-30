@@ -63,7 +63,7 @@ public partial class TcaEditorView
         var shapes = effectMgr.GetShapes();
         var costs = effectMgr.Costs;
         var sizes = shapes.Select(s => s.Cells.Count).Distinct().Order().ToArray();
-        var filters = new HBoxContainer();
+        var filters = new HFlowContainer();
         CardAuthoringFields.Row(propertyFields, "抽取范围", filters);
         var size = new OptionButton { Name = "SizeFilter", SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false };
         filters.AddChild(size);
@@ -77,7 +77,7 @@ public partial class TcaEditorView
             RefreshBudget();
         });
 
-        var totals = new MenuButton { Name = "CostTotals", Flat = false, ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, Disabled = equalCost };
+        var totals = new MenuButton { Name = "CostTotals", Flat = false, SizeFlagsHorizontal = SizeFlags.ExpandFill, Disabled = equalCost };
         foreach (var style in new[] { "normal", "hover", "pressed", "disabled" })
             totals.AddThemeStyleboxOverride(style, GetThemeStylebox(style, "Button"));
         filters.AddChild(totals);
@@ -88,8 +88,8 @@ public partial class TcaEditorView
         foreach (int fee in fees) menu.AddCheckItem($"{fee} 费");
         void UpdateTotals()
         {
-            totals.Text = equalCost ? "跟随占格" : selectedTotals.Count == 0 ? "全部费用" : string.Join("、", selectedTotals.Order()) + " 费";
-            totals.TooltipText = totals.Text;
+            totals.TooltipText = equalCost ? "跟随占格" : selectedTotals.Count == 0 ? "全部费用" : string.Join("、", selectedTotals.Order()) + " 费";
+            totals.Text = !equalCost && selectedTotals.Count > 2 ? $"已选 {selectedTotals.Count} 档" : totals.TooltipText;
             menu.SetItemChecked(0, selectedTotals.Count == 0);
             for (int i = 0; i < fees.Length; i++) menu.SetItemChecked(i + 1, selectedTotals.Contains(fees[i]));
         }
@@ -105,7 +105,7 @@ public partial class TcaEditorView
         filters.AddChild(equal);
         equal.Toggled += on => Run(() => { equalCost = on; RenderProperties(); RefreshBudget(); });
 
-        var shapePicker = new OptionButton { Name = "CardShape", FitToLongestItem = false };
+        var shapePicker = new OptionButton { Name = "CardShape", FitToLongestItem = false, ClipText = true };
         var popupPaper = GetThemeStylebox("panel", "PopupMenu");
         shapePicker.GetPopup().AddThemeStyleboxOverride("panel", popupPaper);
         var available = shapes.Where(s => !filterSize.HasValue || s.Cells.Count == filterSize).ToArray();
@@ -113,6 +113,12 @@ public partial class TcaEditorView
             shapePicker.AddIconItem(CardTip.ShapeIcon(shape),
                 $"{DefinitionName(shape)}  ·  {shape.Cells.Count} 格   {shape.Score:0.##} 分   权重 {shape.Weight}");
         shapePicker.Select(Array.FindIndex(available, s => s.ID == card.SizeShape));
+        // 收起时只显示图标和名称，菜单与悬停提示保留完整的占格、分值和权重。
+        if (shapePicker.Selected >= 0)
+        {
+            shapePicker.TooltipText = shapePicker.GetItemText(shapePicker.Selected);
+            shapePicker.Text = DefinitionName(available[shapePicker.Selected]);
+        }
         shapePicker.ItemSelected += index => Run(() =>
         {
             card.SizeShape = available[index].ID;
@@ -122,7 +128,7 @@ public partial class TcaEditorView
         CardAuthoringFields.Row(propertyFields, "形状", shapePicker);
 
         var grade = new OptionButton { Name = "TotalFee", FitToLongestItem = false };
-        var palette = new OptionButton { Name = "Palette", FitToLongestItem = false };
+        var palette = new OptionButton { Name = "Palette", FitToLongestItem = false, ClipText = true };
         grade.GetPopup().AddThemeStyleboxOverride("panel", popupPaper);
         palette.GetPopup().AddThemeStyleboxOverride("panel", popupPaper);
         palette.GetPopup().MaxSize = new Vector2I(0, 480);
@@ -134,6 +140,7 @@ public partial class TcaEditorView
         {
             grade.Clear();
             palette.Clear();
+            palette.TooltipText = "";
             colors.Clear();
             allowed.Clear();
             bool passive = card.Keywords.Contains("Passive");
@@ -166,6 +173,11 @@ public partial class TcaEditorView
             palette.Select(-1);
             try { palette.Select(colors.IndexOf(TcaCost.FromManaCost(card.ManaCost))); }
             catch (InvalidDataException) { /* 未定价的手填费用由预算栏说明。 */ }
+            if (palette.Selected >= 0)
+            {
+                palette.TooltipText = palette.GetItemText(palette.Selected);
+                palette.Text = colors[palette.Selected].ToString();
+            }
         }
         menu.IndexPressed += _ => SyncCost();
         SyncCost();
@@ -184,14 +196,23 @@ public partial class TcaEditorView
             MarkPropertiesEdited();
         });
 
-        var options = new HBoxContainer();
+        // 窄栏按功能分行，两个锁定选项和三个抽取操作分别保持在一起。
+        var options = new HFlowContainer();
         propertyFields.AddChild(options);
+        var locks = new HBoxContainer();
+        var draws = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        options.AddChild(locks);
+        options.AddChild(draws);
         var keepShape = new CheckBox { Name = "LockShape", Text = "锁形状", ButtonPressed = shapeLocked };
         var keepCost = new CheckBox { Name = "LockCost", Text = "锁费用", ButtonPressed = costLocked };
         var drawShape = new Button { Name = "DrawShape", Text = "抽形状", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var drawCost = new Button { Name = "DrawCost", Text = "抽费用", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var both = new Button { Name = "DrawBoth", Text = "抽取成本", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        foreach (var button in new BaseButton[] { keepShape, keepCost, drawShape, drawCost, both }) options.AddChild(button);
+        locks.AddChild(keepShape);
+        locks.AddChild(keepCost);
+        draws.AddChild(drawShape);
+        draws.AddChild(drawCost);
+        draws.AddChild(both);
         void ApplyLocks()
         {
             drawShape.Disabled = shapeLocked;

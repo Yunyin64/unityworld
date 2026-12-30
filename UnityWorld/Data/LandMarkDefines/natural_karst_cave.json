@@ -2,7 +2,7 @@
   {
     "ImagePath": "landmarks/natural_karst_cave.png",
     "ID": "natural_karst_cave", "DisplayName": "溶洞天窗", "IsNatural": true, "IsSingleton": false, "ModifierDefineIds": [],
-    "AuraOffset": {"Jin": 1, "Mu": 0, "Shui": 2, "Huo": 0, "Tu": 1}, "Tags": ["开发样例", "自然奇观"],
-    "InitialPlacement": {"MinCount": 2, "TerrainConditions": ["karst", "forest_mountain"], "MinSpacing": 5, "PerTileChance": 0.02}
+    "AuraOffset": {"Jin": 1, "Mu": 0, "Shui": 2, "Huo": 0, "Tu": 1}, "Tags": ["洞天", "暗河", "自然奇观"],
+    "InitialPlacement": {"PerTileChance": 0.021, "MinSpacing": 6, "TerrainConditions": ["karst", "forest_mountain"]}
   }
 ]

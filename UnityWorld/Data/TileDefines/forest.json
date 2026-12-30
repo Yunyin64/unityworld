@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "forest", "DisplayName": "森林", "Description": "开发样例：森林代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "forest", "DisplayName": "森林", "Description": "落叶底下埋着好几层石阶。山路荒了，沿阶栽下的两行松柏还长得齐整。",
     "Tags": ["林木"], "Color": "#4b8250", "Symbol": "森", "AssetRef": "terrain/tiles/forest.png",
     "InitialAura": {"Jin": 0.8, "Mu": 2.5, "Shui": 1.2, "Huo": 0.5, "Tu": 0.8}, "AllowFill": true, "FillWeight": 5,
     "Environment": {
@@ -8,7 +8,10 @@
       "PreferredElevation": 0.42, "PreferredMoisture": 0.72, "PreferredTemperature": 0.58, "PreferenceStrength": 6
     },
     "AllowedNeighborIds": [], "ForbiddenNeighborIds": [],
-    "NeighborWeights": {"forest": 8, "forest_mountain": 1.6, "rainforest": 1.6, "karst": 1.6, "bamboo_forest": 1.6},
+    "NeighborWeights": {
+      "forest": 8, "forest_mountain": 1.6, "rainforest": 1.6, "karst": 1.6, "bamboo_forest": 1.6,
+      "river": 1.5, "lake": 1.5
+    },
     "MovementModes": ["walk", "fly"], "MovementCost": 1.6, "WaterKind": "none", "BlocksAllMovement": false,
     "ResourceRefs": [], "EncounterRefs": []
   }

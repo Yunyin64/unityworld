@@ -1,5 +1,7 @@
 using System.Globalization;
+using UnityWorld.Core;
 using UnityWorld.Game.Data;
+using UnityWorld.Game.World;
 
 namespace UnityWorld.Game.Domain;
 
@@ -60,7 +62,7 @@ public static partial class WorldMapGenerator
 
         var definitions = c.Catalog.LandMarks.Values.Where(define => define.InitialPlacement?.IsEnabled == true)
             .OrderBy(define => define.ID, StringComparer.Ordinal).ToArray();
-        Shuffle(definitions, c.LandmarkRandom);
+        Shuffle(definitions, c.LandmarkRandom.Stream);
         // 先给仍有保底缺口的定义安排空间。明确声明的地标依赖仍需先完成规划。
         var prioritized = definitions.OrderByDescending(define =>
             (define.InitialPlacement!.NeedCount ?? 0) > positions[define.ID].Count);
@@ -71,7 +73,7 @@ public static partial class WorldMapGenerator
             int authored = existing.Count;
             int cap = placement.MaxCount ?? int.MaxValue;
             if (authored > cap) c.Fail("landmarks", $"{define.ID}: {authored} author placements exceed MaxCount {cap}.");
-            var random = c.Random("landmarks/" + define.ID);
+            var random = c.Random("landmarks/" + define.ID).Stream;
             var siteConditions = placement.LandMarkConditions.Select(ParseLandmarkCondition).Where(rule => !rule.OrderOnly).ToArray();
             var acceptedTypes = c.Catalog.Tiles.Values.Where(tile => MatchesTerrainAndTags(placement, tile))
                 .Select(tile => tile.ID).ToHashSet(StringComparer.Ordinal);
@@ -79,40 +81,20 @@ public static partial class WorldMapGenerator
                 AllowsInitialLandmarks(c, cell)).ToArray();
             Shuffle(candidates, random);
             var eligible = candidates.Where(cell => acceptedTypes.Contains(cell.TileDefineId) &&
-                siteConditions.All(rule => Within(cell.Id, positions[rule.Id], rule.Radius) != rule.Exclude)).ToArray();
+                siteConditions.All(rule => Within(cell.Id, positions[rule.Id], rule.Radius) != rule.Exclude))
+                .Select(cell => cell.Id).ToArray();
 
-            // 先按当前间距构造一组可落地的候选。裁去末尾以后，保留下来的任意前缀都仍然合法。
             int available = define.IsSingleton ? (c.Singletons.Contains(define.ID) ? 0 : 1) : candidates.Length;
-            var rolled = Array.Empty<GeneratedCell>();
-            if (placement.EnablesOrdinaryPlacement)
-                rolled = placement.PerTileChance is > 0 and < 1
-                    ? eligible.Where(cell => random.NextDouble() < placement.PerTileChance.Value).ToArray()
-                    : eligible;
-            var ordinary = SelectSites(rolled, existing, placement.MinSpacing, available);
-            int possible = authored + ordinary.Count;
-            int normal = possible;
-            if (possible > cap)
+            var sites = ScatterSites(placement, candidates.Select(cell => cell.Id), eligible,
+                existing, available, random, define.ID, c.World.Diagnostics);
+            foreach (var id in sites)
             {
-                int lower = Math.Max(authored, placement.MinCount ?? 0);
-                normal = lower + random.Next(cap - lower + 1);
+                var cell = c.World.Cells[c.Index(id)];
+                cell.AddPlannedLandMark(define.ID);
+                cell.HasGeneratedLandMark = true;
+                if (define.IsSingleton) c.Singletons.Add(define.ID);
             }
-            foreach (var cell in ordinary.Take(normal - authored)) Add(cell);
-            if (placement.MinCount is int preferred && normal < preferred)
-                c.World.Diagnostics.Warnings.Add($"{define.ID}: normal placements {normal} below MinCount {preferred}.");
-
             int need = placement.NeedCount ?? 0;
-            int conditionFill = FillNeed(eligible);
-            int fallback = FillNeed(candidates);
-            var metrics = c.World.Diagnostics.Metrics;
-            string key = "landmarks." + define.ID;
-            metrics[key + ".authored"] = authored;
-            metrics[key + ".eligible"] = eligible.Length;
-            metrics[key + ".rolled"] = rolled.Length;
-            metrics[key + ".possible"] = possible;
-            metrics[key + ".normal"] = normal;
-            metrics[key + ".conditionFill"] = conditionFill;
-            metrics[key + ".fallback"] = fallback;
-            metrics[key + ".total"] = existing.Count;
             if (existing.Count < need)
             {
                 int free = candidates.Count(cell => cell.LandMarkDefineId == null);
@@ -122,22 +104,89 @@ public static partial class WorldMapGenerator
                     : $"{free} writable sites remain, all blocked by MinSpacing {placement.MinSpacing}";
                 c.Fail("landmarks", $"{define.ID}: NeedCount {need}, placed {existing.Count}, missing {need - existing.Count}; {limit} in this attempt.");
             }
+        }
+    }
 
-            void Add(GeneratedCell cell)
-            {
-                cell.AddPlannedLandMark(define.ID);
-                cell.HasGeneratedLandMark = true;
-                existing.Add(cell.Id);
-                if (define.IsSingleton) c.Singletons.Add(define.ID);
-            }
+    /// <summary>创世人物使用已发布地图的可步行地格，地标只影响选址，不占用人物名额。</summary>
+    internal static IReadOnlyList<TileId> PopulationSites(Plane plane, string key, InitialPlacement? placement,
+        IReadOnlyList<TileId> authored, Rng random)
+    {
+        var sites = authored.ToList();
+        if (placement != null)
+            foreach (var point in placement.ForcedPositions)
+                sites.Add(Plane.OffsetToAxial(point.Col, point.Row));
+        foreach (var id in sites)
+            if (!plane.CanWalk(id)) WorldPopulation.FailPlacement(key, $"预设位置 {id} 不可步行。");
+        if (placement?.IsEnabled != true) return sites;
+        if (sites.Count > placement.MaxCount)
+            WorldPopulation.FailPlacement(key, $"预设数量 {sites.Count} 超过 MaxCount {placement.MaxCount}。");
+        if (sites.Count == placement.MaxCount || (!placement.EnablesOrdinaryPlacement && sites.Count >= placement.NeedCount))
+            return sites;
 
-            int FillNeed(IEnumerable<GeneratedCell> pool)
-            {
-                int missing = Math.Min(available - (existing.Count - authored), need - existing.Count);
-                var selected = SelectSites(pool.Where(cell => cell.LandMarkDefineId == null), existing, placement.MinSpacing, missing);
-                foreach (var cell in selected) Add(cell);
-                return selected.Count;
-            }
+        var existing = sites.ToHashSet();
+        var candidates = plane.Tiles.Keys.Where(id => !existing.Contains(id) && plane.CanWalk(id))
+            .OrderBy(id => id.R).ThenBy(id => id.Q).ToArray();
+        Shuffle(candidates, random);
+        var types = GameDataMgr.Instance.MapCatalog.Tiles.Values.Where(tile => MatchesTerrainAndTags(placement, tile))
+            .Select(tile => tile.ID).ToHashSet(StringComparer.Ordinal);
+        var rules = placement.LandMarkConditions.Select(ParseLandmarkCondition).Where(rule => !rule.OrderOnly)
+            .Select(rule => (rule.Radius, rule.Exclude, Positions: LandMarkMgr.Instance.GetByPlane(plane.Id.Value)
+                .Where(mark => mark.IsActive && mark.DefineId == rule.Id).Select(mark => mark.Position).ToHashSet())).ToArray();
+        var eligible = candidates.Where(id => types.Contains(plane.GetTile(id).TypeId) &&
+            rules.All(rule => Within(id, rule.Positions, rule.Radius) != rule.Exclude)).ToArray();
+        sites.AddRange(ScatterSites(placement, candidates, eligible, existing, candidates.Length, random, key));
+        if (sites.Count < placement.NeedCount)
+            WorldPopulation.FailPlacement(key, $"NeedCount {placement.NeedCount}，已放置 {sites.Count}，缺少 {placement.NeedCount - sites.Count}。");
+        return sites;
+    }
+
+    // 地标和人物共用同一套逐格抽取、间距、数量截取与保底规则。仅返回本次新增落点。
+    private static List<TileId> ScatterSites(InitialPlacement placement, IEnumerable<TileId> candidates, TileId[] eligible,
+        HashSet<TileId> existing, int available, Rng random, string key, MapGenerationDiagnostics? diagnostics = null)
+    {
+        int authored = existing.Count;
+        int cap = placement.MaxCount ?? int.MaxValue;
+        var rolled = Array.Empty<TileId>();
+        if (placement.EnablesOrdinaryPlacement)
+            rolled = placement.PerTileChance is > 0 and < 1
+                ? eligible.Where(id => random.Range(0f, 1f) < placement.PerTileChance.Value).ToArray()
+                : eligible;
+        var selected = SelectSites(rolled, existing, placement.MinSpacing, available);
+        int possible = authored + selected.Count;
+        int normal = possible;
+        if (possible > cap)
+        {
+            int lower = Math.Max(authored, placement.MinCount ?? 0);
+            normal = lower + random.Range(0, cap - lower + 1);
+            selected.RemoveRange(normal - authored, possible - normal);
+        }
+        existing.UnionWith(selected);
+        int conditionFill = FillNeed(eligible);
+        int fallback = FillNeed(candidates);
+        if (diagnostics != null)
+        {
+            if (placement.MinCount is int preferred && normal < preferred)
+                diagnostics.Warnings.Add($"{key}: normal placements {normal} below MinCount {preferred}.");
+            var metrics = diagnostics.Metrics;
+            key = "landmarks." + key;
+            metrics[key + ".authored"] = authored;
+            metrics[key + ".eligible"] = eligible.Length;
+            metrics[key + ".rolled"] = rolled.Length;
+            metrics[key + ".possible"] = possible;
+            metrics[key + ".normal"] = normal;
+            metrics[key + ".conditionFill"] = conditionFill;
+            metrics[key + ".fallback"] = fallback;
+            metrics[key + ".total"] = existing.Count;
+        }
+        return selected;
+
+        int FillNeed(IEnumerable<TileId> pool)
+        {
+            int missing = Math.Min(available - selected.Count, (placement.NeedCount ?? 0) - existing.Count);
+            var extra = SelectSites(pool.Where(id => !existing.Contains(id)), existing, placement.MinSpacing, missing);
+            existing.UnionWith(extra);
+            selected.AddRange(extra);
+            return extra.Count;
         }
     }
 
@@ -153,16 +202,16 @@ public static partial class WorldMapGenerator
                 ? !tile.Tags.Contains(value[3..]) : tile.Tags.Contains(value));
     }
 
-    private static List<GeneratedCell> SelectSites(IEnumerable<GeneratedCell> pool, HashSet<TileId> existing, int spacing, int limit)
+    private static List<TileId> SelectSites(IEnumerable<TileId> pool, HashSet<TileId> existing, int spacing, int limit)
     {
-        var selected = new List<GeneratedCell>();
+        var selected = new List<TileId>();
         if (limit <= 0) return selected;
         var occupied = spacing > 1 ? new HashSet<TileId>(existing) : null;
         foreach (var cell in pool)
         {
-            if (occupied != null && Within(cell.Id, occupied, spacing - 1)) continue;
+            if (occupied != null && Within(cell, occupied, spacing - 1)) continue;
             selected.Add(cell);
-            occupied?.Add(cell.Id);
+            occupied?.Add(cell);
             if (selected.Count == limit) break;
         }
         return selected;
@@ -180,11 +229,11 @@ public static partial class WorldMapGenerator
         return false;
     }
 
-    private static void Shuffle<T>(T[] items, MapRandom random)
+    private static void Shuffle<T>(T[] items, Rng random)
     {
         for (int last = items.Length - 1; last > 0; last--)
         {
-            int pick = random.Next(last + 1);
+            int pick = random.Range(0, last + 1);
             (items[last], items[pick]) = (items[pick], items[last]);
         }
     }

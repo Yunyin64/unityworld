@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "natural_pill_lotus", "DisplayName": "返魂莲洲",
+    "ImagePath": "landmarks/natural_reed_marsh.png", "IsNatural": true, "IsSingleton": true,
+    "Tags": ["水泽", "灵植", "鹤巢"],
+    "Explain": "洲上只有一池白莲。人家采莲留子，泽中白鹤衔子过冬，来春别处又多一丛。",
+    "AuraOffset": {"Jin": 0, "Mu": 4, "Shui": 3, "Huo": 0, "Tu": 0}
+  }
+]

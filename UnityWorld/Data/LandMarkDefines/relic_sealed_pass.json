@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "relic_sealed_pass", "DisplayName": "封门关",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["长城", "关隘", "遗迹"],
+    "Explain": "石额上还刻着文圣的礼训。关门闭锁三十年，驿卒的腰牌只能抵到门前，倒是墨拓一年年传往东荒。",
+    "InitialPlacement": {"ForcedPositions": [{"Col": 4, "Row": 36}, {"Col": 4, "Row": 93}, {"Col": 4, "Row": 164}]}
+  }
+]

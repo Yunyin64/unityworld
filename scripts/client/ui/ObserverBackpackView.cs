@@ -251,18 +251,15 @@ public partial class ObserverBackpackView : Control
         var tip = definition == null ? new CardTipData(title, "", texture)
             : CardTipData.Definition(definition, texture, art, card.Shape, method, PlayerLoadoutAttributes.RewardName,
                 level: card.IsMain ? pack.MainGongFaLevel : 1, points: card.GongFaPoints);
-        var state = new List<string>();
         var costs = ObserverCardPainter.Costs(card);
-        if (costs.Length > 0 && costs.All(c => c.Current >= 0))
-            state.Add($"点亮 {costs.Sum(c => c.Current)}/{costs.Sum(c => c.Required)}");
-        if (card.Phase == "Fulling" && (card.Keywords ?? tip.Keywords).Any(id => CardTipData.Keyword(id)?.UsesEventTrigger == true))
-            state.Add(card.IsFrozen ? "满灵，冻结期间错过事件" : "满灵待命，等待新事件");
-        if (card.Phase == "Active") state.Add("已激活");
-        if (card.IsFrozen) state.Add("冻结");
-        if (card.UseCount > 0) state.Add($"已使用 {card.UseCount} 次");
-        if (card.AmmoRemaining is int ammo)
-            state.Add(card.AmmoCapacity is int capacity ? $"弹药 {ammo}/{capacity}" : $"余弹 {ammo}");
-        if (card.IsVital) state.Add("本命物");
+        var keywords = card.Keywords ?? tip.Keywords;
+        bool waiting = card.Phase == "Fulling" && keywords.Any(id => CardTipData.Keyword(id)?.UsesEventTrigger == true);
+        var source = card.EquipmentId is int parentId && parentId != card.Id
+            ? npc.Cards.FirstOrDefault(other => other.Id == parentId) : null;
+        // 只使用画面当前时刻的实例关联，不从世界背包查出未来的招式和装备。
+        string forms = card.EquipmentId == card.Id
+            ? string.Join("、", npc.Cards.Where(other => other.Id != card.Id && other.EquipmentId == card.Id)
+                .Select(other => ObserverArtCatalog.CardName(other.Name, other.DefineId))) : "";
         if (card.IsMain && method != null)
             tip = tip with
             {
@@ -278,15 +275,18 @@ public partial class ObserverBackpackView : Control
             };
         return tip with
         {
-            Title = title, Shape = card.Shape, Assets = art, Keywords = card.Keywords ?? tip.Keywords,
-            IsMain = card.IsMain, Rotation = (BackpackRotation)card.Rotation, MainRow = card.IsMain ? pack.MainOrigin.Y : 0,
-            CurrentMode = pack.ScanMode,
+            Title = title, Shape = card.Shape, Assets = art, Keywords = keywords,
+            GongFaStats = CardTipData.FormatGongFaStats(card.GongFaStats),
+            MainRow = card.IsMain ? pack.MainOrigin.Y : 0,
             Mana = costs.Select(c => KeyValuePair.Create(c.Element, c.Required)).ToArray(),
             AssignedElements = card.AssignedElements,
-            State = string.Join("　", state),
-            Equipment = card.Equipment is { } equip
-                ? $"{(card.IsEquipped ? "装备中　" : "")}攻击 {equip.Attack}　防御 {equip.Defend}　速度 {equip.Speed:g}"
-                : card.EquipmentId.HasValue ? "装备数值不可用" : ""
+            Stack = card.Stack, UseCount = card.UseCount,
+            AmmoRemaining = card.AmmoRemaining, AmmoCapacity = card.AmmoCapacity,
+            IsActive = card.Phase == "Active", IsFrozen = card.IsFrozen, IsWaiting = waiting && !card.IsFrozen,
+            IsVital = card.IsVital, IsEquipped = card.IsEquipped, Equipment = card.Equipment,
+            Forms = forms,
+            Source = source == null ? "" : ObserverArtCatalog.CardName(source.Name, source.DefineId),
+            Hint = waiting ? card.IsFrozen ? "满灵，冻结期间错过事件" : "等待新事件" : ""
         };
     }
 

@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "cond_resource_below_half",
+    "Tca": { "APIType": "Condition", "Weight": 1, "Multiplier": 0.75 },
+    "DisplayName": "资源低于一半",
+    "Desc": "若{Domain}{Resource}低于上限一半",
+    "Explain": "恰好一半时不满足。体量按当前场上占用计算。判断不消耗资源。",
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [3, 1] },
+      { "Name": "Resource", "Type": "String", "Value": ["HP", "MP", "SP"], "Labels": ["HP", "MP", "体量"], "Weight": [4, 4, 1] }
+    ],
+    "LuaTemplate": "CheckResourceBelowHalf(ctx, self.m_Owner, \"{Domain}\", \"{Resource}\")"
+  }
+]

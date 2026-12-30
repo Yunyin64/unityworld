@@ -5,7 +5,7 @@
         "description": "气血不足，筋骨也欠些力气。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": -1},
@@ -18,7 +18,7 @@
         "description": "脉弱气短，稍一运功就觉疲乏。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": -1},
@@ -31,7 +31,7 @@
         "description": "夜里辗转难眠，白天常觉疲惫恍惚。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": -1},
@@ -44,7 +44,7 @@
         "description": "幼时常因病缺课，经义学得吃力。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": -1},
@@ -57,7 +57,7 @@
         "description": "容易犯困，临事反应也慢。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": -1},
@@ -70,7 +70,7 @@
         "description": "两颊瘦削，唇上少有血色。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": -1},
@@ -83,7 +83,7 @@
         "description": "幼时患病，遍寻良医不遇，至今留有病根。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiXue", "type": "flat", "value": -1},
@@ -96,7 +96,7 @@
         "description": "看似魁梧，实则筋骨虚软，内息也浅。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": -1},
@@ -109,7 +109,7 @@
         "description": "一分神，提笔的手便稳不住了。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": -1},
@@ -122,7 +122,7 @@
         "description": "学一招拳法，往往得人扶着胳膊教。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": -1},
@@ -135,7 +135,7 @@
         "description": "身子欠灵便，转身变招都慢。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": -1},
@@ -148,7 +148,7 @@
         "description": "肩背松垮，走起路来也提不起劲。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "TiPo", "type": "flat", "value": -1},
@@ -161,7 +161,7 @@
         "description": "静坐时杂念纷起，气息也跟着乱。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiGan", "type": "flat", "value": -1},
@@ -174,7 +174,7 @@
         "description": "引气入体的诀窍，学了许久才摸到一点。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiGan", "type": "flat", "value": -1},
@@ -187,7 +187,7 @@
         "description": "行气欠通畅，一遇变化便不知如何接续。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiGan", "type": "flat", "value": -1},
@@ -200,7 +200,7 @@
         "description": "自幼远离灵山福地，难得感应灵气。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "QiGan", "type": "flat", "value": -1},
@@ -213,7 +213,7 @@
         "description": "听讲时常漏掉要紧处，经义也只懂个大概。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ShenShi", "type": "flat", "value": -1},
@@ -226,7 +226,7 @@
         "description": "与人说话时，双眼常直愣愣地望着远处。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ShenShi", "type": "flat", "value": -1},
@@ -239,7 +239,7 @@
         "description": "珍宝摆在眼前，也常当作寻常物件。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "ShenShi", "type": "flat", "value": -1},
@@ -252,7 +252,7 @@
         "description": "凡事照搬书上的说法，少有自己的见解。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "WuXing", "type": "flat", "value": -1},
@@ -265,7 +265,7 @@
         "description": "道理只懂一半，开口更说不明白。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "WuXing", "type": "flat", "value": -1},
@@ -278,7 +278,7 @@
         "description": "一直盼不到名师指点，独自读经也难解其意。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "WuXing", "type": "flat", "value": -1},
@@ -291,7 +291,7 @@
         "description": "当面应答，总想不出一句得体的话。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "LingJi", "type": "flat", "value": -1},
@@ -304,7 +304,7 @@
         "description": "临事拿不定主意，常白白错过机会。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "LingJi", "type": "flat", "value": -1},
@@ -317,7 +317,7 @@
         "description": "与人相处难得投契，也少有知交。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 20,
+        "WorldCount": 2000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "MeiLi", "type": "flat", "value": -1},

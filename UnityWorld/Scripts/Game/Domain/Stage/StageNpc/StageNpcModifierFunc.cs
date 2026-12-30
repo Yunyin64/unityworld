@@ -138,7 +138,7 @@ namespace UnityWorld.Game.Domain
             long before = isElementStatus ? ReadElementStacks(defineId) : 0;
             if (isElementStatus && stacks > 0 && TryConsumeElementImmunity(defineId)) return;
             var lastRound = GetLastEffectRound(Math.Max(0, rounds ?? define.DurationRounds));
-            var existing = Modifiers.FirstOrDefault(m => m.DefineId == defineId && m.LastRound == lastRound
+            var existing = Modifiers.FirstOrDefault(m => m.SourceCard == null && m.DefineId == defineId && m.LastRound == lastRound
                 && !m.Consumed && (!m.SignedStacks || !m.IsExpired()));
             if (existing != null)
             {
@@ -164,6 +164,7 @@ namespace UnityWorld.Game.Domain
 
             modifier.CallLuaHook<bool>("Apply", modifier.env, CreateModifierCtx(modifier));
             Modifiers.Add(modifier);
+            Scene?.ObserveBuff(modifier);
             RefreshModifierStats(modifier);
             Scene?.MarkPresentationEffect();
 
@@ -198,15 +199,43 @@ namespace UnityWorld.Game.Domain
             Scene?.TriggerEvent("OnElementStackChanged", ctx);
         }
 
-        /// <summary>减少一个具体五行状态的层数，提交变化后再通知监听者。</summary>
+        /// <summary>消耗指定五行状态。固定费用不足时保持原状，按量结算只返回本次实扣层数。</summary>
+        internal int ConsumeElementStacks(string id, int count, bool requireFull)
+        {
+            if (!IsBaseElementStatus(id) || count <= 0) return 0;
+            var sources = GetAllModifiers().Where(m => m.DefineId == id).ToArray();
+            int available = sources.Sum(m => m.CurrentStack);
+            if (available == 0 || requireFull && available < count) return 0;
+
+            int paid = !requireFull && count == 99 ? available : Math.Min(count, available);
+            int remaining = paid;
+            long before = ReadElementStacks(id);
+            // 不同到期轮次可各有一份同名状态，整笔扣完再通知，监听者只看到一次实付。
+            foreach (var source in sources)
+            {
+                int take = Math.Min(remaining, source.CurrentStack);
+                ReduceElementStacks(source, take);
+                remaining -= take;
+                if (remaining == 0) break;
+            }
+            DispatchElementStackChange(id, before);
+            return paid;
+        }
+
+        /// <summary>随机祛灵仍逐层选取并逐层通知。</summary>
         internal void ReduceElementModifier(StageNpcModifier modifier)
         {
             long before = ReadElementStacks(modifier.DefineId);
-            modifier.ReduceStack();
+            ReduceElementStacks(modifier, 1);
+            DispatchElementStackChange(modifier.DefineId, before);
+        }
+
+        private void ReduceElementStacks(StageNpcModifier modifier, int count)
+        {
+            modifier.ReduceStack(count);
             if (modifier.IsExpired()) DoRemoveModifier(modifier);
             else RefreshModifierStats(modifier);
             Scene?.MarkPresentationEffect();
-            DispatchElementStackChange(modifier.DefineId, before);
         }
 
         /// <summary>消耗一层相应免疫，抵消本次五行状态添加</summary>
@@ -252,19 +281,12 @@ namespace UnityWorld.Game.Domain
         //  ModifierTick
         // ══════════════════════════════════════════════════════════
 
-        /// <summary>
-        /// 每个自然 Tick 驱动所有 Modifier：调用 OnTick、衰减时间、移除过期。
-        /// </summary>
+        /// <summary>先推进所有状态的计时，再统一移除过期状态。</summary>
         public void ModifierTick()
         {
             if (Modifiers.Count == 0) return;
-            foreach (var mod in Modifiers.ToArray())
-            {
-                mod.Tick();
-            }
-            var toRemove =  Modifiers.Where(c => c.IsExpired()).ToList();
-            // 批量移除过期 Modifier
-            foreach (var mod in toRemove)
+            foreach (var mod in Modifiers.ToArray()) mod.Tick();
+            foreach (var mod in Modifiers.Where(c => c.IsExpired()).ToArray())
             {
                 DoRemoveModifier(mod);
                 Log($"[Modifier] 过期移除: {mod.DefineId}");
@@ -318,7 +340,7 @@ namespace UnityWorld.Game.Domain
         /// </summary>
         public void RemoveModifier(string defineId)
         {
-            foreach (var modifier in Modifiers.Where(m => m.DefineId == defineId).ToArray())
+            foreach (var modifier in Modifiers.Where(m => m.SourceCard == null && m.DefineId == defineId).ToArray())
             {
                 DoRemoveModifier(modifier);
                 Log($"[Modifier] 主动移除: {defineId}");
@@ -330,13 +352,13 @@ namespace UnityWorld.Game.Domain
         {
             if (modifier.StatSource == null) return;
             Stats.RemoveModifiersBySource(modifier.StatSource);
-            foreach (var item in modifier.StatModifiers)
-                Stats.AddModifier(item.StatId, new StatModifier(item.Type, item.Value * modifier.CurrentStack, modifier.StatSource));
+            modifier.ApplyStats(Stats);
+            Scene?.RecordLimits(this);
         }
 
         /// <summary>汇总指定有效局内状态的层数</summary>
         internal long ReadModifierAmount(string id)
-            => GetAllModifiers().Where(modifier => modifier.DefineId == id).Sum(modifier => (long)modifier.CurrentStack);
+            => GetAllModifiers().Where(modifier => modifier.SourceCard == null && modifier.DefineId == id).Sum(modifier => (long)modifier.CurrentStack);
 
         /// <summary>取出指定状态的累计层数并消费该状态</summary>
         private long ConsumeModifierAmount(string id)
@@ -355,14 +377,25 @@ namespace UnityWorld.Game.Domain
             bool detachFirst = modifier.SignedStacks || modifier.Consumed;
             bool isElementStatus = IsBaseElementStatus(modifier.DefineId);
             long before = isElementStatus ? ReadElementStacks(modifier.DefineId) : 0;
-            if (detachFirst && !Modifiers.Remove(modifier)) return;
+            if (detachFirst && !Detach()) return;
 
             modifier.CallLuaHook<bool>("OnRemove", modifier.env, CreateModifierCtx(modifier));
             UnregisterTriggerEvent(modifier);
-            if (modifier.StatSource != null) Stats.RemoveModifiersBySource(modifier.StatSource);
-            if (!detachFirst) Modifiers.Remove(modifier);
+            if (modifier.StatSource != null)
+            {
+                Stats.RemoveModifiersBySource(modifier.StatSource);
+                Scene?.RecordLimits(this);
+            }
+            if (!detachFirst) Detach();
             Scene?.MarkPresentationEffect();
             if (isElementStatus) DispatchElementStackChange(modifier.DefineId, before);
+
+            bool Detach()
+            {
+                if (!Modifiers.Remove(modifier)) return false;
+                Scene?.RecordBuff(modifier, removed: true);
+                return true;
+            }
         }
 
         // ══════════════════════════════════════════════════════════

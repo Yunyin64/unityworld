@@ -15,6 +15,12 @@
       "Shui": 0,
       "Huo": 0,
       "Tu": 0
+    },
+    "InitialPlacement": {
+      "PerTileChance": 0.21,
+      "MinSpacing": 5,
+      "TerrainConditions": ["wetland", "forest", "plain", "hill", "grassland", "basin", "bamboo_forest"],
+      "LandMarkConditions": ["Near(2):natural_reed_marsh"]
     }
   }
 ]

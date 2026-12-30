@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/client/ui/templates/TemplateCardLibraryPanel.cs" id="Library"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="Theme"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/preview_box.tres" id="SkinPreviewBox"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/form_section.tres" id="SkinAuthoringSectionBox"]
 
 [node name="CardLibrary" type="Panel"]
 offset_right = 430.0
@@ -243,7 +242,7 @@ theme_override_constants/v_separation = 8
 [node name="AuthoringExtraPanel" type="PanelContainer" parent="LibraryBody"]
 visible = false
 layout_mode = 2
-theme_override_styles/panel = ExtResource("SkinAuthoringSectionBox")
+theme_type_variation = &"EditorInset"
 
 [node name="AuthoringSections" type="VBoxContainer" parent="LibraryBody/AuthoringExtraPanel"]
 unique_name_in_owner = true

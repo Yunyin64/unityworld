@@ -71,11 +71,13 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>选择背包指定方向共边的卡，可供动作使用 Selected 作为目标范围。</summary>
-        [APIFunc("SelectDirectionalCards", APIType.Condition, "按固定六向或 Adjacent 选取共边卡，同一张牌只选一次", Scope.StageCard,
-            "Direction:String", "Keyword:String", "Result:List<StageCard>")]
+        [APIFunc("SelectDirectionalCards", APIType.Condition, "按固定六向或 Adjacent、关键词和占格数选取共边卡，同一张牌只选一次", Scope.StageCard,
+            "Direction:String", "Keyword:String", "?Size:String", "Result:List<StageCard>")]
         public static APIContext SelectDirectionalCards(APIContext ctx)
         {
-            var selected = FindDirectionalCards(ctx);
+            var selected = FindDirectionalCards(ctx, ctx.GetStringValue("Size", "Any"));
+            // SlideCard 的 Direction 会改为 Outward，保留选区指明的共边方向。
+            ctx.Set("SelectedDirection", ctx.GetStringValue("Direction"));
             ctx.CardTargets = selected;
             ctx.Set("Result", selected.ToList());
             ctx.Set("Ret", selected.Count > 0);
@@ -105,8 +107,8 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>用方向与关键词查找来源卡周围的卡</summary>
-        private static List<StageCard> FindDirectionalCards(APIContext ctx)
-            => APIDomainFunc.GetDirectionalCards(ctx.SourceCard, ctx.GetStringValue("Direction"), ctx.GetStringValue("Keyword", "Any"));
+        private static List<StageCard> FindDirectionalCards(APIContext ctx, string size = "Any")
+            => APIDomainFunc.GetDirectionalCards(ctx.SourceCard, ctx.GetStringValue("Direction"), ctx.GetStringValue("Keyword", "Any"), size);
 
         /// <summary>筛选一次成功充入灵元的卡和元素。</summary>
         [APIFunc("CheckManaCharged", APIType.Condition, "筛选本次充入的元素、卡种和满灵", Scope.StageCard,
@@ -130,29 +132,54 @@ namespace UnityWorld.Game.Domain
             "Measure:String", "AtLeast:Int", "Result:Bool")]
         public static APIContext CheckManaUsed(APIContext ctx)
         {
-            string measure = ctx.GetStringValue("Measure");
             int atLeast = ctx.GetValue("AtLeast", 0);
-            int amount = measure switch
-            {
-                "Total" or "Kinds" => ctx.GetValue(measure, 0),
-                "Jin" or "Mu" or "Shui" or "Huo" or "Tu" => ctx.GetValue("Paid" + measure, 0),
-                _ => -1
-            };
-            bool matches = ctx.EventName == "OnManaUsed" && atLeast > 0 && amount >= atLeast;
+            bool matches = atLeast > 0 && ManaUsedAmount(ctx) >= atLeast;
             ctx.Set("Result", matches);
             ctx.Set("Ret", matches);
             return ctx;
         }
 
-        /// <summary>按指定五行状态和变化方向筛选已提交的层数变化。</summary>
-        [APIFunc("CheckElementStackChange", APIType.Condition, "筛选具体五行状态的增减层", Scope.StageCard,
+        /// <summary>按支付来源卡的关键词读取本次实付总数、种类数或指定五行数量。</summary>
+        [APIFunc("ReadManaUsed", APIType.Condition, "读取指定卡种的本次实付灵元数量", Scope.StageCard,
+            "Keyword:String", "Measure:String", "Result:Int")]
+        public static APIContext ReadManaUsed(APIContext ctx)
+        {
+            string keyword = ctx.GetStringValue("Keyword");
+            int amount = ctx.SourceCard is { } card && (keyword == "Any" || card.GetKeywords().Contains(keyword))
+                ? ManaUsedAmount(ctx) : 0;
+            ctx.Set("Result", amount);
+            ctx.Set("Ret", amount > 0);
+            return ctx;
+        }
+
+        // 通用费用按实际支付的颜色统计，不能从已清空蓄灵的来源卡反推。
+        private static int ManaUsedAmount(APIContext ctx)
+        {
+            if (ctx.EventName != "OnManaUsed") return 0;
+            string measure = ctx.GetStringValue("Measure");
+            return measure switch
+            {
+                "Total" or "Kinds" => ctx.GetValue(measure, 0),
+                "Jin" or "Mu" or "Shui" or "Huo" or "Tu" => ctx.GetValue("Paid" + measure, 0),
+                _ => 0
+            };
+        }
+
+        /// <summary>按具体五行状态或增减益类别、变化方向筛选已提交的层数变化。</summary>
+        [APIFunc("CheckElementStackChange", APIType.Condition, "筛选五行状态、增减益类别及层数变化方向", Scope.StageCard,
             "StatusId:String", "Change:String", "Result:Bool")]
         public static APIContext CheckElementStackChange(APIContext ctx)
         {
-            string id = ctx.GetStringValue("StatusId");
+            string changed = ctx.GetStringValue("ChangedBuffId");
             long delta = ctx.GetValue("Delta", 0L);
-            bool matches = ctx.EventName == "OnElementStackChanged" && StageNpc.IsBaseElementStatus(id) &&
-                id == ctx.GetStringValue("ChangedBuffId") && (ctx.GetStringValue("Change", "Any") switch
+            bool matches = ctx.EventName == "OnElementStackChanged" &&
+                (ctx.GetStringValue("StatusId") switch
+                {
+                    "Any" => StageNpc.IsBaseElementStatus(changed),
+                    "AnyBuff" => ElementType.BaseElementBuff.Values.Any(pair => pair.Item1 == changed),
+                    "AnyDebuff" => ElementType.BaseElementBuff.Values.Any(pair => pair.Item2 == changed),
+                    var id => id == changed && StageNpc.IsBaseElementStatus(changed)
+                }) && (ctx.GetStringValue("Change", "Any") switch
                 {
                     "Increase" => delta > 0,
                     "Decrease" => delta < 0,
@@ -186,6 +213,81 @@ namespace UnityWorld.Game.Domain
             int count = npc != null && StageNpc.IsBaseElementStatus(id) ? (int)npc.ReadModifierAmount(id) : 0;
             ctx.Set("Result", count);
             ctx.Set("Ret", count > 0);
+            return ctx;
+        }
+
+        /// <summary>从本卡持有者扣除五行状态，返回本次实付。只在效果实际执行时调用一次。</summary>
+        [APIFunc("ConsumeElementStacks", APIType.Condition, "按固定层数或上限消耗自身五行状态，返回实付层数", Scope.StageCard,
+            "Reference:StageNpc", "StatusId:String", "Count:Int", "RequireFull:Bool", "Result:Int")]
+        public static APIContext ConsumeElementStacks(APIContext ctx)
+        {
+            var owner = ctx.Get<StageNpc>("Reference");
+            int paid = owner.ConsumeElementStacks(ctx.GetStringValue("StatusId"), ctx.GetValue("Count", 0),
+                ctx.GetValue("RequireFull", false));
+            ctx.Set("Result", paid);
+            ctx.Set("Ret", paid > 0);
+            return ctx;
+        }
+
+        // 比例条件和资源缩放共用同一口径，SP 当前值为实际在场体量。
+        private static (int Current, int Maximum) ReadCappedResource(StageNpc npc, string resource) => resource switch
+        {
+            "HP" => (npc.GetHp(), npc.GetHpMax()),
+            "MP" => (npc.GetMp(), npc.GetMpMax()),
+            "SP" => (npc.GetSp(), npc.GetSpMax()),
+            _ => (0, 0)
+        };
+
+        /// <summary>判断指定资源是否严格低于一半。奇数上限不先除以二。</summary>
+        [APIFunc("CheckResourceBelowHalf", APIType.Condition, "判断自身或敌方的 HP、MP 或 SP 是否低于上限一半", Scope.StageCard,
+            "Reference:StageNpc", "Domain:NpcDomain", "Resource:String", "Result:Bool")]
+        public static APIContext CheckResourceBelowHalf(APIContext ctx)
+        {
+            var npc = ConditionNpc(ctx);
+            string resource = ctx.GetStringValue("Resource");
+            var (current, maximum) = npc == null ? (0, 0) : ReadCappedResource(npc, resource);
+            bool matches = 2L * current < maximum;
+            ctx.Set("AuraCondition", new ResourceBelowHalf(ctx.GetStringValue("Domain"), resource));
+            ctx.Set("Result", matches);
+            ctx.Set("Ret", matches);
+            return ctx;
+        }
+
+        /// <summary>读取 HP、MP、SP 或灵盾、属性、亲和的当前值。SP 当前值是已占用体量。</summary>
+        [APIFunc("ReadStageResource", APIType.Condition, "读取自身或敌方的资源当前值、缺失值或最大值", Scope.StageCard,
+            "Reference:StageNpc", "Domain:NpcDomain", "Resource:String", "Mode:String", "Result:Int")]
+        public static APIContext ReadStageResource(APIContext ctx)
+        {
+            var npc = ConditionNpc(ctx);
+            int value = 0;
+            if (npc != null)
+            {
+                string resource = ctx.GetStringValue("Resource");
+                string mode = ctx.GetStringValue("Mode");
+                if (resource is "HP" or "MP" or "SP")
+                {
+                    var (current, maximum) = ReadCappedResource(npc, resource);
+                    value = mode switch
+                    {
+                        "Current" => current,
+                        "Missing" => maximum - current,
+                        "Max" => maximum,
+                        _ => 0
+                    };
+                }
+                else if (mode == "Current")
+                {
+                    value = resource switch
+                    {
+                        "Shield" => npc.ShieldValue,
+                        "QiXue" or "TiPo" or "QiGan" or "ShenShi" or "AffinityJin" or "AffinityMu"
+                            or "AffinityShui" or "AffinityHuo" or "AffinityTu" => (int)npc.GetStat(resource),
+                        _ => 0
+                    };
+                }
+            }
+            ctx.Set("Result", Math.Max(0, value));
+            ctx.Set("Ret", value > 0);
             return ctx;
         }
 
@@ -271,6 +373,7 @@ namespace UnityWorld.Game.Domain
         {
             var cards = APIMgr.Instance.GetTargetCard(ctx.GetStringValue("Domain"), ctx);
             // 选中域供后续动作使用。Lua 仍可独立修改返回的副本。
+            ctx.Set("SelectedDirection", "");
             ctx.CardTargets = cards.ToList();
             ctx.Set("Result", cards.ToList());
             ctx.Set("Ret", cards.Count > 0);

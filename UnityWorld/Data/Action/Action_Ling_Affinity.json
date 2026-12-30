@@ -1,17 +1,33 @@
 [
   {
-    "ID": "action_change_affinity",
-    "Tca": { "APIType": "Action", "Weight": 1 },
-    "DisplayName": "改变五行亲和",
+    "ID": "action_increase_affinity",
+    "Tca": { "APIType": "Action", "Weight": 0.5 },
+    "DisplayName": "提高五行亲和",
+    "Desc": "{Domain}{Element}亲和+{Delta}{Rounds}",
+    "Explain": "{Domain}的{Element}亲和改变{Delta}，持续{Rounds}轮，0轮表示本场",
+    "Tags": [],
+    "ConflictTags": [],
+    "ParamDefs": [
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金系", "木系", "水系", "火系", "土系"], "Weight": [1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Delta", "Type": "Int", "Value": [1, 3, 5], "Weight": [1, 1, 1], "Score": [0.3, 0.8, 1.3] },
+      { "Name": "Rounds", "Type": "Int", "Value": [0, 1, 2, 3], "Labels": ["到战斗结束", "1轮", "2轮", "3轮"], "Weight": [3, 1, 1, 1], "Score": [0, 0, 0, 0], "Multiplier": [4, 1, 2, 3] }
+    ],
+    "LuaTemplate": "ChangeAffinity(ctx, \"{Domain}\", \"{Element}\", {Delta}, {Rounds})"
+  },
+  {
+    "ID": "action_decrease_affinity",
+    "Tca": { "APIType": "Action", "Weight": 0.5 },
+    "DisplayName": "降低五行亲和",
     "Desc": "{Domain}{Element}亲和{Delta}{Rounds}",
     "Explain": "{Domain}的{Element}亲和改变{Delta}，持续{Rounds}轮，0轮表示本场",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金系", "木系", "水系", "火系", "土系"], "Score": [0, 0, 0, 0, 0] },
-      { "Name": "Delta", "Type": "Int", "Value": [-5, -3, -1, 1, 3, 5], "Score": [-1.3, -0.8, -0.3, 0.3, 0.8, 1.3] },
-      { "Name": "Rounds", "Type": "Int", "Value": [0, 1, 2, 3], "Labels": ["到战斗结束", "1轮", "2轮", "3轮"], "Score": [0, 0, 0, 0], "Multiplier": [4, 1, 2, 3] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [1, 3], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金系", "木系", "水系", "火系", "土系"], "Weight": [1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0] },
+      { "Name": "Delta", "Type": "Int", "Value": [-5, -3, -1], "Weight": [1, 1, 1], "Score": [-1.3, -0.8, -0.3] },
+      { "Name": "Rounds", "Type": "Int", "Value": [0, 1, 2, 3], "Labels": ["到战斗结束", "1轮", "2轮", "3轮"], "Weight": [3, 1, 1, 1], "Score": [0, 0, 0, 0], "Multiplier": [4, 1, 2, 3] }
     ],
     "LuaTemplate": "ChangeAffinity(ctx, \"{Domain}\", \"{Element}\", {Delta}, {Rounds})"
   }

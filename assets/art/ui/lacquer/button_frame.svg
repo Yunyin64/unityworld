@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="40" viewBox="0 0 144 40">
+    <defs>
+        <linearGradient id="alloy" x1="0" y1="0" x2="1" y2="0.28">
+            <stop offset="0" stop-color="#7F91A5"/>
+            <stop offset="0.08" stop-color="#BECBDA"/>
+            <stop offset="0.18" stop-color="#8495AB"/>
+            <stop offset="0.33" stop-color="#ACBACB"/>
+            <stop offset="0.39" stop-color="#C2CDD7"/>
+            <stop offset="0.56" stop-color="#8494A7"/>
+            <stop offset="0.68" stop-color="#94A3B4"/>
+            <stop offset="0.78" stop-color="#B8C6D8"/>
+            <stop offset="0.92" stop-color="#8194AC"/>
+            <stop offset="1" stop-color="#C2CFDD"/>
+        </linearGradient>
+        <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFFFF"/>
+            <stop offset="0.13" stop-color="#C3CEDC"/>
+            <stop offset="0.42" stop-color="#71849E"/>
+            <stop offset="0.72" stop-color="#8394AA"/>
+            <stop offset="1" stop-color="#38455C"/>
+        </linearGradient>
+    </defs>
+    <path fill="#0D1420" fill-rule="evenodd"
+          d="M0.18 8.108L8.108 0.18H140.692L143.82 3.308V31.892L135.892 39.82H3.308L0.18 36.692Z
+             M2.31 9.386V35.414L4.586 37.69H134.614L141.69 30.614V4.586L139.414 2.31H9.386Z"/>
+    <path fill="url(#alloy)" fill-rule="evenodd"
+          d="M0.52 8.312L8.312 0.52H140.488L143.48 3.512V31.688L135.688 39.48H3.512L0.52 36.488Z
+             M2.31 9.386V35.414L4.586 37.69H134.614L141.69 30.614V4.586L139.414 2.31H9.386Z"/>
+    <g fill="none">
+        <path d="M0.74 8.444L8.444 0.74H140.356L143.26 3.644V31.556L135.556 39.26H3.644L0.74 36.356Z"
+              stroke="url(#bevel)" stroke-width="0.46" opacity="0.7"/>
+        <path d="M2.12 9.272L9.272 2.12H139.528L141.88 4.472V30.728L134.728 37.88H4.472L2.12 35.528Z"
+              stroke="#111C2E" stroke-width="0.6" opacity="0.8"/>
+        <g opacity="0.09" stroke-linecap="round" stroke-linejoin="round">
+            <path stroke="#FFFFFF" stroke-width="0.42"
+                  d="M10.5 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M16 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M21.5 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M27 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M32.5 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5"/>
+            <path stroke="#071022" stroke-width="0.52"
+                  d="M10.5 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M16 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M21.5 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M27 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M32.5 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5"/>
+        </g>
+        <g transform="translate(144 40) scale(-1 -1)" opacity="0.09" stroke-linecap="round" stroke-linejoin="round">
+            <path stroke="#FFFFFF" stroke-width="0.42"
+                  d="M10.5 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M16 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M21.5 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M27 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M32.5 1.63l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5"/>
+            <path stroke="#071022" stroke-width="0.52"
+                  d="M10.5 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M16 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M21.5 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M27 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5
+                     M32.5 1.33l1.5 -0.54 1.5 0.54 -1.5 0.54Z m3 0h2.5"/>
+        </g>
+        <path d="M1 8.5L8.4 1M143 31.5L135.6 39" stroke="#EDF5FA" stroke-width="0.53" opacity="0.58"/>
+        <path d="M2.31 9.386L9.386 2.31H139.414L141.69 4.586V30.614L134.614 37.69H4.586L2.31 35.414Z"
+              stroke="#101827" stroke-width="0.61"/>
+    </g>
+</svg>

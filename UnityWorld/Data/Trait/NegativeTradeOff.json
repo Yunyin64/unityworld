@@ -5,7 +5,7 @@
         "description": "气血亏薄，身上那把骨头倒硬得很。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiXue", "type": "flat", "value": -2 },
@@ -18,7 +18,7 @@
         "description": "吐纳过勤，渐能感气，却耗了气血。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiXue", "type": "flat", "value": -2 },
@@ -31,7 +31,7 @@
         "description": "心思转得快，常为琐事熬坏身子。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiXue", "type": "flat", "value": -2 },
@@ -44,7 +44,7 @@
         "description": "惯在夜里凝神做事，日久伤身。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiXue", "type": "flat", "value": -2 },
@@ -57,7 +57,7 @@
         "description": "卧病多年，倒摸透了几分医理。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiXue", "type": "flat", "value": -2 },
@@ -70,7 +70,7 @@
         "description": "病容难掩，举止间自有一番风致。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiXue", "type": "flat", "value": -2 },
@@ -83,7 +83,7 @@
         "description": "病痛缠身，几次求医都恰遇良医。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiXue", "type": "flat", "value": -2 },
@@ -96,7 +96,7 @@
         "description": "气血尚足，一身筋骨却撑不起重物。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "TiPo", "type": "flat", "value": -2 },
@@ -109,7 +109,7 @@
         "description": "常年打坐调息，疏于锤炼筋骨。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "TiPo", "type": "flat", "value": -2 },
@@ -122,7 +122,7 @@
         "description": "力气小，遇事便多想些巧法子。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "TiPo", "type": "flat", "value": -2 },
@@ -135,7 +135,7 @@
         "description": "久坐能凝神，起身常觉双膝酸软。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "TiPo", "type": "flat", "value": -2 },
@@ -148,7 +148,7 @@
         "description": "筋骨单薄，读经倒颇有心得。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "TiPo", "type": "flat", "value": -2 },
@@ -161,7 +161,7 @@
         "description": "身形纤细秀气，难负重物。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "TiPo", "type": "flat", "value": -2 },
@@ -174,7 +174,7 @@
         "description": "旧日折伤了脚，养伤时恰逢道人借宿。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "TiPo", "type": "flat", "value": -2 },
@@ -187,7 +187,7 @@
         "description": "面色红润，体内灵气却走得艰难。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiGan", "type": "flat", "value": -2 },
@@ -200,7 +200,7 @@
         "description": "气感薄弱，只得勤换法子寻找气机。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiGan", "type": "flat", "value": -2 },
@@ -213,7 +213,7 @@
         "description": "引气颇难，静心观照倒是长处。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiGan", "type": "flat", "value": -2 },
@@ -226,7 +226,7 @@
         "description": "行气的道理一点就通，偏偏引不来气。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiGan", "type": "flat", "value": -2 },
@@ -239,7 +239,7 @@
         "description": "气息微弱，说起话来却温和悦耳。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiGan", "type": "flat", "value": -2 },
@@ -252,7 +252,7 @@
         "description": "寻常地方难以感气，偶然觅得一眼灵泉。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "QiGan", "type": "flat", "value": -2 },
@@ -265,7 +265,7 @@
         "description": "临事少有急智，平日却很少劳心伤身。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "LingJi", "type": "flat", "value": -2 },
@@ -278,7 +278,7 @@
         "description": "不擅变通，遇到难处总靠这身力气。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "LingJi", "type": "flat", "value": -2 },
@@ -291,7 +291,7 @@
         "description": "只会照旧法吐纳，气息倒练得绵长。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "LingJi", "type": "flat", "value": -2 },
@@ -304,7 +304,7 @@
         "description": "认准一件事便能专心到底，转弯却难。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "LingJi", "type": "flat", "value": -2 },
@@ -317,7 +317,7 @@
         "description": "当下应对迟缓，静思后常能悟得深意。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "LingJi", "type": "flat", "value": -2 },
@@ -330,7 +330,7 @@
         "description": "不懂机巧，待人朴实可亲。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "LingJi", "type": "flat", "value": -2 },
@@ -343,7 +343,7 @@
         "description": "常会错了意，偶尔竟撞见好机缘。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "LingJi", "type": "flat", "value": -2 },
@@ -356,7 +356,7 @@
         "description": "心里搁不住事，吃得下也睡得好。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "ShenShi", "type": "flat", "value": -2 },
@@ -369,7 +369,7 @@
         "description": "静不下心，倒练就了一副好筋骨。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "ShenShi", "type": "flat", "value": -2 },
@@ -382,7 +382,7 @@
         "description": "对气机颇为敏感，稍有动静便会分心。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "ShenShi", "type": "flat", "value": -2 },
@@ -395,7 +395,7 @@
         "description": "转眼一个新主意，却很难凝神做完一件事。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "ShenShi", "type": "flat", "value": -2 },
@@ -408,7 +408,7 @@
         "description": "常看漏字句，倒能很快领会大意。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "ShenShi", "type": "flat", "value": -2 },
@@ -421,7 +421,7 @@
         "description": "与人谈笑颇讨喜，说着说着便忘了正事。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "ShenShi", "type": "flat", "value": -2 },
@@ -434,7 +434,7 @@
         "description": "一时走神错过路口，偶尔反有奇遇。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "ShenShi", "type": "flat", "value": -2 },
@@ -447,7 +447,7 @@
         "description": "自小衣食无忧，读起经书却很吃力。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "WuXing", "type": "flat", "value": -2 },
@@ -460,7 +460,7 @@
         "description": "拳理总学不明白，筋骨倒练得结实。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "WuXing", "type": "flat", "value": -2 },
@@ -473,7 +473,7 @@
         "description": "不解行气之理，凭感觉也能引来一缕灵气。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "WuXing", "type": "flat", "value": -2 },
@@ -486,7 +486,7 @@
         "description": "临时的巧法子不少，功法的根本道理却学得慢。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "WuXing", "type": "flat", "value": -2 },
@@ -499,7 +499,7 @@
         "description": "经文背得熟，真义却少有领会。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "WuXing", "type": "flat", "value": -2 },
@@ -512,7 +512,7 @@
         "description": "讲起功法来颇能动人，自己却没悟透几分。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "WuXing", "type": "flat", "value": -2 },
@@ -525,7 +525,7 @@
         "description": "平日参悟迟缓，偶得机缘才有些进境。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "WuXing", "type": "flat", "value": -2 },
@@ -538,7 +538,7 @@
         "description": "面貌粗陋，气血倒足。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "MeiLi", "type": "flat", "value": -2 },
@@ -551,7 +551,7 @@
         "description": "生得膀大腰圆，仪态颇为粗笨。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "MeiLi", "type": "flat", "value": -2 },
@@ -564,7 +564,7 @@
         "description": "气息绵长，偏生一副沙哑刺耳的嗓子。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "MeiLi", "type": "flat", "value": -2 },
@@ -577,7 +577,7 @@
         "description": "遇事转得快，却常惹人厌烦。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "MeiLi", "type": "flat", "value": -2 },
@@ -590,7 +590,7 @@
         "description": "旁人的举动看得分明，神情却叫人难以亲近。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "MeiLi", "type": "flat", "value": -2 },
@@ -603,7 +603,7 @@
         "description": "寡言难近，独自研读经文却常有所得。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "MeiLi", "type": "flat", "value": -2 },
@@ -616,7 +616,7 @@
         "description": "生得其貌不扬，出门倒常有好运。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "MeiLi", "type": "flat", "value": -2 },
@@ -629,7 +629,7 @@
         "description": "小灾不断，幸而气血尚足。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "JiYuan", "type": "flat", "value": -2 },
@@ -642,7 +642,7 @@
         "description": "一路颠沛，磨出了一身硬骨头。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "JiYuan", "type": "flat", "value": -2 },
@@ -655,7 +655,7 @@
         "description": "能察觉细微灵气，偏总与灵脉失之交臂。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "JiYuan", "type": "flat", "value": -2 },
@@ -668,7 +668,7 @@
         "description": "临机应变颇快，谋事却常差一点运气。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "JiYuan", "type": "flat", "value": -2 },
@@ -681,7 +681,7 @@
         "description": "守候多时仍未遇见仙缘，倒磨出了定力。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "JiYuan", "type": "flat", "value": -2 },
@@ -694,7 +694,7 @@
         "description": "读经颇有悟性，寻访名师却屡屡落空。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "JiYuan", "type": "flat", "value": -2 },
@@ -707,7 +707,7 @@
         "description": "容貌出挑，际遇却多有波折。",
         "Type": "Npc",
         "Category": "trade_off",
-        "WorldCount": 15,
+        "WorldCount": 1500,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "JiYuan", "type": "flat", "value": -2 },

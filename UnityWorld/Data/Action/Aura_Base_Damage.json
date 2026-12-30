@@ -6,8 +6,8 @@
     "Desc": "自身{Element}系伤害+{Amount}",
     "Explain": "在场时提高自身每段对应五行的伤害，拼点值不变。",
     "ParamDefs": [
-      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 4, 6] }
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"], "Weight": [1, 1, 1, 1, 1] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3], "Weight": [1, 1, 1], "Score": [2, 4, 6] }
     ],
     "LuaTemplate": "local hit = ctx:GetObject(\"DamageInfo\")\nif hit.ElementType.Kind == BaseElementType.{Element} then hit.Damage = hit.Damage + {Amount} end"
   },
@@ -18,9 +18,27 @@
     "Desc": "自身{Element}系伤害+{Amount}",
     "Explain": "在场时按倍率提高自身每段对应五行的伤害，拼点值不变。",
     "ParamDefs": [
-      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [2, 4] }
+      { "Name": "Element", "Type": "String", "Value": ["Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["金", "木", "水", "火", "土"], "Weight": [1, 1, 1, 1, 1] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Weight": [1, 1], "Score": [2, 4] }
     ],
     "LuaTemplate": "local hit = ctx:GetObject(\"DamageInfo\")\nif hit.ElementType.Kind == BaseElementType.{Element} then hit.Damage = hit.Damage + {Amount} end"
+  },
+  {
+    "ID": "aura_damage_resist_scaled",
+    "Tca": { "APIType": "Aura", "Weight": 1, "ScaleParam": "Amount", "Hook": "ModifyDamageIn" },
+    "DisplayName": "伤害抗性光环（可缩放）",
+    "Desc": "自身受到的{Kind}伤害减少{Amount}点",
+    "Explain": "光环生效时，每段符合范围的伤害按当前份数减免，先于受伤前触发、护甲和灵盾结算。",
+    "ParamDefs": [
+      {
+        "Name": "Kind", "Type": "String",
+        "Value": ["All", "Zhan", "Ci", "Da", "SheJi", "Jin", "Mu", "Shui", "Huo", "Tu"],
+        "Labels": ["全部", "斩击", "刺击", "打击", "射击", "金系", "木系", "水系", "火系", "土系"],
+        "Weight": [40, 5, 5, 5, 5, 4, 4, 4, 4, 4],
+        "Multiplier": [1, 0.75, 0.75, 0.75, 0.88, 0.5, 0.5, 0.5, 0.5, 0.5]
+      },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Weight": [1, 1], "Score": [2, 4] }
+    ],
+    "LuaTemplate": "local hit = ctx:GetObject(\"DamageInfo\")\nlocal kind = \"{Kind}\"\nif kind == \"All\" or hit.damageType == DamageType[kind] or hit.ElementType.Kind == BaseElementType[kind] then hit.Damage = hit.Damage - ({Amount}) end"
   }
 ]

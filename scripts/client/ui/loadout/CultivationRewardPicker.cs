@@ -59,7 +59,8 @@ public partial class CultivationRewardPicker : CanvasLayer
             choices.AddChild(card);
             if (index == 0)
             {
-                normal = card.GetThemeStylebox("panel");
+                // 候选卡嵌在可横滚的列表里，使用不向外扩展的常态底板。
+                normal = GameBootstrap.Assets.UiStyle("tip_dark");
                 highlighted = card.GetThemeStylebox("panel", "CardDetails");
             }
             card.MouseFilter = Control.MouseFilterEnum.Stop;

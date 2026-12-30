@@ -1,0 +1,8 @@
+[
+  {
+    "ID": "building_floating_clinic", "DisplayName": "不系舟药庐",
+    "ImagePath": "landmarks/alchemy_pavilion.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["医馆", "灵药"],
+    "Explain": "旧船反扣在岸边做成药庐，长篙还架在檐下。看病的人把带来的药材放在船底。"
+  }
+]

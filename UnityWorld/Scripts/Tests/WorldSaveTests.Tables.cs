@@ -89,8 +89,9 @@ public static partial class WorldSaveTests
         const string owner = nameof(NpcMgr);
         var file = NewFile();
         var traits = new TraitMgr();
+        var methods = new GongFaMgr();
         var source = new NpcMgr();
-        var npc = new Npc(file.World.PlayerId);
+        var npc = new Npc(file.World.ActiveNpcId.Value);
         var temporary = new Npc(18);
         source.BioSystem.Register(npc, new());
         source.HealthSystem.Register(npc, new() { AgeWeeks = 800, BaseLifespanWeeks = 15000 });
@@ -180,6 +181,7 @@ public static partial class WorldSaveTests
                 "显式提交的特殊表不被自动表覆盖");
         });
         savedCards.End();
+        methods.End();
         traits.End();
     }
 
@@ -262,7 +264,7 @@ public static partial class WorldSaveTests
         const string held = nameof(NpcMgr.CardSystem);
         const string cards = nameof(CardMgr);
         const string identities = SaveMgr.CardRecords;
-        WorldMgr.Save(directory, valid, 11, 22);
+        WorldMgr.Save(directory, valid, 7, 11, 22);
         var model = SaveMgr.ReadFile(directory, valid);
         SaveMgr.WithRecords(model, true, () =>
         {
@@ -289,12 +291,13 @@ public static partial class WorldSaveTests
             Check(details.All(text => error.Message.Contains(text, StringComparison.Ordinal)),
                 $"{name} 应指出出错的数据，实际为 {error.Message}");
             Check(!WorldMgr.IsSavingOrLoading && SaveMgr.ListSlots(directory).Contains(name) &&
-                WorldMgr.LoadRecords(directory, valid).PlayerId == 11, $"{name} 保留文件，随后仍可读取有效档");
+                WorldMgr.LoadRecords(directory, valid).ActiveNpcId == 11, $"{name} 保留文件，随后仍可读取有效档");
         }
 
         SaveMgr.WriteFile(directory, "不同标记", new SaveModel { Format = "future", World = model.World, Managers = model.Managers });
         File.WriteAllText(Path.Combine(directory, "无标记.save.json"), JsonSerializer.Serialize(new { model.World, model.Managers }));
-        Check(WorldMgr.LoadRecords(directory, "不同标记").PlayerId == 11 && WorldMgr.LoadRecords(directory, "无标记").PlayerId == 11,
+        Check(WorldMgr.LoadRecords(directory, "不同标记").ActiveNpcId == 11 &&
+            WorldMgr.LoadRecords(directory, "无标记").ActiveNpcId == 11,
             "世界数据有效时不用对齐格式标记，也允许省略标记");
         var duplicate = SaveMgr.ReadFile(directory, valid);
         using var repeated = JsonDocument.Parse("""

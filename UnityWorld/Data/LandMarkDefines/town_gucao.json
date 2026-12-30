@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_gucao", "DisplayName": "孤草井",
+    "ImagePath": "landmarks/cloud_spirit_spring.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "过碛药行"],
+    "Explain": "井沿磨出一圈凹口，药商在这里把清水分进大大小小的皮囊。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["gobi", "desert", "dry_valley", "oasis", "barren_mountain"], "LandMarkConditions": ["No:Near(17):natural_glass_dunes"]}
+  }
+]

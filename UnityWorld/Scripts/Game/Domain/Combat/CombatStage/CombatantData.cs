@@ -6,8 +6,9 @@ namespace UnityWorld.Game.Domain.Combat
         internal CombatTeam Team { get; set; }
         internal CombatantStatus Status { get; set; } = CombatantStatus.Active;
         internal StageNpc Target { get; set; }
-        internal ContestData PendingSlot { get; set; }
-        internal (ContestData Contest, ContestData Previous, StageNpc Target) RowContest { get; set; }
+        // 队首是当前待发，后招按发动顺序排队。
+        internal Queue<ContestData> PendingSlots { get; } = new();
+        internal bool PendingChanged { get; set; }
         internal Queue<DamageInfo> DamageQueue { get; } = new();
     }
 }

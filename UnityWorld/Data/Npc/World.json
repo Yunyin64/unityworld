@@ -1,0 +1,186 @@
+[
+  {
+    "ID": "taihang_elder", "DisplayName": "太行剑派长老",
+    "Surname": "陆", "GivenName": "明川", "DaoTitle": "听泉",
+    "Gender": "Male", "InitAge": 46, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["diligent", "talent_quench"]
+  },
+  {
+    "ID": "cave_hermit", "DisplayName": "湖畔隐士",
+    "Surname": "许", "GivenName": "微", "DaoTitle": "望舒",
+    "Gender": "Female", "InitAge": 25, "InitRealmId": "ling_foundation",
+    "InitialTraits": ["temperate", "talent_mineral"]
+  },
+  {
+    "ID": "daqing_commander", "DisplayName": "大庆镇湖使",
+    "Surname": "邵", "GivenName": "存朴", "DaoTitle": "执简",
+    "Gender": "Male", "InitAge": 51, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["just", "talent_night_watch"],
+    "Explain": "收过最后一封中土关文，至今把官印锁在原来的木匣里。"
+  },
+  {
+    "ID": "lake_scribe", "DisplayName": "离任的湖籍官",
+    "Surname": "姚", "GivenName": "秋白", "DaoTitle": "洗砚",
+    "Gender": "Female", "InitAge": 49, "InitRealmId": "hun_telekinesis",
+    "InitialTraits": ["honest", "talent_book_rest"],
+    "Explain": "住在明镜湖旧观星台，替船户校对蓝墨原簿。名下已经没有官职。"
+  },
+  {
+    "ID": "egret_skipper", "DisplayName": "鹭脚船行的船主",
+    "Surname": "卢", "GivenName": "九娘", "DaoTitle": "回澜",
+    "Gender": "Female", "InitAge": 44, "InitRealmId": "wu_copper_skin",
+    "InitialTraits": ["gregarious", "talent_loud_voice"],
+    "Explain": "雾里认船不用看灯，隔水喊一声便能听出是哪家船板。"
+  },
+  {
+    "ID": "egret_daughter", "DisplayName": "船主的女儿",
+    "Surname": "卢", "GivenName": "青苇", "DaoTitle": "听雨",
+    "Gender": "Female", "InitAge": 19, "InitRealmId": "ling_qi_refining",
+    "InitialTraits": ["ambitious", "talent_rain"],
+    "Explain": "能在湖面还没起浪时闻到雨气。她想跟着灯船出东海。"
+  },
+  {
+    "ID": "sword_diver", "DisplayName": "捞剑师傅",
+    "Surname": "程", "GivenName": "百锻", "DaoTitle": "听铁",
+    "Gender": "Male", "InitAge": 54, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["stubborn", "talent_smith_ear"],
+    "Explain": "记得每把太行旧剑的声音。替人捞剑收钱，捞到自己的那把却又放回了水里。"
+  },
+  {
+    "ID": "lotus_physician", "DisplayName": "不系舟坐堂医师",
+    "Surname": "桑", "GivenName": "白芷", "DaoTitle": "小满",
+    "Gender": "Female", "InitAge": 56, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["compassionate", "talent_new_shoot"],
+    "Explain": "药庐账本上只记来客缺了什么药，不记谁欠了多少。"
+  },
+  {
+    "ID": "lotus_apprentice", "DisplayName": "药庐司火弟子",
+    "Surname": "何", "GivenName": "满仓", "DaoTitle": "一粟",
+    "Gender": "Male", "InitAge": 21, "InitRealmId": "ling_qi_refining",
+    "InitialTraits": ["gluttonous", "talent_pot"],
+    "Explain": "给师父守炉时，总能多匀出一锅过路人的面。"
+  },
+  {
+    "ID": "reed_matron", "DisplayName": "百汊泽护鹤人",
+    "Surname": "白", "GivenName": "汀", "DaoTitle": "衔洲",
+    "Gender": "Female", "InitAge": 41, "InitRealmId": "ling_foundation",
+    "InitialTraits": ["arbitrary", "talent_upright"],
+    "Explain": "父母以水鸟给她取名。她把泽中换羽的鹤巢逐个记在册上，新莲结子前，谁也不许撑船靠近。"
+  },
+  {
+    "ID": "reed_ferryman", "DisplayName": "百汊泽摆渡人",
+    "Surname": "阮", "GivenName": "石生", "DaoTitle": "一篙",
+    "Gender": "Male", "InitAge": 39, "InitRealmId": "wu_copper_skin",
+    "InitialTraits": ["patient", "talent_whisper"],
+    "Explain": "声音太轻，过渡全凭篙声。敲两下接人，敲三下留路给鹤。"
+  },
+  {
+    "ID": "wuxing_teacher", "DisplayName": "五行旧坛讲师",
+    "Surname": "唐", "GivenName": "守中", "DaoTitle": "抱朴",
+    "Gender": "Male", "InitAge": 63, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["humble", "talent_late_bloomer"],
+    "Explain": "四十岁才入门，讲完一遍总肯从头再讲一遍。"
+  },
+  {
+    "ID": "mist_kiln_master", "DisplayName": "妄熠宗沸雪院主",
+    "Surname": "温", "GivenName": "既明", "DaoTitle": "照夜",
+    "Gender": "Female", "InitAge": 48, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["calm", "talent_kitchen_fire"],
+    "Explain": "煮沸一槽雪水恰用一炷香。师弟说她自己就是最好的漏刻。"
+  },
+  {
+    "ID": "mist_kiln_second", "DisplayName": "沸雪院分泉使",
+    "Surname": "黎", "GivenName": "湛", "DaoTitle": "停云",
+    "Gender": "Male", "InitAge": 35, "InitRealmId": "ling_foundation",
+    "InitialTraits": ["impatient", "talent_floating_wood"],
+    "Explain": "负责冷泉，性子却急。常与院主各执一把水瓢，争论哪口泉先开。"
+  },
+  {
+    "ID": "root_matriarch", "DisplayName": "百口榕守谱人",
+    "Surname": "容", "GivenName": "阿青", "DaoTitle": "青荫",
+    "Gender": "Female", "InitAge": 57, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["forgiving", "talent_shallow"],
+    "Explain": "替乡人记谱的金丹修士。她在老榕上添了一块没有姓氏的祖牌，专给那些再也问不出名字的人。"
+  },
+  {
+    "ID": "root_child", "DisplayName": "榕下人家的养子",
+    "Surname": "林", "GivenName": "拾七", "DaoTitle": "结绳",
+    "Gender": "Male", "InitAge": 24, "InitRealmId": "ling_qi_refining",
+    "InitialTraits": ["brave", "talent_porter"],
+    "Explain": "自幼在榕社跟守谱人长大，背篓里装着刻祖牌用的木片。"
+  },
+  {
+    "ID": "last_priest", "DisplayName": "朔漠掌炉人",
+    "Surname": "沙", "GivenName": "不语", "DaoTitle": "听灰",
+    "Gender": "Female", "InitAge": 52, "InitRealmId": "hun_soul_split",
+    "InitialTraits": ["zealous", "talent_bell_ear"],
+    "Explain": "供奉旧神的香火断了，她仍能听出哪只空炉正在风里作响。"
+  },
+  {
+    "ID": "post_keeper", "DisplayName": "关东寄书局掌柜",
+    "Surname": "裴", "GivenName": "寄平", "DaoTitle": "雁迟",
+    "Gender": "Male", "InitAge": 55, "InitRealmId": "hun_telekinesis",
+    "InitialTraits": ["trusting", "talent_hungry_reader"],
+    "Explain": "长城闭锁那年替人收下第一封家书，发信人早已离世，保管费只收了一天。"
+  },
+  {
+    "ID": "beacon_keeper", "DisplayName": "东海灯首",
+    "Surname": "鲍", "GivenName": "见潮", "DaoTitle": "悬灯",
+    "Gender": "Male", "InitAge": 46, "InitRealmId": "ling_foundation",
+    "InitialTraits": ["diligent", "talent_clear_sight"],
+    "Explain": "灯楼向陆的一面也开着窗。船队没回来之前，那一扇窗里总有火。"
+  },
+  {
+    "ID": "desert_glazier", "DisplayName": "拾琉璃的独行客",
+    "Surname": "闻", "GivenName": "照", "DaoTitle": "熔沙",
+    "Gender": "Female", "InitAge": 38, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["eccentric", "talent_duststorm"],
+    "Explain": "带着一张拓有三足乌的薄纸走过沙海。旁人说她在找金乌镜，她只肯收照不出人影的琉璃。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["natural_glass_dunes"]}
+  },
+  {
+    "ID": "cliff_rubber", "DisplayName": "摹崖客",
+    "Surname": "季", "GivenName": "闻笙", "DaoTitle": "反书",
+    "Gender": "Male", "InitAge": 27, "InitRealmId": "hun_perception",
+    "InitialTraits": ["shy", "talent_salary"],
+    "Explain": "念不懂窟中的倒字，索性按笔画长短吹成一支曲子。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["relic_red_cliff"]}
+  },
+  {
+    "ID": "lost_courier", "DisplayName": "找不到归路的老驿卒",
+    "Surname": "安", "GivenName": "行远", "DaoTitle": "迟归",
+    "Gender": "Male", "InitAge": 58, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["patient", "talent_bad_scar"],
+    "Explain": "带着一袋盖过中土官印的回信。旧伤使他无法再背重甲。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["building_letter_house"]}
+  },
+  {
+    "ID": "vein_listener", "DisplayName": "听山客",
+    "Surname": "石", "GivenName": "采音", "DaoTitle": "空谷",
+    "Gender": "Female", "InitAge": 29, "InitRealmId": "hun_telekinesis",
+    "InitialTraits": ["cynical", "talent_mineral"],
+    "Explain": "嫌洗砂炉场太吵，宁肯贴着没有开挖的石壁过一夜。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["natural_mineral_vein", "No:Near(3):building_ore_kiln"]}
+  },
+  {
+    "ID": "blue_robed_teacher", "DisplayName": "茶棚青衫修士",
+    "Surname": "柳", "GivenName": "承薪", "DaoTitle": "明烛",
+    "Gender": "Male", "InitAge": 27, "InitRealmId": "ling_qi_refining",
+    "InitialTraits": ["generous", "talent_kitchen_fire"],
+    "Explain": "茶棚外贴着《灵修招生简章》。金、木、水、火、土五诀都送，旁人问起，最爱拿《玄炎诀》作示范。"
+  },
+  {
+    "ID": "frost_hunt_leader", "DisplayName": "霜岭猎头",
+    "Surname": "梁", "GivenName": "踏雪", "DaoTitle": "辨迹",
+    "Gender": "Female", "InitAge": 44, "InitRealmId": "wu_copper_skin",
+    "InitialTraits": ["brave", "talent_bell_ear"],
+    "Explain": "雪夜带队沿脚印搜山。铜哨响过两声，同行的猎手才会下到背风坡。"
+  },
+  {
+    "ID": "frost_hunt_medic", "DisplayName": "随猎郎中",
+    "Surname": "向", "GivenName": "松针", "DaoTitle": "续伤",
+    "Gender": "Male", "InitAge": 31, "InitRealmId": "ling_qi_refining",
+    "InitialTraits": ["compassionate", "talent_new_shoot"],
+    "Explain": "每次上山都要多背一条毡毯。梁踏雪记下的旧猎道，他都走过。"
+  }
+]

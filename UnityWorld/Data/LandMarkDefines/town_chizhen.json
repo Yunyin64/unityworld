@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_chizhen", "DisplayName": "赤枕崖",
+    "ImagePath": "landmarks/natural_karst_cave.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "照骨书院"],
+    "Explain": "崖上有一部倒着写的长卷，抄书的人要背对石壁，面朝铜镜。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["red_cliff", "hill", "mountain"], "LandMarkConditions": ["Near(8):relic_red_cliff"]}
+  }
+]

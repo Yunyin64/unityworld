@@ -7,7 +7,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique", "Water"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Conflicts": ["talent_ember", "talent_fire_lung", "talent_phoenix", "gift_cinder"],
         "StatModifiers": [
@@ -23,7 +23,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Conflicts": ["root_ice"],
         "StatModifiers": [
@@ -39,7 +39,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Conflicts": ["talent_marrow", "talent_hear_meridians", "root_celestial"],
         "StatModifiers": [
@@ -55,7 +55,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Conflicts": ["talent_mortal", "talent_deep_reserve"],
         "StatModifiers": [
@@ -71,7 +71,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "StatModifiers": [
             { "statId": "TiPo", "type": "flat", "value": 2 },
@@ -86,7 +86,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": { "Rarity": 1 },
         "Conflicts": ["talent_deep_reserve", "talent_shallow", "talent_silence", "root_broken"],
         "StatModifiers": [
@@ -103,7 +103,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "StatModifiers": [
             { "statId": "ExploreActionSpeed", "type": "flat", "value": 25 },
@@ -119,7 +119,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Conflicts": ["talent_frame_p3", "gift_thin"],
         "StatModifiers": [
@@ -136,7 +136,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique", "Water"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Cards": ["card_shui_displace"],
         "StatModifiers": [
@@ -152,7 +152,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Conflicts": ["talent_bad_scar", "talent_phoenix", "talent_rise", "talent_ashes", "talent_tea_break", "talent_scar", "talent_taste"],
         "StatModifiers": [
@@ -168,7 +168,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Conflicts": ["talent_bellows", "talent_gust"],
         "StatModifiers": [
@@ -185,7 +185,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": { "Rarity": 2 },
         "Conflicts": ["talent_map_without_river", "talent_breath_n2", "talent_breath_n3"],
         "StatModifiers": [
@@ -201,7 +201,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Conflicts": ["root_ice", "talent_winter_summer"],
         "Cards": ["card_huo_drain"],
@@ -218,7 +218,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique", "Water"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Conflicts": ["talent_ember", "talent_fire_lung", "gift_cinder"],
         "Cards": ["card_shui_shield"],
@@ -236,7 +236,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique", "Sword"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_jin_slash"],
         "StatModifiers": [
@@ -253,7 +253,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Cards": ["card_mu_heal_wound"],
         "StatModifiers": [
@@ -269,7 +269,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": { "Rarity": 3 },
         "Conflicts": ["gift_thin", "talent_frame_p3"],
         "Cards": ["card_jin_armor"],
@@ -287,7 +287,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique", "Water"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Conflicts": ["root_fire", "talent_ember", "talent_fire_lung", "talent_phoenix", "talent_winter_summer", "gift_cinder"],
         "Cards": ["card_shui_freeze", "card_shui_gift_shed"],
@@ -305,7 +305,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "StatModifiers": [
             { "statId": "ShenShi", "type": "flat", "value": 4 },
@@ -322,7 +322,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique", "Water"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Cards": ["card_huo_gift_mixed"],
         "StatModifiers": [
@@ -342,7 +342,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Cards": ["card_mu_gift_dew"],
         "StatModifiers": [
@@ -359,7 +359,7 @@
         "Category": "physique",
         "ExclusiveGroup": "physique",
         "Tags": ["Physique", "Sword"],
-        "WorldCount": 8,
+        "WorldCount": 800,
         "Numbers": { "Rarity": 4 },
         "Cards": ["card_jin_gift_forge", "card_jin_charge"],
         "StatModifiers": [

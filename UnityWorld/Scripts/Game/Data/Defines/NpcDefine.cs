@@ -59,6 +59,15 @@ namespace UnityWorld.Game.Data
     /// </summary>
     public class NpcDefine:DefineBase
     {
+        /// <summary>独立入世的选址条件。固定成员按所在组织的布局另行安排。</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public InitialPlacement? InitialPlacement { get; set; }
+
+        /// <summary>未指定战斗构筑，可按人物资料直接入世。</summary>
+        [JsonIgnore]
+        public bool IsEmptyLoadout => string.IsNullOrEmpty(MainGongFaId) && InitCardPlacements is { Count: 0 } &&
+            InitGongFa is { Count: 0 } && InitEquip is { Count: 0 } && VitalItemLayout == null;
+
         public string Surname { get; set; } = "";
         public string GivenName { get; set; } = "";
         public string DaoTitle { get; set; } = "";

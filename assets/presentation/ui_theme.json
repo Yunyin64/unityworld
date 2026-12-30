@@ -23,6 +23,23 @@
         "editor": 16
     },
     "tints": {
+        "button.hover": [1.22, 1.31, 1.28, 1],
+        "button.primary": [1.54, 0.83, 0.45, 1],
+        "button.primaryHover": [1.96, 1.07, 0.53, 1],
+        "button.primaryPressed": [1.12, 0.62, 0.34, 1],
+        "button.selected": [0.73, 0.88, 1.12, 1],
+        "button.selectedHover": [0.98, 1.14, 1.43, 1],
+        "button.keyword": [0.43, 0.51, 0.63, 1],
+        "button.delete": [1.29, 0.59, 0.61, 1],
+        "button.silverHot": [1.14, 1.14, 1.14, 1],
+        "button.gold": [1.12, 0.93, 0.73, 1],
+        "button.goldHot": [1.29, 1.08, 0.84, 1],
+        "button.blue": [0.82, 0.96, 1.16, 1],
+        "button.red": [1.16, 0.78, 0.73, 1],
+        "button.dim": [0.73, 0.74, 0.76, 0.63],
+        "button.focus": [1.46, 1.28, 0.93, 1],
+        "badge.penalty": [1.78, 0.78, 0.76, 1],
+        "card.hover": [1.65, 2.03, 2.33, 1],
         "behavior_hover": [
             1.38,
             1.42,
@@ -378,12 +395,65 @@
             0.8941
         ]
     },
+    "buttonCorners": "button_corners",
+    "buttonStyles": {
+        "button_action": {"face": "button_ink", "frame": "button_silver", "padding": [9, 4]},
+        "button_action_hover": {"face": "button_ink_hot", "frame": "button_silver_hot", "padding": [9, 4]},
+        "button_action_pressed": {"face": "button_down", "frame": "button_gold", "padding": [9, 4]},
+        "button_primary": {"face": "button_amber", "frame": "button_gold", "padding": [11, 5]},
+        "button_primary_hover": {"face": "button_amber_hot", "frame": "button_gold_hot", "padding": [11, 5]},
+        "button_primary_pressed": {"face": "button_amber_down", "frame": "button_gold", "padding": [11, 5]},
+        "button_selected": {"face": "button_blue", "frame": "button_steel_blue", "padding": [8, 4]},
+        "button_selected_hover": {"face": "button_blue_hot", "frame": "button_silver_hot", "padding": [8, 4]},
+        "button_keyword": {"face": "button_dark", "frame": "button_silver", "padding": [4, 2]},
+        "button_keyword_selected": {"face": "button_blue", "frame": "button_steel_blue", "padding": [4, 2]},
+        "button_delete": {"face": "button_red", "frame": "button_copper", "padding": [5, 1]},
+        "button_disabled": {"face": "button_locked", "frame": "button_dim", "padding": [9, 4]}
+    },
+    "patches": {
+        "listRow": {"region": [0, 0, 160, 48], "slice": [28, 12]},
+        "reading": {"region": [0, 52, 160, 132], "slice": [40, 36]}
+    },
     "styles": {
+        "button_ink": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0},
+        "button_ink_hot": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0, "tint": "button.hover"},
+        "button_down": {"image": "art/ui/lacquer/button_pressed.png", "slice": 10, "padding": 0},
+        "button_amber": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0, "tint": "button.primary"},
+        "button_amber_hot": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0, "tint": "button.primaryHover"},
+        "button_amber_down": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0, "tint": "button.primaryPressed"},
+        "button_blue": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0, "tint": "button.selected"},
+        "button_blue_hot": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0, "tint": "button.selectedHover"},
+        "button_dark": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0, "tint": "button.keyword"},
+        "button_red": {"image": "art/ui/lacquer/button_face.png", "slice": 10, "padding": 0, "tint": "button.delete"},
+        "button_locked": {"image": "art/ui/lacquer/button_pressed.png", "slice": 10, "padding": 0, "tint": "disabled"},
+        "button_silver": {"image": "art/ui/lacquer/button_frame.png", "slice": 10, "padding": 0},
+        "button_silver_hot": {"image": "art/ui/lacquer/button_frame.png", "slice": 10, "padding": 0, "tint": "button.silverHot"},
+        "button_gold": {"image": "art/ui/lacquer/button_frame.png", "slice": 10, "padding": 0, "tint": "button.gold"},
+        "button_gold_hot": {"image": "art/ui/lacquer/button_frame.png", "slice": 10, "padding": 0, "tint": "button.goldHot"},
+        "button_steel_blue": {"image": "art/ui/lacquer/button_frame.png", "slice": 10, "padding": 0, "tint": "button.blue"},
+        "button_copper": {"image": "art/ui/lacquer/button_frame.png", "slice": 10, "padding": 0, "tint": "button.red"},
+        "button_dim": {"image": "art/ui/lacquer/button_frame.png", "slice": 10, "padding": 0, "tint": "button.dim"},
+        "button_focus": {"image": "art/ui/lacquer/button_frame.png", "slice": 10, "padding": 0, "tint": "button.focus"},
+        "button_corners": {"image": "art/ui/lacquer/button_corners.png", "slice": 0, "padding": 0},
+        "floating": {
+            "image": "art/ui/lacquer/floating.png",
+            "slice": [122, 92],
+            "padding": [20, 16],
+            "expand": 16
+        },
         "window_frame": {
-            "image": "art/ui/lacquer/slab.png",
-            "slice": [40, 35],
+            "surface": "floating",
             "padding": [8, 6],
-            "expand": [3, 36, 3, 3]
+            "expand": [19, 52, 19, 19]
+        },
+        "popup_frame": {
+            "surface": "floating",
+            "padding": [34, 30],
+            "expand": 0
+        },
+        "dialog_inset": {
+            "surface": "clear",
+            "padding": [12, 10]
         },
         "panel": {
             "image": "art/ui/lacquer/slab.png",
@@ -396,17 +466,7 @@
                 6
             ]
         },
-        "folio": {
-            "image": "art/ui/lacquer/document.png",
-            "slice": [
-                40,
-                35
-            ],
-            "padding": [
-                9,
-                7
-            ]
-        },
+        "folio": {"surface": "action", "patch": "reading"},
         "workspace": {
             "image": "art/ui/lacquer/document.png",
             "slice": [
@@ -418,83 +478,14 @@
                 7
             ]
         },
-        "tip": {
-            "image": "art/ui/lacquer/deep.png",
-            "slice": [
-                40,
-                35
-            ],
-            "padding": [
-                10,
-                8
-            ]
-        },
-        "tip_dark": {
-            "image": "art/ui/lacquer/deep.png",
-            "slice": [
-                40,
-                35
-            ],
-            "padding": [
-                10,
-                8
-            ]
-        },
-        "notification": {
-            "image": "art/ui/lacquer/deep.png",
-            "slice": [
-                40,
-                35
-            ],
-            "padding": [
-                10,
-                8
-            ]
-        },
-        "tip_active": {
-            "image": "art/ui/lacquer/selected.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                6,
-                4
-            ]
-        },
-        "contest_won": {
-            "image": "art/ui/lacquer/selected.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                6,
-                4
-            ]
-        },
-        "form_section": {
-            "image": "art/ui/lacquer/section.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                8,
-                3
-            ]
-        },
-        "section": {
-            "image": "art/ui/lacquer/section.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                8,
-                3
-            ]
-        },
+        "tip": {"surface": "floating"},
+        "tip_dark": {"surface": "badge", "padding": [10, 8]},
+        "notification": {"surface": "floating"},
+        "tip_active": {"surface": "badge", "padding": [10, 8], "tint": "card.hover"},
+        "contest_won": {"surface": "selected", "padding": [6, 4]},
+        "form_section": {"surface": "field"},
+        "section": {"surface": "action", "patch": "reading"},
+        "section_selected": {"surface": "selected", "patch": "reading"},
         "form_field": {
             "image": "art/ui/lacquer/tile.png",
             "slice": 6,
@@ -552,28 +543,11 @@
         },
         "action": {
             "image": "art/ui/lacquer/action.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                9,
-                4
-            ],
+            "patch": "listRow",
+            "padding": [28, 12],
             "tint": "action"
         },
-        "action_hover": {
-            "image": "art/ui/lacquer/action.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                9,
-                4
-            ],
-            "tint": "action_hover"
-        },
+        "action_hover": {"surface": "action", "padding": [9, 4], "tint": "action_hover"},
         "action_pressed": {
             "image": "art/ui/lacquer/pressed.png",
             "slice": [
@@ -622,25 +596,11 @@
         },
         "selected": {
             "image": "art/ui/lacquer/selected.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                8,
-                4
-            ]
+            "patch": "listRow",
+            "padding": [28, 12]
         },
         "selected_hover": {
-            "image": "art/ui/lacquer/selected.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                8,
-                4
-            ],
+            "surface": "selected",
             "tint": "selected_hover"
         },
         "disabled": {
@@ -663,50 +623,10 @@
             ],
             "padding": 0
         },
-        "badge": {
-            "image": "art/ui/lacquer/section.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                5,
-                2
-            ]
-        },
-        "calendar": {
-            "image": "art/ui/lacquer/section.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                5,
-                2
-            ]
-        },
-        "identity": {
-            "image": "art/ui/lacquer/section.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                5,
-                2
-            ]
-        },
-        "caption": {
-            "image": "art/ui/lacquer/section.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                5,
-                2
-            ]
-        },
+        "badge": {"image": "art/ui/lacquer/badge.png", "slice": 5, "padding": [8, 3]},
+        "calendar": {"surface": "badge"},
+        "identity": {"surface": "badge"},
+        "caption": {"surface": "badge"},
         "duration": {
             "image": "art/ui/lacquer/band.png",
             "slice": 2,
@@ -716,17 +636,7 @@
             ],
             "tint": "duration"
         },
-        "effect": {
-            "image": "art/ui/lacquer/section.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                14,
-                12
-            ]
-        },
+        "effect": {"surface": "action", "patch": "reading"},
         "loadout_tab": {
             "image": "art/ui/lacquer/band.png",
             "slice": 2,
@@ -857,52 +767,11 @@
             "padding": 0,
             "tint": "recruitment_footer"
         },
-        "trait_tag": {
-            "image": "art/ui/lacquer/tile.png",
-            "slice": 4,
-            "padding": [
-                4,
-                1
-            ]
-        },
-        "penalty_tag": {
-            "image": "art/ui/lacquer/penalty.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                5,
-                1
-            ]
-        },
-        "keyword": {
-            "image": "art/ui/lacquer/tile.png",
-            "slice": 4,
-            "padding": [
-                4,
-                2
-            ]
-        },
-        "keyword_selected": {
-            "image": "art/ui/lacquer/selected.png",
-            "slice": [
-                28,
-                12
-            ],
-            "padding": [
-                4,
-                2
-            ]
-        },
-        "sample": {
-            "image": "art/ui/lacquer/tile.png",
-            "slice": 4,
-            "padding": [
-                5,
-                3
-            ]
-        },
+        "trait_tag": {"surface": "badge", "padding": [4, 1]},
+        "penalty_tag": {"surface": "badge", "padding": [5, 1], "tint": "badge.penalty"},
+        "keyword": {"surface": "badge", "padding": [4, 2]},
+        "keyword_selected": {"surface": "badge", "padding": [4, 2], "tint": "card.hover"},
+        "sample": {"surface": "action", "patch": "reading"},
         "layer_scene": {
             "image": "art/ui/lacquer/veil.png",
             "slice": 0,
@@ -1159,272 +1028,262 @@
             "padding": 0,
             "tint": "ink_world_preview"
         },
-        "story": {
-            "image": "art/ui/lacquer/story.png",
-            "slice": [
-                87,
-                75
-            ],
-            "padding": [
-                15,
-                8
-            ]
-        }
+        "story": {"surface": "floating"}
     },
     "common": {
         "Button": {
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "OptionButton": {
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "MenuButton": {
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "ActionValue": {
             "base_type": "Button",
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "value",
             "fonts/font": "parts/brush"
         },
         "ActionReading": {
             "base_type": "Button",
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "ReturnAction": {
             "base_type": "Button",
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "EditorTool": {
             "base_type": "Button",
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "EditorCanvasButton": {
             "base_type": "Button",
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "DisplayActionHeading": {
             "base_type": "Button",
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "heading"
         },
         "PrimaryButton": {
             "base_type": "Button",
-            "styles/normal": "primary",
-            "styles/hover": "primary_hover",
-            "styles/pressed": "primary_pressed",
-            "styles/hover_pressed": "primary_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_primary",
+            "styles/hover": "button_primary_hover",
+            "styles/pressed": "button_primary_pressed",
+            "styles/hover_pressed": "button_primary_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.gold",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "value"
         },
         "PrimaryActionValue": {
             "base_type": "Button",
-            "styles/normal": "primary",
-            "styles/hover": "primary_hover",
-            "styles/pressed": "primary_pressed",
-            "styles/hover_pressed": "primary_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_primary",
+            "styles/hover": "button_primary_hover",
+            "styles/pressed": "button_primary_pressed",
+            "styles/hover_pressed": "button_primary_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.gold",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "value"
         },
         "DisplayPrimaryActionHeading": {
             "base_type": "Button",
-            "styles/normal": "primary",
-            "styles/hover": "primary_hover",
-            "styles/pressed": "primary_pressed",
-            "styles/hover_pressed": "primary_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_primary",
+            "styles/hover": "button_primary_hover",
+            "styles/pressed": "button_primary_pressed",
+            "styles/hover_pressed": "button_primary_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.gold",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "heading",
             "fonts/font": "parts/brush"
         },
         "SelectedButton": {
             "base_type": "Button",
-            "styles/normal": "selected",
-            "styles/hover": "selected_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "selected_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_selected",
+            "styles/hover": "button_selected_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_selected_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "KeywordButton": {
             "base_type": "Button",
-            "styles/normal": "keyword",
-            "styles/hover": "keyword_selected",
-            "styles/pressed": "keyword_selected",
-            "styles/hover_pressed": "keyword_selected",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_keyword",
+            "styles/hover": "button_keyword_selected",
+            "styles/pressed": "button_keyword_selected",
+            "styles/hover_pressed": "button_keyword_selected",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "small"
         },
         "SelectedKeyword": {
             "base_type": "Button",
-            "styles/normal": "keyword_selected",
-            "styles/hover": "selected_hover",
-            "styles/pressed": "keyword_selected",
-            "styles/hover_pressed": "selected_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_keyword_selected",
+            "styles/hover": "button_selected_hover",
+            "styles/pressed": "button_keyword_selected",
+            "styles/hover_pressed": "button_selected_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "small"
         },
         "DeleteAction": {
             "base_type": "Button",
-            "styles/normal": "penalty_tag",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_delete",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "status.error",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body"
         },
         "TextureButton": {
@@ -1449,13 +1308,22 @@
             "styles/panel": "panel"
         },
         "PopupPanel": {
-            "styles/panel": "panel"
+            "styles/panel": "popup_frame"
+        },
+        "TooltipPanel": {
+            "base_type": "PopupPanel",
+            "styles/panel": "popup_frame"
+        },
+        "TooltipLabel": {
+            "base_type": "Label",
+            "colors/font_color": "text.primary",
+            "font_sizes/font_size": "body"
         },
         "ScrollContainer": {
             "styles/panel": "clear"
         },
         "PopupMenu": {
-            "styles/panel": "tip",
+            "styles/panel": "popup_frame",
             "styles/hover": "selected",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
@@ -1465,6 +1333,14 @@
             "colors/font_color": "text.primary",
             "font_sizes/font_size": "body",
             "constants/line_spacing": 2
+        },
+        "CheckBox": {
+            "colors/font_color": "text.primary",
+            "colors/font_disabled_color": "text.muted"
+        },
+        "CheckButton": {
+            "colors/font_color": "text.primary",
+            "colors/font_disabled_color": "text.muted"
         },
         "RichTextLabel": {
             "colors/default_color": "text.primary",
@@ -1481,6 +1357,8 @@
             "styles/focus": "focus",
             "styles/read_only": "field",
             "colors/font_color": "text.primary",
+            "colors/font_placeholder_color": "text.secondary",
+            "colors/font_uneditable_color": "text.muted",
             "colors/caret_color": "text.gold",
             "colors/selection_color": "select",
             "colors/font_selected_color": "white"
@@ -1490,6 +1368,8 @@
             "styles/focus": "focus",
             "styles/read_only": "field",
             "colors/font_color": "text.primary",
+            "colors/font_placeholder_color": "text.secondary",
+            "colors/font_readonly_color": "text.muted",
             "colors/caret_color": "text.gold",
             "colors/selection_color": "select",
             "colors/font_selected_color": "white"
@@ -1499,6 +1379,8 @@
             "styles/focus": "focus",
             "styles/read_only": "field",
             "colors/font_color": "text.primary",
+            "colors/font_placeholder_color": "text.secondary",
+            "colors/font_readonly_color": "text.muted",
             "colors/caret_color": "text.gold",
             "colors/selection_color": "select",
             "colors/font_selected_color": "white"
@@ -1518,6 +1400,9 @@
             "styles/hovered": "action",
             "styles/focus": "focus",
             "colors/font_color": "text.primary",
+            "colors/title_button_color": "text.secondary",
+            "colors/font_disabled_color": "text.muted",
+            "colors/font_hovered_color": "white",
             "colors/font_selected_color": "white",
             "constants/v_separation": 5
         },
@@ -1528,28 +1413,36 @@
             "styles/hovered": "action",
             "styles/focus": "focus",
             "colors/font_color": "text.primary",
+            "colors/font_hovered_color": "white",
             "colors/font_selected_color": "white",
+            "constants/h_separation": 56,
             "constants/v_separation": 5
         },
         "TabContainer": {
             "styles/panel": "workspace",
-            "styles/tab_selected": "selected",
-            "styles/tab_unselected": "action",
-            "styles/tab_hovered": "action_hover",
-            "styles/tab_disabled": "disabled",
+            "styles/tab_selected": "button_action_pressed",
+            "styles/tab_unselected": "button_action",
+            "styles/tab_hovered": "button_action_hover",
+            "styles/tab_disabled": "button_disabled",
+            "styles/tab_focus": "button_focus",
             "colors/font_selected_color": "text.gold",
-            "colors/font_unselected_color": "text.secondary",
-            "colors/font_hovered_color": "white"
+            "colors/font_unselected_color": "text.primary",
+            "colors/font_hovered_color": "white",
+            "colors/font_disabled_color": "text.muted",
+            "constants/tab_separation": 10
         },
         "TabBar": {
             "styles/panel": "workspace",
-            "styles/tab_selected": "selected",
-            "styles/tab_unselected": "action",
-            "styles/tab_hovered": "action_hover",
-            "styles/tab_disabled": "disabled",
+            "styles/tab_selected": "button_action_pressed",
+            "styles/tab_unselected": "button_action",
+            "styles/tab_hovered": "button_action_hover",
+            "styles/tab_disabled": "button_disabled",
+            "styles/tab_focus": "button_focus",
             "colors/font_selected_color": "text.gold",
-            "colors/font_unselected_color": "text.secondary",
-            "colors/font_hovered_color": "white"
+            "colors/font_unselected_color": "text.primary",
+            "colors/font_hovered_color": "white",
+            "colors/font_disabled_color": "text.muted",
+            "constants/tab_separation": 10
         },
         "HScrollBar": {
             "styles/scroll": "scroll",
@@ -1575,7 +1468,28 @@
             "constants/title_height": 32
         },
         "AcceptDialog": {
-            "styles/panel": "workspace"
+            "styles/panel": "dialog_inset"
+        },
+        "FloatingPanel": {
+            "base_type": "PanelContainer",
+            "styles/panel": "floating"
+        },
+        "FloatingFrame": {
+            "base_type": "Panel",
+            "styles/panel": "floating"
+        },
+        "ReadingPanel": {
+            "base_type": "PanelContainer",
+            "styles/panel": "section"
+        },
+        "ReadingScroll": {
+            "base_type": "ScrollContainer",
+            "styles/panel": "section"
+        },
+        "ReadingLog": {
+            "base_type": "RichTextLabel",
+            "styles/normal": "section",
+            "font_sizes/normal_font_size": "caption"
         },
         "PanelFrame": {
             "base_type": "PanelContainer",
@@ -1611,6 +1525,8 @@
         },
         "SaveSlots": {
             "base_type": "Tree",
+            "constants/inner_item_margin_left": 24,
+            "constants/inner_item_margin_right": 28,
             "constants/v_separation": 12
         },
         "LoadoutTab": {
@@ -1618,11 +1534,11 @@
         },
         "Sample": {
             "base_type": "PanelContainer",
-            "styles/panel": "sample"
+            "styles/panel": "section"
         },
         "CurrentSample": {
             "base_type": "PanelContainer",
-            "styles/panel": "tip_active"
+            "styles/panel": "section_selected"
         },
         "CardDetails": {
             "base_type": "PanelContainer",
@@ -2298,24 +2214,24 @@
         },
         "HomeTool": {
             "base_type": "Button",
-            "styles/normal": "action",
-            "styles/hover": "action_hover",
-            "styles/pressed": "action_pressed",
-            "styles/hover_pressed": "action_hover",
-            "styles/disabled": "disabled",
-            "styles/focus": "focus",
+            "styles/normal": "button_action",
+            "styles/hover": "button_action_hover",
+            "styles/pressed": "button_action_pressed",
+            "styles/hover_pressed": "button_action_hover",
+            "styles/disabled": "button_disabled",
+            "styles/focus": "button_focus",
             "colors/font_color": "text.primary",
             "colors/font_hover_color": "white",
             "colors/font_pressed_color": "text.gold",
             "colors/font_hover_pressed_color": "white",
             "colors/font_focus_color": "white",
-            "colors/font_disabled_color": "muted",
+            "colors/font_disabled_color": "text.muted",
             "font_sizes/font_size": "body",
             "fonts/font": "parts/brush"
         },
         "StorySheet": {
             "base_type": "PanelContainer",
-            "styles/panel": "story"
+            "styles/panel": "floating"
         }
     },
     "profiles": {
@@ -2349,19 +2265,11 @@
                     "font_sizes/font_size": "editor"
                 },
                 "LoadoutTab": {
-                    "styles/tab_unselected": "loadout_tab",
-                    "styles/tab_selected": "loadout_tab_selected",
-                    "styles/tab_hovered": "loadout_tab_hover",
-                    "styles/tab_disabled": "loadout_tab",
-                    "colors/font_unselected_color": "text.primary",
-                    "colors/font_selected_color": "surface.ink",
-                    "colors/font_hovered_color": "white",
-                    "colors/font_disabled_color": "surface.edge",
-                    "font_sizes/font_size": "value"
+                    "font_sizes/font_size": "body"
                 },
                 "CardTag": {
                     "base_type": "PanelContainer",
-                    "styles/panel": "keyword"
+                    "styles/panel": "badge"
                 },
                 "CardDescription": {
                     "base_type": "TextReading",

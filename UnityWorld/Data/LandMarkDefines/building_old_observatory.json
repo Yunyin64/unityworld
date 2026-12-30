@@ -13,9 +13,12 @@
       "Huo": 3,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "人工建筑"
-    ]
+    "Tags": ["星象", "古迹", "人工建筑"],
+    "InitialPlacement": {
+      "PerTileChance": 0.04,
+      "MinSpacing": 12,
+      "TerrainConditions": ["plateau", "hill", "mountain", "alpine_meadow"],
+      "LandMarkConditions": ["Near(2):natural_stone_gate"]
+    }
   }
 ]

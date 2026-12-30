@@ -36,29 +36,22 @@ namespace UnityWorld.Game.Domain
 
             foreach (var mod in CardModifiers)
             {
-                if (string.IsNullOrEmpty(mod.RemoveTriggerId)) continue;
-                if (mod.RemoveTriggerId != eventId) continue;
-
+                if (string.IsNullOrEmpty(mod.RemoveTriggerId) || mod.RemoveTriggerId != eventId) continue;
                 if (mod.ExpirePolicy == ExpirePolicy.TriggerBased)
                 {
                     toRemove.Add(mod);
+                    continue;
                 }
-                else
-                {
-                    var before = mod.CurrentStack;
-                    mod.ReduceStack(1);
-                    if (mod.CurrentStack != before) Scene?.MarkPresentationEffect();
-                    if (mod.IsExpired())
-                    {
-                        toRemove.Add(mod);
-                    }
-                }
+                using var capacity = Scene?.ObserveAmmoCapacity(this);
+                var before = mod.CurrentStack;
+                mod.ReduceStack(1);
+                if (mod.CurrentStack != before) Scene?.MarkPresentationEffect();
+                if (mod.IsExpired()) toRemove.Add(mod);
             }
 
             foreach (var mod in toRemove)
             {
-                UnregisterCardBuffTrigger(mod);
-                CardModifiers.Remove(mod);
+                DetachCardModifier(mod);
                 Scene?.MarkPresentationEffect();
                 Log($"[CardBuff] 触发器移除: {mod.Id} (trigger={eventId})");
             }
@@ -122,42 +115,58 @@ namespace UnityWorld.Game.Domain
             }
         }
 
-        // ══════════════════════════════════════════════════════════
-        //  AddCardBuff
-        // ══════════════════════════════════════════════════════════
+        /// <summary>同一张卡的临时加值按实际点数累积，使用时只移除临时部分。</summary>
+        internal void AddCardStatBuff(string statId, float value, bool untilUse)
+        {
+            string id = $"StatBuff_{statId}_{Id}";
+            if (untilUse) id += "_UntilUse";
+            if (!untilUse || CardModifiers.FirstOrDefault(mod => mod.Id == id) is not { } existing)
+            {
+                AddCardBuff(CardModifier.StatBuff(id, statId, value, untilUse));
+                return;
+            }
 
-        /// <summary>
-        /// 添加 CardModifier。同 Id 已存在时执行叠层逻辑。
-        /// </summary>
+            // 一次加 1 点、另一次加 3 点应合计 4 点，不能按首次加值乘以次数。
+            using var capacity = Scene?.ObserveAmmoCapacity(this);
+            var entry = existing.StatModifiers[0];
+            entry.Value += value;
+            existing.StatModifiers[0] = entry;
+            Scene?.MarkPresentationEffect();
+        }
+
+        /// <summary>添加卡牌修正，同 Id 已存在时叠层。</summary>
         public void AddCardBuff(CardModifier modifier)
         {
             if (modifier == null) return;
             if (modifier.StatModifiers != null)
                 foreach (var stat in modifier.StatModifiers) StageStatValidation.RequireRegisteredStat(stat.StatId, nameof(Card));
 
-            // 查重：同 Id 叠层
-            var existing = CardModifiers.FirstOrDefault(m => m.Id == modifier.Id);
-            if (existing != null)
+            using var capacity = Scene?.ObserveAmmoCapacity(this);
+            if (CardModifiers.FirstOrDefault(m => m.Id == modifier.Id) is { } existing)
             {
                 var before = (existing.CurrentStack, existing.RemainingTime);
                 existing.AddStack(modifier.CurrentStack);
-                if (before != (existing.CurrentStack, existing.RemainingTime) && HasPresentationContribution(existing)) Scene?.MarkPresentationEffect();
+                if (before != (existing.CurrentStack, existing.RemainingTime)) Scene?.MarkCardModifier(existing);
                 Log($"[CardBuff] 叠层: {modifier.Id} (Stack={existing.CurrentStack})");
                 return;
             }
 
             CardModifiers.Add(modifier);
-            if (HasPresentationContribution(modifier)) Scene?.MarkPresentationEffect();
+            Scene?.MarkCardModifier(modifier);
             RegisterCardBuffTrigger(modifier.RemoveTriggerId);
             Log($"[CardBuff] 添加: {modifier.Id} (Stack={modifier.CurrentStack}, Expire={modifier.ExpirePolicy})");
         }
-        /// <summary>判断状态是否有可影响回放的属性贡献</summary>
-        private static bool HasPresentationContribution(CardModifier modifier) => modifier.StatModifiers?.Any(s =>
-            s.Value != 0 || s.Type is ModifierType.Override or ModifierType.ClampMin or ModifierType.ClampMax) == true;
 
         // ══════════════════════════════════════════════════════════
         //  RemoveCardBuff
         // ══════════════════════════════════════════════════════════
+
+        private void DetachCardModifier(CardModifier modifier)
+        {
+            using var capacity = Scene?.ObserveAmmoCapacity(this);
+            UnregisterCardBuffTrigger(modifier);
+            CardModifiers.Remove(modifier);
+        }
 
         /// <summary>
         /// 主动移除指定 Id 的 CardModifier。未找到时静默跳过。
@@ -166,8 +175,7 @@ namespace UnityWorld.Game.Domain
         {
             var modifier = CardModifiers.FirstOrDefault(m => m.Id == id);
             if (modifier == null) return;
-            UnregisterCardBuffTrigger(modifier);
-            CardModifiers.Remove(modifier);
+            DetachCardModifier(modifier);
             Scene?.MarkPresentationEffect();
             Log($"[CardBuff] 移除: {id}");
         }
@@ -195,8 +203,7 @@ namespace UnityWorld.Game.Domain
             var toRemove = CardModifiers.Where(m => m.IsExpired()).ToList();
             foreach (var mod in toRemove)
             {
-                UnregisterCardBuffTrigger(mod);
-                CardModifiers.Remove(mod);
+                DetachCardModifier(mod);
                 Log($"[CardBuff] 过期移除: {mod.Id}");
             }
         }

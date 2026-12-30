@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_wuxia", "DisplayName": "乌峡渡",
+    "ImagePath": "landmarks/cloud_ferry.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "悬渡十二家"],
+    "Explain": "峡底行船，崖顶运货。每到交接时，绳筐里总要先放一只装了水的浅碗。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(5):natural_silver_shoal"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

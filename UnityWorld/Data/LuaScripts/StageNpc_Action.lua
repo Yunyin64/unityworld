@@ -80,6 +80,14 @@ Heal = function(ctx, Domain, HealValue)
     API:Execute("Heal", ctx)
 end
 
+--- 按百分比调整本段伤害，向下取整
+--- @param ctx APIContext
+--- @param Percent number
+ScaleIncomingDamage = function(ctx, Percent)
+    ctx:Set("Percent", tonumber(Percent))
+    API:Execute("ScaleIncomingDamage", ctx)
+end
+
 --- 自伤
 --- @param ctx APIContext
 --- @param Domain NpcDomain
@@ -123,12 +131,14 @@ end
 --- @param Value number
 --- @param ModifierType string
 --- @param SourceId string
-AddStatBuff = function(ctx, Domain, StatId, Value, ModifierType, SourceId)
+--- @param SyncHp boolean
+AddStatBuff = function(ctx, Domain, StatId, Value, ModifierType, SourceId, SyncHp)
     ctx:Set("Domain", Domain)
     ctx:Set("StatId", StatId)
     ctx:Set("Value", tonumber(Value))
     ctx:Set("ModifierType", ModifierType)
     ctx:Set("SourceId", SourceId)
+    ctx:Set("SyncHp", SyncHp)
     API:Execute("AddStatBuff", ctx)
 end
 

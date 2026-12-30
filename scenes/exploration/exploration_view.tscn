@@ -10,10 +10,8 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/CharacterCell.tscn" id="CharacterCell"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/BehaviorCardGroup.tscn" id="BehaviorCardGroup"]
 [ext_resource type="StyleBox" path="res://assets/presentation/ui/avatar.tres" id="SkinPortraitRim"]
-[ext_resource type="StyleBox" path="res://assets/presentation/ui/calendar.tres" id="CalendarArt"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/identity.tres" id="SkinPaper"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/badge.tres" id="HudBadge"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/portrait_clip.tres" id="SkinPortraitMask"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/panel.tres" id="SavePanel"]
 
 [sub_resource type="ButtonGroup" id="Modes"]
 
@@ -61,7 +59,7 @@ offset_top = 39.0
 offset_right = 294.0
 offset_bottom = 116.0
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = ExtResource("SkinPaper")
+theme_override_styles/panel = ExtResource("HudBadge")
 
 [node name="ActorName" type="Label" parent="Hud/IdentityPlate" unique_id=1198799581]
 theme_type_variation = &"DisplayTextHeading"
@@ -127,7 +125,7 @@ offset_top = 24.0
 offset_right = 205.0
 offset_bottom = 76.0
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = ExtResource("CalendarArt")
+theme_override_styles/panel = ExtResource("HudBadge")
 script = ExtResource("Calendar")
 
 [node name="WorldDate" type="Label" parent="Hud/Calendar" unique_id=1701738072]
@@ -147,6 +145,7 @@ text = "这里显示日期和月相文字"
 horizontal_alignment = 1
 
 [node name="Place" type="PanelContainer" parent="Hud" unique_id=809739033]
+theme_type_variation = &"ReadingPanel"
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
@@ -157,7 +156,6 @@ offset_right = 310.0
 offset_bottom = 191.0
 grow_vertical = 2
 mouse_force_pass_scroll_events = false
-theme_override_styles/panel = ExtResource("SkinPaper")
 
 [node name="PlaceScroll" type="ScrollContainer" parent="Hud/Place" unique_id=1561882773]
 unique_name_in_owner = true
@@ -257,6 +255,7 @@ offset_top = -60.0
 offset_right = -20.0
 offset_bottom = -18.0
 mouse_force_pass_scroll_events = false
+theme_override_styles/panel = ExtResource("HudBadge")
 
 [node name="ZoomOut" type="Button" parent="Hud/Controls" unique_id=364392849]
 unique_name_in_owner = true
@@ -344,6 +343,20 @@ offset_right = -20.0
 offset_bottom = 116.0
 text = "保存游戏"
 
+[node name="OpenSectWorld" type="Button" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -140.0
+offset_top = 128.0
+offset_right = -20.0
+offset_bottom = 168.0
+tooltip_text = "查看天下形势、同门与各地人物，保留当前培养。"
+theme_type_variation = &"PrimaryActionValue"
+text = "天下"
+
 [node name="OpenRecruitment" type="Button" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 0
@@ -378,7 +391,6 @@ visible = false
 transient = true
 exclusive = true
 theme = ExtResource("Theme")
-theme_override_styles/panel = ExtResource("SavePanel")
 dialog_hide_on_ok = false
 ok_button_text = "保存"
 cancel_button_text = "取消"

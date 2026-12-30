@@ -27,7 +27,7 @@ namespace UnityWorld.Game.Domain
         public StageNpc GetTarget() => Scene?.GetTarget(this);
 
         /// <summary>按名称累计的计时值</summary>
-        public Dictionary<string, float> Ticks { get; set; } = new();
+        public Ticks Ticks { get; } = new();
 
         /// <summary>校验配装后快照角色属性、背包和装备。校验失败时返回 null。</summary>
         public static StageNpc CreateStageNpc(Npc npc)
@@ -47,7 +47,6 @@ namespace UnityWorld.Game.Domain
             stageNpc.Backpack.Owner = stageNpc;
             stageNpc.initialCardIds.UnionWith(stageNpc.CardData.AllCardIds);
             stageNpc.SnapshotEquipment(npc);
-            stageNpc.Ticks.Add("Main", 0);
             return stageNpc;
         }
 
@@ -61,7 +60,7 @@ namespace UnityWorld.Game.Domain
         public void Tick()
         {
             if (!IsActive) return;
-            Ticks["Main"]++;
+            Ticks.Tick();
             ModifierTick();
             foreach (var card in Field) card.Tick();
         }
@@ -77,8 +76,8 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>
         /// 获取属性最终值（含全场 Modifier OnModifierStat hook 贡献）。
-        /// 局内需要光环/被动效果生效的属性读取使用此方法。
-        /// hook 内部读属性应使用 Stats.Get()（裸值）避免递归。
+        /// 已挂载的光环与普通属性修正一起计入 Stats.Get()。
+        /// Hook 内部可用 Stats.Get() 避免再次触发查询回调。
         /// </summary>
         public override float GetStat(string statId)
         {
@@ -117,12 +116,16 @@ namespace UnityWorld.Game.Domain
         /// <summary>初始化角色局内数值并启动场上卡</summary>
         public void Start()
         {
+            StartFieldCards();
+            InitData();
+        }
+
+        internal void StartFieldCards()
+        {
             foreach (var card in Field)
             {
                 card.Start();
             }
-            // 在场被动先激活，开场时按含光环的上限初始化 HP、MP。
-            InitData();
         }
 
         /// <summary>本场结束时，完成仍在场的卡牌回调并处理离场。</summary>
@@ -144,6 +147,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>清理本场角色和所属卡牌的独立监听。</summary>
         public void Cleanup()
         {
+            ClearAuras();
             foreach (var trigger in triggerRefCounts.Keys)
                 EventMgr.Instance?.RemoveEvent(trigger, GetModifierScope(), modifierTriggerListener);
             triggerRefCounts.Clear();

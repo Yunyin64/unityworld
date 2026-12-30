@@ -123,7 +123,7 @@ namespace UnityWorld.Game.Domain
 
         /// <summary>
         /// 为 NPC 添加并激活功法。
-        /// 固定卡、抽取卡和永久属性修正均按角色来源登记待领或自动发放。
+        /// 固定卡、抽取卡和本册修炼加成均按角色来源登记待领或自动发放。
         /// </summary>
         public void AddCultivation(Npc npc, string defineId, int currentPoint = -1)
         {
@@ -133,7 +133,6 @@ namespace UnityWorld.Game.Domain
             using var learning = new InitialLearning(npc, NpcMgr.Instance.CardSystem.GetWorldData(npc));
             var card = npc.GainCard(defineId);
             var gongfa = GongFaMgr.Instance.InstantiateFromDefine(card.Id, define);
-            learning.Book = gongfa;
             npc.AddGongFa(gongfa);
             // 从 -1 起算，包含阈值为零的节点。
             GrantCardsForRange(npc, gongfa, define, -1, point);
@@ -145,14 +144,12 @@ namespace UnityWorld.Game.Domain
         private sealed class InitialLearning(Npc npc, NpcCardData held) : IDisposable
         {
             private readonly Dictionary<int, int> previous = held.AllCards.ToDictionary(c => c.Id, c => c.GetStack());
-            internal GongFa? Book;
             internal bool Completed;
 
-            /// <summary>初次授法未完成时撤销本次修正和持卡改动。</summary>
+            /// <summary>初次授法未完成时移除新卡，连同本册已学加成一起注销。</summary>
             public void Dispose()
             {
                 if (Completed) return;
-                if (Book != null) GongFaMgr.Instance.Rewards.RollbackInitialModifiers(npc, Book.Id);
                 foreach (var card in held.AllCards.Where(c => !previous.ContainsKey(c.Id)).ToArray())
                     npc.RemoveCard(card);
                 foreach (var card in held.AllCards)
@@ -169,11 +166,8 @@ namespace UnityWorld.Game.Domain
             var slot = npc.GetAllSlots().FirstOrDefault(s => s.DefineId == defineId);
             if (slot == null) return;
 
-            // 通过 Npc 同步索引
-            npc.RemoveGongFa(slot);
-
-            // 从 GongFaMgr 全局表移除
-            GongFaMgr.Instance?.Remove(slot.Id);
+            // 先由持卡流程卸下功法并撤销在场加成，再注销卡和功法实例。
+            npc.RemoveCard(CardMgr.Instance.GetById(slot.Id));
 
             LogMgr.Instance.Dbg("[CultivationMgr] {0} 失去功法 {1}", npc, defineId);
         }

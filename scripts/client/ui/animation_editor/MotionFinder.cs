@@ -32,7 +32,7 @@ internal sealed class MotionFinder
             Environment = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = UiPalette.Get("surface.field"),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = UiPalette.Get("text.secondary"), AmbientLightEnergy = .75f
+                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = UiPalette.Get("animation.ambient"), AmbientLightEnergy = .75f
             }
         });
         Viewport.AddChild(SourceHost);

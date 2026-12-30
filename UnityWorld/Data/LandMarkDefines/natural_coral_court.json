@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "natural_coral_court", "DisplayName": "水下剑林",
+    "ImagePath": "landmarks/natural_stone_gate.png", "IsNatural": true, "IsSingleton": true,
+    "Tags": ["剑冢", "古战场"],
+    "Explain": "沉入湖底的断剑裹满石乳。船从剑尖上划过，舱底能听见金铁轻撞的声音。",
+    "AuraOffset": {"Jin": 4, "Mu": 0, "Shui": 2, "Huo": 0, "Tu": 0}
+  }
+]

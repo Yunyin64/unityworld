@@ -1,4 +1,5 @@
 using UnityWorld.Core;
+using UnityWorld.Game.Data;
 
 namespace UnityWorld.Game.Domain
 {
@@ -22,7 +23,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>检查当前元素能否填入指定或通用费用。</summary>
         public bool CanAcceptMana(ElementType element)
         {
-            if (!HasActiveAbility || CheckPhase(StageCardPhase.InPending) || (HasConsume && ConsumeStack <= 0)
+            if (!HasActiveAbility || IsPending || (HasConsume && ConsumeStack <= 0)
                 || element.Kind == BaseElementType.None || element.Equals(ElementType.Dust)) return false;
             if (NeedsSpecificMana(element)) return true;
             var costs = GetManaCost();
@@ -56,11 +57,12 @@ namespace UnityWorld.Game.Domain
                 SetPhase(ChargePhase);
         }
 
-        /// <summary>背包转移的接收端；无回调，失败不改变本卡状态或源格。</summary>
-        internal bool TryReceiveMana(ElementType element)
+        /// <summary>背包和直接充入共用同一次接收。先提交蓄灵，随后才可能切换到充满阶段。</summary>
+        internal bool TryReceiveMana(ElementType element, BackpackCell? source = null)
         {
             if (!CanAcceptMana(element)) return false;
             assignedMana.Add(element);
+            Scene?.RecordCharge(this, source);
             // 最后一枚触发的新事件尚未编号，恰好在本次待命范围内。
             if (HasEventOpportunity) readyAfterEvent = Scene.LastEventId;
             RefreshChargePhase();
@@ -85,6 +87,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>按充入顺序移除匹配的卡上灵元。返回实际剥离数量。</summary>
         internal int StripAssignedMana(int amount, ElementType element)
         {
+            var before = Scene?.CaptureCharge(assignedMana);
             int removed = 0;
             for (int i = 0; i < assignedMana.Count && removed < amount;)
             {
@@ -98,6 +101,7 @@ namespace UnityWorld.Game.Domain
 
             if (removed > 0)
             {
+                Scene?.RecordCharge(this, before: before);
                 RefreshChargePhase();
                 Scene?.MarkPresentationEffect();
             }

@@ -1,0 +1,8 @@
+[
+  {
+    "ID": "building_lake_archive", "DisplayName": "湖籍阁",
+    "ImagePath": "landmarks/sect_archive.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["大庆", "典籍"],
+    "Explain": "府城存档的船籍用黑墨，渡口点船的簿子用蓝墨。两种墨都写过的那几页总是借不出来。"
+  }
+]

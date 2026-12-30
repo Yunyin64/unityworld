@@ -16,7 +16,6 @@ public partial class TcaEditorView
             .OrderBy(template => template.Name, StringComparer.CurrentCulture).ThenBy(template => template.Id, StringComparer.Ordinal)
             .ToArray();
         var popup = new PopupPanel { Name = "TemplatePicker", Theme = Theme };
-        popup.AddThemeStyleboxOverride("panel", GetThemeStylebox("panel", "Panel"));
         anchor.AddChild(popup);
         popup.PopupHide += popup.QueueFree;
 
@@ -35,9 +34,6 @@ public partial class TcaEditorView
         results.AddThemeColorOverride("font_color", GetThemeColor("font_color", "Label"));
         results.AddThemeColorOverride("font_selected_color", GetThemeColor("font_color", "SelectedButton"));
         results.AddThemeStyleboxOverride("panel", slotStyle);
-        var selection = GetThemeStylebox("normal", "SelectedButton");
-        results.AddThemeStyleboxOverride("selected", selection);
-        results.AddThemeStyleboxOverride("selected_focus", selection);
         body.AddChild(results);
         var empty = FlowText(body, "没有匹配的模板", 15);
 
@@ -102,9 +98,10 @@ public partial class TcaEditorView
         Rect2 button = anchor.GetGlobalRect();
         float below = Math.Max(0, viewport.End.Y - button.End.Y - 4);
         float above = Math.Max(0, button.Position.Y - viewport.Position.Y - 4);
-        int desiredHeight = 78 + 26 * Math.Clamp(candidates.Length, 2, 8);
+        var frame = popup.GetThemeStylebox("panel").GetMinimumSize();
+        int desiredHeight = (int)frame.Y + 66 + 26 * Math.Clamp(candidates.Length, 2, 8);
         bool openAbove = below < desiredHeight && above > below;
-        int width = (int)Math.Min(322, viewport.Size.X);
+        int width = (int)Math.Min(306 + frame.X, viewport.Size.X);
         int height = (int)Math.Min(desiredHeight, openAbove ? above : below);
         int x = (int)Math.Clamp(button.End.X - width, viewport.Position.X, viewport.End.X - width);
         int y = (int)(openAbove ? button.Position.Y - height - 4 : button.End.Y + 4);

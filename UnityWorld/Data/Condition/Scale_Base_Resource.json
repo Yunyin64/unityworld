@@ -1,16 +1,33 @@
 [
   {
     "ID": "scale_resource",
-    "Tca": { "APIType": "Scale", "Weight": 1, "Multiplier": 3 },
+    "Tca": {
+      "APIType": "Scale", "Weight": 1, "Multiplier": 3,
+      "ExcludedParameterCombinations": [
+        { "Resource": "Shield", "Mode": "Missing" }, { "Resource": "Shield", "Mode": "Max" },
+        { "Resource": "QiXue", "Mode": "Missing" }, { "Resource": "QiXue", "Mode": "Max" },
+        { "Resource": "TiPo", "Mode": "Missing" }, { "Resource": "TiPo", "Mode": "Max" },
+        { "Resource": "QiGan", "Mode": "Missing" }, { "Resource": "QiGan", "Mode": "Max" },
+        { "Resource": "ShenShi", "Mode": "Missing" }, { "Resource": "ShenShi", "Mode": "Max" },
+        { "Resource": "AffinityJin", "Mode": "Missing" }, { "Resource": "AffinityJin", "Mode": "Max" },
+        { "Resource": "AffinityMu", "Mode": "Missing" }, { "Resource": "AffinityMu", "Mode": "Max" },
+        { "Resource": "AffinityShui", "Mode": "Missing" }, { "Resource": "AffinityShui", "Mode": "Max" },
+        { "Resource": "AffinityHuo", "Mode": "Missing" }, { "Resource": "AffinityHuo", "Mode": "Max" },
+        { "Resource": "AffinityTu", "Mode": "Missing" }, { "Resource": "AffinityTu", "Mode": "Max" }
+      ]
+    },
     "DisplayName": "按资源数值缩放",
     "Desc": "{Domain}{Mode}{Step}点{Resource}{Limit}则",
-    "Explain": "不足一档的部分舍去。SP 的当前值为场上占用体量，缺失值为剩余体量。",
+    "Explain": "灵盾、基础属性和亲和只取当前值。SP 的当前值为场上占用体量，缺失值为剩余体量。不足一档的部分舍去。",
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"] },
-      { "Name": "Resource", "Type": "String", "Value": ["HP", "MP", "SP"], "Labels": ["HP", "MP", "体量"] },
-      { "Name": "Mode", "Type": "String", "Value": ["Current", "Missing", "Max"], "Labels": ["每有", "每缺失", "上限每有"] },
-      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 5, 10, 20] },
-      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "敌方"], "Weight": [4, 1] },
+      { "Name": "Resource", "Type": "String",
+        "Value": ["HP", "MP", "SP", "Shield", "QiXue", "TiPo", "QiGan", "ShenShi", "AffinityJin", "AffinityMu", "AffinityShui", "AffinityHuo", "AffinityTu"],
+        "Labels": ["HP", "MP", "体量", "灵盾", "气血", "体魄", "气感", "神识", "金亲和", "木亲和", "水亲和", "火亲和", "土亲和"],
+        "Weight": [18, 18, 9, 15, 5, 5, 5, 5, 4, 4, 4, 4, 4] },
+      { "Name": "Mode", "Type": "String", "Value": ["Current", "Missing", "Max"], "Labels": ["每有", "每缺失", "上限每有"], "Weight": [6, 2, 2] },
+      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 5, 10, 20], "Weight": [4, 4, 4, 4, 2, 1] },
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""], "Weight": [1, 1, 1, 1, 1, 1, 24] }
     ],
     "LuaTemplate": "math.min(math.floor(ReadStageResource(ctx, self.m_Owner, \"{Domain}\", \"{Resource}\", \"{Mode}\") / {Step}), {Limit} == 99 and math.huge or {Limit})"
   }

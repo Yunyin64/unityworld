@@ -25,6 +25,14 @@ internal static class UiPalette
 
     internal static int FontSize(string role) => sizes[role];
 
+    // 窗口贴近屏幕时，给实际绘制在控件矩形以外的羽化边留出空间。
+    internal static Rect2 FloatingArea(Control panel, Rect2 bounds)
+    {
+        var frame = (StyleBoxTexture)panel.GetThemeStylebox("panel");
+        return bounds.GrowIndividual(-frame.ExpandMarginLeft, -frame.ExpandMarginTop,
+            -frame.ExpandMarginRight, -frame.ExpandMarginBottom);
+    }
+
     internal static Color Get(string role) => colors[role];
 
     // 已有的稀有度和元素名称表使用字符串，保留相同接口。

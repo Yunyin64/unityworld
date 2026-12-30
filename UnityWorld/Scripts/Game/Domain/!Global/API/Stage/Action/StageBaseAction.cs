@@ -9,6 +9,52 @@ namespace UnityWorld.Game.Domain
     /// </summary>
     public static partial class StageBaseFunc
     {
+        /// <summary>创建尚未指定受益者、也未登记的状态实例。</summary>
+        [APIFunc("CreateAuraModifier", APIType.Action, "创建待组装的光环状态", Scope.StageCard,
+            "Result:StageNpcModifier")]
+        public static APIContext CreateAuraModifier(APIContext ctx)
+        {
+            ctx.Set("Result", StageNpcModifier.CreateDynamic());
+            return ctx;
+        }
+
+        /// <summary>只向传入的状态实例追加属性修正。</summary>
+        [APIFunc("AddModifierStat", APIType.Action, "为指定状态追加属性修正", Scope.StageCard,
+            "Modifier:StageNpcModifier", "StatId:String", "Amount:Float", "ModifierType:String")]
+        public static APIContext AddModifierStat(APIContext ctx)
+        {
+            ctx.Get<StageNpcModifier>("Modifier").StatModifiers.Add(new StatModifierEntry
+            {
+                StatId = ctx.GetStringValue("StatId"),
+                Type = Enum.Parse<ModifierType>(ctx.GetStringValue("ModifierType")),
+                Value = ctx.GetValue<float>("Amount")
+            });
+            return ctx;
+        }
+
+        /// <summary>追加持续数值行为，保留每个行为自己的数值。</summary>
+        [APIFunc("AddModifierEffect", APIType.Action, "为指定状态追加持续数值效果", Scope.StageCard,
+            "Modifier:StageNpcModifier", "BuffId:String", "Amount:Int")]
+        public static APIContext AddModifierEffect(APIContext ctx)
+        {
+            ctx.Get<StageNpcModifier>("Modifier").Effects.Add((ctx.GetStringValue("BuffId"), ctx.GetValue<int>("Amount")));
+            return ctx;
+        }
+
+        /// <summary>向指定受益者提交一枚光环。同目标的独立提交按顺序保留。</summary>
+        [APIFunc("ApplyAuraModifier", APIType.Action, "提交一枚由来源卡维持的状态", Scope.StageCard,
+            "Domain:NpcDomain", "Modifier:StageNpcModifier")]
+        public static APIContext ApplyAuraModifier(APIContext ctx)
+        {
+            var target = APIMgr.Instance.GetTargetNpc(ctx.GetStringValue("Domain"), ctx).SingleOrDefault();
+            if (target?.IsActive != true) return ctx;
+            var modifier = ctx.Get<StageNpcModifier>("Modifier");
+            var submitted = ctx.SubmittedAuras ??= [];
+            modifier.SetAuraSource(ctx.SourceCard, target, submitted.Count(item => item.Owner == target));
+            submitted.Add(modifier);
+            return ctx;
+        }
+
         /// <summary>补充指定卡的弹药，返回实际补充的总发数。</summary>
         [APIFunc("RefillAmmo", APIType.Action, "补充目标卡的弹药", Scope.StageCard,
             "Domain:CardDomain", "Amount:Int")]
@@ -39,21 +85,39 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>选择目标并尝试沿指定方向滑移，统计成功移动的卡牌。</summary>
-        [APIFunc("SlideCard", APIType.Action, "整牌沿固定六向或显式上、下滑到受阻，随机只抽可走的固定方向", Scope.StageCard,
-            "Domain:CardDomain", "Direction:String")]
+        [APIFunc("SlideCard", APIType.Action, "整牌滑移至受阻，外移沿选区共边方向推动。RandomOne 从能走的目标中随机选一张", Scope.StageCard,
+            "Domain:CardDomain", "Direction:String", "?Pick:String")]
         public static APIContext SlideCard(APIContext ctx)
         {
             var direction = StageBackpack.ReadSlideDirection(ctx.GetObject("Direction"));
             var domain = ctx.GetStringValue("Domain");
-            var randomTarget = domain == "TargetRandom";
+            var pickOne = ctx.GetStringValue("Pick", "All") == "RandomOne";
+            var randomTarget = !pickOne && domain == "TargetRandom";
             var candidates = APIMgr.Instance.GetTargetCard(domain switch
             {
                 "TargetRandom" => "TargetAll",
                 "Random" => "All",
                 _ => domain
             }, ctx).Where(card => !card.IsFixed).Distinct().ToArray();
-            // 己方随机只选一次。对手随机沿用逐个尝试，直到有一张真的移得动。
-            if (domain == "Random" && candidates.Length > 0)
+            if (direction == StageCardSlideType.Outward)
+            {
+                var side = ctx.GetStringValue("SelectedDirection");
+                if (domain != "Selected" || side.Length == 0) candidates = [];
+                else if (side != "Adjacent")
+                {
+                    // 同一张牌可与来源在多侧共边。指定方位只沿原选区方向推，受阻时不改向。
+                    direction = StageBackpack.ReadSlideDirection(side);
+                    candidates = candidates.Intersect(APIDomainFunc.GetDirectionalCards(ctx.SourceCard, side, "Any")).ToArray();
+                }
+            }
+            if (pickOne)
+            {
+                // 先按牌抽选，再由该牌在可走的方向中抽选。多处共边不增加被抽中的机会。
+                var movable = candidates.Where(card => card.Owner.Backpack.TrySlide(card, direction, ctx.Caster,
+                    ctx.SourceCard, checkOnly: true)).OrderBy(card => card.Id).ToArray();
+                candidates = movable.Length <= 1 ? movable : [movable[ctx.Caster.Scene.RandomIndex(movable.Length)]];
+            }
+            else if (domain == "Random" && candidates.Length > 0)
             {
                 Array.Sort(candidates, (left, right) => left.Id.CompareTo(right.Id));
                 candidates = [candidates[ctx.Caster.Scene.Soul.Random(0, candidates.Length)]];
@@ -173,8 +237,8 @@ namespace UnityWorld.Game.Domain
 
         // ── 轻量属性修正类 ──────────────────────────────────────
 
-        /// <summary>给目标添加永久属性修正。参数：Domain(NpcDomain), StatId(String), Value(Float), ModifierType(String), SourceId(String)</summary>
-        [APIFunc("AddStatBuff", APIType.Action, "给目标添加永久属性修正", Scope.StageNpc, "Domain:NpcDomain", "StatId:String", "Value:Float", "ModifierType:String", "SourceId:String")]
+        /// <summary>给目标添加本场属性修正，可让当前 HP 随上限的实际增量一起增长。</summary>
+        [APIFunc("AddStatBuff", APIType.Action, "给目标添加永久属性修正", Scope.StageNpc, "Domain:NpcDomain", "StatId:String", "Value:Float", "ModifierType:String", "SourceId:String", "SyncHp:Bool")]
         public static APIContext AddStatBuff(APIContext ctx)
         {
             var caster = ctx.Caster;
@@ -195,9 +259,13 @@ namespace UnityWorld.Game.Domain
 
             if (string.IsNullOrEmpty(statId)) return ctx;
 
+            bool syncHp = ctx.GetValue("SyncHp", false);
             foreach (var npc in ctx.NpcTargets)
             {
+                int before = syncHp ? npc.GetHpMax() : 0;
                 npc.AddStatBuff(statId, value, type, string.IsNullOrEmpty(sourceId) ? null : sourceId);
+                // 同步增长保留原有的缺血量，不受治疗加成影响，也不派发 OnHeal。
+                if (syncHp) npc.RecoverHP(npc.GetHpMax() - before);
             }
             return ctx;
         }

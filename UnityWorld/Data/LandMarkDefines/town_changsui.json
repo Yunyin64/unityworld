@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_changsui", "DisplayName": "长穗坳",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "回春社仓"],
+    "Explain": "社仓横梁上垂着一把又一把谷穗，旱年短，丰年长。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+  }
+]

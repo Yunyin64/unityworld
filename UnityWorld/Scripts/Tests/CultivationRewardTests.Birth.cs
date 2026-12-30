@@ -134,13 +134,15 @@ internal static partial class CultivationRewardTests
             var wheelBook = actor.GetAllSlots().Single();
             var rewards = wheelBook.GetRewards()!;
             if (source == NpcAssemblySource.Template)
-                Check(!rewards.Nodes.Any(), "试战模板不补领属性");
+                Check(!rewards.Nodes.Any() && wheelBook.GetStatModifiers().Count == 0, "试战模板不按进度补领属性");
             else if (source == NpcAssemblySource.Player)
-                Check(rewards.IsPending(1) && rewards.GetCandidates(1).Count == 0, "玩家属性节点只登记待领");
+                Check(rewards.IsPending(1) && rewards.GetCandidates(1).Count == 0 &&
+                    wheelBook.GetStatModifiers().Count == 0, "玩家属性节点只登记待领");
             else
                 Check(rewards.GetSelected(1) == $"gongfa:{wheelBook.Id}:1" && rewards.GetGrantedCardId(1) == null &&
-                    actor.GetBaseManaDraw() == StatDefineMgr.Instance.Get("ManaDrawCost").DefaultValue + 1,
-                    "自动 NPC 出生领取永久修正，不生成虚拟卡牌");
+                    wheelBook.GetStatModifiers().SequenceEqual(wheel.Points[1].StatModifiers) &&
+                    actor.GetBaseManaDraw() == StatDefineMgr.Instance.Get("ManaDrawCost").DefaultValue,
+                    "自动 NPC 出生把加成领到功法卡，未装备时不增抽灵，不生成虚拟卡牌");
             manager.Remove(actor.Id);
         }
         var trait = TraitDefineMgr.Instance.Get("brave");

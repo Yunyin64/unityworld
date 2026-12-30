@@ -1,0 +1,15 @@
+[
+  {
+    "ID": "building_tide_beacon", "DisplayName": "照潮灯楼",
+    "ImagePath": "landmarks/building_old_observatory.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["东海", "航路"],
+    "Explain": "灯芯拧自鲸油浸过的苎麻。旧海图在鲸骨礁以东只画了几座岛，纸边挤着两个小字，帝国。",
+    "InitialPlacement": {
+      "MinCount": 3,
+      "MaxCount": 3,
+      "MinSpacing": 32,
+      "LandMarkConditions": ["Near(15):natural_whale_fall"],
+      "TagConditions": ["No:水系", "No:世界边界"]
+    }
+  }
+]

@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "fixed_west_wall", "DisplayName": "西界长城", "Width": 5, "Height": 10,
+    "SchemaVersion": 2, "ID": "fixed_west_wall", "DisplayName": "绝界长城", "Width": 5, "Height": 10,
     "ForcedPositions": [
       {"Col": 0, "Row": 0}, {"Col": 0, "Row": 10}, {"Col": 0, "Row": 20}, {"Col": 0, "Row": 30}, {"Col": 0, "Row": 40},
       {"Col": 0, "Row": 50}, {"Col": 0, "Row": 60}, {"Col": 0, "Row": 70}, {"Col": 0, "Row": 80}, {"Col": 0, "Row": 90},
@@ -10,6 +10,7 @@
     ],
     "FixedEnvironment": {"Elevation": 0.75, "Moisture": 0.25, "Temperature": 0.5}, "BlendFixedEnvironment": true,
     "AllowEnvironmentCliff": true, "FixedVariation": {"Elevation": 0.055, "Moisture": 0.04, "Temperature": 0.035},
+    "Description": "三处旧关门仍在城墙上，驿舍沿东侧陆地分布。长城全线闭锁。",
     "TerrainLayout": {
       "0,0": "great_wall", "1,0": "great_wall", "2,0": "great_wall", "3,0": "great_wall", "4,0": "great_wall",
       "0,1": "great_wall", "1,1": "great_wall", "2,1": "great_wall", "3,1": "great_wall", "4,1": "great_wall",
@@ -22,6 +23,6 @@
       "-4,8": "great_wall", "-3,8": "great_wall", "-2,8": "great_wall", "-1,8": "great_wall", "0,8": "great_wall",
       "-4,9": "great_wall", "-3,9": "great_wall", "-2,9": "great_wall", "-1,9": "great_wall", "0,9": "great_wall"
     },
-    "LandMarkLayout": {}, "SpawnWeight": 0, "MaxCount": 0, "MinSpacing": 999, "Tags": ["开发样例", "固定地区"]
+    "AllowInitialLandMarks": false, "LandMarkLayout": {}, "SpawnWeight": 0, "MaxCount": 0, "MinSpacing": 999, "Tags": ["固定地区", "西境", "封关"]
   }
 ]

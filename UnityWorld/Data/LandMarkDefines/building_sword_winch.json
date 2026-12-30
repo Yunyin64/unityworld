@@ -1,0 +1,8 @@
+[
+  {
+    "ID": "building_sword_winch", "DisplayName": "捞剑坞",
+    "ImagePath": "landmarks/sword_practice_ground.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["剑冢", "水工"],
+    "Explain": "岸上三架辘轳，一架起网，一架绞锚，正中那架专捞湖里的断剑。"
+  }
+]

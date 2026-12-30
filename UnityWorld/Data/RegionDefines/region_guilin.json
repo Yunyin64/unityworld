@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_guilin",
-    "DisplayName": "桂地峰林样例",
+    "DisplayName": "千窗峰林",
     "MinCount": 0,
     "MaxCount": -1,
     "SpawnWeight": 5,
     "MinSpacing": 11,
     "Width": 9,
     "Height": 9,
+    "Description": "地下的河隔着几座峰才能再见天日。采药人以藤索作桥，桥下的水声一到夜里就分外清楚。",
     "TerrainLayout": {
       "3,-4": "bamboo_forest",
       "4,-4": "bamboo_forest",
@@ -46,7 +47,9 @@
       "0,4": "bamboo_forest"
     },
     "LandMarkLayout": {
-      "0,0": "natural_karst_cave"
+      "0,0": "natural_karst_cave",
+      "1,0": "building_cliff_stair",
+      "-1,1": "spirit_waterfall"
     },
     "ExtraTerrainIds": [],
     "AuraProfile": {
@@ -56,21 +59,18 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["峰林", "暗河"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0,
         "Max": 1
       },
       "Moisture": {
-        "Min": 0,
+        "Min": 0.4,
         "Max": 1
       },
       "Temperature": {
-        "Min": 0,
+        "Min": 0.42,
         "Max": 1
       },
       "PreferredElevation": 0.56,
@@ -84,11 +84,11 @@
         "Max": 1
       },
       "Moisture": {
-        "Min": 0,
+        "Min": 0.4,
         "Max": 1
       },
       "Temperature": {
-        "Min": 0,
+        "Min": 0.42,
         "Max": 1
       },
       "PreferredElevation": 0.56,

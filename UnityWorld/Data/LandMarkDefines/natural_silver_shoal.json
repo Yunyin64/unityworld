@@ -1,0 +1,10 @@
+[
+  {
+    "ID": "natural_silver_shoal", "DisplayName": "白鳞滩",
+    "ImagePath": "landmarks/spirit_waterfall.png", "IsNatural": true, "IsSingleton": false,
+    "Tags": ["水系", "浅滩"],
+    "Explain": "卵石如鱼鳞。渡户沿着缓水一侧钉桩，涨水时整片石滩都藏在水下。",
+    "AuraOffset": {"Jin": 0.5, "Mu": 0, "Shui": 1, "Huo": 0, "Tu": 0},
+    "InitialPlacement": {"MinCount": 26, "MaxCount": 38, "MinSpacing": 8, "TerrainConditions": ["river"]}
+  }
+]

@@ -47,8 +47,8 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>从己方场上选择一张符合条件的牌并召回候补。</summary>
-        [APIFunc("Recall", APIType.Action, "按本卡、事件来源、六向共边或随机召回一张符合条件的己方场上牌", Scope.StageCard,
-            "Selection:String", "Keyword:String", "?RecallSourceCard:StageCard")]
+        [APIFunc("Recall", APIType.Action, "按本卡、事件来源、六向共边、选区或随机召回一张符合条件的己方场上牌", Scope.StageCard,
+            "Selection:CardDomain", "Keyword:String", "?RecallSourceCard:StageCard")]
         public static APIContext Recall(APIContext ctx)
         {
             ctx.Set("Recalled", false);
@@ -65,6 +65,7 @@ namespace UnityWorld.Game.Domain
             {
                 "Self" when sourceCard != null => [sourceCard],
                 "EventSource" when ctx.EventSourceCard is { } eventCard => [eventCard],
+                "Selected" => APIMgr.Instance.GetTargetCard("Selected", ctx),
                 "Random" => owner.GetField(),
                 _ when ReferenceEquals(sourceCard?.Owner, owner) &&
                     StageBackpack.FixedDirections.Contains(StageBackpack.ReadSlideDirection(selection)) =>

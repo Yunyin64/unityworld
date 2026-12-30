@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_baishao", "DisplayName": "白芍坡",
+    "ImagePath": "landmarks/spirit_herb_garden.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "三更药契"],
+    "Explain": "坡上的药田齐齐空出一垄，传说是荒年里埋下的第一张药契。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(4):spirit_herb_garden"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

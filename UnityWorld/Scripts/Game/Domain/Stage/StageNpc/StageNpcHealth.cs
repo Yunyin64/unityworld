@@ -37,8 +37,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>增加正数生命值并标记回放效果</summary>
         public void RecoverHP(int amount)
         {
-            if(amount <= 0) return;
-            Hp += amount;
+            if (amount <= 0) return;
+            SetHP(Hp + amount);
             Scene?.MarkPresentationEffect();
         }
         /// <summary>从定义创建完整伤势卡并排队加入局内</summary>

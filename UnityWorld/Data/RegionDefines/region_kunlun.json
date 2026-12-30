@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_kunlun",
-    "DisplayName": "昆仑雪山样例",
+    "DisplayName": "昆仑雪脊",
     "MinCount": 0,
     "MaxCount": -1,
     "SpawnWeight": 5,
     "MinSpacing": 13,
     "Width": 11,
     "Height": 11,
+    "Description": "冰泉从背风处钻出来，绕过石阙便跌下山崖。草甸上的人家听见瀑声，才知道雪开始化了。",
     "TerrainLayout": {
       "5,-5": "alpine_meadow",
       "0,-4": "alpine_meadow",
@@ -82,7 +83,9 @@
       "-4,5": "alpine_meadow"
     },
     "LandMarkLayout": {
-      "0,0": "natural_snow_spring"
+      "0,0": "natural_snow_spring",
+      "-2,2": "spirit_waterfall",
+      "0,2": "natural_stone_gate"
     },
     "ExtraTerrainIds": [],
     "AuraProfile": {
@@ -92,10 +95,7 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["雪岭", "寒泉"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0.26,

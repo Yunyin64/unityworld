@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_qilian",
-    "DisplayName": "祁连荒山样例",
+    "DisplayName": "祁连铜山",
     "MinCount": 1,
-    "MaxCount": -1,
+    "MaxCount": 12,
     "SpawnWeight": 5,
     "MinSpacing": 11,
     "Width": 9,
     "Height": 9,
+    "Description": "一边是出矿的山口，一边是废弃的旧炉。如今洗矿的人把新炉移近泉口，旧炉里倒住进了读阵图的魂修。",
     "TerrainLayout": {
       "0,-4": "gobi",
       "1,-4": "gobi",
@@ -50,7 +51,9 @@
     },
     "LandMarkLayout": {
       "0,0": "natural_mineral_vein",
-      "-1,2": "cloud_spirit_spring"
+      "-1,2": "cloud_spirit_spring",
+      "1,-1": "building_ore_kiln",
+      "-2,0": "relic_cold_forge"
     },
     "ExtraTerrainIds": [],
     "AuraProfile": {
@@ -60,10 +63,7 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["荒山", "矿脉"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0.26,

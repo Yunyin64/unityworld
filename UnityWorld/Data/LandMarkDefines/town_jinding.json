@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_jinding", "DisplayName": "金钉碛",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "金钉镖盟"],
+    "Explain": "驼队把断掉的金属钉打进路边的石头。落日时，碎光能把人一路领回营地。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["gobi", "desert", "dry_valley", "oasis", "barren_mountain"], "LandMarkConditions": ["No:Near(17):natural_glass_dunes"]}
+  }
+]

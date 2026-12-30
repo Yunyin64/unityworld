@@ -167,13 +167,6 @@ public sealed class MapCatalog
         }
         void References<T>(string path, IEnumerable<string> ids, Dictionary<string, T> dict)
         { foreach (var id in ids) if (string.IsNullOrWhiteSpace(id) || !dict.ContainsKey(id)) Error(path, $"unknown ID '{id}'"); }
-        void Positions(string path, List<OffsetPointDefine> positions)
-        {
-            var seen = new HashSet<(int, int)>();
-            foreach (var point in positions)
-                if (point == null || point.Col < 0 || point.Col >= 200 || point.Row < 0 || point.Row >= 200 || !seen.Add((point.Col, point.Row)))
-                    Error(path, "invalid or duplicate forced position");
-        }
         if (Tiles.Count == 0 || Regions.Count == 0 || LandMarks.Count == 0 || Modifiers.Count == 0)
             Error("MapCatalog", "all four definition collections are required");
         foreach (var (id, tile) in Tiles)
@@ -195,7 +188,6 @@ public sealed class MapCatalog
             Aura("TileModifierDefines/" + id + ".AuraData", modifier.AuraData);
             if (!float.IsFinite(modifier.Duration) || (modifier.Duration != -1 && modifier.Duration <= 0)) Error("TileModifierDefines/" + id, "Duration must be -1 or positive");
         }
-        var terrainTags = Tiles.Values.SelectMany(tile => tile.Tags).ToHashSet(StringComparer.Ordinal);
         foreach (var (id, landmark) in LandMarks)
         {
             var p = "LandMarkDefines/" + id;
@@ -206,30 +198,7 @@ public sealed class MapCatalog
                 Error(p + ".DrawType", $"unknown draw type '{landmark.DrawType}'");
             Aura(p + ".AuraOffset", landmark.AuraOffset);
             References(p + ".ModifierDefineIds", landmark.ModifierDefineIds, Modifiers);
-            if (landmark.InitialPlacement is not { } placement) continue;
-            var sitePath = p + ".InitialPlacement";
-            Positions(sitePath + ".ForcedPositions", placement.ForcedPositions);
-            if (placement.PerTileChance is double chance) Finite(sitePath + ".PerTileChance", chance, 0, 1);
-            if (placement.MinCount is < 0 || placement.MaxCount is < 0 || placement.NeedCount is < 0 || placement.MinSpacing < 0)
-                Error(sitePath, "counts and spacing must be nonnegative");
-            if (placement.MinCount > placement.MaxCount) Error(sitePath + ".MinCount", "exceeds MaxCount");
-            if (placement.NeedCount > placement.MaxCount) Error(sitePath + ".NeedCount", "exceeds MaxCount");
-            if (landmark.IsSingleton && (placement.NeedCount is > 1 || placement.ForcedPositions.Count > 1))
-                Error(sitePath, "singleton cannot guarantee or reserve more than one instance");
-            References(sitePath + ".TerrainConditions", placement.TerrainConditions.Select(WithoutExclusion), Tiles);
-            foreach (var tag in placement.TagConditions.Select(WithoutExclusion))
-                if (string.IsNullOrWhiteSpace(tag) || !terrainTags.Contains(tag))
-                    Error(sitePath + ".TagConditions", $"unknown Tile tag '{tag}'");
-            foreach (var condition in placement.LandMarkConditions)
-            {
-                try
-                {
-                    string target = WorldMapGenerator.ParseLandmarkCondition(condition).Id;
-                    if (!LandMarks.ContainsKey(target) || target == id)
-                        Error(sitePath + ".LandMarkConditions", $"unknown or self-referencing landmark '{target}'");
-                }
-                catch (InvalidDataException ex) { Error(sitePath + ".LandMarkConditions", ex.Message); }
-            }
+            ValidatePlacement(p, landmark.InitialPlacement, Error, landmark);
         }
         if (errors.Count == 0)
         {
@@ -239,7 +208,7 @@ public sealed class MapCatalog
         foreach (var (id, region) in Regions)
         {
             var p = "RegionDefines/" + id;
-            Positions(p + ".ForcedPositions", region.ForcedPositions);
+            Positions(p + ".ForcedPositions", region.ForcedPositions, Error);
             if (region.ForcedPositions.Count > 0)
             {
                 var environment = region.FixedEnvironment;
@@ -288,6 +257,10 @@ public sealed class MapCatalog
             void Footprint(string field, int q, int r)
             { if (!region.TerrainLayout.ContainsKey((q, r))) Error(p + "." + field, $"({q},{r}) outside actual footprint"); }
             foreach (var pair in region.LandMarkLayout) Footprint("LandMarkLayout", pair.Key.dq, pair.Key.dr);
+            if (region.SectLayout != null)
+                foreach (var (q, r) in region.SectLayout.Keys) Footprint("SectLayout", q, r);
+            if (region.NpcLayout != null)
+                foreach (var (q, r) in region.NpcLayout.Keys) Footprint("NpcLayout", q, r);
             if (region.AdditionalLandMarks is { } additionalLandMarks)
             {
                 var seen = new HashSet<(int Q, int R, string Id)>(region.LandMarkLayout.Select(pair => (pair.Key.dq, pair.Key.dr, pair.Value)));
@@ -399,6 +372,46 @@ public sealed class MapCatalog
             }
         }
         if (errors.Count > 0) throw new InvalidDataException("Map validation failed:\n" + string.Join("\n", errors));
+    }
+
+    private static void Positions(string path, List<OffsetPointDefine> positions, Action<string, string> error)
+    {
+        var seen = new HashSet<(int, int)>();
+        foreach (var point in positions)
+            if (point == null || point.Col < 0 || point.Col >= 200 || point.Row < 0 || point.Row >= 200 || !seen.Add((point.Col, point.Row)))
+                error(path, "invalid or duplicate forced position");
+    }
+
+    internal void ValidatePlacement(string path, InitialPlacement? placement, Action<string, string> error,
+        LandMarkDefine? landmark = null)
+    {
+        if (placement == null) return;
+        var sitePath = path + ".InitialPlacement";
+        Positions(sitePath + ".ForcedPositions", placement.ForcedPositions, error);
+        if (placement.PerTileChance is double chance && (!double.IsFinite(chance) || chance < 0 || chance > 1))
+            error(sitePath + ".PerTileChance", "expected a probability in [0,1]");
+        if (placement.MinCount is < 0 || placement.MaxCount is < 0 || placement.NeedCount is < 0 || placement.MinSpacing < 0)
+            error(sitePath, "counts and spacing must be nonnegative");
+        if (placement.MinCount > placement.MaxCount) error(sitePath + ".MinCount", "exceeds MaxCount");
+        if (placement.NeedCount > placement.MaxCount) error(sitePath + ".NeedCount", "exceeds MaxCount");
+        if (landmark?.IsSingleton == true && (placement.NeedCount is > 1 || placement.ForcedPositions.Count > 1))
+            error(sitePath, "singleton cannot guarantee or reserve more than one instance");
+        foreach (var type in placement.TerrainConditions.Select(WithoutExclusion))
+            if (string.IsNullOrWhiteSpace(type) || !Tiles.ContainsKey(type))
+                error(sitePath + ".TerrainConditions", $"unknown ID '{type}'");
+        foreach (var tag in placement.TagConditions.Select(WithoutExclusion))
+            if (string.IsNullOrWhiteSpace(tag) || !Tiles.Values.Any(tile => tile.Tags.Contains(tag)))
+                error(sitePath + ".TagConditions", $"unknown Tile tag '{tag}'");
+        foreach (var condition in placement.LandMarkConditions)
+        {
+            try
+            {
+                string target = WorldMapGenerator.ParseLandmarkCondition(condition).Id;
+                if (!LandMarks.ContainsKey(target) || target == landmark?.ID)
+                    error(sitePath + ".LandMarkConditions", $"unknown or self-referencing landmark '{target}'");
+            }
+            catch (InvalidDataException ex) { error(sitePath + ".LandMarkConditions", ex.Message); }
+        }
     }
 
     private static string WithoutExclusion(string value) =>

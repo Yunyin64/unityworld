@@ -113,7 +113,11 @@ internal sealed class PresentationStateChecks
                         case StageCardChange<bool> freeze: Equal(npc.Id, field, freeze.Before, target.IsFrozen); break;
                         case StageCardChange<int?> count:
                             Equal(npc.Id, field, count.Before, update.Field switch
-                            { "ApplyCount" => target.ApplyCount, "CurrentAmount" => target.AmmoRemaining, _ => target.AmmoCapacity });
+                            {
+                                "ApplyCount" => target.ApplyCount, "Stack" => target.Stack,
+                                "CurrentAmount" => target.AmmoRemaining, "AmmoCapacity" => target.AmmoCapacity,
+                                _ => throw Difference(npc.Id, field, "已知字段", count)
+                            });
                             break;
                         case StageCardChange<IReadOnlyList<string>> elements:
                             Equal(npc.Id, field, elements.Before, target.AssignedElements);

@@ -190,9 +190,18 @@ namespace UnityWorld.Game.Domain
         /// 候选配装通过校验后才提交。配装不合法时返回 null。
         /// </summary>
         public Npc Assemble(NpcDefine define, Dictionary<string, string>? appearance = null)
+            => AssembleTemplate(define, appearance, register: false);
+
+        /// <summary>指定人物按模板原有身份入世，落点由创世流程安排。</summary>
+        internal Npc BirthFixed(NpcDefine define) => AssembleTemplate(define, null, register: true);
+
+        private Npc AssembleTemplate(NpcDefine define, Dictionary<string, string>? appearance, bool register)
         {
-            var cultivation = CultivationDefineMgr.Instance.Get(define.MainGongFaId);
-            var templateSpace = ResolveTemplateSpace(define, cultivation, CardDefineMgr.Instance.Get, ShapeDefineMgr.Instance.Get);
+            // 仅创世允许完全空的配装。已指定的功法、装备和摆位仍按试战模板完整校验。
+            bool empty = define.IsEmptyLoadout;
+            if (empty && !register) return null;
+            var templateSpace = empty ? new NpcBackpackData() : ResolveTemplateSpace(define,
+                CultivationDefineMgr.Instance.Get(define.MainGongFaId), CardDefineMgr.Instance.Get, ShapeDefineMgr.Instance.Get);
             var ctx = NpcDefineMgr.ToBirthContext(define);
             // 试战的冻结选择只覆盖本次装配，无需改写正式模板。
             if (appearance != null) ctx.Set("Appearance", appearance);
@@ -201,17 +210,19 @@ namespace UnityWorld.Game.Domain
             var candidateCards = new NpcCardData();
             using var assembly = new NpcAssembly(this, npc, candidateCards);
             InitializeSystems(ctx);
-            AssembleTemplateBackpack(npc, define, candidateCards, templateSpace);
+            if (!empty) AssembleTemplateBackpack(npc, define, candidateCards, templateSpace);
             TraitSystem.OnEntityBorn(ctx);
-            if (!CultivationSystem.SyncPracticePath(npc, templateSpace.Path)) return null;
+            if (!empty && !CultivationSystem.SyncPracticePath(npc, templateSpace.Path)) return null;
 
             // 初始持卡和特质授卡只加入持有列表，不改变模板的初始位置与上场顺序。
             foreach (var card in CardSystem.GetData(npc.Id).AllCards)
                 CardSystem.GainCard(candidateCards, card);
-            if (!ValidationMgr.Instance!.Backpack.ValidateLoadout(npc, templateSpace, candidateCards).Success) return null;
+            if (!ValidationMgr.Instance!.Backpack.ValidateLoadout(npc, templateSpace, candidateCards, allowEmpty: empty).Success)
+                return null;
 
             candidateCards.EquippedFaBao = NpcSystemBackpack.ResolveEquipment(templateSpace, candidateCards);
             BackpackSystem.Commit(npc, candidateCards, templateSpace);
+            if (register) base.Add(npc.Id, npc);
             return assembly.Complete();
         }
 
@@ -368,6 +379,8 @@ namespace UnityWorld.Game.Domain
             // 正常注销和失败装配共用清理，不再只删除实体字典中的壳。
             var removed = knownNpc ?? GetById(id);
             bool hadData = removed != null || BioSystem.Contains(id) || PositionSystem.Contains(id);
+            // 世界逆序关闭时组织已释放。普通注销只清理名册中的引用。
+            if (removed != null) SectMgr.Instance?.MemberSystem.RemoveNpc(id);
             if (TrainMgr.Instance?.GetByNpcId(id) is { } train)
                 TrainMgr.Instance.RemoveTrain(train.Id);
             StorySystem.Unregister(id);

@@ -1,0 +1,125 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/client/ui/sect/SectInspector.cs" id="Inspector"]
+[ext_resource type="Script" path="res://scripts/client/ui/templates/TemplateSpinePreview.cs" id="Actor"]
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/badge.tres" id="Seal"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/field.tres" id="Frame"]
+
+[node name="SectInspector" type="PanelContainer"]
+custom_minimum_size = Vector2(280, 0)
+offset_right = 330.0
+offset_bottom = 800.0
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+theme = ExtResource("Theme")
+script = ExtResource("Inspector")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_bottom = 9
+
+[node name="Column" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Kind" type="Label" parent="Margin/Column/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PositiveCaption"
+theme_override_styles/normal = ExtResource("Seal")
+text = "地块"
+
+[node name="Title" type="Label" parent="Margin/Column/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DisplayAccentHeading"
+text = "山川"
+autowrap_mode = 3
+
+[node name="Close" type="Button" parent="Margin/Column/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+tooltip_text = "收起详情"
+text = "关闭"
+
+[node name="Rule" type="HSeparator" parent="Margin/Column"]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Margin/Column/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Vista" type="PanelContainer" parent="Margin/Column/Scroll/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 156)
+layout_mode = 2
+clip_contents = true
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("Frame")
+
+[node name="Landscape" type="TextureRect" parent="Margin/Column/Scroll/Body/Vista"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Actor" type="Control" parent="Margin/Column/Scroll/Body/Vista"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("Actor")
+
+[node name="Summary" type="Label" parent="Margin/Column/Scroll/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PositiveReading"
+autowrap_mode = 3
+
+[node name="Details" type="Label" parent="Margin/Column/Scroll/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TextReading"
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Margin/Column/Scroll/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryNote"
+theme_override_constants/line_spacing = 4
+autowrap_mode = 3
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Column/Scroll/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Train" type="Button" parent="Margin/Column"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"DisplayPrimaryActionHeading"
+mouse_default_cursor_shape = 2
+text = "进入培养"

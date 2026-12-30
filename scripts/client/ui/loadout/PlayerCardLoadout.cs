@@ -13,6 +13,7 @@ namespace Xianxia.Client.UI;
 public partial class PlayerCardLoadout : Control
 {
     internal const int ShelfWidth = 4;
+    internal const string GongFaReserveIssue = "功法不能放入备战区。";
     private static readonly PlayerLoadoutCategory[] LibraryFilters =
         [PlayerLoadoutCategory.Technique, PlayerLoadoutCategory.Spell, PlayerLoadoutCategory.Behavior,
             PlayerLoadoutCategory.Wound, PlayerLoadoutCategory.Other];
@@ -182,7 +183,6 @@ public partial class PlayerCardLoadout : Control
             return;
         }
         if (SyncWorldLoadout()) Refresh();
-        GetNode<Label>("%BaseManaDraw").Text = $"基础补灵 {actor.GetBaseManaDraw()}";
     }
 
     private bool SyncWorldLoadout()
@@ -276,12 +276,9 @@ public partial class PlayerCardLoadout : Control
         return zone == "board" || card.ShelfPosition.HasValue && (zone == "bag") == card.IsPhysical;
     }
 
-    internal void ShowPlacementConflict(bool needsEdge = false, bool onMain = false)
+    internal void ShowPlacementConflict(string? preparationIssue = null, bool onMain = false)
     {
-        string reason = onMain ? "与主功法重叠，请拖到空格。"
-            : needsEdge ? "备战卡须整张在背包外，且至少一格与背包共边。"
-            : "卡牌占格重叠或超出有效范围。";
-        notice.Text = reason;
+        notice.Text = preparationIssue ?? (onMain ? "与主功法重叠，请拖到空格。" : "卡牌占格重叠或超出有效范围。");
     }
 
     internal void Place(int cardId, BackpackPosition position, string zone, BackpackRotation? rotation = null, bool main = false)

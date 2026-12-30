@@ -1,8 +1,8 @@
 -- 凡兽诀
 local card = setmetatable({}, { __index = CardBase })
 
-function card:OnModifierStatQiXue(caller)
-    return caller == self.m_Owner and 1 or 0
+function card:BuildAura(ctx)
+    AddAuraStat(ctx, "Self", "QiXue", 1, "Flat")
 end
 
 return card

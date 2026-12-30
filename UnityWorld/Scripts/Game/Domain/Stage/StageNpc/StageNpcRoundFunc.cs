@@ -23,7 +23,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>清除截至当前轮的装备修正和过期状态</summary>
         internal void ExpireRoundEffects()
         {
-            equipmentChanges.RemoveAll(effect => effect.LastRound <= Backpack.Round);
+            if (equipmentChanges.RemoveAll(effect => effect.LastRound <= Backpack.Round) > 0)
+                Scene.RecordEquipment(this);
             foreach (var modifier in Modifiers.Where(effect => effect.LastRound <= Backpack.Round).ToArray())
                 DoRemoveModifier(modifier);
         }

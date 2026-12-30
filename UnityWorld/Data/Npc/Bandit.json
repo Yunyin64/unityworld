@@ -1,0 +1,35 @@
+[
+  {
+    "ID": "bandit_swordsman",
+    "DisplayName": "拦路强盗",
+    "NpcType": "Human",
+    "Gender": "Male",
+    "InitAge": 26,
+    "InitRealmId": "wu_body_forging",
+    "Appearance": {
+      "face": "face/angular",
+      "brows": "brows/stern",
+      "eyes": "eyes/cinnabar",
+      "weapon": "weapon/sword",
+      "stance": "stance/Ready"
+    },
+    "InitStat": {
+      "QiXue": 7, "TiPo": 7, "QiGan": 6, "LingJi": 7, "ShenShi": 8,
+      "AffinityJin": 160
+    },
+    "MainGongFaId": "wu_stone_body",
+    "InitGongFa": [
+      { "PlacementIndex": 1, "DefineId": "wu_stone_body", "CurrentPoint": 0 }
+    ],
+    "InitEquip": [
+      { "PlacementIndex": 2, "CardID": "card_fabao_jian", "EquipID": "long_sword" }
+    ],
+    "InitCardPlacements": [
+      { "Key": "wu_stone_body", "Value": { "X": 3, "Y": 3 } },
+      { "Key": "card_fabao_jian", "Value": { "X": 3, "Y": 1 } },
+      { "Key": "card_form_zhan", "ParentPlacementIndex": 2, "Value": { "X": 5, "Y": 3 } },
+      { "Key": "card_form_ci", "ParentPlacementIndex": 2, "Value": { "X": 1, "Y": 5 } },
+      { "Key": "card_form_ge", "ParentPlacementIndex": 2, "Value": { "X": 2, "Y": 5 } }
+    ]
+  }
+]

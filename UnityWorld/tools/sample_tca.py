@@ -121,6 +121,15 @@ def draw_parameters(rng, entry):
     return {name: rng.choice(values) for name, values in parameter_options(entry).items()}
 
 
+def legal_parameters(entry, options):
+    # 逐个排除素材声明的不合法搭配，如缺失灵盾、体魄同步增加 HP。
+    exclusions = entry["tca"].get("ExcludedParameterCombinations", [])
+    for values in product(*options.values()):
+        picked = dict(zip(options, values))
+        if not any(rule.items() <= picked.items() for rule in exclusions):
+            yield picked
+
+
 def render_entry(entry, values, card_anchor=False):
     if entry["id"] in {"trigger_none", "cond_none"}:
         return "∅", ""
@@ -132,7 +141,10 @@ def render_entry(entry, values, card_anchor=False):
         json.dumps(value) if isinstance(value, bool) else "−X" if value < 0 else "X"
         for name, value in values.items()
     }
-    if entry.get("luatemplate", "").startswith("AddNpcBuff(") or entry["tca"]["APIType"] in {"Scale", "Condition"}:
+    if (entry.get("luatemplate", "").startswith("AddNpcBuff(")
+            or entry["tca"]["APIType"] in {"Scale", "Condition"}
+            or label in {"action_add_stat_buff", "action_generate_mana", "aura_affinity", "aura_affinity_decrease",
+                         "aura_damage_resist_scaled", "contest_sheji_scaled"}):
         # Buff 名称和时长标签直接接入描述，数值强度仍用 X 展示。
         for param in entry.get("paramdefs", []):
             name = param["Name"]
@@ -159,8 +171,6 @@ def render_entry(entry, values, card_anchor=False):
             description = f"每有一张与此卡{side}共边的{kind}卡"
         else:
             description = f"若此卡{side}有共边{kind}卡"
-    if label == "cond_check_contest_outcome":
-        description = "若己方对拼获胜" if values["Outcome"] == "Win" else "若己方对拼落败"
     if card_anchor and label == "cond_was_card_used_on_side":
         side = "四向" if values["Direction"] == "Neighbor" else "{Direction}侧"
         kind = "友方" if values["Keyword"] == "Any" else "{Keyword}"
@@ -268,8 +278,7 @@ def draw_compatible(rng, triggers, conditions, actions, count):
                 continue
             options = condition_options[condition["id"]]
             variants = []
-            for values in product(*options.values()):
-                picked = dict(zip(options, values))
+            for picked in legal_parameters(condition, options):
                 selected_domain = picked.get("Domain", "Self")
                 key = (trigger["id"], condition["id"], selected_domain)
                 if key not in action_cache:
@@ -298,8 +307,7 @@ def compatible_actions(trigger, condition, selected_domain, action_options):
         if not permits_event(trigger, action) or tags_conflict(action, trigger) or tags_conflict(action, condition):
             continue
         legal = []
-        for values in product(*options.values()):
-            params = dict(zip(options, values))
+        for params in legal_parameters(action, options):
             if action_fits(trigger["id"], condition, action, params, selected_domain):
                 legal.append(params)
         if legal:

@@ -23,7 +23,7 @@ public partial class PlayerLoadoutGrid : Control
     private int columns = PlayerCardLoadout.ShelfWidth;
     private int? previewCard;
     private int? revealedCard;
-    private bool needsEdge;
+    private string? preparationHint;
     private Vector2I[] preview = [];
     private bool previewValid;
     private Vector2I[] expansionPreview = [];
@@ -338,6 +338,7 @@ public partial class PlayerLoadoutGrid : Control
         bool accepts = ReadDrop(atPosition, data, out id, out var dropAnchor, out atDantian);
         anchor = dropAnchor;
         preparation = null;
+        preparationHint = null;
         if (accepts) BackpackDragPreview.TrackTarget(data, surface, Unit);
         previewCard = accepts ? id : null;
         previewValid = false;
@@ -366,8 +367,11 @@ public partial class PlayerLoadoutGrid : Control
                 fitsBoard = cells.All(candidateField.Contains);
                 if (!fitsBoard && !card.IsEquipmentForm && !cells.Any(candidateField.Contains))
                 {
-                    preparation = ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(candidateField, cells, layout.MainOrigin);
+                    preparation = card.IsGongFa
+                        ? (false, [PlayerCardLoadout.GongFaReserveIssue])
+                        : ValidationMgr.Instance!.Backpack.ValidatePreparationPlacement(candidateField, cells, layout.MainOrigin);
                     fitsBoard = preparation.Value.Success;
+                    if (!fitsBoard) preparationHint = card.IsGongFa ? "禁放" : "贴边";
                 }
             }
             previewValid = atDantian ||
@@ -375,7 +379,6 @@ public partial class PlayerLoadoutGrid : Control
                     (AtCell(cell) is not { } item || item.Id == card.Id)) &&
                 (!expansionAttached || expansionPreview.All(cell => AtCell(cell) is not { } item || item.Id == card.Id || item.IsField));
         }
-        needsEdge = preparation is { Success: false };
         surface.QueueRedraw();
         return accepts;
     }
@@ -391,7 +394,7 @@ public partial class PlayerLoadoutGrid : Control
             else if (preparation.HasValue && !preparation.Value.Success)
             {
                 ValidationMgr.Instance!.Validate("摆放备战卡", () => preparation.Value);
-                owner.ShowPlacementConflict(needsEdge: true);
+                owner.ShowPlacementConflict(preparation.Value.Issues[0]);
             }
             else owner.ShowPlacementConflict(onMain: IsBoard && layout?.MainCardId is int mainId &&
                 preview.Any(cell => AtCell(cell)?.Id == mainId));
@@ -459,7 +462,7 @@ public partial class PlayerLoadoutGrid : Control
         {
             if (Outside(cell)) continue;
             string issue = previewValid ? "" : Overlap(cell) ? "重叠" : overlap ? "" :
-                overflow ? "越界" : needsEdge ? "贴边" : "冲突";
+                overflow ? "越界" : preparationHint ?? "冲突";
             SharedCardFace.Landing(surface, grid, new(cell.X, cell.Y), previewValid, issue);
         }
     }

@@ -32,13 +32,13 @@ namespace UnityWorld.Game.Domain
             return side >= 0 && reference.Any(c => candidate.Contains(BackpackCoordinates.Neighbor(c, side, localLayout.MainOrigin)));
         }
 
-        /// <summary>尝试沿选定方向滑动卡牌并更新占格</summary>
-        internal bool TrySlide(StageCard card, StageCardSlideType direction, StageNpc mover, StageCard sourceCard)
+        /// <summary>尝试沿选定方向滑动卡牌。选卡预查只判断首步能否落位，不抽方向也不修改场地。</summary>
+        internal bool TrySlide(StageCard card, StageCardSlideType direction, StageNpc mover, StageCard sourceCard,
+            bool checkOnly = false)
         {
             if (!ReferenceEquals(card?.Owner?.Backpack, this)) return false;
             var id = card.Id;
-            if (card.IsFixed || card.IsMainCard() || card.IsVitalCard() || card.IsRooted ||
-                card.CheckPhase(StageCardPhase.InPending) || card.Scene?.IsPending(card) == true ||
+            if (card.IsFixed || card.IsMainCard() || card.IsVitalCard() || card.IsRooted || card.IsPending ||
                 !placementsByCard.TryGetValue(id, out var oldCells)) return false;
 
             var placement = localLayout.PlacedCards.Single(entry => entry.CardId == id);
@@ -74,15 +74,24 @@ namespace UnityWorld.Game.Domain
                 return Project(q * distance, r * distance);
             }
 
-            if (direction == StageCardSlideType.Random)
+            if (direction is StageCardSlideType.Random or StageCardSlideType.Outward)
             {
+                IEnumerable<StageCardSlideType> directions = FixedDirections;
+                if (direction == StageCardSlideType.Outward)
+                {
+                    if (sourceCard == card || sourceCard?.Owner != card.Owner) return false;
+                    var reference = GetCardCells(sourceCard.Id);
+                    directions = directions.Where(side => HasSharedEdge(reference, oldCells, side.ToString()));
+                }
                 // 每条能走第一步的射线一票，和滑动距离无关。
-                var available = FixedDirections.Where(candidate => Step(candidate, 1) != null).ToArray();
+                var available = directions.Where(candidate => Step(candidate, 1) != null).ToArray();
                 if (available.Length == 0) return false;
+                if (checkOnly) return true;
                 direction = available.Length == 1 ? available[0] : available[card.Scene.Soul.Random(0, available.Length)];
             }
 
             if (Step(direction, 1) is not { } to) return false;
+            if (checkOnly) return true;
             for (int distance = 2; Step(direction, distance) is { } next; distance++)
                 to = next;
 
@@ -94,7 +103,7 @@ namespace UnityWorld.Game.Domain
             Occupy(id, destination);
             placement.Position = to;
             placement.OccupiedCells = [.. placementsByCard[id]];
-            Owner?.Scene?.MarkPresentationEffect();
+            card.Scene?.RecordSlide(card, from, to, oldCells);
 
             // 占格和扫描状态已提交。从被位移一侧报告结果。
             var moved = new APIContext { Caster = card.Owner, SourceCard = card, Scene = card.Scene };
@@ -147,14 +156,17 @@ namespace UnityWorld.Game.Domain
                 ? BackpackCoordinates.GetCells(at, card.BaseData.Shape, MainOrigin).AsReadOnly() : null;
 
         /// <summary>原子地插入整张卡，返回实际被替代的灵元位置；不拆格或移动其他卡。</summary>
-        public IReadOnlyList<BackpackCell> Insert(Card card, bool replaceMana)
+        public IReadOnlyList<BackpackCell> Insert(Card card, bool replaceMana) =>
+            Array.AsReadOnly(InsertWithResources(card, replaceMana).Select(pair => pair.Key).ToArray());
+
+        // 战中入场还需要被替代的元素，直接复用实际腾格的结果。
+        internal IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> InsertWithResources(Card card, bool replaceMana)
         {
             if (placementsByCard.ContainsKey(card.Id)) throw new InvalidOperationException("卡牌已在背包中。");
             var position = SelectPlacement(card, replaceMana, random: card.IsWound)
                 ?? throw new InvalidOperationException($"无法容纳完整卡牌形状：{card.DefineId}。布局违反完整放置的设计约束，请修正数据。");
             var cells = BackpackCoordinates.GetCells(position, card.BaseData.Shape, MainOrigin);
-            var replaced = InsertAt(card, position, cells);
-            return Array.AsReadOnly(replaced.Select(pair => pair.Key).ToArray());
+            return InsertAt(card, position, cells);
         }
 
         /// <summary>随机部署返回所有合法中心。定向部署只取整牌在该侧、与参照共线的落点，允许跳过阻挡。</summary>

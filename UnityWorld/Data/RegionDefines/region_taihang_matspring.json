@@ -1,0 +1,19 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "region_taihang_matspring", "DisplayName": "太行分泉涧",
+    "Description": "泉水从林山两侧涌出，沿石沟汇到同一座分水盘下。",
+    "MinCount": 0, "MaxCount": 1, "SpawnWeight": 7, "MinSpacing": 10,
+    "Width": 6, "Height": 5, "Tags": ["太行", "山隘"],
+    "TerrainLayout": {
+      "0,-2": "forest_mountain", "1,-2": "forest_mountain", "2,-2": "mountain",
+      "-1,-1": "mountain", "0,-1": "forest_mountain", "1,-1": "mountain", "2,-1": "forest_mountain", "3,-1": "forest_mountain",
+      "-3,0": "mountain", "-2,0": "hill", "-1,0": "hill", "0,0": "hill", "1,0": "forest_mountain", "2,0": "forest_mountain",
+      "-2,1": "hill", "-1,1": "hill", "0,1": "bamboo_forest", "1,1": "forest_mountain",
+      "-2,2": "bamboo_forest", "-1,2": "bamboo_forest"
+    },
+    "LandMarkLayout": {"0,0": "array_altar", "-1,-1": "cloud_spirit_spring", "1,0": "spirit_waterfall"},
+    "SectLayout": {"0,0": "taihang_aqua_wind"},
+    "AnchorEnvironment": {"Elevation": {"Min": 0.27, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 0.8}, "PreferredElevation": 0.7, "PreferredMoisture": 0.53, "PreferredTemperature": 0.57, "PreferenceStrength": 4},
+    "KeyPoints": [{"ID": "center", "Dq": 0, "Dr": 0}]
+  }
+]

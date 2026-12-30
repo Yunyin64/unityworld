@@ -46,6 +46,7 @@ namespace UnityWorld.Game.Data
         _datamgrs.Add(new EraDefineMgr(Path.Combine(dataDir, "Era")));
         _datamgrs.Add(new TalentPoolDefineMgr(Path.Combine(dataDir, "TalentPool")));
         _datamgrs.Add(new NpcDefineMgr(Path.Combine(dataDir, "Npc")));
+        _datamgrs.Add(new SectDefineMgr(Path.Combine(dataDir, "SectDefines.json")));
         _datamgrs.Add(new PlaneDefineMgr(Path.Combine(dataDir, "PlaneDefines.json")));
         // ── 卡牌系统 ──────────────────────────────────────────
         _datamgrs.Add(new TagDefineMgr(Path.Combine(dataDir, "TagDefines.json")));
@@ -99,9 +100,10 @@ namespace UnityWorld.Game.Data
                 mgr.Load();
             }
             // 此时卡表已加载，世界的 GlobalSettingMgr 尚未初始化。独立加载数据时也用当前数据目录。
-            using (var settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(baseDir, "Data", "GlobalSetting.json"))))
-                ConditionDefineMgr.BindParameterChoices(ConditionDefineMgr.Instance.GetAll(), settings.RootElement,
-                    CardDefineMgr.Instance.GetAll().Select(card => (card.ID, card.DisplayName)));
+            using var settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(baseDir, "Data", "GlobalSetting.json")));
+            ConditionDefineMgr.BindParameterChoices(ConditionDefineMgr.Instance.GetAll(), settings.RootElement,
+                CardDefineMgr.Instance.GetAll().Select(card => (card.ID, card.DisplayName)));
+            SectDefineMgr.Instance.LoadPopulation(candidate.MapCatalog, settings.RootElement);
             // 地形和行为卡均已加载，先校验本格遭遇引用，再把新数据交给世界。
             candidate.ExploreEncounters = ExploreEncounterData.Load(
                 Path.Combine(baseDir, "Data", "ExploreEncounters.json"), candidate.MapCatalog, BehaviorCardDataMgr.Instance);

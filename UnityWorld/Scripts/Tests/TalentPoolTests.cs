@@ -16,6 +16,7 @@ namespace UnityWorld.Tests
             LogMgr.MinLevel = LogLevel.Error;
             VerifyWorldCountConfig();
             VerifyBonusWorld();
+            VerifyWorldTraits();
             var sample = new List<TalentCandidate>();
             string initial = "";
             foreach (int seed in new[] { 12345, 1212, 97031, 12345 })
@@ -95,6 +96,50 @@ namespace UnityWorld.Tests
             Console.WriteLine("词条频次 " + string.Join(" ", traits.GroupBy(t => t.ID).OrderByDescending(group => group.Count())
                 .Select(group => $"{group.First().DisplayName}×{group.Count()}")));
             Console.WriteLine($"TALENT_OK samples={sample.Count} distinct={traits.Select(t => t.ID).Distinct().Count()}");
+        }
+
+        private static void VerifyWorldTraits()
+        {
+            try
+            {
+                WorldMgr.Initialize(12345);
+                const string insight = "talent_insight_p1", gift = "gift_seed";
+                var pool = TalentMgr.Instance;
+                foreach (var trait in TraitDefineMgr.Instance.GetAll())
+                    trait.WorldCount = trait.ID is insight or gift ? 5 : 0;
+                var settings = TalentPoolDefineMgr.Instance.Get(pool.PoolId);
+                settings.Population = 2;
+                settings.CountWeights = [0, 1];
+                settings.ColorShares = [100, 0, 0, 0];
+                settings.RedCounts = [0];
+                EraMgr.Instance.Current.BonusTraits = new() { [gift] = 2 };
+                pool.Init();
+                WorldMgr.Start();
+
+                var candidates = pool.Candidates.ToArray();
+                var bonus = pool.BonusStock.ToArray();
+                var owner = NpcMgr.Instance.Birth(new BirthContext());
+                Check(NpcMgr.Instance.TraitSystem.AddTrait(owner, insight), "已有修士取得一份聪慧");
+                // 绿色候选只有附卡禀赋。创世应降至白色，并扣除两份预留及一份已持有的聪慧。
+                settings.ColorShares = [0, 100, 0, 0];
+                var batch = pool.DrawWorldTraits(6, new Rng(42));
+                Check(batch.Length == 6 && batch.All(ids =>
+                    ids.Count(id => TraitDefineMgr.Instance.Get(id).Category == "personality") == 1 &&
+                    ids.All(id => TraitDefineMgr.Instance.Get(id).Cards.Count == 0)) &&
+                    batch.Count(ids => ids.Contains(insight)) == 2, "创世重复性格、抽出附卡或未按可用份额分配");
+                foreach (var traits in batch)
+                {
+                    var context = new BirthContext();
+                    context.Set("InitTraits", traits);
+                    NpcMgr.Instance.Birth(context);
+                }
+                Check(pool.Stock.Single(t => t.Trait.ID == insight) is { Available: 0, Pending: 2, Recruited: 3 } &&
+                    candidates.SequenceEqual(pool.Candidates) && bonus.SequenceEqual(pool.BonusStock) &&
+                    pool.Recruits.Count == 0, "创世改变了名册、加赠、库存或招募记录");
+                Recruit(pool, candidates[0]);
+                Audit(pool);
+            }
+            finally { WorldMgr.End(); }
         }
 
         // 直接核对倍率，避免把三组随机样本的命中比例当成权重规则。

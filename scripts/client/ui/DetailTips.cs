@@ -116,7 +116,7 @@ public partial class DetailTips : CanvasLayer
         {
             ResetMeasurement();
             _key = key;
-            SetCardContent(_title!, _body!, _art!, title, body, art);
+            SetBuffContent(_title!, _body!, _art!, title, body, art);
         }
         SetProcess(true);
         PositionPanel();
@@ -137,20 +137,24 @@ public partial class DetailTips : CanvasLayer
         ProcessPinnedCards();
     }
 
-    private static void SetCardContent(Label titleLabel, Label bodyLabel, TextureRect image, string title,
+    private static void SetBuffContent(Label titleLabel, Label bodyLabel, TextureRect image, string title,
         string description, Texture2D? art)
     {
         titleLabel.Text = title;
         bodyLabel.Text = description;
         bodyLabel.Visible = description.Length != 0;
+        bodyLabel.GetParent<PanelContainer>().Visible = bodyLabel.Visible;
         image.Texture = art;
     }
+
+    private static Rect2 TipArea(Control panel) =>
+        UiPalette.FloatingArea(panel, panel.GetViewportRect().Grow(-6));
 
     private void PositionPanel()
     {
         if (_panel == null) return;
         var viewport = GetViewport();
-        var area = viewport.GetVisibleRect().Grow(-6);
+        var area = TipArea(_panel);
         if (!area.HasArea()) return;
         if (area.Size != _available)
         {

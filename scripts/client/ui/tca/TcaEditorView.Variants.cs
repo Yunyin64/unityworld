@@ -16,6 +16,14 @@ public partial class TcaEditorView
 {
     private readonly List<(CardDefine? Card, TcaTemplate? Template)> variants = [];
 
+    private static void DisableVariantItem(ItemList list, int index)
+    {
+        list.SetItemDisabled(index, true);
+        // Godot 4.7 的 ItemList 绘制禁用项时会将文字 alpha 减半。只补偿文字，图标仍由引擎压暗。
+        var color = UiPalette.Get("text.muted");
+        list.SetItemCustomFgColor(index, new Color(color, color.A * 2f));
+    }
+
     private void ShowVariants(bool show)
     {
         var results = GetNode<ItemList>("%VariantList");
@@ -46,14 +54,27 @@ public partial class TcaEditorView
     {
         var panel = GetNode<Panel>("%BatchPanel");
         var form = GetNode<VBoxContainer>("%BatchForm");
+        void ShowBatch(bool visible)
+        {
+            GetNode<Panel>("%EffectPanel").Visible = !visible;
+            GetNode<Panel>("%ReservedPanel").Visible = !visible;
+            panel.Visible = visible;
+        }
         Clear(form);
         var header = new HBoxContainer();
         form.AddChild(header);
         FlowText(header, "批量制卡", 23, false);
         var close = new Button { Name = "CloseBatch", Text = "返回拼装" };
         header.AddChild(close);
-        close.Pressed += () => panel.Visible = false;
-        FlowText(form, "选择一个基础效果。指定的参数保持不变，自动档位按每张卡的预算分配。", 16);
+        close.Pressed += () => ShowBatch(false);
+
+        // 只滚动批量参数和选项。返回与生成始终留在面板内。
+        var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, FollowFocus = true };
+        form.AddChild(scroll);
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 8);
+        scroll.AddChild(body);
+        FlowText(body, "选择一个基础效果。指定的参数保持不变，自动档位按每张卡的预算分配。", 16);
 
         var ports = new List<(TcaMode Mode, APIType Kind, string Id, string Name)>();
         foreach (var (mode, kind) in new[] { (TcaMode.Contest, APIType.Contest), (TcaMode.Action, APIType.Action), (TcaMode.Aura, APIType.Aura) })
@@ -63,15 +84,13 @@ public partial class TcaEditorView
                 ports.Add((mode, kind, item.Id, item.Name));
         }
         if (ports.Count == 0) throw new InvalidDataException("没有可以独立生成的基础效果。");
-        var port = new OptionButton { Name = "BatchPort", FitToLongestItem = false };
+        var port = new OptionButton { Name = "BatchPort", FitToLongestItem = false, ClipText = true };
         foreach (var item in ports) port.AddItem($"{item.Name}   ·   {item.Kind}   ·   {item.Id}");
-        CardAuthoringFields.Row(form, "基础效果", port);
+        CardAuthoringFields.Row(body, "基础效果", port);
         var original = effects?.Template.Effects.FirstOrDefault()?.Slots.LastOrDefault();
         port.Select(Math.Max(0, ports.FindIndex(p => p.Id == original?.TemplateId)));
-        var scroll = new ScrollContainer { CustomMinimumSize = new(0, 176), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        form.AddChild(scroll);
         var parameters = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        scroll.AddChild(parameters);
+        body.AddChild(parameters);
         var held = new TcaSlot();
         var costs = effectMgr.Costs;
         var shapes = effectMgr.GetShapes(filterSize);
@@ -79,36 +98,37 @@ public partial class TcaEditorView
         var selected = new HashSet<TcaCost>();
         var tabs = new Dictionary<int, Button>();
         int currentFee = -1;
-        form.AddChild(new HSeparator());
+        body.AddChild(new HSeparator());
         var feeBar = new HFlowContainer { Name = "FeeTabs" };
-        form.AddChild(feeBar);
-        var hint = FlowText(form, "先选总费用，再点选下方组合。切换费用会保留已选项。", 16);
+        body.AddChild(feeBar);
+        var hint = FlowText(body, "先选总费用，再点选下方组合。切换费用会保留已选项。", 16);
         var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation", 16);
-        form.AddChild(columns);
+        columns.AddThemeConstantOverride("separation", 10);
+        body.AddChild(columns);
 
         var generate = new Button { Name = "GenerateVariants", Text = "生成所选组合", ThemeTypeVariation = "SelectedButton" };
         (ItemList List, Label Title, Button All, Button Clear) Selection(string name, string caption, bool feeList)
         {
-            var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = feeList ? 1.85f : 1f };
+            var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             columns.AddChild(column);
             var row = new HBoxContainer();
             column.AddChild(row);
-            var title = FlowText(row, caption, 17, false);
+            var title = FlowText(row, caption, 16);
             var all = new Button { Name = name + "All", Text = "全选" };
             var clear = new Button { Name = name + "Clear", Text = "清空" };
             row.AddChild(all);
             row.AddChild(clear);
             var list = new ItemList { Name = name, ThemeTypeVariation = "EditorList", SelectMode = ItemList.SelectModeEnum.Toggle,
-                SizeFlagsVertical = SizeFlags.ExpandFill };
-            list.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("body"));
+                CustomMinimumSize = new(0, 150), SizeFlagsVertical = SizeFlags.ExpandFill };
+            list.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("editor"));
             list.AddThemeConstantOverride("v_separation", 6);
             column.AddChild(list);
             if (feeList)
             {
                 list.MaxColumns = 3;
-                list.FixedColumnWidth = 155;
+                list.FixedColumnWidth = 160;
             }
+            else list.FixedIconSize = new Vector2I(48, 24);
             all.Pressed += () =>
             {
                 for (int i = 0; i < list.ItemCount; i++)
@@ -141,7 +161,7 @@ public partial class TcaEditorView
                 button.Text = count == 0 ? $"{fee} 费" : $"{fee} 费 · {count}";
                 button.ThemeTypeVariation = currentFee == fee ? "SelectedButton" : "Button";
             }
-            heading.Text = currentFee < 0 ? "费用组合" : $"{currentFee} 费组合   {choices.Count(selected.Contains)} / {choices.Count}";
+            heading.Text = currentFee < 0 ? "费用组合" : $"{currentFee} 费  {choices.Count(selected.Contains)}/{choices.Count}";
             feeAll.Disabled = feeClear.Disabled = currentFee < 0;
             hint.Text = currentFee < 0 ? "先选总费用，再点选下方组合。切换费用会保留已选项。"
                 : $"共选 {selected.Count} 种费用组合。全选与清空只影响当前费档。";
@@ -163,6 +183,7 @@ public partial class TcaEditorView
             foreach (var item in choices)
             {
                 int index = costList.AddItem(item.ToString());
+                costList.SetItemTooltip(index, item.ToString());
                 if (selected.Contains(item)) costList.Select(index, false);
             }
             UpdateCounts();
@@ -172,12 +193,14 @@ public partial class TcaEditorView
         {
             int i = shapeList.AddItem($"{DefinitionName(shape)}  ·  {shape.Cells.Count} 格   {shape.Score:0.##} 分",
                 CardTip.ShapeIcon(shape));
+            shapeList.SetItemTooltip(i, shapeList.GetItemText(i));
             if (!shapeLocked || card.SizeShape == shape.ID) shapeList.Select(i, false);
-            else shapeList.SetItemDisabled(i, true);
+            else DisableVariantItem(shapeList, i);
         }
 
         void SetPort()
         {
+            port.TooltipText = port.GetItemText(port.Selected);
             Clear(parameters);
             var current = ports[port.Selected];
             held = new TcaSlot { Kind = current.Kind, TemplateId = current.Id };
@@ -187,7 +210,7 @@ public partial class TcaEditorView
             {
                 string key = group.Key;
                 var options = group.ToArray();
-                var picker = new OptionButton { Name = "Batch" + key, FitToLongestItem = false };
+                var picker = new OptionButton { Name = "Batch" + key, FitToLongestItem = false, ClipText = true };
                 picker.AddItem("自动分配");
                 foreach (var option in options)
                 {
@@ -199,6 +222,7 @@ public partial class TcaEditorView
                     initial = Math.Max(1, Array.FindIndex(options, o => o.Value.ToString() == value.ToString()) + 1);
                 void Choose(long index)
                 {
+                    picker.TooltipText = picker.GetItemText((int)index);
                     if (index == 0) held.Parameters.Remove(key);
                     else held.Parameters[key] = options[index - 1].Value;
                 }
@@ -258,8 +282,8 @@ public partial class TcaEditorView
                 {
                     variants.Add((null, null));
                     int failed = list.AddItem($"{title}   {result.Error}", icons[result.ShapeId].Icon);
-                    list.SetItemTooltip(failed, result.Error);
-                    list.SetItemDisabled(failed, true);
+                    list.SetItemTooltip(failed, $"{title}\n{result.Error}");
+                    DisableVariantItem(list, failed);
                     continue;
                 }
                 var draft = new CardDefine
@@ -272,14 +296,14 @@ public partial class TcaEditorView
                 TcaCardProperties.Prepare(draft, result.Result.Template, catalog);
                 variants.Add((draft, result.Result.Template));
                 int index = list.AddItem($"{title}    {result.Result.Score:0.##} / {result.Budget:0.##} 分", icons[result.ShapeId].Icon);
-                list.SetItemTooltip(index, draft.Desc);
+                list.SetItemTooltip(index, $"{list.GetItemText(index)}\n{draft.Desc}");
             }
-            panel.Visible = false;
+            ShowBatch(false);
             ShowVariants(true);
             int first = variants.FindIndex(item => item.Card != null);
             if (first >= 0) { list.Select(first); OpenVariant(first); }
             Notice($"共 {results.Count} 组，{variants.Count(item => item.Card != null)} 张可用。点左侧结果查看并编辑。");
         });
-        panel.Visible = true;
+        ShowBatch(true);
     }
 }

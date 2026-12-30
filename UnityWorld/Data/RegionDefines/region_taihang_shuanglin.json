@@ -1,0 +1,19 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "region_taihang_shuanglin", "DisplayName": "太行霜林",
+    "Description": "寒林中的旧工坊留着两口冷炉，一口融铜，一口给符纸烘干。",
+    "MinCount": 0, "MaxCount": 1, "SpawnWeight": 7, "MinSpacing": 10,
+    "Width": 6, "Height": 5, "Tags": ["太行", "山隘"],
+    "TerrainLayout": {
+      "0,-2": "cold_forest", "1,-2": "mountain", "2,-2": "mountain",
+      "-1,-1": "cold_forest", "0,-1": "forest_mountain", "1,-1": "cold_forest", "2,-1": "mountain", "3,-1": "mountain",
+      "-3,0": "cold_forest", "-2,0": "cold_forest", "-1,0": "mountain", "0,0": "forest_mountain", "1,0": "mountain", "2,0": "hill",
+      "-2,1": "cold_forest", "-1,1": "cold_forest", "0,1": "forest_mountain", "1,1": "hill", "2,1": "hill",
+      "-2,2": "forest_mountain", "-1,2": "forest_mountain", "0,2": "forest_mountain"
+    },
+    "LandMarkLayout": {"1,0": "relic_cold_forge", "0,-1": "natural_mineral_vein", "-1,0": "natural_ancient_tree"},
+    "SectLayout": {"1,0": "taihang_artifact_talisman"},
+    "AnchorEnvironment": {"Elevation": {"Min": 0.27, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 0.52}, "PreferredElevation": 0.7, "PreferredMoisture": 0.53, "PreferredTemperature": 0.32, "PreferenceStrength": 4},
+    "KeyPoints": [{"ID": "center", "Dq": 0, "Dr": 0}]
+  }
+]

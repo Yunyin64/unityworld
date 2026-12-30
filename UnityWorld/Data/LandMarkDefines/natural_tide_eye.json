@@ -1,0 +1,16 @@
+[
+  {
+    "ID": "natural_tide_eye", "DisplayName": "回潮海眼",
+    "ImagePath": "landmarks/cloud_spirit_spring.png", "IsNatural": true, "IsSingleton": false,
+    "Tags": ["海眼", "水脉"],
+    "Explain": "海面陷下去一圈，漂到这里的木头隔几日又会从别处的浪头里冒出来。",
+    "AuraOffset": {"Jin": 0, "Mu": 0, "Shui": 5, "Huo": 0, "Tu": 0},
+    "InitialPlacement": {
+      "MinCount": 11,
+      "MaxCount": 17,
+      "MinSpacing": 10,
+      "TerrainConditions": ["ocean"],
+      "LandMarkConditions": ["No:Near(4):natural_whale_fall"]
+    }
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "ID": "natural_old_wolf_den", "DisplayName": "背风狼穴",
+    "ImagePath": "landmarks/natural_karst_cave.png", "IsNatural": true, "IsSingleton": false,
+    "Tags": ["兽穴", "山野"],
+    "Explain": "洞外堆着冬天留下的兽骨。石缝里塞满了细软的羊毛。",
+    "AuraOffset": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 1},
+    "InitialPlacement": {
+      "MinCount": 10,
+      "MaxCount": 15,
+      "MinSpacing": 15,
+      "TerrainConditions": ["grassland", "loess_hill", "alpine_meadow", "cold_forest", "plateau"],
+      "LandMarkConditions": ["No:Near(4):building_sect_gate"]
+    }
+  }
+]

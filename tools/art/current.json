@@ -100,7 +100,11 @@
             "assets/art/battle/log.svg",
             "assets/presentation/materials/arena/paper.tres",
             "assets/presentation/materials/arena/paper.gdshader",
-            "assets/presentation/textures/log.tres"
+            "assets/presentation/textures/log.tres",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg"
         ],
         "battle.side": [
             "assets/art/battle/stats.svg",
@@ -108,8 +112,8 @@
             "assets/art/characters/traveller.png",
             "assets/presentation/ui/preparation_frame.tres",
             "assets/art/ui/lacquer/slab.svg",
-            "assets/presentation/ui/identity.tres",
-            "assets/art/ui/lacquer/section.svg"
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg"
         ],
         "battle.preparation": [
             "assets/art/battle/pack.svg",
@@ -121,10 +125,8 @@
             "assets/art/battle/terrace.png",
             "assets/art/battle/log.svg",
             "assets/art/battle/lights.svg",
-            "assets/presentation/ui/field.tres",
-            "assets/art/ui/lacquer/tile.svg",
-            "assets/presentation/ui/panel.tres",
-            "assets/art/ui/lacquer/slab.svg",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
             "assets/art/ui/sign/practice_field.svg"
         ],
         "pack.cost": [
@@ -185,8 +187,8 @@
         ],
         "practice.claim": [
             "assets/art/battle/lights.svg",
-            "assets/presentation/ui/notification.tres",
-            "assets/art/ui/lacquer/deep.svg"
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg"
         ],
         "actor.assembly": [
             "assets/art/battle/spine/duel_male.json",
@@ -257,8 +259,12 @@
         ],
         "world.profile": [
             "assets/art/characters/traveller.png",
-            "assets/presentation/ui/identity.tres",
-            "assets/art/ui/lacquer/section.svg",
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg",
             "assets/presentation/ui/avatar.tres",
             "assets/art/ui/lacquer/tile.svg",
             "assets/presentation/ui/portrait_clip.tres",
@@ -266,8 +272,8 @@
         ],
         "world.cell": [
             "assets/art/characters/meditation.png",
-            "assets/presentation/ui/caption.tres",
-            "assets/art/ui/lacquer/section.svg",
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg",
             "assets/presentation/exploration_visuals.json",
             "assets/art/vistas/bamboo.png",
             "assets/art/vistas/coast.png",
@@ -290,7 +296,13 @@
         ],
         "practice.board": [
             "assets/art/characters/meditation.png",
-            "assets/art/ui/sign/practice_field.svg"
+            "assets/art/ui/sign/practice_field.svg",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg",
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg"
         ],
         "tools.animation": [
             "assets/presentation/materials/animation/joint.tres",
@@ -673,8 +685,11 @@
             "assets/art/ui/sign/seal.svg",
             "assets/presentation/textures/empty_save.tres",
             "assets/presentation/ui/window_frame.tres",
-            "assets/art/ui/lacquer/slab.svg",
-            "assets/presentation/ui/panel.tres",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/dialog_inset.tres",
+            "assets/presentation/ui/action.tres",
+            "assets/art/ui/lacquer/action.svg",
             "assets/presentation/ui/input.tres",
             "assets/art/ui/lacquer/tile.svg",
             "assets/presentation/ui/selected.tres",
@@ -682,10 +697,10 @@
         ],
         "world.save": [
             "assets/presentation/ui/window_frame.tres",
-            "assets/art/ui/lacquer/slab.svg",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/dialog_inset.tres",
             "assets/presentation/ui/input.tres",
-            "assets/art/ui/lacquer/tile.svg",
-            "assets/presentation/ui/panel.tres"
+            "assets/art/ui/lacquer/tile.svg"
         ],
         "ui.surface": [
             "assets/presentation/ui/window_frame.tres",
@@ -710,7 +725,11 @@
             "assets/presentation/ui/ink_panel_icon.tres",
             "assets/presentation/ui/ink_panel_line.tres",
             "assets/presentation/ui/ink_panel_rule.tres",
-            "assets/presentation/ui/ink_world_preview.tres"
+            "assets/presentation/ui/ink_world_preview.tres",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/popup_frame.tres",
+            "assets/presentation/ui/dialog_inset.tres"
         ],
         "battle.playback": [
             "assets/presentation/themes/battle.tres"
@@ -726,6 +745,19 @@
             "assets/presentation/ui/parts/brush.tres"
         ],
         "ui.action": [
+            "assets/art/ui/lacquer/button_face.svg",
+            "assets/art/ui/lacquer/button_pressed.svg",
+            "assets/art/ui/lacquer/button_frame.svg",
+            "assets/art/ui/lacquer/button_corners.svg",
+            "assets/presentation/ui/button_ink.tres",
+            "assets/presentation/ui/button_ink_hot.tres",
+            "assets/presentation/ui/button_down.tres",
+            "assets/presentation/ui/button_locked.tres",
+            "assets/presentation/ui/button_silver.tres",
+            "assets/presentation/ui/button_silver_hot.tres",
+            "assets/presentation/ui/button_dim.tres",
+            "assets/presentation/ui/button_focus.tres",
+            "assets/presentation/ui/button_corners.tres",
             "assets/presentation/ui/action.tres",
             "assets/art/ui/lacquer/action.svg",
             "assets/presentation/ui/action_hover.tres",
@@ -738,12 +770,32 @@
             "assets/art/ui/lacquer/tile.svg"
         ],
         "ui.confirm": [
+            "assets/art/ui/lacquer/button_face.svg",
+            "assets/art/ui/lacquer/button_frame.svg",
+            "assets/art/ui/lacquer/button_corners.svg",
+            "assets/presentation/ui/button_amber.tres",
+            "assets/presentation/ui/button_amber_hot.tres",
+            "assets/presentation/ui/button_amber_down.tres",
+            "assets/presentation/ui/button_gold.tres",
+            "assets/presentation/ui/button_gold_hot.tres",
+            "assets/presentation/ui/button_red.tres",
+            "assets/presentation/ui/button_copper.tres",
             "assets/presentation/ui/primary.tres",
             "assets/art/ui/lacquer/primary.svg",
             "assets/presentation/ui/primary_hover.tres",
             "assets/presentation/ui/primary_pressed.tres"
         ],
         "ui.choice": [
+            "assets/art/ui/lacquer/button_face.svg",
+            "assets/art/ui/lacquer/button_pressed.svg",
+            "assets/art/ui/lacquer/button_frame.svg",
+            "assets/art/ui/lacquer/button_corners.svg",
+            "assets/presentation/ui/button_down.tres",
+            "assets/presentation/ui/button_gold.tres",
+            "assets/presentation/ui/button_blue.tres",
+            "assets/presentation/ui/button_blue_hot.tres",
+            "assets/presentation/ui/button_steel_blue.tres",
+            "assets/presentation/ui/button_dark.tres",
             "assets/presentation/ui/selected.tres",
             "assets/art/ui/lacquer/selected.svg",
             "assets/presentation/ui/selected_hover.tres",
@@ -752,19 +804,17 @@
         ],
         "ui.section": [
             "assets/presentation/ui/section.tres",
-            "assets/art/ui/lacquer/section.svg",
-            "assets/presentation/ui/form_section.tres",
+            "assets/art/ui/lacquer/action.svg",
             "assets/presentation/ui/parts/separator.tres",
             "assets/presentation/ui/parts/divider.tres"
         ],
         "ui.detail": [
-            "assets/presentation/ui/tip.tres",
-            "assets/art/ui/lacquer/deep.svg",
-            "assets/presentation/ui/tip_active.tres",
-            "assets/art/ui/lacquer/selected.svg",
-            "assets/presentation/ui/tip_dark.tres",
-            "assets/presentation/ui/effect.tres",
-            "assets/art/ui/lacquer/section.svg"
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg",
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg"
         ],
         "ui.states": [
             "assets/presentation/ui/progress_track.tres",
@@ -773,7 +823,7 @@
             "assets/art/ui/lacquer/stroke.svg",
             "assets/presentation/ui/progress_method.tres",
             "assets/presentation/ui/badge.tres",
-            "assets/art/ui/lacquer/section.svg"
+            "assets/art/ui/lacquer/badge.svg"
         ],
         "home.start": [
             "assets/presentation/ui/layer_scene.tres",
@@ -789,12 +839,10 @@
             "assets/presentation/ui/drag.tres"
         ],
         "home.encyclopedia": [
-            "assets/presentation/ui/panel.tres",
-            "assets/art/ui/lacquer/slab.svg",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
             "assets/presentation/ui/section.tres",
-            "assets/art/ui/lacquer/section.svg",
-            "assets/presentation/ui/keyword.tres",
-            "assets/art/ui/lacquer/tile.svg"
+            "assets/art/ui/lacquer/action.svg"
         ],
         "library.browse": [
             "assets/presentation/ui/tile.tres",
@@ -811,20 +859,20 @@
         "library.joints": [
             "assets/presentation/ui/field.tres",
             "assets/art/ui/lacquer/tile.svg",
-            "assets/presentation/ui/section.tres",
-            "assets/art/ui/lacquer/section.svg"
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg"
         ],
         "tca.samples": [
-            "assets/presentation/ui/sample.tres",
-            "assets/art/ui/lacquer/tile.svg",
-            "assets/presentation/ui/tip_active.tres",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg",
+            "assets/presentation/ui/section_selected.tres",
             "assets/art/ui/lacquer/selected.svg"
         ],
         "tca.compose": [
             "assets/presentation/ui/field.tres",
             "assets/art/ui/lacquer/tile.svg",
-            "assets/presentation/ui/form_section.tres",
-            "assets/art/ui/lacquer/section.svg"
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg"
         ],
         "tca.authoring": [
             "assets/presentation/ui/form_field.tres",
@@ -838,14 +886,16 @@
             "assets/art/ui/lacquer/selected.svg"
         ],
         "world.story": [
-            "assets/presentation/ui/story.tres",
-            "assets/art/ui/lacquer/story.svg",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg",
             "assets/presentation/ui/primary.tres",
             "assets/art/ui/lacquer/primary.svg"
         ],
         "world.date": [
-            "assets/presentation/ui/calendar.tres",
-            "assets/art/ui/lacquer/section.svg"
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg"
         ],
         "world.behavior": [
             "assets/presentation/ui/behavior.tres",
@@ -855,14 +905,15 @@
             "assets/art/ui/lacquer/band.svg"
         ],
         "world.combatNotice": [
-            "assets/presentation/ui/caption.tres",
-            "assets/art/ui/lacquer/section.svg"
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg"
         ],
         "practice.pick": [
-            "assets/presentation/ui/panel.tres",
-            "assets/art/ui/lacquer/slab.svg",
-            "assets/presentation/ui/tip_active.tres",
-            "assets/art/ui/lacquer/selected.svg"
+            "assets/presentation/ui/tip_dark.tres",
+            "assets/art/ui/lacquer/badge.svg",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg",
+            "assets/presentation/ui/tip_active.tres"
         ],
         "loadout.preview": [
             "assets/presentation/ui/slot.tres",
@@ -871,14 +922,16 @@
             "assets/presentation/ui/slot_invalid.tres"
         ],
         "loadout.inventory": [
-            "assets/presentation/ui/loadout_tab.tres",
-            "assets/presentation/ui/loadout_tab_hover.tres",
-            "assets/presentation/ui/loadout_tab_selected.tres",
-            "assets/art/ui/lacquer/band.svg",
+            "assets/art/ui/lacquer/button_face.svg",
+            "assets/art/ui/lacquer/button_pressed.svg",
+            "assets/art/ui/lacquer/button_frame.svg",
+            "assets/art/ui/lacquer/button_corners.svg",
             "assets/presentation/ui/cell.tres",
             "assets/art/ui/lacquer/tile.svg",
-            "assets/presentation/ui/panel.tres",
-            "assets/art/ui/lacquer/slab.svg"
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg"
         ],
         "practice.playback": [
             "assets/presentation/ui/progress_method.tres",
@@ -900,15 +953,17 @@
         ],
         "talent.ledger": [
             "assets/presentation/ui/trait_tag.tres",
-            "assets/art/ui/lacquer/tile.svg",
-            "assets/presentation/ui/penalty_tag.tres",
-            "assets/art/ui/lacquer/penalty.svg"
+            "assets/art/ui/lacquer/badge.svg",
+            "assets/presentation/ui/floating.tres",
+            "assets/art/ui/lacquer/floating.svg",
+            "assets/presentation/ui/penalty_tag.tres"
         ],
         "talent.roster": [
-            "assets/presentation/ui/folio.tres",
-            "assets/art/ui/lacquer/document.svg",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg",
+            "assets/art/ui/lacquer/badge.svg",
+            "assets/presentation/ui/penalty_tag.tres",
             "assets/presentation/ui/trait_tag.tres",
-            "assets/art/ui/lacquer/tile.svg",
             "assets/presentation/materials/recruitment/shade.tres"
         ],
         "cards.mapping": [
@@ -929,14 +984,13 @@
         "tools.cultivation": [
             "assets/presentation/ui/panel.tres",
             "assets/art/ui/lacquer/slab.svg",
-            "assets/presentation/ui/form_section.tres",
-            "assets/art/ui/lacquer/section.svg"
+            "assets/presentation/ui/field.tres",
+            "assets/art/ui/lacquer/tile.svg"
         ],
         "tools.template_cards": [
             "assets/presentation/ui/keyword.tres",
-            "assets/art/ui/lacquer/tile.svg",
-            "assets/presentation/ui/keyword_selected.tres",
-            "assets/art/ui/lacquer/selected.svg"
+            "assets/art/ui/lacquer/badge.svg",
+            "assets/presentation/ui/keyword_selected.tres"
         ],
         "tools.regions": [
             "assets/presentation/ui/drag_preview.tres",
@@ -996,7 +1050,11 @@
             "assets/art/ui/sign/status.svg"
         ],
         "world.travel": [
-            "assets/art/ui/sign/map_destination.svg"
+            "assets/art/ui/sign/map_destination.svg",
+            "assets/presentation/ui/badge.tres",
+            "assets/art/ui/lacquer/badge.svg",
+            "assets/presentation/ui/section.tres",
+            "assets/art/ui/lacquer/action.svg"
         ],
         "practice.reward": [
             "assets/art/ui/sign/reward_available.svg",
@@ -1432,7 +1490,25 @@
             "ui.detail"
         ]
     },
-    "unassigned": {},
+    "unassigned": {
+        "assets/presentation/ui/loadout_tab.tres": "保留配装页签改用通用按钮前的常态底板。",
+        "assets/presentation/ui/loadout_tab_hover.tres": "保留配装页签改用通用按钮前的悬停底板。",
+        "assets/presentation/ui/loadout_tab_selected.tres": "保留配装页签改用通用按钮前的选中底板。",
+        "assets/art/ui/lacquer/deep.svg": "原始底图留档，界面已改用公共底板。",
+        "assets/art/ui/lacquer/penalty.svg": "原始底图留档，界面已改用公共底板。",
+        "assets/art/ui/lacquer/section.svg": "原始底图留档，界面已改用公共底板。",
+        "assets/art/ui/lacquer/story.svg": "原始底图留档，界面已改用公共底板。",
+        "assets/presentation/ui/calendar.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/caption.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/effect.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/folio.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/form_section.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/identity.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/notification.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/sample.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/story.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。",
+        "assets/presentation/ui/tip.tres": "界面已直接引用公共底板，保留原样式名并跟随公共资源。"
+    },
     "dynamic": {
         "scripts/client/exploration/ExplorationArt.cs": {
             "reason": "按地标数量和实际六角边界裁切纹理、施加动态材质。",

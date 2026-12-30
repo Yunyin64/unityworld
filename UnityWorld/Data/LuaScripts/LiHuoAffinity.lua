@@ -1,15 +1,10 @@
--- 属性回调只收到查询者。每张牌保留独立的查询上下文，层数每次现读。
+-- 统一清算时按实际受益者的状态层数更新，属性读取不再重算。
 return function(domain, statusId)
-    local card = setmetatable({}, { __index = CardBase })
+    local card = setmetatable({ DynamicAura = true }, { __index = CardBase })
 
-    function card:PreStart(ctx)
-        self.query = ctx:CreateContextFromCard(self.m_Self, ctx.Scene)
-    end
-
-    function card:OnModifierStatAffinityHuo(caller)
-        local subject = domain == "Self" and self.m_Owner or self.m_Owner:GetTarget()
-        if caller ~= subject then return 0 end
-        return CountElementStacks(self.query, self.m_Owner, domain, statusId) * 10
+    function card:BuildAura(ctx)
+        local stacks = CountElementStacks(ctx, self.m_Owner, domain, statusId)
+        AddAuraStat(ctx, domain, "AffinityHuo", stacks * 10, "Flat")
     end
 
     return card

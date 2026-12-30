@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_loess",
-    "DisplayName": "黄土沟壑样例",
+    "DisplayName": "九曲黄塬",
     "MinCount": 0,
-    "MaxCount": -1,
+    "MaxCount": 10,
     "SpawnWeight": 5,
     "MinSpacing": 13,
     "Width": 11,
     "Height": 11,
+    "Description": "旧驿道沿黄土山梁绕了九个弯。先看见寄名祠的屋脊，过两道沟才听到集上的叫卖。",
     "TerrainLayout": {
       "1,-5": "grassland",
       "0,-4": "grassland",
@@ -63,7 +64,10 @@
       "1,4": "grassland",
       "-2,5": "grassland"
     },
-    "LandMarkLayout": {},
+    "LandMarkLayout": {
+      "0,0": "building_hill_shrine",
+      "-2,2": "building_grain_fair"
+    },
     "ExtraTerrainIds": [],
     "AuraProfile": {
       "Jin": 0,
@@ -72,10 +76,7 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["丘陵", "古道"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0,
@@ -83,7 +84,7 @@
       },
       "Moisture": {
         "Min": 0,
-        "Max": 1
+        "Max": 0.61
       },
       "Temperature": {
         "Min": 0,
@@ -101,7 +102,7 @@
       },
       "Moisture": {
         "Min": 0,
-        "Max": 1
+        "Max": 0.61
       },
       "Temperature": {
         "Min": 0,

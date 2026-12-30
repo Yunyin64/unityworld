@@ -1,0 +1,212 @@
+[
+  {
+    "ID": "card_ling_tu_de_dun_meng",
+    "DisplayName": "盾猛",
+    "Desc": "发起土系打击，基础拼点等于出招时自身的灵盾值。不消耗灵盾。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Active", "FaShu", "Da", "Contest"],
+    "ManaCost": { "Tu": 2 },
+    "Tags": ["土德", "灵修", "土", "法术", "打击", "攻击", "灵盾"]
+  },
+  {
+    "ID": "card_ling_tu_de_hou_tu",
+    "DisplayName": "厚土",
+    "Desc": "激活期间，自身以格挡赢得对拼时，每赢1点获得1点灵盾。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["FaBao"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法宝", "格挡", "对拼", "灵盾"]
+  },
+  {
+    "ID": "card_ling_tu_de_cheng_shang_yu",
+    "DisplayName": "承伤玉",
+    "Desc": "每段伤害经抗性减免后仍大于0时，消耗1层载德，使本段伤害减半，向下取整。先于护甲和灵盾生效。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Passive", "Item", "Accessory"],
+    "ManaCost": {},
+    "Tags": ["土德", "土", "物品", "饰品", "载德", "防御"]
+  },
+  {
+    "ID": "card_ling_tu_de_wu_de",
+    "DisplayName": "武德",
+    "Desc": "自身以攻击赢得对拼时，获得1层载德。直击不触发。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["土德", "灵修", "土", "攻击", "对拼", "载德"]
+  },
+  {
+    "ID": "card_ling_tu_de_tiao_he",
+    "DisplayName": "调和术",
+    "Desc": "只统计自身背包格上的游离灵元，在空格生成1枚数量最少的五行灵元。并列时等概率随机选一种。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "五行", "灵元", "资源运转"]
+  },
+  {
+    "ID": "card_ling_tu_de_wu_qi_chao_yuan",
+    "DisplayName": "五气朝元",
+    "Desc": "自身回复9点MP，背包加速1秒。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Jin": 1, "Mu": 1, "Shui": 1, "Huo": 1, "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "五行", "回灵", "加速", "资源运转"]
+  },
+  {
+    "ID": "card_ling_tu_de_wu_xia",
+    "DisplayName": "五霞",
+    "Desc": "激活期间，己方每次施法实际支付几种五行灵元，就获得几点灵盾。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["FaBao"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "法宝", "五行", "灵元", "灵盾", "防御"]
+  },
+  {
+    "ID": "card_ling_tu_de_ji_tu_zhi_jing",
+    "DisplayName": "己土之精",
+    "Desc": "自身土亲和+40，金、木、水、火亲和各+10。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["土德", "灵修", "土", "亲和", "光环"]
+  },
+  {
+    "ID": "card_ling_tu_de_wu_tu_zhi_jing",
+    "DisplayName": "戊土之精",
+    "Desc": "自身土亲和+40，金、木、水、火亲和各−10。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["土德", "灵修", "土", "亲和", "光环"]
+  },
+  {
+    "ID": "card_ling_tu_de_xue_rou_wei_cheng",
+    "DisplayName": "血肉为城",
+    "Desc": "自身获得15点灵盾，再获得2层出血。",
+    "Rarity": 0,
+    "SizeShape": "2",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Tu": 2 },
+    "Tags": ["土德", "灵修", "土", "法术", "灵盾", "出血", "防御"]
+  },
+  {
+    "ID": "card_ling_tu_de_cui_ti",
+    "DisplayName": "淬体术",
+    "Desc": "发起3点格挡。收招时，本场气血+1，当前HP随上限同步增加。可叠加。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "Contest"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "格挡", "防御", "气血"]
+  },
+  {
+    "ID": "card_ling_tu_de_hou_sheng",
+    "DisplayName": "厚生术",
+    "Desc": "自身获得1层载德，本场HP上限+2。可叠加，当前HP不变。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "载德", "生命上限"]
+  },
+  {
+    "ID": "card_ling_tu_de_hou_de_zai_wu",
+    "DisplayName": "厚德载物",
+    "Desc": "自身每有1层载德，每段受到的伤害减少1点。不消耗载德。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Passive"],
+    "ManaCost": {},
+    "Tags": ["土德", "灵修", "土", "载德", "抗性", "防御", "光环"]
+  },
+  {
+    "ID": "card_ling_tu_de_ning_yan_shi",
+    "DisplayName": "凝岩矢",
+    "Desc": "发起8点土系射击。收招时，自身获得1层石化。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "射击", "攻击", "石化"]
+  },
+  {
+    "ID": "card_ling_tu_de_fei_shi_hu_ti",
+    "DisplayName": "飞石护体",
+    "Desc": "发起4点土系射击。收招时，获得4点灵盾。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "SheJi", "Contest"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "射击", "攻击", "灵盾"]
+  },
+  {
+    "ID": "card_ling_tu_de_fu_yue",
+    "DisplayName": "覆岳",
+    "Desc": "发起14点土系打击。收招时，自身下次攻击拼点−5。",
+    "Rarity": 1,
+    "SizeShape": "2",
+    "Keywords": ["Active", "FaShu", "Da", "Contest"],
+    "ManaCost": { "Tu": 2 },
+    "Tags": ["土德", "灵修", "土", "法术", "打击", "攻击", "弱化"]
+  },
+  {
+    "ID": "card_ling_tu_de_di_chen_quan",
+    "DisplayName": "涤尘拳",
+    "Desc": "发起2点土系打击，连击。自身五行减益每减少1层，本卡下次打击拼点+1，可累积。使用后加成归零。",
+    "Rarity": 1,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu", "Da", "Contest", "LianJi", "SubPassive"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "打击", "攻击", "连击", "五行"]
+  },
+  {
+    "ID": "card_ling_tu_de_zhen_yuan_yin",
+    "DisplayName": "镇元印",
+    "Desc": "激活期间，若自身MP低于上限的一半，持续获得1点土系强化，基础灵元抽取数−1。",
+    "Rarity": 1,
+    "SizeShape": "1",
+    "Keywords": ["FaBao"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法宝", "光环", "强化", "资源运转"]
+  },
+  {
+    "ID": "card_ling_tu_de_yi_shan",
+    "DisplayName": "移山",
+    "Desc": "从相邻且占3格及以上的己方卡中，随机选一张能外移的卡，沿共边方向向外滑移至受阻。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "位移", "资源运转"]
+  },
+  {
+    "ID": "card_ling_tu_de_tian_hai",
+    "DisplayName": "填海",
+    "Desc": "从相邻且占3格及以上的己方卡中，随机选一张可召回的卡，召回候补。",
+    "Rarity": 0,
+    "SizeShape": "1",
+    "Keywords": ["Active", "FaShu"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "土", "法术", "召回", "资源运转"]
+  },
+  {
+    "ID": "card_ling_tu_de_di_mai_ling_shu",
+    "DisplayName": "地脉灵枢",
+    "Desc": "激活期间，每当己方一张卡成功位移，回复1点MP。一次滑移经过多格只计一次。",
+    "Rarity": 1,
+    "SizeShape": "1",
+    "Keywords": ["FaBao"],
+    "ManaCost": { "Tu": 1 },
+    "Tags": ["土德", "灵修", "法宝", "位移", "回灵", "资源运转"]
+  }
+]

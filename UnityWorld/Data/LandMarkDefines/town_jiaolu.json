@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_jiaolu", "DisplayName": "蕉露坪",
+    "ImagePath": "landmarks/natural_ancient_tree.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "垂根学舍"],
+    "Explain": "一排树屋架在盘根上。入口有两把尺，一把量身高，一把量树长了多少。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["rainforest", "karst", "forest_mountain", "wetland"], "LandMarkConditions": ["Near(55):natural_root_hall"]}
+  }
+]

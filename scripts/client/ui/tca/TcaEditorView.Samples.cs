@@ -28,13 +28,15 @@ public partial class TcaEditorView
             var body = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass };
             body.AddThemeConstantOverride("separation", 5);
             panel.AddChild(body);
-            var row = new HBoxContainer { Name = "SampleHeader", MouseFilter = MouseFilterEnum.Pass };
-            row.AddThemeConstantOverride("separation", 5);
+            var row = new HFlowContainer { Name = "SampleHeader", MouseFilter = MouseFilterEnum.Pass };
+            row.AddThemeConstantOverride("h_separation", 6);
+            row.AddThemeConstantOverride("v_separation", 4);
             body.AddChild(row);
             var name = new Button
             {
                 Name = "Sample_" + sample.Id.ToString("N"), Text = sample.Card.DisplayName,
-                TooltipText = sample.Card.DisplayName, CustomMinimumSize = new Vector2(64, 26), ClipText = true,
+                TooltipText = sample.Card.DisplayName, CustomMinimumSize = new Vector2(104, 26), ClipText = true,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 ThemeTypeVariation = variation
             };
@@ -46,12 +48,17 @@ public partial class TcaEditorView
                 if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
                     Run(() => OpenSample(sample));
             };
-            var score = FlowText(row, $"当前 {FormatScore(sample.CurrentScore)}", 13, false);
+            // 评分和输入框一起换行，给窄栏里的卡名留出完整一行。
+            var scores = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
+            scores.AddThemeConstantOverride("separation", 5);
+            row.AddChild(scores);
+            var score = FlowText(scores, $"当前 {FormatScore(sample.CurrentScore)}", 13, false);
+            score.CustomMinimumSize = new Vector2(70, 28);
             score.ClipText = true;
+            score.MouseFilter = MouseFilterEnum.Pass;
             score.TooltipText = score.Text;
-            score.HorizontalAlignment = HorizontalAlignment.Right;
             score.VerticalAlignment = VerticalAlignment.Center;
-            var suggestionLabel = FlowText(row, "建议分", 13, false);
+            var suggestionLabel = FlowText(scores, "建议分", 13, false);
             suggestionLabel.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             suggestionLabel.VerticalAlignment = VerticalAlignment.Center;
             var suggestion = new LineEdit
@@ -62,7 +69,7 @@ public partial class TcaEditorView
             };
             suggestion.AddThemeFontSizeOverride("font_size", UiPalette.FontSize("small"));
             suggestion.AddThemeConstantOverride("minimum_character_width", 2);
-            row.AddChild(suggestion);
+            scores.AddChild(suggestion);
             // 焦点离开也会触发保存。没有编辑时保留样本里的原始精度。
             string displayed = suggestion.Text;
             void SaveSuggestion() => Run(() =>

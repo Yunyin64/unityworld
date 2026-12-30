@@ -31,6 +31,10 @@ namespace UnityWorld.Game.Domain
             OrderedParticipants = Array.AsReadOnly(snapshots.Values.OrderBy(npc => npc.Id).ToArray());
         }
 
+        // 只检查钩子是否存在，不能在查询展示信息时调用卡牌的 CanRespond。
+        internal bool HasStatHook(string name) => ActiveParticipants.Any(npc =>
+            npc.GetAllModifiers().Any(modifier => modifier.HasHook(name)) || npc.GetField().Any(card => card.HasHook(name)));
+
         /// <summary>按当前阵容汇总 Buff 和有效卡牌在这次属性读取中的贡献。</summary>
         public float CollectModifierStat(object caller, string statId)
         {

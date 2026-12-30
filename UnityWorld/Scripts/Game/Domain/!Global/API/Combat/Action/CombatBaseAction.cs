@@ -51,6 +51,19 @@ namespace UnityWorld.Game.Domain
         }
 
 
+        /// <summary>按百分比调整受伤前回调正在处理的那段伤害，正数整除向下取整。</summary>
+        [APIFunc("ScaleIncomingDamage", APIType.Action, "按百分比调整本段伤害，向下取整", Scope.StageNpc, "Percent:Int")]
+        public static APIContext ScaleIncomingDamage(APIContext ctx)
+        {
+            var trigger = ctx.EventId != 0 ? ctx : ctx.TriggerEvent;
+            if (trigger?.EventName != "OnBeforeDamage" || !ctx.Scene.IsCurrentEvent(trigger)) return ctx;
+            var hit = trigger.Get<DamageInfo>("DamageInfo");
+            long damage = hit.Damage * ctx.GetValue<int>("Percent") / 100;
+            if (hit.Damage != damage) ctx.Scene.MarkPresentationEffect();
+            hit.Damage = damage;
+            return ctx;
+        }
+
         /// <summary>排入直接伤害。对敌方造成伤害时记录来源角色及来源卡。</summary>
         [APIFunc("SelfDamage", APIType.Action, "造成直接伤害", Scope.StageNpc, "Domain:NpcDomain", "DamageValue:Int")]
         public static APIContext SelfDamage(APIContext ctx)

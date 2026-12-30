@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "karst", "DisplayName": "喀斯特峰林", "Description": "开发样例：喀斯特峰林代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "karst", "DisplayName": "喀斯特峰林", "Description": "石峰如笋，山腹中暗河相通。有人在上游洗药，下游几座山外的井水也会发苦。",
     "Tags": ["山类", "林木"], "Color": "#769580", "Symbol": "喀", "AssetRef": "terrain/tiles/karst.png",
     "InitialAura": {"Jin": 1.3, "Mu": 1.3, "Shui": 1.6, "Huo": 0.5, "Tu": 1.3}, "AllowFill": true, "FillWeight": 3,
     "Environment": {

@@ -1,7 +1,8 @@
 [
   {
-    "SchemaVersion": 2, "ID": "region_taihang", "DisplayName": "太行叠嶂样例", "MinCount": 1, "MaxCount": -1, "SpawnWeight": 5,
+    "SchemaVersion": 2, "ID": "region_taihang", "DisplayName": "太行剑岭", "MinCount": 1, "MaxCount": 1, "SpawnWeight": 0,
     "MinSpacing": 13, "Width": 11, "Height": 11,
+    "Description": "天门石阙后有一方试剑台。台上剑声才歇，隔壁观星台就有人铺开被褥等天黑。",
     "TerrainLayout": {
       "0,-5": "hill", "1,-5": "hill", "2,-5": "hill", "3,-5": "hill", "4,-5": "hill",
       "5,-5": "hill", "-1,-4": "hill", "0,-4": "hill", "1,-4": "hill", "2,-4": "hill",
@@ -29,7 +30,8 @@
       "1,1": "sword_practice_ground",
       "-2,3": "array_altar"
     },
-    "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0}, "Tags": ["开发样例", "中国地貌参考"],
+    "SectLayout": { "1,0": "mountain_fellows" },
+    "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0}, "Tags": ["山隘", "剑修"],
     "AnchorEnvironment": {
       "Elevation": {"Min": 0.26, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
       "PreferredElevation": 0.7, "PreferredMoisture": 0.45, "PreferredTemperature": 0.45, "PreferenceStrength": 3

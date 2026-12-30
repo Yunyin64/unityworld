@@ -48,7 +48,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>左下共边。</summary>
         DownLeft,
         /// <summary>右下共边。</summary>
-        DownRight
+        DownRight,
+        /// <summary>沿来源卡指向目标卡的可走共边方向向外滑移。</summary>
+        Outward
     }
 
     /// <summary>局内卡牌的蓄灵、发动、延迟结算和完成阶段。</summary>

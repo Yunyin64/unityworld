@@ -17,5 +17,5 @@
     {"ID":"cost_5_3_1_1_g0","Specified":[3,1,1],"Generic":0,"Enabled":false,"Weight":1,"Score":4},
     {"ID":"cost_5_2_2_1_g0","Specified":[2,2,1],"Generic":0,"Enabled":false,"Weight":1,"Score":4},
     {"ID":"cost_5_2_1_1_1_g0","Specified":[2,1,1,1],"Generic":0,"Enabled":false,"Weight":1,"Score":4},
-    {"ID":"cost_5_1_1_1_1_1_g0","Specified":[1,1,1,1,1],"Generic":0,"Enabled":false,"Weight":1,"Score":4}
+    {"ID":"cost_5_1_1_1_1_1_g0","Specified":[1,1,1,1,1],"Generic":0,"Enabled":true,"Weight":1,"Score":4}
 ]

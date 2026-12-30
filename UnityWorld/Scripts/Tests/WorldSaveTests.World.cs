@@ -19,7 +19,7 @@ public static partial class WorldSaveTests
         {
             RandomSeed = 73, ElapsedWeeks = 49, CurrentTick = 12, DeltaTime = .25f, TotalTime = 3,
             IssuedIds = [], LastPlaneId = 1,
-            PlayerId = 11, TrainId = 22
+            PlayerSectId = 7, ActiveNpcId = 11, TrainId = 22
         });
         Check(WorldTime.CurrentDate is { Year: 4000, WeekOfYear: 50, PeriodKind: WorldPeriodKind.NewYearsEve } &&
             WorldTime.RandomSeed == 73 && WorldTime.CurrentTick == 12 && WorldTime.DeltaTime == .25f &&
@@ -98,7 +98,8 @@ public static partial class WorldSaveTests
         Reject<InvalidDataException>(() => WorldMgr.Load(directory, "缺表"));
         Check(WorldTime.RandomSeed == 97 && !WorldMgr.IsSavingOrLoading &&
             WorldMgr._domains.Count == 0 && WorldMgr._gameplays.Count == 0 &&
-            NpcMgr.Instance == null && PlaneMgr.Instance == null && RegionMgr.Instance == null && LandMarkMgr.Instance == null &&
+            NpcMgr.Instance == null && SectMgr.Instance == null && PlaneMgr.Instance == null &&
+            RegionMgr.Instance == null && LandMarkMgr.Instance == null &&
             AuraDaoMgr.Instance == null, "读档装配失败释放两组管理器和地图查询");
 
         var dataRoot = StoryOptionTests.WriteFixture(directory);
@@ -148,26 +149,36 @@ public static partial class WorldSaveTests
         sub.Seal();
         var removed = planes.CreateSubPlane("已销毁").Id;
         Check(planes.Destroy(removed), "准备已经销毁的副位面");
+        var sect = SectMgr.Instance.Create("opening");
         WorldTime.Advance(.25f);
         WorldTime.AdvanceWeek();
         int departedNpc = NpcMgr.Instance.Soul.NewId();
         int spentRewardCard = CardMgr.Instance.Soul.NewId();
         var actors = PrepareActors();
-        var train = TrainMgr.Instance.Create(NpcMgr.Instance.GetById(actors.PlayerId), new WorldDate(49));
-        train.AdvanceTo(new WorldDate(53), practiceSettled: true);
         var verifyPools = PrepareStoryPools();
         var verifyQueue = PrepareStoryQueue();
         var talents = PrepareTalentRoster();
+        // 让当前修士排在后面，防止读档从名册首位或仙苗来源推算当前培养对象。
+        var recruit = TalentMgr.Instance.Recruits.Single();
+        var actor = NpcMgr.Instance.GetById(actors.NpcId);
+        Check(sect.TryAddMember(recruit) && sect.TryAddMember(actor), "已招仙苗与当前修士依次入册");
+        var train = TrainMgr.Instance.Create(actor, new WorldDate(49));
+        train.AdvanceTo(new WorldDate(53), practiceSettled: true);
         int itemCount = ItemMgr.Instance.Count;
         int[] history = Rng.IssuedIds();
-        WorldMgr.Save(directory, "地图", actors.PlayerId, train.Id);
+        WorldMgr.Save(directory, "地图", sect.Id, actor.Id, train.Id);
         WorldMgr.End();
-        Check(HealthMgr.Instance == null, "结束时清空健康玩法");
+        Check(HealthMgr.Instance == null && SectMgr.Instance == null, "结束时清空健康玩法与组织");
         var header = WorldMgr.Load(directory, "地图", directory);
         HealthGameplayTests.CheckManager();
-        var resumed = TrainMgr.Instance.GetById(header.TrainId);
+        var restoredSect = SectMgr.Instance.GetById(header.PlayerSectId);
+        Check(header.PlayerSectId == sect.Id && header.ActiveNpcId == actor.Id && header.TrainId == train.Id &&
+            restoredSect != sect && restoredSect.GetMemberIds().SequenceEqual([recruit.Id, actor.Id]) &&
+            TalentMgr.Instance.Recruits.Single().Id == recruit.Id, "组织和名册保持原编号，仍在培养后加入的成员");
+        var resumed = TrainMgr.Instance.GetById(header.TrainId.Value);
         Check(resumed != train && resumed.Id == train.Id && resumed.DefineId == train.DefineId &&
-            resumed == TrainMgr.Instance.GetByNpcId(header.PlayerId) && resumed.Actor == NpcMgr.Instance.GetById(header.PlayerId) &&
+            resumed == TrainMgr.Instance.GetByNpcId(header.ActiveNpcId.Value) &&
+            resumed.Actor == NpcMgr.Instance.GetById(header.ActiveNpcId.Value) &&
             resumed.StartDate.ElapsedWeeks == 49 && resumed.CurrentDate.ElapsedWeeks == 53 && resumed.ElapsedWeeks == 4 &&
             WorldTime.CurrentDate.ElapsedWeeks == 1, "培养与修士索引指向本局同一轮，个人过年不推进世界周历");
         actors.Verify();
@@ -206,7 +217,7 @@ public static partial class WorldSaveTests
         Check(river.Modifiers.Single() is { Id: "余火", SourceId: "火源17", Duration: 5, RemainingTime: 2 },
             "修正来源与剩余时间没有重开");
         // 用刚恢复的对象再保存一轮，检查由特质和功法提供的贡献不会越存越多。
-        WorldMgr.Save(directory, "地图", actors.PlayerId, resumed.Id);
+        WorldMgr.Save(directory, "地图", restoredSect.Id, actors.NpcId, resumed.Id);
         restored.Unseal();
         WorldMgr.TileSystemAura.Tick(restored, .5f);
         dao.OnTick(.5f);
@@ -227,6 +238,7 @@ public static partial class WorldSaveTests
         verifyPools();
         talents.AdvanceEra();
         WorldMgr.End();
+        SectRoundTrip(directory);
         HealthGameplayTests.RoundTrip(directory);
     }
 }

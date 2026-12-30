@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/client/ui/exploration/ExplorationWorld3D.cs" id="1"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="2"]
-[ext_resource type="StyleBox" path="res://assets/presentation/ui/tip_dark.tres" id="SkinPanel"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/badge.tres" id="HudBadge"]
 [ext_resource type="ShaderMaterial" path="res://assets/presentation/materials/world/ink_paper_material.tres" id="VisualInkPaperMaterial"]
 [ext_resource type="Environment" path="res://assets/presentation/materials/world/environment.tres" id="VisualEnvironment"]
 [ext_resource type="ShaderMaterial" path="res://assets/presentation/materials/world/ground_material.tres" id="VisualGroundMaterial"]
@@ -115,7 +115,7 @@ offset_top = 24.0
 offset_right = 240.0
 offset_bottom = 78.0
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("SkinPanel")
+theme_override_styles/panel = ExtResource("HudBadge")
 
 [node name="Labels" type="VBoxContainer" parent="Interface/Hud/Heading"]
 mouse_filter = 2
@@ -177,7 +177,7 @@ offset_right = 340.0
 offset_bottom = -28.0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("SkinPanel")
+theme_type_variation = &"ReadingPanel"
 
 [node name="PlaceDetails" type="VBoxContainer" parent="Interface/Hud/Details"]
 mouse_filter = 2
@@ -220,7 +220,7 @@ offset_bottom = -26.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("SkinPanel")
+theme_override_styles/panel = ExtResource("HudBadge")
 
 [node name="Buttons" type="VBoxContainer" parent="Interface/Hud/CameraControls"]
 mouse_filter = 2

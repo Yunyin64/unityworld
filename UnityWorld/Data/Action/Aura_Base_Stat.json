@@ -1,22 +1,37 @@
 [
   {
     "ID": "aura_owner_physique",
-    "Tca": { "APIType": "Aura", "Weight": 2, "Hook": "OnModifierStatTiPo" },
-    "DisplayName": "体魄光环",
-    "Desc": "自身体魄 +{Amount}",
+    "Tca": { "APIType": "Aura", "Weight": 2, "Hook": "BuildAura" },
+    "DisplayName": "固定属性光环",
+    "Desc": "自身{StatId}{Amount}",
+    "Explain": "光环生效时，固定加值与属性基础值一起参与百分比计算。",
     "ParamDefs": [
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2], "Score": [2, 4] }
+      { "Name": "StatId", "Type": "String", "Value": ["TiPo", "ManaDrawCost"], "Labels": ["体魄", "基础灵元抽取数"], "Weight": [1, 1] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, -1], "Labels": ["+1", "+2", "−1"], "Weight": [9, 9, 2], "Score": [2, 4, -2] }
     ],
-    "LuaTemplate": "(caller == self.m_Owner and {Amount} or 0)"
+    "LuaTemplate": "AddAuraStat(ctx, \"Self\", \"{StatId}\", {Amount}, \"Flat\")"
+  },
+  {
+    "ID": "aura_modifier_effect",
+    "Tca": { "APIType": "Aura", "Weight": 1, "Hook": "BuildAura" },
+    "DisplayName": "持续效果光环",
+    "Desc": "自身持续获得{Amount}点{BuffId}",
+    "Explain": "光环生效时，指定五行的攻击拼点持续提高。光环消失时一并移除。",
+    "ParamDefs": [
+      { "Name": "BuffId", "Type": "String", "Value": ["Jin_Changed", "Mu_Changed", "Shui_Changed", "Huo_Changed", "Tu_Changed"], "Labels": ["金系强化", "木系强化", "水系强化", "火系强化", "土系强化"], "Weight": [1, 1, 1, 1, 1] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3], "Weight": [1, 1, 1], "Score": [2, 4, 6] }
+    ],
+    "LuaTemplate": "AddAuraEffect(ctx, \"Self\", \"{BuffId}\", {Amount})"
   },
   {
     "ID": "aura_owner_physique_scaled",
-    "Tca": { "APIType": "Aura", "Weight": 2, "ScaleParam": "Amount", "Hook": "OnModifierStatTiPo" },
+    "Tca": { "APIType": "Aura", "Weight": 2, "ScaleParam": "Amount", "Hook": "BuildAura" },
     "DisplayName": "体魄光环（可缩放）",
     "Desc": "自身体魄 +{Amount}",
+    "Explain": "统一清算时按当前倍率更新本卡的体魄加值。单卡 Lua 设置 DynamicAura = true。",
     "ParamDefs": [
-      { "Name": "Amount", "Type": "Int", "Value": [1], "Score": [2] }
+      { "Name": "Amount", "Type": "Int", "Value": [1], "Weight": [1], "Score": [2] }
     ],
-    "LuaTemplate": "(caller == self.m_Owner and {Amount} or 0)"
+    "LuaTemplate": "AddAuraStat(ctx, \"Self\", \"TiPo\", {Amount}, \"Flat\")"
   }
 ]

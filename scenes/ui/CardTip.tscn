@@ -3,25 +3,20 @@
 [ext_resource type="Theme" path="res://assets/presentation/themes/editor.tres" id="1"]
 [ext_resource type="Script" path="res://scripts/client/ui/CardTip.cs" id="2"]
 [ext_resource type="Script" path="res://scripts/client/ui/loadout/CultivationRewardMilestones.cs" id="3"]
-[ext_resource type="StyleBox" path="res://assets/presentation/ui/tip.tres" id="SkinFrame"]
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/badge.tres" id="FieldPlate"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/progress_track.tres" id="SkinProgressTrack"]
 [ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/progress_fill.tres" id="SkinProgressFill"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/effect.tres" id="SkinEffect"]
 
 [node name="CardTip" type="PanelContainer"]
 offset_right = 392.0
 grow_horizontal = 1
 mouse_filter = 2
 theme = ExtResource("1")
-theme_override_styles/panel = ExtResource("SkinFrame")
+theme_type_variation = &"FloatingPanel"
 script = ExtResource("2")
 
 [node name="Inset" type="MarginContainer" parent="."]
 mouse_filter = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
 
 [node name="Content" type="VBoxContainer" parent="Inset"]
 mouse_filter = 2
@@ -47,6 +42,7 @@ stretch_mode = 5
 mouse_filter = 2
 
 [node name="Heading" type="HFlowContainer" parent="Inset/Content/Header"]
+unique_name_in_owner = true
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 size_flags_horizontal = 3
@@ -60,15 +56,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 0)
 text = "磐石体"
 autowrap_mode = 2
-mouse_filter = 2
-
-[node name="Keywords" type="HFlowContainer" parent="Inset/Content/Header/Heading"]
-unique_name_in_owner = true
-mouse_filter = 2
-
-[node name="KeywordExample" type="Label" parent="Inset/Content/Header/Heading/Keywords"]
-theme_type_variation = &"PositiveReading"
-text = "功法　被动"
 mouse_filter = 2
 
 [node name="Divider" type="HSeparator" parent="Inset/Content"]
@@ -92,10 +79,14 @@ unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="ShapeLabel" type="Label" parent="Inset/Content/BodyScroll/Body/ShapeRow"]
-theme_type_variation = &"SecondaryReading"
 unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 28)
+size_flags_vertical = 4
+theme_type_variation = &"TextReading"
+theme_override_styles/normal = ExtResource("FieldPlate")
+horizontal_alignment = 1
+vertical_alignment = 1
 text = "形状"
-custom_minimum_size = Vector2(88, 0)
 mouse_filter = 2
 
 [node name="Shape" type="Control" parent="Inset/Content/BodyScroll/Body/ShapeRow"]
@@ -110,31 +101,60 @@ visible = false
 mouse_filter = 2
 
 [node name="ManaLabel" type="Label" parent="Inset/Content/BodyScroll/Body/ManaRow"]
-theme_type_variation = &"SecondaryReading"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-size_flags_vertical = 0
-text = "灵元需求"
+custom_minimum_size = Vector2(60, 28)
+size_flags_vertical = 4
+theme_type_variation = &"TextReading"
+theme_override_styles/normal = ExtResource("FieldPlate")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "灵元"
 mouse_filter = 2
 
 [node name="Mana" type="HFlowContainer" parent="Inset/Content/BodyScroll/Body/ManaRow"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 4
 mouse_filter = 2
 
+[node name="Counts" type="HFlowContainer" parent="Inset/Content/BodyScroll/Body"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 6
+
+[node name="Equipment" type="HFlowContainer" parent="Inset/Content/BodyScroll/Body"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 6
+
+[node name="Details" type="VBoxContainer" parent="Inset/Content/BodyScroll/Body"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme_override_constants/separation = 8
+
 [node name="EffectPanel" type="PanelContainer" parent="Inset/Content/BodyScroll/Body"]
 unique_name_in_owner = true
 mouse_filter = 2
-theme_override_styles/panel = ExtResource("SkinEffect")
+theme_type_variation = &"ReadingPanel"
 
 [node name="Content" type="VBoxContainer" parent="Inset/Content/BodyScroll/Body/EffectPanel"]
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Heading" type="Label" parent="Inset/Content/BodyScroll/Body/EffectPanel/Content"]
-theme_type_variation = &"PositiveSmall"
+[node name="EffectLabel" type="Label" parent="Inset/Content/BodyScroll/Body/EffectPanel/Content"]
+custom_minimum_size = Vector2(60, 28)
+size_flags_horizontal = 0
+theme_type_variation = &"TextReading"
+theme_override_styles/normal = ExtResource("FieldPlate")
+horizontal_alignment = 1
+vertical_alignment = 1
 text = "效果"
 mouse_filter = 2
 
@@ -151,10 +171,14 @@ unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="BackpackLabel" type="Label" parent="Inset/Content/BodyScroll/Body/BackpackRow"]
-theme_type_variation = &"SecondaryReading"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-text = "背包布局"
+custom_minimum_size = Vector2(60, 28)
+size_flags_vertical = 4
+theme_type_variation = &"TextReading"
+theme_override_styles/normal = ExtResource("FieldPlate")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "布局"
 mouse_filter = 2
 
 [node name="Backpack" type="Control" parent="Inset/Content/BodyScroll/Body/BackpackRow"]
@@ -162,40 +186,31 @@ size_flags_vertical = 4
 unique_name_in_owner = true
 mouse_filter = 2
 
-[node name="EquipmentLegend" type="Label" parent="Inset/Content/BodyScroll/Body/BackpackRow"]
-theme_type_variation = &"EmphasisNote"
-unique_name_in_owner = true
-size_flags_vertical = 4
-text = "■ 装备格"
-mouse_filter = 2
-
-[node name="ScanMode" type="Label" parent="Inset/Content/BodyScroll/Body"]
-theme_type_variation = &"PositiveCaption"
-unique_name_in_owner = true
-mouse_filter = 2
-autowrap_mode = 3
-
-[node name="State" type="Label" parent="Inset/Content/BodyScroll/Body"]
-theme_type_variation = &"SecondaryReading"
-unique_name_in_owner = true
-autowrap_mode = 3
-mouse_filter = 2
-
-[node name="Equipment" type="Label" parent="Inset/Content/BodyScroll/Body"]
-theme_type_variation = &"PositiveReading"
-unique_name_in_owner = true
-autowrap_mode = 3
-mouse_filter = 2
-
 [node name="GrowthDivider" type="HSeparator" parent="Inset/Content/BodyScroll/Body"]
 unique_name_in_owner = true
 mouse_filter = 2
 
-[node name="Cultivation" type="Label" parent="Inset/Content/BodyScroll/Body"]
+[node name="ProgressRow" type="HBoxContainer" parent="Inset/Content/BodyScroll/Body"]
+unique_name_in_owner = true
+theme_override_constants/separation = 12
+mouse_filter = 2
+
+[node name="ProgressLabel" type="Label" parent="Inset/Content/BodyScroll/Body/ProgressRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 28)
+size_flags_vertical = 4
+theme_type_variation = &"TextReading"
+theme_override_styles/normal = ExtResource("FieldPlate")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "进度"
+mouse_filter = 2
+
+[node name="Cultivation" type="Label" parent="Inset/Content/BodyScroll/Body/ProgressRow"]
 theme_type_variation = &"PositiveReading"
 unique_name_in_owner = true
-text = "修行进度　100/180"
-autowrap_mode = 3
+size_flags_vertical = 4
+text = "100/180"
 mouse_filter = 2
 
 [node name="Progress" type="ProgressBar" parent="Inset/Content/BodyScroll/Body"]
@@ -213,10 +228,45 @@ visible = false
 custom_minimum_size = Vector2(0, 62)
 script = ExtResource("3")
 
+[node name="GongFaStats" type="VBoxContainer" parent="Inset/Content/BodyScroll/Body"]
+unique_name_in_owner = true
+visible = false
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="GongFaStatsLabel" type="Label" parent="Inset/Content/BodyScroll/Body/GongFaStats"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 28)
+size_flags_horizontal = 0
+theme_type_variation = &"TextReading"
+theme_override_styles/normal = ExtResource("FieldPlate")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "修炼加成"
+mouse_filter = 2
+
+[node name="GongFaStatsText" type="Label" parent="Inset/Content/BodyScroll/Body/GongFaStats"]
+unique_name_in_owner = true
+theme_type_variation = &"PositiveReading"
+autowrap_mode = 3
+mouse_filter = 2
+
+[node name="RewardLabel" type="Label" parent="Inset/Content/BodyScroll/Body"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(60, 28)
+size_flags_horizontal = 0
+theme_type_variation = &"TextReading"
+theme_override_styles/normal = ExtResource("FieldPlate")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "奖励"
+mouse_filter = 2
+
 [node name="Reward" type="Label" parent="Inset/Content/BodyScroll/Body"]
 theme_type_variation = &"TextReading"
 unique_name_in_owner = true
-text = "下一节点　150 · 金甲"
+visible = false
 autowrap_mode = 3
 mouse_filter = 2
 

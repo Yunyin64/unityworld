@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "red_cliff", "DisplayName": "丹霞山", "Description": "开发样例：丹霞山代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "red_cliff", "DisplayName": "丹霞山", "Description": "赤色层岩被风削得笔直，石窟悬在半崖。窟里的丹砂画还鲜亮，通往洞口的木梯早已不见。",
     "Tags": ["山类"], "Color": "#b47a5c", "Symbol": "丹", "AssetRef": "terrain/tiles/red_cliff.png",
     "InitialAura": {"Jin": 1.6, "Mu": 0.6, "Shui": 0.7, "Huo": 1.5, "Tu": 1.7}, "AllowFill": true, "FillWeight": 3,
     "Environment": {

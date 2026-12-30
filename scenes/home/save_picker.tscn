@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/client/ui/SavePicker.cs" id="Picker"]
 [ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
-[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/panel.tres" id="Panel"]
 [ext_resource type="Texture2D" path="res://assets/presentation/textures/empty_save.tres" id="Seal"]
 
 [node name="SavePicker" type="Panel"]
@@ -14,6 +13,7 @@ theme_type_variation = &"FillLayerModal"
 script = ExtResource("Picker")
 
 [node name="Paper" type="PanelContainer" parent="."]
+theme_type_variation = &"FloatingPanel"
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -26,10 +26,10 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Padding" type="MarginContainer" parent="Paper"]
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 8
 
 [node name="Body" type="VBoxContainer" parent="Paper/Padding"]
 theme_override_constants/separation = 12
@@ -124,7 +124,6 @@ visible = false
 transient = true
 exclusive = true
 theme = ExtResource("Theme")
-theme_override_styles/panel = ExtResource("Panel")
 title = "删除存档"
 ok_button_text = "确认删除"
 cancel_button_text = "取消"

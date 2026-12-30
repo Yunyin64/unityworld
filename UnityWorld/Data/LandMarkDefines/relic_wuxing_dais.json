@@ -1,0 +1,8 @@
+[
+  {
+    "ID": "relic_wuxing_dais", "DisplayName": "五行传法台",
+    "ImagePath": "landmarks/array_altar.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["灵修", "五行", "古迹"],
+    "Explain": "旧碑记着云鹤与灵十三论法的年月。后来人分坐两边，一边画紫府内景，一边推演纳音。"
+  }
+]

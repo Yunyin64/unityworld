@@ -338,8 +338,9 @@ public partial class Encyclopedia : Panel
     private void Fit()
     {
         var panel = GetNode<Control>("Book");
-        float width = Mathf.Clamp(Size.X * 0.5f - 12, 0, 754);
-        float height = Mathf.Clamp(Size.Y * 0.5f - 12, 0, 438);
+        var available = UiPalette.FloatingArea(panel, new Rect2(Vector2.Zero, Size)).Size;
+        float width = Mathf.Clamp(available.X * 0.5f, 0, 754);
+        float height = Mathf.Clamp(available.Y * 0.5f, 0, 438);
         panel.OffsetLeft = -width;
         panel.OffsetRight = width;
         panel.OffsetTop = -height;

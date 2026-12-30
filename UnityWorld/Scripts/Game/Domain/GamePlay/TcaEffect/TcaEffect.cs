@@ -32,7 +32,9 @@ namespace UnityWorld.Game.Domain
                 [TcaMode.ScaleAction] = [APIType.Scale, APIType.Action],
                 [TcaMode.TriggerScaleAction] = [APIType.Trigger, APIType.Scale, APIType.Action],
                 [TcaMode.ScaleAura] = [APIType.Scale, APIType.Aura],
-                [TcaMode.ScaleContest] = [APIType.Scale, APIType.Contest]
+                [TcaMode.ScaleContest] = [APIType.Scale, APIType.Contest],
+                [TcaMode.TriggerContest] = [APIType.Trigger, APIType.Contest],
+                [TcaMode.TriggerConditionContest] = [APIType.Trigger, APIType.Condition, APIType.Contest]
             }.AsReadOnly();
     }
 }

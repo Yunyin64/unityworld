@@ -18,10 +18,13 @@ public static class BasicCombatCardTests
     public static void Run()
     {
         VerifyCatalog();
+        StatAuraTests.Run();
         VerifyModifiers();
+        VerifyConditionalAura();
         VerifyOpening();
         VerifySpells();
         VerifyLiHuo();
+        VerifyTuDe();
         VerifyTemplates();
         Console.WriteLine("BASIC_COMBAT_CARDS_OK");
     }
@@ -123,6 +126,8 @@ public static class BasicCombatCardTests
             {
                 var spell = owner.GetField().Single(c => c.DisplayName == name);
                 Use(spell, payment);
+                if (spell.DefineId == prefix + "liu_huo")
+                    Check(owner.Backpack.HasteTicks == 20, "流火发动即加速两秒，不等待结算伤害的时步");
                 scene.Tick();
                 var hit = scene.ReadPresentationEvents().Last(e => e.Damage?.SourceCard?.Id == spell.Id).Damage;
                 Check(hit.HpDamage == expected && hit.Element == "Huo", $"{name}射击{expected}点");
@@ -139,20 +144,24 @@ public static class BasicCombatCardTests
             owner.AddModifier("Element_Buff_Huo", 5);
             Shoot("炎爆术", 11, ElementType.Huo, ElementType.Huo);
             Shoot("流火术", 7, ElementType.Huo, ElementType.Huo);
-            Check(owner.Backpack.HasteTicks == 20, "流火结算后加速两秒");
         });
 
         Sample([("xian_tian_huo_zhong", 1, 0), ("huo_ling_zhi_ti", 3, 0), ("yi_nian_ran_jin", 4, 0),
             ("ci_xiao_bi_zhang", 1, 1), ("rong_jin_hua_huo", 3, 1), ("huo_du_ru_ti", 5, 1)], (scene, owner, enemy) =>
         {
             var burn = owner.GetField().Single(c => c.DefineId == prefix + "yi_nian_ran_jin");
+            // 留足金亲和底数，避免属性下限掩盖熔金化火的负值。
+            owner.Stats.SetBase("AffinityJin", 40);
             enemy.AddModifier("Element_Debuff_Huo", 2);
-            Check(owner.ReadModifierAmount("Element_Buff_Huo") == 5 && scene.CollectModifierStat(owner, "AffinityHuo") == 100 &&
-                scene.CollectModifierStat(owner, "AffinityJin") == -30 && scene.CollectModifierStat(enemy, "AffinityHuo") == 20,
+            scene.RefreshAuras();
+            float FireBonus(StageNpc npc) => npc.GetStat("AffinityHuo") - npc.Owner.Stats.GetReadOnly("AffinityHuo");
+            Check(owner.ReadModifierAmount("Element_Buff_Huo") == 5 && FireBonus(owner) == 100 &&
+                owner.GetStat("AffinityJin") == 10 && FireBonus(enemy) == 20,
                 "开战五层心火，熔金与心火光环叠加，对手只吃灼烧光环");
             int haste = owner.Backpack.HasteTicks;
             Use(burn, ElementType.Huo);
-            Check(owner.Backpack.HasteTicks == haste + 100 && scene.CollectModifierStat(owner, "AffinityHuo") == 50,
+            scene.RefreshAuras();
+            Check(owner.Backpack.HasteTicks == haste + 100 && FireBonus(owner) == 50,
                 "燃尽五层加速十秒，动态亲和随之回落");
             Use(owner.GetField().Single(c => c.DefineId == prefix + "ci_xiao_bi_zhang"), ElementType.Huo, ElementType.Mu);
             Check(owner.Backpack.HasteTicks == haste + 100 && enemy.Backpack.SlowTicks == 50, "此消彼长仍按累计五层计算");
@@ -160,6 +169,19 @@ public static class BasicCombatCardTests
             bool used = false;
             burn.ResolveScanEnd(ref used);
             Check(burn.UseCount == 1 && burn.LitCount == 1, "无心火时保留已充灵元");
+
+            var source = owner.GetField().Single(c => c.DefineId == prefix + "huo_ling_zhi_ti");
+            owner.AddModifier("Element_Buff_Huo", 5);
+            scene.RefreshAuras();
+            var aura = owner.GetAllModifiers().Single(m => m.SourceCard == source);
+            owner.ConsumeElementStacks("Element_Buff_Huo", 3, true);
+            Check(FireBonus(owner) == 100, "下一次清算前读属性不会触发光环刷新");
+            scene.Tick();
+            Check(FireBonus(owner) == 70 && owner.GetAllModifiers().Single(m => m.SourceCard == source) == aura,
+                "无扫描的 Tick 仍会清算，五层降为两层更新同一枚光环");
+            owner.RemoveModifier("Element_Buff_Huo");
+            scene.RefreshAuras();
+            Check(FireBonus(owner) == 50, "心火清零后只剩熔金化火");
         });
 
         Sample([("ling_yu", 1, 1), ("hui_yuan", 3, 1),
@@ -196,6 +218,159 @@ public static class BasicCombatCardTests
         });
     }
 
+    private static void VerifyTuDe()
+    {
+        const string prefix = "card_ling_tu_de_";
+        const string virtue = "Element_Buff_Tu";
+        var pool = CardDefineMgr.Instance.GetAll().Where(c => c.Tags.Contains("土德")).ToArray();
+        Check(pool.Length == 21 && pool.All(c => c.GetShape().Count > 0 && LuaMgr.Instance.HasCardScript(c.ID)),
+            "土德两轮二十一张卡均有卡形和独立脚本");
+        Check(ItemDefineMgr.Instance.Contains(prefix + "cheng_shang_yu"), "承伤玉登记为物品");
+
+        void Sample(string[] ids, Action<StageNpc, StageNpc, StageCard[]> verify)
+        {
+            var a = BackpackModelTests.CreateNpc();
+            var b = BackpackModelTests.CreateNpc();
+            foreach (var npc in new[] { a, b })
+                npc.Stats.AddModifier("ManaDrawCost", StatModifier.Override(0, "tude"));
+            for (int i = 0; i < ids.Length; i++)
+                BackpackModelTests.Place(a, prefix + ids[i], 1 + i % 2 * 2, i / 2);
+            BackpackModelTests.Place(b, "card_tu_strike", 1, 0);
+            BackpackModelTests.Place(b, "card_jin_armor", 2, 0);
+            var scene = new CombatStage();
+            try
+            {
+                Check(scene.Init(1729, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)]).Success, "土德样本装配");
+                scene.PreStart();
+                scene.Start();
+                var owner = scene.GetCombatants()[a.Id];
+                var field = owner.GetField();
+                verify(owner, scene.GetCombatants()[b.Id], ids.Select(id => field.Single(c => c.DefineId == prefix + id)).ToArray());
+            }
+            finally { scene.Cleanup(); }
+        }
+
+        Sample(["hou_tu", "cui_ti", "dun_meng", "wu_de", "hou_sheng"], (owner, enemy, cards) =>
+        {
+            var other = enemy.GetField().Single(c => c.DefineId == "card_tu_strike");
+            var guard = enemy.GetField().Single(c => c.DefineId == "card_jin_armor");
+            owner.ApplyDamage(new DamageInfo(enemy, null, owner, 4));
+            int hp = owner.GetHp(), max = owner.GetHpMax();
+            Use(cards[0], ElementType.Tu);
+            Use(cards[1], ElementType.Tu);
+            owner.ResolveContest(owner.TakePending(), new ContestData { SourceCard = other, ContestType = ContestType.Da, ContestValue = 1 });
+            Check(owner.ShieldValue == 2 && owner.ReadModifierAmount(virtue) == 0, "格挡胜差转盾，不触发武德");
+            Check(owner.GetHp() == hp + 2 && owner.GetHpMax() == max + 2, "淬体同步增加上限和当前 HP");
+            Use(cards[2], ElementType.Tu, ElementType.Tu);
+            var strike = owner.TakePending();
+            Check(strike.ContestType == ContestType.Da && strike.FinalValue == 2 && owner.ShieldValue == 2, "盾猛不耗盾");
+            owner.ChangeShield(-2);
+            owner.ResolveContest(strike, new ContestData { SourceCard = guard, ContestType = ContestType.Block, ContestValue = 1 });
+            Check(owner.ReadModifierAmount(virtue) == 1, "盾猛已锁定点数，攻击获胜触发武德");
+            Use(cards[4], ElementType.Tu);
+            Check(owner.ReadModifierAmount(virtue) == 2 && owner.GetHp() == hp + 2 && owner.GetHpMax() == max + 4,
+                "厚生增加载德和上限，当前 HP 不变");
+        });
+
+        foreach (var order in new[] { new[] { "cheng_shang_yu", "hou_de_zai_wu" }, new[] { "hou_de_zai_wu", "cheng_shang_yu" } })
+            Sample(order, (owner, enemy, _) =>
+            {
+                owner.AddModifier(virtue, 3);
+                owner.ChangeShield(10);
+                void Hit(int amount) => owner.ApplyDamage(new DamageInfo(enemy, null, owner, amount));
+                Hit(3);
+                Check(owner.ShieldValue == 10 && owner.ReadModifierAmount(virtue) == 3, "抗性先消掉小伤害，换位也不扣层");
+                Hit(10);
+                Check(owner.ShieldValue == 7 && owner.ReadModifierAmount(virtue) == 2, "余伤7减半向下取3，在灵盾前扣层");
+                Hit(10);
+                Check(owner.ShieldValue == 3 && owner.ReadModifierAmount(virtue) == 1, "下一段按剩余两层重新减伤");
+            });
+
+        Sample(["wu_xia", "wu_qi_chao_yuan", "xue_rou_wei_cheng", "tiao_he"], (owner, _, cards) =>
+        {
+            owner.ReduceMP(12);
+            int mp = owner.GetMp();
+            Use(cards[0], ElementType.Tu);
+            Use(cards[1], ElementType.Jin, ElementType.Mu, ElementType.Shui, ElementType.Huo, ElementType.Tu);
+            Check(owner.ShieldValue == 5 && owner.GetMp() == mp + 9 && owner.Backpack.HasteTicks == 10,
+                "五气朝元付五色，一次回蓝、加速并触发五霞");
+            Use(cards[2], ElementType.Tu, ElementType.Tu);
+            Check(owner.ShieldValue == 21 && owner.ReadModifierAmount("Element_Debuff_Jin") == 2,
+                "血肉为城得15盾及2层出血，五霞同色只加1盾");
+            Check(cards[1].TryChargeMana(ElementType.Jin), "金已蓄入五气朝元");
+            foreach (var color in new[] { ElementType.Mu, ElementType.Shui, ElementType.Huo, ElementType.Tu })
+                owner.GenerateMana(color, 1);
+            Use(cards[3], ElementType.Tu);
+            Check(owner.GetManaCount(ElementType.Jin) == 1, "调和术只统计游离灵元，唯一缺金时必补金");
+        });
+
+        Sample(["ning_yan_shi", "fei_shi_hu_ti", "di_chen_quan"], (owner, enemy, cards) =>
+        {
+            const string stone = "Element_Debuff_Tu";
+            var fist = cards[2];
+            Use(cards[0], ElementType.Tu);
+            Check(owner.ReadModifierAmount(stone) == 1, "凝岩矢射出后自身石化");
+            owner.RemoveModifier(stone);
+            owner.AddModifier(stone, 3);
+            owner.RemoveModifier(stone);
+            owner.AddModifier(virtue, 1);
+            owner.RemoveModifier(virtue);
+            enemy.AddModifier(stone, 1);
+            enemy.RemoveModifier(stone);
+            Use(cards[1], ElementType.Tu);
+            Check(owner.ShieldValue == 4 && fist.GetStat("ContestValueAdd") == 4,
+                "飞石护体给盾，另一张牌的发动不清掉涤尘拳的1+3点修正。增益、敌方减益均不计");
+            Use(fist, ElementType.Tu);
+            var strike = owner.TakePending();
+            Check(strike.FinalValue == 6 && fist.GetStat("ContestValueAdd") == 0, "先锁定拼点再移除整份加成");
+            owner.Straight(strike);
+            Check(strike.Context.GetValue("DamageCount", 1) == 2, "涤尘拳直击仍连击两段");
+            Use(fist, ElementType.Tu);
+            Check(owner.TakePending().FinalValue == 2, "未再减少减益，下次打击回到基础值");
+        });
+
+        Sample(["fu_yue", "cui_ti"], (owner, _, cards) =>
+        {
+            Use(cards[0], ElementType.Tu, ElementType.Tu);
+            var first = owner.TakePending();
+            Check(first.FinalValue == 14, "覆岳本次攻击不受自身代价影响");
+            owner.Straight(first);
+            Use(cards[1], ElementType.Tu);
+            var guard = owner.TakePending();
+            Check(guard.FinalValue == 3, "格挡不消耗单次攻击弱化");
+            owner.Straight(guard);
+            Use(cards[0], ElementType.Tu, ElementType.Tu);
+            Check(owner.TakePending().FinalValue == 9, "覆岳收招只弱化下一次攻击");
+        });
+
+        Sample(["zhen_yuan_yin", "di_mai_ling_shu"], (owner, _, cards) =>
+        {
+            Use(cards[0], ElementType.Tu);
+            Use(cards[1], ElementType.Tu);
+            owner.ReduceMP(owner.GetMp() - 14);
+            owner.Scene.RefreshAuras();
+            var seal = owner.GetAllModifiers().Single(mod => mod.SourceCard == cards[0]);
+            Check(seal.HasHook("ModifyContest") && seal.StatModifiers.Single() is { StatId: "ManaDrawCost", Value: -1 },
+                "镇元印在半蓝以下同挂强化和减抽");
+            Check(owner.SlideStageCard(cards[1], StageCardSlideType.Right) && owner.GetMp() == 15,
+                "地脉灵枢自身滑移多格只回复1点MP");
+            owner.Scene.RefreshAuras();
+            Check(owner.GetAllModifiers().All(mod => mod.SourceCard != cards[0]), "回到半蓝撤销整枚镇元印");
+        });
+
+        foreach (var (id, other) in new[] { ("ji_tu_zhi_jing", 10), ("wu_tu_zhi_jing", -10) })
+            Sample([id], (owner, _, cards) =>
+            {
+                Check(owner.GetAllModifiers().Count(m => m.SourceCard == cards[0]) == 1, id + " 所有属性共用一枚光环");
+                foreach (var stat in new[] { "AffinityJin", "AffinityMu", "AffinityShui", "AffinityHuo", "AffinityTu" })
+                {
+                    owner.Stats.SetBase(stat, 20);
+                    int expected = 20 + (stat == "AffinityTu" ? 40 : other);
+                    Check(owner.GetStat(stat) == expected && owner.Stats.Get(stat) == expected, id + stat);
+                }
+            });
+    }
+
     private static void VerifyOpening()
     {
         var a = BackpackModelTests.CreateNpc();
@@ -229,10 +404,10 @@ public static class BasicCombatCardTests
             var ring = owner.GetField().Single(c => c.DefineId == "card_item_chu_ling_jie");
             Check(owner.GetQiXue() == 11 && owner.GetHp() == 22 && owner.GetQiGan() == 11 &&
                 owner.GetSpMax() == 11 && owner.GetJiYuan() == 11, "四种属性环同时生效");
-            Check(owner.Stats.GetReadOnly("MpMax") == 38 && owner.Stats.Get("MpMax") == 30 &&
-                owner.GetMpMax() == 38 && owner.GetMpMax() == 38, "派生公式与观察值不污染裸属性缓存");
+            Check(owner.Stats.GetReadOnly("MpMax") == 38 && owner.Stats.Get("MpMax") == 38 &&
+                owner.GetMpMax() == 38 && a.Stats.GetReadOnly("MpMax") == 30, "局内读取均包含光环，世界角色上限不变");
             Check(owner.GetMp() == 38 && owner.TryRecall(ring) && owner.GetMp() == 33, "上限参与开场并在离场时截断");
-            Check(owner.Stats.GetReadOnly("MpMax") == 33, "离场后的只读上限");
+            Check(owner.Stats.GetReadOnly("MpMax") == 33 && owner.Stats.Get("MpMax") == 33, "离场后只保留感气环");
             Check(owner.TryDeploy(ring, new BackpackPosition(3, 2)) && owner.GetMp() == 33 && owner.GetCombatMpMax() == 38,
                 "再次部署不送 MP");
             var pill = owner.GetField().Single(c => c.IsPill);
@@ -242,6 +417,9 @@ public static class BasicCombatCardTests
             void Lose()
             {
                 var ctx = new APIContext { Caster = owner, Scene = scene };
+                ctx.Set("ContestDataA", new ContestData { SourceCard = ring });
+                ctx.Set("ContestDataB", new ContestData { SourceCard = artifact });
+                ctx.Set("Winner", owner);
                 ctx.Set("Loser", rival);
                 scene.TriggerEvent("OnContestOverflow", ctx);
             }
@@ -288,6 +466,120 @@ public static class BasicCombatCardTests
         finally { scene.Cleanup(); }
     }
 
+    private static void VerifyConditionalAura()
+    {
+        var a = BackpackModelTests.CreateNpc();
+        var b = BackpackModelTests.CreateNpc();
+        a.Stats.AddModifier("ManaDrawCost", StatModifier.Percent(1, "灵修"));
+        BackpackModelTests.Place(a, "card_fabao_hou_dun", 1, 0);
+        BackpackModelTests.Place(a, "card_item_chu_ling_jie", 4, 1);
+        var scene = new CombatStage();
+        using var lua = new NLua.Lua();
+        lua["API"] = APIMgr.Instance;
+        var scripts = Path.Combine(Path.GetDirectoryName(CardDefineMgr.Instance.DataDir)!, "LuaScripts");
+        lua.DoString(File.ReadAllText(Path.Combine(scripts, "StageCard_Condition.lua")));
+        lua.DoString(File.ReadAllText(Path.Combine(scripts, "StageCard_Action.lua")));
+        // 借用局内法宝的形状与费用，验收牌效不写入正式卡池。
+        using var script = (NLua.LuaTable)lua.DoString("""
+            return {
+                CheckAura = function(self, ctx)
+                    return CheckResourceBelowHalf(ctx, self.m_Owner, "Self", "MP")
+                end,
+                BuildAura = function(self, ctx)
+                    local modifier = CreateAuraModifier(ctx)
+                    AddModifierStat(ctx, modifier, "ManaDrawCost", -1, "Flat")
+                    AddModifierEffect(ctx, modifier, "Tu_Changed", 1)
+                    ApplyAuraModifier(ctx, "Self", modifier)
+                end,
+                OnBaseManaDraw = function(self, ctx)
+                    self.m_Owner:RecoverMP(5)
+                end
+            }
+            """)[0];
+        try
+        {
+            Check(scene.Init(1730, [(a, CombatTeam.TeamA), (b, CombatTeam.TeamB)]).Success, "镇元印样本装配");
+            scene.EnablePresentationRecording(true);
+            scene.PreStart();
+            var owner = scene.GetCombatants()[a.Id];
+            var seal = owner.GetField().Single(c => c.IsFaBao);
+            var ring = owner.GetField().Single(c => c.DefineId == "card_item_chu_ling_jie");
+            seal.DisplayName = "镇元印";
+            seal.env = script;
+            script["m_Self"] = seal;
+            script["m_Owner"] = owner;
+            seal.ScanLuaHooks();
+            scene.Start();
+
+            StageNpcModifier Aura() => owner.GetAllModifiers().SingleOrDefault(m => m.SourceCard == seal);
+            int Attack(ElementType element)
+            {
+                var hit = new ContestData { SourceCard = seal, ContestType = ContestType.Da, Element = element, ContestValue = 6 };
+                var ctx = new APIContext { Caster = owner, Scene = scene, SourceCard = seal };
+                ctx.Set("ContestData", hit);
+                owner.ModifyHook("Contest", ctx);
+                return hit.FinalValue;
+            }
+
+            Check(owner.TryRecall(ring) && owner.GetMpMax() == 30, "撤下储灵戒");
+            owner.ReduceMP(owner.GetMp() - 14);
+            scene.RefreshAuras();
+            Check(Aura() == null && owner.GetStat("ManaDrawCost") == 6, "低蓝但未激活法宝");
+            Use(seal, ElementType.Huo, ElementType.Mu);
+            scene.RefreshAuras();
+            var aura = Aura();
+            Check(aura?.DisplayName == "镇元印" && aura.HasHook("ModifyContest") &&
+                aura.StatModifiers.Single() is { StatId: "ManaDrawCost", Type: ModifierType.Flat, Value: -1 } &&
+                owner.ReadModifierAmount("Tu_Changed") == 0 &&
+                owner.GetStat("ManaDrawCost") == 4 && Attack(ElementType.Tu) == 7 && Attack(ElementType.Tu) == 7 &&
+                Attack(ElementType.Huo) == 6, "镇元印只有一枚，同时提供基础减一与持续土系强化");
+            owner.RemoveModifier(aura.DefineId);
+            Check(Aura() == aura, "普通状态移除不剥离正在维持的光环");
+            for (int i = 0; i < 2; i++)
+            {
+                Use(seal, ElementType.Huo, ElementType.Mu);
+                scene.RefreshAuras();
+                Check(Aura() == aura && owner.GetStat("ManaDrawCost") == 4, "法宝连续续期保留原实例");
+            }
+            owner.RecoverMP(1);
+            scene.RefreshAuras();
+            Check(owner.GetMp() == 15 && Aura() == null && owner.GetStat("ManaDrawCost") == 6 &&
+                Attack(ElementType.Tu) == 6, "恰好半蓝时整枚消失");
+            var changes = scene.ReadPresentationEvents().SelectMany(e => e.Changes).OfType<StageBuffChange>()
+                .Where(change => (change.Before ?? change.After).ObservationId == aura.ObservationId).ToArray();
+            Check(changes.Length == 2 && changes[0].Before == null && changes[0].After.SourceCardId == seal.Id &&
+                changes[0].After.SourceCardDefineId == seal.DefineId && changes[0].After.Aura is
+                {
+                    RequiresActivation: true, BelowHalf: { Domain: "Self", Resource: "MP" },
+                    Effects: [{ BuffId: "Tu_Changed", Name: "土系强化", Amount: 1 }],
+                    Stats: [{ StatId: "ManaDrawCost", Type: ModifierType.Flat, Value: -1 }]
+                } && changes[1].Before == changes[0].After && changes[1].After == null,
+                "回放只记录整枚镇元印的出现和撤销，连续续期不重复登记");
+            owner.RecoverMP(1);
+            Check(owner.TryDeploy(ring, new BackpackPosition(5, 2)) && owner.GetMp() == 16 && owner.GetMpMax() == 35 &&
+                Aura() is { } restarted && restarted != aura && restarted.HasHook("ModifyContest") &&
+                Attack(ElementType.Tu) == 7, "仅提升上限也能跨过半蓝线，重新挂载时绑定新的拼点钩子");
+            Check(owner.TryRecall(ring) && Aura() == null, "上限恢复后再次关闭");
+
+            owner.ReduceMP(4);
+            scene.RefreshAuras();
+            Check(owner.GetMp() == 12 && Aura() != null, "补灵前镇元印生效");
+            int count = owner.Backpack.Mana.Count;
+            owner.DoManaDraw();
+            Check(owner.Backpack.Mana.Count == count + 6 && owner.GetMp() == 11 && Aura() == null,
+                "回复到 17 后本次抽六枚，实付跨过半蓝线不重算计划");
+            scene.RefreshAuras();
+            owner.AddModifier("Tu_Changed", 3);
+            Check(Aura() != null && Attack(ElementType.Tu) == 10, "普通强化与来源强化并存");
+            bool used = false;
+            seal.ResolveScanEnd(ref used);
+            scene.RefreshAuras();
+            Check(Aura() == null && Attack(ElementType.Tu) == 9 && owner.GetStat("ManaDrawCost") == 6,
+                "未付维持费后仅移除法宝自身的两项贡献");
+        }
+        finally { scene.Cleanup(); }
+    }
+
     private static void VerifyModifiers()
     {
         var a = BackpackModelTests.CreateNpc();
@@ -330,6 +622,7 @@ public static class BasicCombatCardTests
             scene.Start();
             Check(owner.GetAffinity().Huo == 13 && owner.GetStat("TiPo") == 12, "同名叠加与动态体魄");
             enemy.ChangeTarget(other);
+            scene.RefreshAuras();
             Check(owner.GetAffinity().Huo == 16 && other.GetAffinity().Huo == 7, "锁印跟随当前对手");
             owner.AddModifier("All_ShieldGain_Changed_Once", 2);
             owner.ChangeShield(4);
@@ -338,8 +631,18 @@ public static class BasicCombatCardTests
             Check(owner.ShieldValue == 12 && owner.TryRecall(probe), "单次状态已消费，召回修正卡");
             owner.ChangeShield(4);
             Check(owner.ShieldValue == 16 && owner.GetTiPo() == 10, "召回后动作与属性修正都不生效");
-            Check(owner.TryRecall(source) && owner.GetAffinity().Huo == 13, "两颗火灵珠只召回一颗");
-            Check(owner.TryDeploy(source, new BackpackPosition(2, 1)) && owner.GetAffinity().Huo == 16, "再次部署只恢复一次");
+            owner.AddModifier("Affinity_Huo_Up", 2);
+            Check(owner.GetAffinity().Huo == 18 && owner.GetAllModifiers().Count(m => m.SourceCard != null) == 2,
+                "两颗火灵珠分别持有实例，另有独立亲和状态");
+            Check(owner.TryRecall(source) && owner.GetAffinity().Huo == 15 &&
+                owner.GetAllModifiers().All(m => m.SourceCard != source), "只撤被召回的灵珠");
+            Check(owner.TryDeploy(source, new BackpackPosition(2, 1)) && owner.GetAffinity().Huo == 18, "再次部署只恢复一次");
+            owner.RemoveModifier("Affinity_Huo_Up");
+            Check(owner.GetAffinity().Huo == 16, "清除普通状态保留两颗灵珠");
+            enemy.Stats.AddModifier("SpMax", StatModifier.Override(0, "锁印来源败退"));
+            Check(enemy.CheckDefeated(), "锁印持有者超出体量上限");
+            scene.RefreshAuras();
+            Check(other.GetAffinity().Huo == 10 && owner.GetAffinity().Huo == 16, "败退只撤销锁印来源");
             Check(a.GetAffinity().Huo == 10, "战外属性不受影响");
         }
         finally { scene.Cleanup(); }

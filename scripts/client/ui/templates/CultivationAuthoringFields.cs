@@ -60,7 +60,7 @@ internal static class CultivationAuthoringFields
                 }
                 var row = new HFlowContainer();
                 preview.AddChild(row);
-                var choices = new OptionButton { FitToLongestItem = false, CustomMinimumSize = new(230, 34) };
+                var choices = new OptionButton { FitToLongestItem = false, ClipText = true, CustomMinimumSize = new(168, 34) };
                 choices.AddItem(string.IsNullOrEmpty(current) ? "请选择背包" : $"无效引用 {current}");
                 choices.SetItemDisabled(0, true);
                 foreach (var shape in catalog.BackpackShapes)
@@ -70,6 +70,8 @@ internal static class CultivationAuthoringFields
                     choices.SetItemMetadata(index, shape.ID);
                     if (shape.ID == current) choices.Select(index);
                 }
+                // 名称和 ID 在菜单、悬停中保留。窄栏下让两个操作换行，避免过长的 ID 撑宽表单。
+                choices.TooltipText = choices.Text;
                 CardAuthoringFields.Row(row, $"第 {level} 级", choices);
                 choices.ItemSelected += i => { Select(choices.GetItemMetadata((int)i).AsString()); RefreshLayout(); };
                 void Open(ShapeDefine? source) => BackpackShapeEditor.Open(mount, catalog, card, source, (next, id) =>
@@ -77,9 +79,9 @@ internal static class CultivationAuthoringFields
                     Select(id);
                     refreshed(next);
                 });
-                FlowButton(row, "新建背包", () => Open(null));
+                FlowButton(row, "新建背包", () => Open(null)).ClipText = false;
                 if (catalog.GetShape(current) is { Type: ShapeType.Backpack } selected)
-                    FlowButton(row, "编辑形状", () => Open(selected));
+                    FlowButton(row, "编辑形状", () => Open(selected)).ClipText = false;
                 try
                 {
                     var layout = TemplateCardStore.BuildCultivationLayout(card, cultivation, catalog, level);

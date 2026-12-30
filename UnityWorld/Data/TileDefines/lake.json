@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "lake", "DisplayName": "湖泊", "Description": "开发样例：湖泊代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "lake", "DisplayName": "湖泊", "Description": "湖雾常到午后才散。船家把铜片挂在桅上，隔雾听声，便知道来船有几条。",
     "Tags": ["水系"], "Color": "#559aaf", "Symbol": "湖", "AssetRef": "terrain/tiles/lake.png",
     "InitialAura": {"Jin": 0.6, "Mu": 1.4, "Shui": 3, "Huo": 0.3, "Tu": 0.8}, "AllowFill": true, "FillWeight": 2,
     "Environment": {

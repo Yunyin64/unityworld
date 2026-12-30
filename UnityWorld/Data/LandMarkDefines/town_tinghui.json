@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_tinghui", "DisplayName": "听灰台",
+    "ImagePath": "landmarks/array_altar.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "存名堂"],
+    "Explain": "北地旧庙的香灰收在一只只小瓮里。瓮口都系着不同颜色的布条。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(9):relic_buried_idol"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

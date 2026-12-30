@@ -1,0 +1,8 @@
+[
+  {
+    "ID": "building_tea_shed", "DisplayName": "山脚茶棚",
+    "ImagePath": "landmarks/seclusion_cave.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["招生", "灵修", "山路"],
+    "Explain": "竹篓里五种薄册用草绳束在一起。告示下新添了一句，领过书的也可以回来喝茶。"
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_baishui", "DisplayName": "白水寨",
+    "ImagePath": "landmarks/cloud_spirit_spring.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "沸雪外炉"],
+    "Explain": "冰川下有一排矮炉，白气沿石渠盘旋而下，冬夜能暖半个寨子。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["snow_mountain", "cold_forest", "mountain", "alpine_meadow"], "LandMarkConditions": ["Near(9):natural_boiling_snow"]}
+  }
+]

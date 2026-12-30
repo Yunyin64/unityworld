@@ -40,8 +40,7 @@ namespace UnityWorld.Game.Domain
                 // 收尾时仍在场的临时卡也要释放占格和监听。
                 if (Field.Contains(card))
                 {
-                    Backpack.RemoveCard(card.Id);
-                    Field.Remove(card);
+                    LeaveField(card);
                     card.Cleanup();
                 }
                 CardData.AllCards.Remove(card);
@@ -103,12 +102,8 @@ namespace UnityWorld.Game.Domain
         public void AddStageCard(StageCard card)
         {
             fieldChanges.Enqueue((StageFieldChangeType.Add, card, Scene.CapturePresentationOrigin(), Scene.CaptureActivation(), ""));
-            if (Scene.PresentationRecordingEnabled && CanObserveAdd(card)) Scene.MarkPresentationEffect();
+            Scene.MarkCardAddition(Backpack, card);
         }
-        // 只做无副作用的请求有效性检查；验证失败仍由原 DealFieldChange 路径负责抛出。
-        /// <summary>预查卡牌入场是否能找到可用位置</summary>
-        private bool CanObserveAdd(StageCard card)
-            => card != null && !Backpack.Placements.ContainsKey(card.Id) && Backpack.FindPlacement(card, card.IsWound) != null;
 
         /// <summary>立即滑动本角色背包中的卡牌，成功移动才返回 true。外部效果可指定发起者和来源卡。</summary>
         public bool SlideStageCard(StageCard card, StageCardSlideType direction, StageNpc mover = null, StageCard sourceCard = null)
@@ -136,16 +131,9 @@ namespace UnityWorld.Game.Domain
         {
             if (!CanDeploy(card) || !Backpack.TryInsertDeployed(card, position, out var replaced)) return false;
             Reserve.Remove(card);
-            Field.Add(card);
-            card.ClearAssignedMana();
             Scene.MarkPresentationEffect();
-            if (Scene.PresentationRecordingEnabled)
-                Scene.RecordPresentation(StagePresentationKind.CardAddedToBackpack, this, card,
-                    added: new CardAddedPresentation(Stage.PresentationCopy(replaced.Select(pair =>
-                        new PresentationManaCell(new PresentationCell(pair.Key.X, pair.Key.Y), pair.Value.ToString())))));
-
-            // 候补在开场前已初始化脚本。此处只启动它的在场生命周期。
-            card.Start();
+            EnterField(card, replaced, initialize: false);
+            Scene.RefreshAuras();
             ClampResources();
             Scene.NotifyCardEnteredField(card);
             foreach (var pair in replaced)
@@ -157,21 +145,14 @@ namespace UnityWorld.Game.Domain
         /// <summary>检查场上实例是否能召回，供选卡和结算共用。</summary>
         internal bool CanRecall(StageCard card) => Scene?.IsRunning == true && IsActive && card != null &&
             ReferenceEquals(card.Owner, this) && Field.Contains(card) && Backpack.Placements.ContainsKey(card.Id) &&
-            !card.MarkedForDestruction && !card.CheckPhase(StageCardPhase.InPending) &&
-            !Scene.IsPending(card) && !IsRemovalProtected(card);
+            !card.MarkedForDestruction && !card.IsPending && !IsRemovalProtected(card);
 
         /// <summary>腾出实际占格和 SP，停止在场效果后把原实例放进候补。</summary>
         public bool TryRecall(StageCard card)
         {
             if (!CanRecall(card)) return false;
-            var recalled = Scene.PresentationRecordingEnabled ? Stage.PresentationCard(card) : null;
-            var removed = Backpack.RemoveCard(card.Id, clearMana: true);
-            Field.Remove(card);
+            var removed = LeaveField(card, recall: true);
             if (CurrentZhaoShiCardId == card.Id) InitZhaoShiRotation();
-
-            // RemoveCard 已移除整条摆放（含朝向）。回放保留原位置，再部署时使用初始卡形。
-            if (recalled != null)
-                Scene.RecordPresentation(StagePresentationKind.CardRecalledFromBackpack, this, cardSnapshot: recalled);
 
             // 离场回调收尾前，这张卡不能重新部署。
             APIContext left;
@@ -195,6 +176,30 @@ namespace UnityWorld.Game.Domain
             return true;
         }
 
+        // 战中新增与候补部署共用落格时点。新卡先补齐脚本数据，Start 引发的响应排在落格之后。
+        private void EnterField(StageCard card, IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> replaced, bool initialize)
+        {
+            var before = Scene.CaptureField(this);
+            card.ClearAssignedMana();
+            Field.Add(card);
+            if (initialize)
+            {
+                card.Owner = this;
+                card.PreStart();
+            }
+            using var entry = Scene.RecordEntry(card, before.Sp, replaced);
+            card.Start();
+        }
+
+        private IReadOnlyList<KeyValuePair<BackpackCell, ElementType>> LeaveField(StageCard card, bool recall = false)
+        {
+            var before = Scene.CaptureField(this, card);
+            var removed = Backpack.RemoveCard(card.Id, clearMana: recall);
+            Field.Remove(card);
+            Scene.RecordExit(this, before, recall);
+            return removed;
+        }
+
         private APIContext EndCardPresence(StageCard card, string reason, bool acceptDestruction)
         {
             card.ClearAssignedMana();
@@ -203,6 +208,7 @@ namespace UnityWorld.Game.Domain
             card.InvokeOwnHook("OnLeave", left);
             card.DispatchKeywordHooks("OnLeave", left, acceptDestruction: acceptDestruction);
             card.End();
+            if (reason == "Recall") Scene.RefreshAuras();
             ClampResources();
             return left;
         }
@@ -253,23 +259,12 @@ namespace UnityWorld.Game.Domain
                 {
                     case StageFieldChangeType.Add:
                         if (card.MarkedForDestruction) break;
-                        var manaBefore = card.IsWound || Scene.PresentationRecordingEnabled
-                            ? Backpack.Mana.ToDictionary(p => p.Key, p => p.Value) : null;
-                        var replaced = Backpack.Insert(card, card.IsWound);
-                        // 原背包在入场时创建空蓄灵；现在由局内卡重置自己的状态。
-                        card.ClearAssignedMana();
-                        Field.Add(card);
-                        card.Owner = this;
-                        card.PreStart();
-                        card.Start();
-                        if (Scene.PresentationRecordingEnabled && manaBefore != null)
-                            Scene.RecordPresentation(StagePresentationKind.CardAddedToBackpack, this, card, origin,
-                                added: new CardAddedPresentation(Stage.PresentationCopy(replaced.Select(c =>
-                                    new PresentationManaCell(new PresentationCell(c.X, c.Y), manaBefore[c].ToString())))));
+                        var replaced = Backpack.InsertWithResources(card, card.IsWound);
+                        EnterField(card, replaced, initialize: true);
                         Scene.NotifyCardEnteredField(card);
-                        foreach (var cell in replaced)
+                        foreach (var (cell, element) in replaced)
                         {
-                            if (manaBefore != null && manaBefore[cell].Equals(ElementType.Dust))
+                            if (element.Equals(ElementType.Dust))
                                 Backpack.DispatchDustCleared(cell);
                             Log($"伤口替代灵元 卡={card.DefineId} 格({cell.X + 1},{cell.Y + 1})");
                         }
@@ -285,8 +280,7 @@ namespace UnityWorld.Game.Domain
                     case StageFieldChangeType.Remove:
                         if (!Field.Contains(card) && !Reserve.Contains(card)) break;
                         var healed = removalReason == "WoundHealed" && Field.Contains(card) && card.IsWound;
-                        if (Field.Contains(card)) Backpack.RemoveCard(card.Id);
-                        Field.Remove(card);
+                        if (Field.Contains(card)) LeaveField(card);
                         Reserve.Remove(card);
                         CardData.Reserve.Remove(card.Id);
                         var left = EndCardPresence(card, removalReason, acceptDestruction: true);

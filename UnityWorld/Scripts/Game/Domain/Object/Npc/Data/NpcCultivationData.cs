@@ -66,6 +66,9 @@ namespace UnityWorld.Game.Domain
         /// <summary>本角色的多候选奖励由玩家确认。</summary>
         public bool ChoosesCultivationRewards { get; internal set; }
 
+        /// <summary>创世分配给本人的培养偏好。组织偏好由当前归属决定。</summary>
+        public string[] TrainingTags { get; set; } = [];
+
         /// <summary>持有及激活的功法数据</summary>
         public NpcGongFaData GongFaData { get; set; } = new();
         /// <summary>当前修炼进度数据</summary>
@@ -75,6 +78,7 @@ namespace UnityWorld.Game.Domain
         public NpcCultivationData Clone()
         {
             var copy = (NpcCultivationData)MemberwiseClone();
+            copy.TrainingTags = [.. TrainingTags];
             copy.GongFaData = GongFaData.Clone();
             copy.PracticeData = PracticeData.Clone();
             return copy;

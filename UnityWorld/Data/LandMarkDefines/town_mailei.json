@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_mailei", "DisplayName": "麦垒",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "金穗营"],
+    "Explain": "粮仓一座高过一座，最高那座只放着历年的谷种。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+  }
+]

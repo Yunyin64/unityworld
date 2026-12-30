@@ -32,7 +32,7 @@ public static partial class WorldSaveTests
         finally { needle.SizeShape = original; }
     }
 
-    private static (int PlayerId, Action Verify, Action<PlaneId> Continue) PrepareActors()
+    private static (int NpcId, Action Verify, Action<PlaneId> Continue) PrepareActors()
     {
         var npcs = NpcMgr.Instance;
         var npc = npcs.Assemble(NpcDefineMgr.Instance.Get("test_npc_a"));
@@ -80,6 +80,7 @@ public static partial class WorldSaveTests
         var equipment = EquipMgr.Instance.GetById(sword.Id);
         equipment.Attack += 5;
         npcs.CultivationSystem.GetData(npc.Id).ChoosesCultivationRewards = true;
+        float drawCost = npc.Stats.GetReadOnly("ManaDrawCost");
         CultivationMgr.Instance.AddCultivation(npc, "Ling_WuXinLunZhuan", 600);
         var extra = GongFaMgr.Instance.GetAll().Last(book => book.DefineId == "Ling_WuXinLunZhuan");
         var nodes = extra.GetRewards();
@@ -92,9 +93,15 @@ public static partial class WorldSaveTests
         CultivationMgr.Instance.AddCultivation(npc, "Ling_WuXinLunZhuan", 200);
         var removedBook = GongFaMgr.Instance.GetAll().Single(book =>
             book.DefineId == "Ling_WuXinLunZhuan" && book.Id != extra.Id);
-        Check(removedBook.TryClaimModifier(npc, 1), "领取另一册功法的永久属性");
+        // 原盘已满 SP，腾出一格给两册功法先后使用。
+        int spellId = npc.GetAllCards().Single(card => card.DefineId == "card_tu_slow").Id;
+        var slot = npc.GetBackpackCardPosition(spellId).Value;
+        Check(npc.UnassignCard(spellId).Success && removedBook.TryClaimModifier(npc, 1) &&
+            npc.PlaceBackpackCard(removedBook.Id, slot.X, slot.Y).Success &&
+            npc.Stats.GetReadOnly("ManaDrawCost") == drawCost + 1, "两册均已领取，仅装备的副功法生效");
         npc.RemoveCard(CardMgr.Instance.GetById(removedBook.Id));
-        float drawCost = npc.Stats.GetReadOnly("ManaDrawCost");
+        Check(npc.Stats.GetReadOnly("ManaDrawCost") == drawCost && npc.PlaceBackpackCard(extra.Id, slot.X, slot.Y).Success &&
+            npc.Stats.GetReadOnly("ManaDrawCost") == drawCost + 1, "失去一册后换上另一册，保存前仅计一次加成");
         Check(npc.AssignToReserve(first.Id).Success, "接骨丹放入候补");
         var wound = npc.GainCard("card_wound_stab");
         var layout = npcs.BackpackSystem.GetData(npc.Id);
@@ -158,10 +165,12 @@ public static partial class WorldSaveTests
                 ReferenceEquals(restoredGift, manager.TraitSystem.GetData(actor.Id).Traits[gift.ID]) &&
                 manager.TraitSystem.GetGrantedCardIds(actor.Id, gift.ID).Single() == giftId &&
                 actor.GetAllCards().Count(card => card.Id == giftId) == 1, "限时特质与原授卡共享本局持有表");
-            Check(GongFaMgr.Instance.GetById(removedBook.Id) == null &&
-                actor.Stats.GetReadOnly("ManaDrawCost") == drawCost &&
-                actor.Stats.GetEntry("ManaDrawCost").GetModifiers().Count(mod => mod.SourceId == $"gongfa:{removedBook.Id}:1") == 1,
-                "换书后已学属性只保留一份");
+            var modifiers = actor.Stats.GetEntry("ManaDrawCost").GetModifiers();
+            Check(GongFaMgr.Instance.GetById(removedBook.Id) == null && actor.GetFieldIds().Contains(extra.Id) &&
+                actor.Stats.GetReadOnly("ManaDrawCost") == drawCost + 1 &&
+                !modifiers.Any(mod => mod.SourceId == $"gongfa:{removedBook.Id}:1") &&
+                modifiers.Count(mod => mod.SourceId == $"gongfa:{extra.Id}:1") == 1,
+                "读档仅恢复在场副功法的一份加成，已失去的功法不留来源");
             Check(a != b && a != first && a.DefineId == b.DefineId && a.GetStack() == 3 && b.GetStack() == 7 &&
                 a.GetTags().Contains("单独改变") && !b.GetTags().Contains("单独改变"), "独立堆数和变化不按定义合并");
             var restoredForm = cards.GetById(form.Id);
@@ -177,7 +186,8 @@ public static partial class WorldSaveTests
                 saved.GetGrantedCardId(2) == granted && cards.GetById(granted).DefineId == saved.GetSelected(2) &&
                 saved.IsPending(3) && saved.IsPending(4) && drawn.Length > 0 && saved.GetCandidates(4).SequenceEqual(drawn),
                 "失去奖励卡不补发，同门槛另一项仍待领，多选候选顺序不变");
-            Check(saved.Modifiers[1].SequenceEqual(nodes.Modifiers[1]) && saved.GetSelected(1) == $"gongfa:{extra.Id}:1",
+            Check(saved.Modifiers[1].SequenceEqual(nodes.Modifiers[1]) && saved.GetSelected(1) == $"gongfa:{extra.Id}:1" &&
+                GongFaMgr.Instance.GetById(extra.Id).GetStatModifiers().SequenceEqual(nodes.Modifiers[1]),
                 "属性奖励的原始条目与领取来源均保留");
             var pack = actor.GetBackpackSnapshot();
             Check(actor.GetAllCards().Select(card => card.Id).SequenceEqual(order) &&

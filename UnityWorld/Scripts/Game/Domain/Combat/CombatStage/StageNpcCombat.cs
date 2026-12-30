@@ -26,30 +26,24 @@ namespace UnityWorld.Game.Domain
         public CombatantStatus Status
         {
             get => Scene is CombatStage ? BattleData.Status : CombatantStatus.Active;
-            set => BattleData.Status = value;
+            set
+            {
+                var data = BattleData;
+                Scene.RecordStatus(this, data.Status, value);
+                data.Status = value;
+            }
         }
 
-        /// <summary>本场战斗的待发拼点，未参战或空槽时没有值。</summary>
-        public ContestData PendingSlot
-        {
-            get => Scene is CombatStage ? BattleData.PendingSlot : null;
-            private set => BattleData.PendingSlot = value;
-        }
-
-        // 射击和有前招时的后招都等待批末统一处理。
-        internal (ContestData Contest, ContestData Previous, StageNpc Target) RowContest
-        {
-            get => BattleData.RowContest;
-            set => BattleData.RowContest = value;
-        }
-
-        internal bool HasPendingCombatChanges => BattleData.DamageQueue.Count > 0 || fieldChanges.Count > 0;
+        internal bool HasPendingCombatChanges => HasNewPending || BattleData.DamageQueue.Count > 0 || fieldChanges.Count > 0;
 
         /// <summary>清空目标或切换到同一场战斗的活跃角色。</summary>
         public void ChangeTarget(StageNpc target)
         {
             if (target != null && (!ReferenceEquals(target.Scene, Scene) || !target.IsActive)) return;
+            if (BattleData.Target == target) return;
+            Scene.RecordChange(this, "Target", BattleData.Target?.Id, target?.Id);
             BattleData.Target = target;
+            if (Scene.IsRunning) Scene.RefreshAuras();
             if (target != null) Log($"目标变更：{target.GetName()}");
         }
 
@@ -60,6 +54,7 @@ namespace UnityWorld.Game.Domain
             ClampResources();
             int sp = GetSp();
             int spMax = GetSpMax();
+            Scene.RecordLimit(this, "SpMax", spMax);
             if (sp <= spMax) return false;
 
             Status = CombatantStatus.Defeated;

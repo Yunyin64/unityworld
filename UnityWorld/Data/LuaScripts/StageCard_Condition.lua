@@ -25,14 +25,18 @@ MatchWeaponAuraTarget = function(ctx, Domain, Reader, EquipmentId)
     return ctx:GetObject("Result")
 end
 
---- 判断目标角色在实际对拼中获胜、落败或打平
+--- 按本方视角判断对拼结果及双方招式
 --- @param ctx APIContext
 --- @param Reference StageNpc
 --- @param Outcome string
+--- @param SelfType string
+--- @param OpponentType string
 --- @return boolean
-CheckContestOutcome = function(ctx, Reference, Outcome)
+CheckContestOutcome = function(ctx, Reference, Outcome, SelfType, OpponentType)
     ctx:Set("Reference", Reference)
     ctx:Set("Outcome", Outcome)
+    ctx:Set("SelfType", SelfType)
+    ctx:Set("OpponentType", OpponentType)
     API:Execute("CheckContestOutcome", ctx)
     return ctx:GetObject("Result")
 end
@@ -51,15 +55,17 @@ CheckConsumeCount = function(ctx, Reference, Comparison, Amount)
     return ctx:GetObject("Result")
 end
 
---- 按固定六向或 Adjacent 选取共边卡，同一张牌只选一次
+--- 按方位、关键词和占格数选取共边卡，同一张牌只选一次
 --- @param ctx APIContext
 --- @param Direction string
 --- @param Keyword string
+--- @param Size string (optional)
 --- @return List<StageCard>
-SelectDirectionalCards = function(ctx, Direction, Keyword)
+SelectDirectionalCards = function(ctx, Direction, Keyword, Size)
     local movedDirection = ctx:GetObject("MovedCard") and ctx:GetObject("Direction")
     ctx:Set("Direction", Direction)
     ctx:Set("Keyword", Keyword)
+    ctx:Set("Size", Size or "Any")
     API:Execute("SelectDirectionalCards", ctx)
     if movedDirection then ctx:Set("Direction", movedDirection) end
     return ctx:GetObject("Result")
@@ -215,6 +221,18 @@ CheckManaUsed = function(ctx, Measure, AtLeast)
     return ctx:GetObject("Result")
 end
 
+--- 读取本次实付灵元，来源卡关键词不符时返回 0
+--- @param ctx APIContext
+--- @param Keyword string
+--- @param Measure string
+--- @return integer
+ReadManaUsed = function(ctx, Keyword, Measure)
+    ctx:Set("Keyword", Keyword)
+    ctx:Set("Measure", Measure)
+    API:Execute("ReadManaUsed", ctx)
+    return ctx:GetObject("Result")
+end
+
 --- 筛选具体五行状态的增减层
 --- @param ctx APIContext
 --- @param StatusId string
@@ -268,6 +286,20 @@ ConsumeElementStacks = function(ctx, Reference, StatusId, Count, RequireFull)
     ctx:Set("Count", tonumber(Count))
     ctx:Set("RequireFull", RequireFull)
     API:Execute("ConsumeElementStacks", ctx)
+    return ctx:GetObject("Result")
+end
+
+--- 判断自身或敌方的 HP、MP 或 SP 是否低于上限一半
+--- @param ctx APIContext
+--- @param Reference StageNpc
+--- @param Domain NpcDomain
+--- @param Resource string
+--- @return boolean
+CheckResourceBelowHalf = function(ctx, Reference, Domain, Resource)
+    ctx:Set("Reference", Reference)
+    ctx:Set("Domain", Domain)
+    ctx:Set("Resource", Resource)
+    API:Execute("CheckResourceBelowHalf", ctx)
     return ctx:GetObject("Result")
 end
 

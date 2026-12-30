@@ -40,6 +40,7 @@ public partial class GameBootstrap : Node
     private bool _running;
     private bool _ownsWorld;
     public static ClientHostMode CurrentMode { get; private set; }
+    internal static ExplorationSession? CurrentGame { get; private set; }
 
     /// <summary>随 Autoload 宿主常驻，在当前 Godot 进程内跨场景共享。</summary>
     internal static ClientAssetPool AssetInstances => (_instance ?? throw new InvalidOperationException("Godot 宿主尚未初始化。"))
@@ -199,12 +200,19 @@ public partial class GameBootstrap : Node
         if (CurrentMode == ClientHostMode.TestHome) _instance!.Navigate(ClientHostMode.NewGame, slot);
     }
 
-    // 正式探索只接手一次。读档失败时首页不会切换场景，只有主动开新局才走出生流程。
+    // 场景借用正式会话。只有开局才出生，读档和重新查看培养都沿用已建立的世界。
     internal static ExplorationSession EnterGame()
     {
-        var session = _instance!.loadedGame;
-        _instance.loadedGame = null;
-        return session ?? ExplorationSession.OpenNewGame();
+        var host = _instance!;
+        CurrentGame ??= host.loadedGame ?? ExplorationSession.OpenNewGame();
+        host.loadedGame = null;
+        return CurrentGame;
+    }
+
+    internal static void EndGame()
+    {
+        CurrentGame?.Dispose();
+        CurrentGame = null;
     }
 
     private void Navigate(ClientHostMode target, string? slot = null)
@@ -229,10 +237,15 @@ public partial class GameBootstrap : Node
         var error = Error.Failed;
         try
         {
+            // 探索页按原绑定恢复个人培养或天下，无须为组织档临时挑选成员。
             if (slot != null) loadedGame = ExplorationSession.Load(slot);
             CurrentMode = target;
             error = tree.ChangeSceneToFile(scene);
-            if (error == Error.Ok) return;
+            if (error == Error.Ok)
+            {
+                if (target == ClientHostMode.TestHome) EndGame();
+                return;
+            }
             if (slot != null) throw new InvalidOperationException($"无法进入探索场景：{error}");
             GD.PushError($"无法切换到场景 {scene}：{error}");
         }
@@ -266,6 +279,7 @@ public partial class GameBootstrap : Node
         GetTree().SceneChanged -= FinishNavigation;
         loadedGame?.Dispose();
         loadedGame = null;
+        EndGame();
         _instance = null;
         _running = false;
         _assetInstances.Dispose();

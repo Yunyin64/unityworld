@@ -144,7 +144,7 @@ public partial class DetailTips
 
     private void LayoutPin(PinnedCard pin)
     {
-        var area = GetViewport().GetVisibleRect().Grow(-6);
+        var area = TipArea(pin.Panel);
         if (!area.HasArea()) return;
         var minimum = pin.Panel.GetCombinedMinimumSize();
         float width = Mathf.Min(pin.DesignWidth, area.Size.X);

@@ -203,20 +203,67 @@ public static partial class TemplateBackpackTests
                 player.GetAllCardIds().Except(original).ToHashSet().SetEquals(books.Select(b => b.Id)) &&
                 player.GetMainGongFa()?.Id == book.Id && book.CurrentPoint == progress && field.SequenceEqual(player.GetFieldIds()),
                 "五本零进度功法与卡实例同号，不附送节点奖励，原书和构筑不变");
-            Check(train.Explore(duplicate.Id, train.CurrentDate).StoryId == null && train.ElapsedWeeks == 8 &&
-                duplicate.UsageCount == 1 && WorldTime.CurrentDate == today, "两次遭遇耗尽后不重抽、不再扣周");
+            Check(stories.KarmaCount(player.Id) == 1 && train.ElapsedWeeks == 8 && duplicate.UsageCount == 1,
+                "收书只追加强盗，不自动探索或开战");
 
             foreach (var wound in player.GetAllCards().Where(card => card.IsWound).ToArray())
                 player.RemoveCard(wound);
             var elements = new[] { ElementType.Jin, ElementType.Mu, ElementType.Shui, ElementType.Huo, ElementType.Tu };
             foreach (var (method, element) in books.Zip(elements))
                 XuanPractice(player, practice, method, element);
+            TutorialBandit(player, train, duplicate);
+            Check(train.Explore(duplicate.Id, train.CurrentDate).StoryId == null && train.ElapsedWeeks == 12 &&
+                duplicate.UsageCount == 2 && WorldTime.CurrentDate == today, "三次遭遇耗尽后不重抽、不再扣周");
         }
         finally
         {
             trains.Finish(train.Id);
             manager.Remove(player.Id);
         }
+    }
+
+    private static void TutorialBandit(Npc player, Train train, BehaviorCard explore)
+    {
+        var stories = StoryMgr.Instance;
+        var main = player.GetMainGongFa()!;
+        var field = player.GetFieldIds();
+        var books = player.GetAllSlots().Select(b => b.Id).ToHashSet();
+        Check(train.Explore(explore.Id, train.CurrentDate).StoryId == "tutorial_bandit" &&
+            train.ElapsedWeeks == 12 && explore.UsageCount == 2, "收书后再次探索遇到强盗，仍只计四周");
+        var prompt = stories.GetPending(player)!;
+        var answer = stories.TryChooseOption(player, prompt, "tutorial_bandit_fight");
+        var enemy = answer.Opponent ?? throw new InvalidOperationException(answer.Issue);
+        var sword = enemy.GetAllCards().Single(c => c.IsEquipCard);
+        Check(enemy.GetMainGongFa()?.DefineId == "wu_stone_body" && sword.GetEquip().DefineId == "long_sword" &&
+            enemy.GetAllCards().Count(c => c.IsZhaoShi && c.ParentCardId == sword.Id) == 3 &&
+            player.GetAllCards().All(c => !c.IsEquipCard), "迎战时长剑和三招只在强盗身上");
+
+        // 固定胜方以验证正式战果交接，不依赖开局修士的随机配卡或战力。
+        var battle = train.StartCombat(enemy, stage =>
+        {
+            if (stage.CurrentTick == 0) stage.GetCombatants()[enemy.Id].Status = CombatantStatus.Defeated;
+        });
+        var surrender = stories.GetPending(player)!;
+        Check(battle.Result?.GetValue<CombatTeam>("WinnerTeam") == CombatTeam.TeamA && battle.Drops.Count == 0 &&
+            surrender.StoryId == "tutorial_bandit_surrender" && player.GetAllSlots().Count == books.Count,
+            "战胜时进入求饶故事，长剑不走普通物品掉落，尚未收书");
+        var reward = player.GetAllCards().Single(c => c.IsEquipCard);
+        Check(reward.Id != sword.Id && reward.DefineId == "card_fabao_jian" && reward.GetEquip().DefineId == "long_sword" &&
+            player.GetAllCards().All(c => !c.IsZhaoShi) && player.GetBackpackCardPosition(reward.Id) == null,
+            "长剑有独立装备实例，交剑时不抢占原有格子或提前授招");
+        var option = surrender.Options.Single().Id;
+        Check(stories.TryChooseOption(player, surrender, option).Accepted &&
+            !stories.TryChooseOption(player, surrender, option).Accepted && stories.GetPending(player) == null,
+            "求饶只可答复一次");
+        var martial = player.GetAllSlots().Where(b => !books.Contains(b.Id)).ToArray();
+        Check(martial.Select(b => b.DefineId).SequenceEqual(
+                ["wu_stone_body", "Wu_SuiYuQiangZhan", "Wu_SuiYuQiangCi", "Wu_PingFenQiuSe"]) &&
+            martial.All(b => b.CurrentPoint == 0) && player.GetMainGongFa()?.Id == main.Id && field.SequenceEqual(player.GetFieldIds()),
+            "获得四本零进度武修功法，原主功法和上场卡不变");
+        Check(player.SelectMainGongFa(martial[0].Id).Success && player.PlaceBackpackCard(reward.Id, 3, 1).Success &&
+            player.GetAllCards().Where(c => c.IsZhaoShi && c.ParentCardId == reward.Id && player.GetBackpackCardPosition(c.Id).HasValue)
+                .Select(c => c.DefineId).SequenceEqual(["card_form_zhan", "card_form_ci", "card_form_ge"]),
+            "换上临阵磨枪后，缴来的长剑在装备格中带出斩、刺、格");
     }
 
     // 使用刚收到的书，试验法术只放进局内副本，不依赖任何节点奖励。

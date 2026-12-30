@@ -1,7 +1,8 @@
 [
   {
-    "SchemaVersion": 2, "ID": "region_yunmeng", "DisplayName": "云梦湿地样例", "MinCount": 0, "MaxCount": -1, "SpawnWeight": 5,
+    "SchemaVersion": 2, "ID": "region_yunmeng", "DisplayName": "云梦药泽", "MinCount": 0, "MaxCount": -1, "SpawnWeight": 5,
     "MinSpacing": 11, "Width": 9, "Height": 9,
+    "Description": "芦苇荡边辟了几垄药田。穿过田埂，鼻子比眼睛先找到炼丹房。",
     "TerrainLayout": {
       "0,-4": "plain", "1,-4": "plain", "2,-4": "plain", "3,-4": "plain", "4,-4": "plain",
       "-1,-3": "plain", "0,-3": "plain", "1,-3": "plain", "2,-3": "plain", "3,-3": "plain",
@@ -17,15 +18,17 @@
       "-3,4": "plain", "-2,4": "plain", "-1,4": "plain", "0,4": "plain"
     },
     "LandMarkLayout": {
-      "0,0": "natural_reed_marsh"
+      "0,0": "natural_reed_marsh",
+      "-1,1": "spirit_herb_garden",
+      "-2,2": "alchemy_pavilion"
     },
-    "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0}, "Tags": ["开发样例", "中国地貌参考"],
+    "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0}, "Tags": ["湿地", "灵药"],
     "AnchorEnvironment": {
-      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
+      "Elevation": {"Min": 0, "Max": 0.6}, "Moisture": {"Min": 0.5, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
       "PreferredElevation": 0.25, "PreferredMoisture": 0.82, "PreferredTemperature": 0.65, "PreferenceStrength": 3
     },
     "OverallEnvironment": {
-      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
+      "Elevation": {"Min": 0, "Max": 0.6}, "Moisture": {"Min": 0.5, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
       "PreferredElevation": 0.25, "PreferredMoisture": 0.82, "PreferredTemperature": 0.65, "PreferenceStrength": 3
     },
     "RequiredEnvironmentFraction": 0.65, "KeyEnvironment": [], "EnvironmentAdjustments": [], "RiverCells": [],

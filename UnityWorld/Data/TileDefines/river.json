@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "river", "DisplayName": "河流", "Description": "开发样例：河流代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "river", "DisplayName": "河流", "Description": "浅滩年年换地方。岸上新立的水尺旁，旧刻度一直没入芦苇深处。",
     "Tags": ["水系"], "Color": "#509bb6", "Symbol": "河", "AssetRef": "terrain/tiles/river.png",
     "InitialAura": {"Jin": 0.8, "Mu": 1.2, "Shui": 2.5, "Huo": 0.5, "Tu": 0.8}, "AllowFill": true, "FillWeight": 8,
     "Environment": {

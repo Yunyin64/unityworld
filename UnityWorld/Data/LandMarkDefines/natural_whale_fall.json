@@ -1,0 +1,10 @@
+[
+  {
+    "ID": "natural_whale_fall", "DisplayName": "鲸骨礁",
+    "ImagePath": "landmarks/natural_stone_gate.png", "IsNatural": true, "IsSingleton": false,
+    "Tags": ["东海", "鲸落"],
+    "Explain": "退潮才看得清礁石是一排鲸肋。老水手把三处鲸骨的朝向刻在船舵上。",
+    "AuraOffset": {"Jin": 2, "Mu": 0, "Shui": 4, "Huo": 0, "Tu": 0},
+    "InitialPlacement": {"ForcedPositions": [{"Col": 191, "Row": 24}, {"Col": 194, "Row": 103}, {"Col": 191, "Row": 158}]}
+  }
+]

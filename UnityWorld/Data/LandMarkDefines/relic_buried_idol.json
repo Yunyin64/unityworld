@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "relic_buried_idol", "DisplayName": "半埋神像",
+    "ImagePath": "landmarks/building_old_observatory.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["北境", "神仙之战", "遗迹"],
+    "Explain": "神仙之战后，旧都埋进了大漠。沙面以上还露着一只摊开的手，掌心能容数十人席地而坐。",
+    "InitialPlacement": {"ForcedPositions": [{"Col": 126, "Row": 6}, {"Col": 153, "Row": 3}, {"Col": 179, "Row": 8}]}
+  }
+]

@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "plateau", "DisplayName": "高原", "Description": "开发样例：高原代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "plateau", "DisplayName": "高原", "Description": "高原上风大，云影一晃便过去几十里。路边压着成叠的石片，片上刻满来客的姓名。",
     "Tags": ["高地"], "Color": "#b2a47c", "Symbol": "高", "AssetRef": "terrain/tiles/plateau.png",
     "InitialAura": {"Jin": 1.4, "Mu": 0.6, "Shui": 0.7, "Huo": 0.8, "Tu": 2}, "AllowFill": true, "FillWeight": 4,
     "Environment": {

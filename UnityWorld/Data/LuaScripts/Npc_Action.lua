@@ -94,3 +94,13 @@ GiveGongFa = function(ctx, GongFaId)
     ctx:Set("GongFaId", GongFaId)
     API:Execute("GiveGongFa", ctx)
 end
+
+--- 授予一件未装配的法宝
+--- @param ctx StoryContext
+--- @param CardDefineId string
+--- @param EquipDefineId string
+GiveEquip = function(ctx, CardDefineId, EquipDefineId)
+    ctx:Set("CardDefineId", CardDefineId)
+    ctx:Set("EquipDefineId", EquipDefineId)
+    API:Execute("GiveEquip", ctx)
+end

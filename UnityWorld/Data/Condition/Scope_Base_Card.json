@@ -7,7 +7,7 @@
     "Tags": ["选取", "全体"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "TargetAll"], "Labels": ["己方", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["All", "TargetAll"], "Labels": ["己方", "敌方"], "Weight": [3, 1], "Score": [0, 0] }
     ],
     "LuaTemplate": "SelectCards(ctx, \"{Domain}\")"
   },
@@ -19,7 +19,7 @@
     "Tags": ["选取", "随机"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["Random", "TargetRandom"], "Labels": ["己方", "敌方"], "Score": [0, 0] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Random", "TargetRandom"], "Labels": ["己方", "敌方"], "Weight": [2, 1], "Score": [0, 0] }
     ],
     "LuaTemplate": "SelectCards(ctx, \"{Domain}\")"
   }

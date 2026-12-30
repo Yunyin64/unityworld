@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_chuanxin", "DisplayName": "穿心巷",
+    "ImagePath": "landmarks/sword_practice_ground.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "一钱剑馆"],
+    "Explain": "旧城里有条只容一人通过的石巷，两壁尽是剑尖点出的浅坑。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["plain", "hill", "basin", "loess_hill", "grassland"], "LandMarkConditions": ["Near(4):building_grain_fair"]}
+  }
+]

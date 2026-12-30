@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "relic_red_cliff", "DisplayName": "朱书石窟",
+    "ImagePath": "landmarks/natural_karst_cave.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["丹霞", "石刻", "古迹"],
+    "Explain": "丹砂写在背阴的窟顶，须用一盆清水倒映着读。历代摹本都缺了最末一行。",
+    "InitialPlacement": {"PerTileChance": 0.026, "MinSpacing": 10, "TerrainConditions": ["red_cliff"]}
+  }
+]

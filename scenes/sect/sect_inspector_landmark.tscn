@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="StyleBoxTexture" path="res://assets/presentation/ui/field.tres" id="Frame"]
+
+[node name="Landmark" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Frame" type="PanelContainer" parent="Header"]
+custom_minimum_size = Vector2(80, 72)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("Frame")
+
+[node name="Image" type="TextureRect" parent="Header/Frame"]
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+alignment = 1
+
+[node name="Name" type="Label" parent="Header/Words"]
+layout_mode = 2
+theme_type_variation = &"DisplayTextHeading"
+autowrap_mode = 3
+
+[node name="Kind" type="Label" parent="Header/Words"]
+layout_mode = 2
+theme_type_variation = &"PositiveSmall"
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"SecondaryNote"
+theme_override_constants/line_spacing = 4
+autowrap_mode = 3

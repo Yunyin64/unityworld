@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[node name="Heading" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 32)
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Caption" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"DisplayAccentValue"
+
+[node name="Rule" type="HSeparator" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Count" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"SecondarySmall"

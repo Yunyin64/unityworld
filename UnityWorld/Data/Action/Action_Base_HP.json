@@ -6,11 +6,11 @@
     "Tags": ["Buff", "属性"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Score": [0.5, 1, 1.5, 2.5] },
-      { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Score": [0] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Value", "Type": "Float", "Value": [1, 2, 3, 5], "Weight": [1, 1, 1, 1], "Score": [0.5, 1, 1.5, 2.5] },
+      { "Name": "ModifierType", "Type": "String", "Value": ["Flat"], "Weight": [1], "Score": [0] }
     ],
-    "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"HpMax\", {Value}, \"{ModifierType}\", \"\")"
+    "LuaTemplate": "AddStatBuff(ctx, \"{Domain}\", \"HpMax\", {Value}, \"{ModifierType}\", \"\", false)"
   },
   {
     "ID": "action_self_damage",
@@ -20,7 +20,7 @@
     "Tags": ["伤害"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "DamageValue", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Score": [-1, -2, -3, -4, -5] }
+      { "Name": "DamageValue", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Weight": [1, 1, 1, 1, 1], "Score": [-1, -2, -3, -4, -5] }
     ],
     "LuaTemplate": "SelfDamage(ctx, \"Self\", {DamageValue})"
   }

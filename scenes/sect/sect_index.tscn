@@ -1,0 +1,188 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
+[ext_resource type="StyleBox" path="res://assets/presentation/ui/panel.tres" id="panel"]
+[ext_resource type="Texture2D" path="res://assets/presentation/textures/home.tres" id="home"]
+[ext_resource type="Script" path="res://scripts/client/ui/sect/SectIndex.cs" id="SectIndex"]
+
+[node name="Index" type="PanelContainer"]
+layout_mode = 3
+theme = ExtResource("Theme")
+custom_minimum_size = Vector2(308, 0)
+theme_override_styles/panel = ExtResource("panel")
+mouse_force_pass_scroll_events = false
+script = ExtResource("SectIndex")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Banner" type="Control" parent="Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 96)
+clip_contents = true
+
+[node name="Mountain" type="TextureRect" parent="Column/Banner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+self_modulate = Color(0.52, 0.63, 0.7, 1)
+texture = ExtResource("home")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="House" type="Button" parent="Column/Banner"]
+unique_name_in_owner = true
+theme_type_variation = &"DisplayPrimaryActionHeading"
+text = "无名一脉"
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_top = 8.0
+offset_bottom = -34.0
+offset_left = 6.0
+offset_right = -6.0
+theme_override_font_sizes/font_size = 29
+flat = true
+mouse_default_cursor_shape = 2
+clip_text = true
+
+[node name="HouseNote" type="Label" parent="Column/Banner"]
+unique_name_in_owner = true
+theme_type_variation = &"OverlayInverseCaption"
+text = "尚未建宗　·　门下 1 人"
+mouse_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_top = 54.0
+offset_bottom = -8.0
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Tabs" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Members" type="Button" parent="Column/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SelectedButton"
+custom_minimum_size = Vector2(60, 36)
+text = "门下"
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="Groups" type="Button" parent="Column/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+text = "势力"
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="People" type="Button" parent="Column/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+text = "人物"
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="Places" type="Button" parent="Column/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 36)
+text = "山川"
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="Search" type="LineEdit" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 39)
+placeholder_text = "找门人、境界或行程"
+clear_button_enabled = true
+tooltip_text = "在当前名录中查找，按回车查看首条记录"
+
+[node name="Results" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentReading"
+text = "门下 1　·　附近地标"
+mouse_filter = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ListScroll" type="ScrollContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+mouse_force_pass_scroll_events = false
+
+[node name="Entries" type="VBoxContainer" parent="Column/ListScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+size_flags_horizontal = 3
+
+[node name="Empty" type="Label" parent="Column/ListScroll/Entries"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryNote"
+text = "没有相符的记录"
+mouse_filter = 2
+visible = false
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Pages" type="HBoxContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Previous" type="Button" parent="Column/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 36)
+text = "上页"
+
+[node name="Page" type="Label" parent="Column/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TextBody"
+text = "2 / 15"
+mouse_filter = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Next" type="Button" parent="Column/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 36)
+text = "下页"
+
+[node name="Reference" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondarySmall"
+text = "距当前位置的直线格数"
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3

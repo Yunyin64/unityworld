@@ -2,20 +2,10 @@
   {
     "ImagePath": "landmarks/natural_leyline_eye.png",
     "InitialPlacement": {
-      "ForcedPositions": [],
-      "PerTileChance": 0.003,
-      "MinCount": 500,
-      "NeedCount": 3,
-      "MinSpacing": 8,
-      "TerrainConditions": [
-        "forest",
-        "forest_mountain",
-        "mountain",
-        "hill"
-      ],
-      "LandMarkConditions": [],
-      "TagConditions": [],
-      "ExtraCondition": ""
+      "MinCount": 52,
+      "MaxCount": 72,
+      "MinSpacing": 10,
+      "TerrainConditions": ["forest", "forest_mountain", "mountain", "hill", "basin", "plateau", "bamboo_forest"]
     },
     "DrawType": "Icon",
     "IsHide": false,

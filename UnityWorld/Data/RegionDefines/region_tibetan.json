@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_tibetan",
-    "DisplayName": "高原草甸样例",
+    "DisplayName": "风马高原",
     "MinCount": 0,
     "MaxCount": -1,
     "SpawnWeight": 5,
     "MinSpacing": 15,
     "Width": 13,
     "Height": 13,
+    "Description": "河源上方铺着大片草甸。迁帐石堆是牧人留下的路标，年年在同一处加高。",
     "TerrainLayout": {
       "1,-6": "plateau",
       "2,-6": "plateau",
@@ -105,7 +106,9 @@
       "-2,6": "plateau",
       "0,6": "plateau"
     },
-    "LandMarkLayout": {},
+    "LandMarkLayout": {
+      "0,0": "building_herder_cairn"
+    },
     "ExtraTerrainIds": [],
     "AuraProfile": {
       "Jin": 0,
@@ -114,13 +117,10 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["高地", "牧场"],
     "AnchorEnvironment": {
       "Elevation": {
-        "Min": 0.26,
+        "Min": 0.5,
         "Max": 1
       },
       "Moisture": {
@@ -129,7 +129,7 @@
       },
       "Temperature": {
         "Min": 0,
-        "Max": 1
+        "Max": 0.55
       },
       "PreferredElevation": 0.76,
       "PreferredMoisture": 0.42,
@@ -138,7 +138,7 @@
     },
     "OverallEnvironment": {
       "Elevation": {
-        "Min": 0.26,
+        "Min": 0.5,
         "Max": 1
       },
       "Moisture": {
@@ -147,7 +147,7 @@
       },
       "Temperature": {
         "Min": 0,
-        "Max": 1
+        "Max": 0.55
       },
       "PreferredElevation": 0.76,
       "PreferredMoisture": 0.42,

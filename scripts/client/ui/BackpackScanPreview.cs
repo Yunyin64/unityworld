@@ -57,19 +57,25 @@ internal sealed class BackpackScanPreview
         else if (keywords.Any(id => getKeyword(id)?.StartsContest == true)) contestEnds[last] = name;
     }
 
-    internal string Describe(BackpackCell last)
+    internal string DescribeStep(BackpackCell last)
     {
         var (batch, step) = steps[last];
-        if (eventEnds.Contains(last))
-            return $"末格 {BackpackCoordinates.ToPosition(last)} · 第 {batch + 1} 批第 {step + 1} 格\n满灵后等指定事件，扫到末格不发动";
-        var others = contestEnds.Where(p => p.Key != last && steps[p.Key].Batch == batch)
-            .OrderBy(p => order[p.Key]).Select(p => $"{p.Value}{BackpackCoordinates.ToPosition(p.Key)}");
-        var competition = contestEnds.ContainsKey(last) ? string.Join("、", others) : "";
-        return $"末格 {BackpackCoordinates.ToPosition(last)} · 第 {batch + 1} 批第 {step + 1} 格" +
-            (competition.Length == 0 ? "" : $"\n同批争用　{competition}");
+        return $"末格 {BackpackCoordinates.ToPosition(last)} · 第 {batch + 1} 批第 {step + 1} 格";
     }
 
-    // 只勾出当前关注的批次与末格，格序留在详情里。
+    internal string CardHint(BackpackCell last)
+    {
+        if (eventEnds.Contains(last)) return "满灵后等待指定事件";
+        if (!contestEnds.ContainsKey(last)) return "";
+        int batch = steps[last].Batch;
+        var others = contestEnds.Where(p => p.Key != last && steps[p.Key].Batch == batch)
+            .OrderBy(p => order[p.Key]).GroupBy(p => p.Value)
+            .Select(group => group.Count() == 1 ? group.Key : $"{group.Key} ×{group.Count()}");
+        string competition = string.Join("、", others);
+        return competition.Length == 0 ? "" : $"与{competition}同批争用";
+    }
+
+    // 只勾出当前关注的批次与末格。
     internal void Draw(Control view, BackpackHexGrid grid, BackpackCell offset, BackpackCell? last)
     {
         if (last is { } end)

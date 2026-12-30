@@ -273,6 +273,7 @@ public static partial class TcaAlignmentTests
                 scene.ReadPresentationEvents().All(e => e.Kind != StagePresentationKind.CultivationGained),
                 "普通战斗中生成仍有效，获得修为不计分也不播放飘字");
             VerifyStageCountTemplates(lua, owner, enemy, allyCtx);
+            VerifyAuraTemplates(lua, observer, enemy);
         }
         finally
         {
@@ -325,6 +326,101 @@ public static partial class TcaAlignmentTests
         Check(Convert.ToInt64(missing.Call(owner, ctx)[0]) == 1, "缺失十点 MP 提供一份");
         owner.RestoreMP(1);
         Check(Convert.ToInt64(missing.Call(owner, ctx)[0]) == 0, "回蓝后按当前缺失量回落");
+
+        using var lowMp = Query("cond_resource_below_half", "Self", "MP");
+        using var lowHp = Query("cond_resource_below_half", "Target", "HP");
+        using var lowSp = Query("cond_resource_below_half", "Self", "SP");
+        owner.Stats.AddModifier("MpMax", StatModifier.Override(30, "resource-half"));
+        owner.ReduceMP(owner.GetMp());
+        owner.RestoreMP(14);
+        Check(lowMp.Call(owner, ctx) is [true] && owner.GetMp() == 14 &&
+            ctx.Get<ResourceBelowHalf>("AuraCondition") is { Domain: "Self", Resource: "MP" },
+            "14/30 满足条件且不消耗 MP，保留条件对象和资源类型");
+        owner.RestoreMP(1);
+        Check(lowMp.Call(owner, ctx) is [false], "15/30 恰好一半不满足");
+        owner.Stats.AddModifier("MpMax", StatModifier.Override(35, "resource-half"));
+        owner.RestoreMP(2);
+        Check(lowMp.Call(owner, ctx) is [true] && owner.GetMp() == 17, "17/35 低于一半");
+        owner.RestoreMP(1);
+        Check(lowMp.Call(owner, ctx) is [false] && owner.GetMp() == 18, "18/35 高于一半");
+        enemy.Stats.AddModifier("HpMax", StatModifier.Override(enemy.GetHp() * 2, "resource-half"));
+        Check(lowHp.Call(owner, ctx) is [false], "对手 HP 恰好一半不满足");
+        enemy.Stats.AddModifier("HpMax", StatModifier.Override(enemy.GetHp() * 2 + 1, "resource-half"));
+        Check(lowHp.Call(owner, ctx) is [true] && lowHp.Call(new StageNpc(0), ctx) is [false],
+            "对手上限增加后满足，无对手时不满足");
+        owner.Stats.AddModifier("SpMax", StatModifier.Override(owner.GetSp() * 2 + 1, "resource-half"));
+        Check(lowSp.Call(owner, ctx) is [true], "体量以场上实际占用值判断，剩余体量超过一半");
+    }
+
+    private static void VerifyAuraTemplates(Lua lua, StageCard source, StageNpc enemy)
+    {
+        var owner = source.Owner;
+        var count = ConditionDefineMgr.Instance.Get("scale_backpack_mana").LuaTemplate.Replace("{ManaElement}", "Huo");
+        var physique = ActionDefineMgr.Instance.Get("aura_owner_physique_scaled").LuaTemplate.Replace("{Amount}", count);
+        var affinity = ActionDefineMgr.Instance.Get("aura_affinity").LuaTemplate.Replace("{Domain}", "Target");
+        var all = affinity.Replace("{Element}", "All").Replace("{Amount}", "10");
+        var earth = affinity.Replace("{Element}", "Tu").Replace("{Amount}", "30");
+        CardMgr.Instance.KeywordSystem.Initialize(source, ["Active", "SubPassive"]);
+        source.env["Apply"] = lua.DoString("return function(self,ctx) self.used = (self.used or 0) + 1 end")[0];
+        source.env["DynamicAura"] = true;
+        source.env["BuildAura"] = lua.DoString($"""
+            return function(self, ctx)
+                {physique}
+                {all}
+                AddAuraEffect(ctx, "Self", "All_ShieldGain_Changed", 2)
+                {earth}
+            end
+            """)[0];
+        source.ScanLuaHooks();
+        int before = owner.GetTiPo();
+        var baseline = enemy.GetAffinity();
+        owner.Backpack.RemoveMana(int.MaxValue, null, owner.Scene.Soul);
+        foreach (var cell in owner.Backpack.EmptyCells().Take(4))
+            owner.Backpack.PlaceMana(cell, ElementType.Huo);
+        owner.Scene.RefreshAuras();
+        var changed = enemy.GetAffinity();
+        var selfAura = owner.GetAllModifiers().Single(m => m.SourceCard == source);
+        var targetAura = enemy.GetAllModifiers().Single(m => m.SourceCard == source);
+        int shield = owner.ShieldValue;
+        owner.ChangeShield(1);
+        Check(selfAura.HasHook("ModifyShieldGain") && !targetAura.HasHook("ModifyShieldGain") &&
+            owner.ShieldValue == shield + 3, "交错拼装的属性与持续获盾效果按目标各合并为一枚光环");
+        Check(owner.GetTiPo() == before + 4 && changed.Tu == baseline.Tu + 40 && changed.Huo == baseline.Huo + 10 &&
+            changed.Jin == baseline.Jin + 10 && changed.Mu == baseline.Mu + 10 && changed.Shui == baseline.Shui + 10,
+            "真实光环素材同时按四枚游离火灵元提高自身体魄，并向对手叠加全五行与土亲和");
+        owner.Backpack.RemoveMana(2, ElementType.Huo, owner.Scene.Soul);
+        Check(owner.GetTiPo() == before + 4, "读取属性不提前刷新光环");
+        owner.Scene.RefreshAuras();
+        Check(owner.GetTiPo() == before + 2 && enemy.GetAffinity().Tu == baseline.Tu + 40 &&
+            owner.GetAllModifiers().Single(m => m.SourceCard == source) == selfAura &&
+            enemy.GetAllModifiers().Single(m => m.SourceCard == source) == targetAura,
+            "新上下文只计剩下两枚游离火灵元，旧数值不累加，两个目标保留各自的实例");
+        Check(source.env["used"] == null, "刷新附带光环不执行主动效果");
+        source.SetPhase(StageCardPhase.Active);
+        source.Apply();
+        owner.Scene.RefreshAuras();
+        Check(Convert.ToInt32(source.env["used"]) == 1 && owner.GetTiPo() == before + 2,
+            "主动效果执行一次，结束后附带被动仍维持一份");
+
+        source.env["BuildAura"] = lua.DoString("""
+            return function(self, ctx)
+                local first = CreateAuraModifier(ctx)
+                local second = CreateAuraModifier(ctx)
+                local unused = CreateAuraModifier(ctx)
+                AddModifierStat(ctx, first, "TiPo", 1, "Flat")
+                AddModifierStat(ctx, second, "TiPo", 3, "Flat")
+                AddModifierStat(ctx, unused, "TiPo", 20, "Flat")
+                ApplyAuraModifier(ctx, "Self", first)
+                ApplyAuraModifier(ctx, "Self", second)
+            end
+            """)[0];
+        source.ScanLuaHooks();
+        owner.Scene.RefreshAuras();
+        var separate = owner.GetAllModifiers().Where(m => m.SourceCard == source).ToArray();
+        Check(separate.Length == 2 && separate[0].StatSource != separate[1].StatSource &&
+            owner.GetTiPo() == before + 4 && separate.All(m => !m.HasHook("ModifyShieldGain")) &&
+            enemy.GetAllModifiers().All(m => m.SourceCard != source) && enemy.GetAffinity().Tu == baseline.Tu,
+            "同目标显式提交两枚独立光环，未提交的 +20 不生效，旧行为与旧目标均撤销");
     }
 
     private static void VerifyElementTca(Lua lua, StageNpc owner, APIContext ctx, List<APIContext> changes)

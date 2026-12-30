@@ -7,14 +7,15 @@
     "Explain": "按当前有效层数计算，不消耗状态。例如每有2层加1点，5层加2点。上限只限制本次加成的计算次数。",
     "Tags": ["Buff"],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Weight": [2, 1] },
       {
         "Name": "StatusId", "Type": "String",
         "Value": ["Element_Buff_Jin", "Element_Debuff_Jin", "Element_Buff_Mu", "Element_Debuff_Mu", "Element_Buff_Shui", "Element_Debuff_Shui", "Element_Buff_Huo", "Element_Debuff_Huo", "Element_Buff_Tu", "Element_Debuff_Tu"],
-        "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"]
+        "Labels": ["锐意", "出血", "再生", "中毒", "浩瀚", "寒意", "心火", "灼烧", "载德", "石化"],
+        "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
       },
-      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10] },
-      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""] }
+      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10], "Weight": [12, 6, 4, 2, 2, 1] },
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", "(上限10)", ""], "Weight": [1, 1, 1, 1, 1, 1, 24] }
     ],
     "LuaTemplate": "math.min(math.floor(CountElementStacks(ctx, self.m_Owner, \"{Domain}\", \"{StatusId}\") / {Step}), {Limit} == 99 and math.huge or {Limit})"
   }

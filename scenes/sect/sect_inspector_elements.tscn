@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[node name="Elements" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Jin" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DisplayElementJinSubtitle"
+horizontal_alignment = 1
+
+[node name="Mu" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DisplayElementMuSubtitle"
+horizontal_alignment = 1
+
+[node name="Shui" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DisplayElementShuiSubtitle"
+horizontal_alignment = 1
+
+[node name="Huo" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DisplayElementHuoSubtitle"
+horizontal_alignment = 1
+
+[node name="Tu" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DisplayElementTuSubtitle"
+horizontal_alignment = 1

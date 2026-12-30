@@ -72,7 +72,7 @@
     "ID": "OnContestOverflow",
     "DisplayName": "对拼结算后",
     "desc": "对拼结算后",
-    "Explain": "实际对拼确定最终结果后、两张卡 Apply 前。平局时 IsDraw 为 true，Overflow 为 0",
+    "Explain": "每次正式对拼确定结果后、两张卡 Apply 前触发一次。ContestDataA 和 ContestDataB 按配对顺序记录双方招式，Overflow 为最终点差。平局时 IsDraw 为 true，点差为 0。",
     "Tca": { "SourceCard": "Always", "Weight": 2, "Score": 0, "Multiplier": 1 },
     "Tags": [],
     "conflictTags": []

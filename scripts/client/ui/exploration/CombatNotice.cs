@@ -57,8 +57,9 @@ public partial class CombatNotice : PanelContainer
         foreach (var group in ids.GroupBy(id => id))
         {
             var card = CardDefineMgr.Instance.Get(group.Key);
-            var tip = CardTipData.Definition(card, art.Card(card.ID), art, card.GetShape(), null, PlayerLoadoutAttributes.RewardName);
             int count = group.Count();
+            var tip = CardTipData.Definition(card, art.Card(card.ID), art, card.GetShape(),
+                CultivationDefineMgr.Instance.Get(card.ID), PlayerLoadoutAttributes.RewardName) with { Stack = count };
             var name = new Label
             {
                 Text = count == 1 ? tip.Title : $"{tip.Title} ×{count}",
@@ -100,7 +101,8 @@ public partial class CombatNotice : PanelContainer
         var anchor = map.InCharacterCell
             ? seat.Position + new Vector2(seat.Size.X / 2, -14)
             : map.Position + map.GetActorFootPoint() - new Vector2(0, Math.Max(80, map.GetMapEdgeLength() * 1.65f));
-        Position = new Vector2(Math.Clamp(anchor.X - Size.X / 2, 12, Math.Max(12, area.X - Size.X - 12)),
-            Math.Clamp(anchor.Y - Size.Y, 12, Math.Max(12, area.Y - Size.Y - 12)));
+        var bounds = UiPalette.FloatingArea(this, new Rect2(Vector2.Zero, area));
+        Position = (anchor - new Vector2(Size.X / 2, Size.Y))
+            .Clamp(bounds.Position, (bounds.End - Size).Max(bounds.Position));
     }
 }

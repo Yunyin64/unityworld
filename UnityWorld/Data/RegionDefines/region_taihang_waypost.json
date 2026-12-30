@@ -1,0 +1,19 @@
+[
+  {
+    "SchemaVersion": 2, "ID": "region_taihang_waypost", "DisplayName": "太行松风道",
+    "Description": "山路一头通晒谷集，一头通石阙。探路人把历年移过的道标一字排在山坳里。",
+    "MinCount": 0, "MaxCount": 1, "SpawnWeight": 7, "MinSpacing": 10,
+    "Width": 6, "Height": 5, "Tags": ["太行", "山隘"],
+    "TerrainLayout": {
+      "0,-2": "forest_mountain", "1,-2": "forest_mountain", "2,-2": "mountain",
+      "-1,-1": "forest_mountain", "0,-1": "hill", "1,-1": "hill", "2,-1": "mountain",
+      "-2,0": "forest_mountain", "-1,0": "hill", "0,0": "hill", "1,0": "mountain", "2,0": "mountain",
+      "-2,1": "hill", "-1,1": "hill", "0,1": "forest_mountain", "1,1": "hill",
+      "-2,2": "plain", "-1,2": "plain", "0,2": "hill"
+    },
+    "LandMarkLayout": {"0,1": "building_herder_cairn", "1,-1": "natural_stone_gate", "-1,2": "building_grain_fair"},
+    "SectLayout": {"0,1": "taihang_trail_guard"},
+    "AnchorEnvironment": {"Elevation": {"Min": 0.27, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 0.8}, "PreferredElevation": 0.7, "PreferredMoisture": 0.53, "PreferredTemperature": 0.57, "PreferenceStrength": 4},
+    "KeyPoints": [{"ID": "center", "Dq": 0, "Dr": 0}]
+  }
+]

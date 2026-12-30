@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 
 from art_requirements import DEFINITIONS, ROOT, SOURCES, definition_needs, read_json, requirements
-from art_theme import DESIGN, PALETTE, STYLE_DIR, TEXTURE_DIR, THEME_DIR, UI, theme_outputs
+from art_theme import DESIGN, PALETTE, STYLE_DIR, TEXTURE_DIR, THEME_DIR, UI, read_design, theme_outputs
 from build_art_manifest import packed_entries, shared_entries, usage_entries
 
 CURRENT = "tools/art/current.json"
@@ -553,7 +553,7 @@ class Audit:
         if self.links or DESIGN not in self.found or PALETTE not in self.found:
             return
         try:
-            design = read_json(DESIGN)
+            design = read_design()
             for file, (profiles, variants) in self.variations.items():
                 available = set(design["common"])
                 for profile in profiles or design["profiles"]:
@@ -570,13 +570,14 @@ class Audit:
                     if "constants/" + prop not in design["common"]["TextureButton"]:
                         self.error("菜单参数未定义", DESIGN, prop)
             for name, style in design["styles"].items():
-                texture = self.reference(style["image"], f"{DESIGN} / {name}")
+                region = style.get("region")
+                texture = self.reference(style["image"], f"{DESIGN} / {name}", region)
                 margins = style.get("slice", 0)
                 if type(margins) in (int, float):
                     margins = [margins] * 4
                 if len(margins) == 2:
                     margins = margins * 2
-                size = self.sizes.get(texture)
+                size = region[2:] if region else self.sizes.get(texture)
                 if len(margins) != 4 or min(margins) < 0 or (size and (
                         sum(margins[::2]) > size[0] or sum(margins[1::2]) > size[1])):
                     self.error("九宫格边距越界", DESIGN, f"{name}  {margins}  {size}")

@@ -1,0 +1,7 @@
+interface:
+  display_name: "UnityWorld 新卡牌设计讨论"
+  short_description: "从玩家的构筑选择出发，逐张推敲新卡，并提炼可复用的 TCA 机制"
+  default_prompt: "用 $unityworld-card-design 和我讨论这个流派还缺什么，先想一张能改变配卡或摆位的新牌。"
+
+policy:
+  allow_implicit_invocation: true

@@ -26,15 +26,15 @@ mouse_filter = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1040, 704)
 layout_mode = 2
-theme_type_variation = &"StorySheet"
+theme_type_variation = &"FloatingPanel"
 mouse_force_pass_scroll_events = false
 
 [node name="Insets" type="MarginContainer" parent="Center/Paper"]
 layout_mode = 2
-theme_override_constants/margin_left = 36
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_right = 36
-theme_override_constants/margin_bottom = 22
+theme_override_constants/margin_left = 3
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 3
+theme_override_constants/margin_bottom = 14
 
 [node name="Content" type="VBoxContainer" parent="Center/Paper/Insets"]
 layout_mode = 2
@@ -59,6 +59,7 @@ layout_mode = 2
 [node name="Reading" type="ScrollContainer" parent="Center/Paper/Insets/Content"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"ReadingScroll"
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 mouse_force_pass_scroll_events = false

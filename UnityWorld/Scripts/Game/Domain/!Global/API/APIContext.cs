@@ -12,6 +12,8 @@ public class APIContext : ContextBase
     public StageCard SourceCard { get; set; }
     /// <summary>本次效果的来源状态</summary>
     public StageNpcModifier SourceBuff { get; set; }
+    // 只收集 Lua 显式提交的实例。BuildAura 返回后才统一挂载。
+    internal List<StageNpcModifier> SubmittedAuras { get; set; }
     /// <summary>本次运转的场景</summary>
     public Stage Scene { get; set; }
     /// <summary>同一次实际事件在卡、Keyword、EventMgr 通道共享身份。</summary>
@@ -28,6 +30,7 @@ public class APIContext : ContextBase
     internal HashSet<int> SuccessfulEventCards { get; } = new();
     /// <summary>本条发动路径经过的卡牌编号</summary>
     internal List<int> ActivationPath { get; set; } = new();
+    internal (long ChainId, List<int> Path)? Activation => ChainId == 0 ? null : (ChainId, ActivationPath);
     /// <summary>事件发生时各卡牌的占格</summary>
     internal IReadOnlyDictionary<int, IReadOnlyList<BackpackCell>> EventPlacements { get; set; }
     /// <summary>位移前的整张卡占格。跨行时不能用新旧锚点差还原。</summary>

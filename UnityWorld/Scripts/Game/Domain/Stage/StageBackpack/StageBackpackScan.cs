@@ -112,7 +112,7 @@ namespace UnityWorld.Game.Domain
         {
             if (!Owner.IsActive) return;
             var field = Owner.GetField();
-            // 每名角色每批只能发动一张拼点牌，其他牌各自在末格判断。
+            // 每名角色每批只有一次扫描出招机会。事件响应另行支付，不读写这次机会。
             bool contestUsed = false;
             var batch = ScanBatches[BatchIndex];
             // 每批只记一次，即使没有卡牌发动也能核对跳圈与同 Tick 连扫。
@@ -146,6 +146,7 @@ namespace UnityWorld.Game.Domain
             if (++BatchIndex < BatchCount) return false;
             BatchIndex = 0;
             Round++;
+            Owner?.Scene?.RecordRoundChange(Owner);
             ScannedIndex = -1;
             return true;
         }

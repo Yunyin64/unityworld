@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_luoshuang", "DisplayName": "落霜剑池",
+    "ImagePath": "landmarks/sword_practice_ground.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "折芦剑宗"],
+    "Explain": "池边只收剑鞘。来客往水里一照，便看得清旧主人惯于从哪边拔剑。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(10):sword_practice_ground"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

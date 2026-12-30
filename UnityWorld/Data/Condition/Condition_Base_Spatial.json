@@ -8,8 +8,8 @@
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent"], "Labels": ["左侧", "左上侧", "右上侧", "右侧", "右下侧", "左下侧", "任意共边处"], "Score": [0, 0, 0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent"], "Labels": ["左侧", "左上侧", "右上侧", "右侧", "右下侧", "左下侧", "任意共边处"], "Weight": [1, 1, 1, 1, 1, 1, 14], "Score": [0, 0, 0, 0, 0, 0, 0] },
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Wound", "GongFa"], "Labels": ["卡牌", "法术卡", "丹药卡", "饰品卡", "材料卡", "灵石卡", "法宝卡", "招式卡", "伤势卡", "功法卡"], "Weight": [24, 6, 2, 2, 1, 1, 4, 4, 1, 3], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "HasDirectionalCard(ctx, \"{Direction}\", \"{Keyword}\")"
   },
@@ -22,8 +22,8 @@
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent"], "Labels": ["左侧共边", "左上共边", "右上共边", "右侧共边", "右下共边", "左下共边", "任意共边"], "Score": [0, 0, 0, 0, 0, 0, 0] },
-      { "Name": "Keyword", "Type": "String", "Value": ["Any", "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Passive", "Wound", "GongFa"], "Labels": ["卡牌", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "法宝卡", "招式卡", "被动卡", "伤势卡", "功法卡"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent"], "Labels": ["左侧共边", "左上共边", "右上共边", "右侧共边", "右下共边", "左下共边", "任意共边"], "Weight": [1, 1, 1, 1, 1, 1, 14], "Score": [0, 0, 0, 0, 0, 0, 0] },
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "FaBao", "ZhaoShi", "Wound", "GongFa"], "Labels": ["卡牌", "法术卡", "丹药卡", "饰品卡", "材料卡", "灵石卡", "法宝卡", "招式卡", "伤势卡", "功法卡"], "Weight": [28, 8, 3, 1, 1, 1, 6, 7, 0, 1], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
     ],
     "LuaTemplate": "WasCardUsedOnSide(ctx, self.m_Self, \"{Direction}\", \"{Keyword}\")"
   },
@@ -61,27 +61,16 @@
           "Adjacent"
         ],
         "Labels": ["左侧共边", "左上共边", "右上共边", "右侧共边", "右下共边", "左下共边", "任意共边"],
+        "Weight": [1, 1, 1, 1, 1, 1, 24],
         "Score": [0, 0, 0, 0, 0, 0, 0]
       },
       {
         "Name": "Keyword",
         "Type": "String",
-        "Value": [
-          "Any",
-          "FaBao",
-          "Active", "FaShu", "Pill", "Accessory", "Material", "SpiritStone",
-          "ZhaoShi",
-          "Passive", "Response"
-        ],
-        "Labels": ["卡牌", "法宝卡", "主动卡", "法术卡", "丹药卡", "饰品卡", "材质卡", "灵石卡", "招式卡", "被动卡", "响应卡"],
-        "Score": [
-          0, 0, 0, 0, 0, 0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "Value": ["Any", "FaBao", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi"],
+        "Labels": ["卡牌", "法宝卡", "法术卡", "丹药卡", "饰品卡", "材料卡", "灵石卡", "招式卡"],
+        "Weight": [30, 4, 6, 2, 2, 1, 1, 4],
+        "Score": [0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "LuaTemplate": "WasCardMovedIntoSide(ctx, self.m_Self, \"{Direction}\", \"{Keyword}\")"

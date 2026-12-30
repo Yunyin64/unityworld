@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "action_incoming_damage_percent",
+    "Tca": { "APIType": "Action", "Weight": 0, "RequiresEvent": "Any", "AllowedHooks": ["OnBeforeDamage"] },
+    "DisplayName": "修改本次伤害倍率",
+    "Desc": "将本段伤害调整为{Percent}%",
+    "Explain": "只修改当前仍在结算的这一段伤害。按当前伤害乘以百分比，结果向下取整。",
+    "Tags": ["伤害"],
+    "ParamDefs": [
+      { "Name": "Percent", "Type": "Int", "Value": [25, 50, 75, 150, 200], "Weight": [6, 6, 6, 1, 1], "Score": [6, 4, 2, -4, -8] }
+    ],
+    "LuaTemplate": "ScaleIncomingDamage(ctx, {Percent})"
+  }
+]

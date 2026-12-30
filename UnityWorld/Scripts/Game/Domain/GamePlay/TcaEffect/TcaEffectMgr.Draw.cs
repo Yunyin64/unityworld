@@ -47,16 +47,16 @@ namespace UnityWorld.Game.Domain
         private static bool PickNextSlot(TcaCompositionDefine composition, TcaEffect effect, List<int> remaining, Rng rng, out int index) =>
             TryPickWeighted(remaining, i => composition.SlotOrder.GetValueOrDefault(effect.Slots[i].Kind), rng, out index);
 
-        /// <summary>事件发动的整卡只取一个动作段的时机，不生成拼点。抽取和手工制卡共用。</summary>
+        /// <summary>响应牌由唯一一个触发段决定整卡发动时机，允许该段直接发起拼点。</summary>
         public static string? EventActivationIssue(TcaTemplate template)
         {
-            if (template.Effects.Any(e => e.Slots.Any(s => s.Kind == APIType.Contest)))
-                return "事件发动的卡不能发起拼点。";
+            if (template.Effects.Any(e => e.Slots.FirstOrDefault()?.TemplateId == "OnBeforeDamage"))
+                return "受伤前只结算受击者的在场效果，不能作为响应卡的发动时机。";
             int triggers = template.Effects.Count(e => e.Slots.Count > 0 &&
-                e.Slots[0].Kind == APIType.Trigger && e.Slots[^1].Kind == APIType.Action);
+                e.Slots[0].Kind == APIType.Trigger && e.Slots[^1].Kind is APIType.Action or APIType.Contest);
             return triggers switch
             {
-                0 => "请为整卡选择一个带触发的动作段。",
+                0 => "请为整卡选择一个带触发的动作或拼点段。",
                 1 => null,
                 _ => "整张卡只能有一个发动时机。"
             };
@@ -76,7 +76,9 @@ namespace UnityWorld.Game.Domain
                 bool contest = candidate.Effects.Any(e => e.Slots[^1].Kind == APIType.Contest);
                 bool requiresUse = contest || candidate.Effects.Any(e => e.Slots[0].Kind != APIType.Trigger && e.Slots[^1].Kind == APIType.Action);
                 if ((main?.ID == "Passive" && requiresUse) || (main?.ID == "Active" && !requiresUse) ||
-                    (contest && main != null && main.ID != "Active")) return false;
+                    (contest && main != null && main.ID != "Active" && !main.UsesEventTrigger) ||
+                    (main != null && !main.UsesEventTrigger && candidate.Effects.Any(e =>
+                        e.Slots[0].Kind == APIType.Trigger && e.Slots[^1].Kind == APIType.Contest))) return false;
                 if (budget == null) return true;
                 double minimum = candidate.Effects.Sum(effect => MinimumScore(catalog.Slots, effect));
                 lowest = Math.Min(lowest, minimum);
@@ -176,7 +178,7 @@ namespace UnityWorld.Game.Domain
                     });
                 }
                 // 选区绑定直接填入 Selected，即使该档的自由抽取权重为零。
-                if (!TryPickWeighted(indices, i => parameter == bound ? 1 : ParameterWeight(parameter, i), rng, out int index))
+                if (!TryPickWeighted(indices, i => parameter == bound.Target ? 1 : ParameterWeight(parameter, i), rng, out int index))
                     return $"{chosen.Name} 的 {parameter.Name} 没有可抽的相容档位。";
                 slot.Parameters.Add(parameter.Name, parameter.Value[index]);
             }

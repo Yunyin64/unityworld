@@ -21,6 +21,9 @@ end
 CardBase = {}
 BuffBase = {}
 
+-- 组合素材共用的手写函数，独立于自动导出的基础 API。
+require("TcaAura")
+
 -- 统一读取卡自身装备或招式绑定的父装备。保留招式脚本的返回顺序。
 function CardBase:GetEquip()
     local equip = self.m_Self:GetEquipData()

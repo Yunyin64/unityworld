@@ -91,6 +91,7 @@ namespace UnityWorld.Game.Domain
             // 初始功法也会立即解锁节点，先确定本角色今后如何领奖。
             var data = new NpcCultivationData { ChoosesCultivationRewards = context.AssemblySource == NpcAssemblySource.Player };
             data.PracticeData.CurrentRealmId = context.Get("InitRealmId", "");
+            data.TrainingTags = context.Get<string[]>("TrainingTags") ?? [];
             Register(npc, data);
 
             // 模板只覆盖明确填写的五行。闭关保留这份先天值，战斗修正只作用于属性系统。

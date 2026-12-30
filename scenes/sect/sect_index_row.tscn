@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/presentation/themes/game.tres" id="Theme"]
+
+[node name="IndexRow" type="Button"]
+layout_mode = 3
+theme = ExtResource("Theme")
+custom_minimum_size = Vector2(0, 64)
+mouse_default_cursor_shape = 2
+clip_contents = true
+
+[node name="Kind" type="Label" parent="."]
+theme_type_variation = &"PositiveSmall"
+text = "门人"
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -75.0
+offset_top = 4.0
+offset_right = -14.0
+offset_bottom = 34.0
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Range" type="Label" parent="."]
+theme_type_variation = &"SecondarySmall"
+text = "120 格"
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -83.0
+offset_top = 33.0
+offset_right = -14.0
+offset_bottom = 59.0
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Title" type="Label" parent="."]
+theme_type_variation = &"DisplayAccentValue"
+text = "五行灵宗传法下院"
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 0.0
+anchor_right = 1.0
+offset_left = 14.0
+offset_top = 4.0
+offset_right = -68.0
+offset_bottom = 34.0
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Note" type="Label" parent="."]
+theme_type_variation = &"SecondaryNote"
+text = "筑基 · 门下培养 12 周"
+mouse_filter = 2
+layout_mode = 1
+anchor_left = 0.0
+anchor_right = 1.0
+offset_left = 14.0
+offset_top = 33.0
+offset_right = -81.0
+offset_bottom = 59.0
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3

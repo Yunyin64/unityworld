@@ -44,19 +44,19 @@ namespace UnityWorld.Game.Domain
             var ctx = new APIContext { Caster = this, SourceCard = info.SourceCard, Scene = Scene };
             ctx.Set("DamageInfo", info);
             if (info.Damage > 0) ModifyHook("DamageIn", ctx);
+            // 先算完所有固定抗性，再花费本次受伤所需的状态。两种牌的摆放顺序不改变结果。
+            if (info.Damage > 0) Scene.DispatchBeforeDamage(this, info);
             info.Damage = Math.Clamp(info.Damage, 0, int.MaxValue);
 
             var hpBefore = Hp;
             var shieldBefore = ShieldValue;
             var finalval = ApplyShieldAbsorb(ApplyFixedDamageReduction(info));
-            if (finalval > 0) Hp -= finalval;
+            if (finalval > 0) SetHP(Hp - finalval, hit: true);
             int shieldAfter = ShieldValue;
             int absorbed = shieldBefore - shieldAfter;
             var charged = AccumulateShieldCharge(info, absorbed);
             // 先保存真实扣盾和扣血，再派发可能改变两者的玩法事件。
-            Scene.RecordPresentation(StagePresentationKind.DamageResolved, this, info.SourceCard, info.PresentationOrigin,
-                damage: new DamagePresentation(info.SourceNpc?.Id, info.SourceCard == null ? null : Stage.PresentationCard(info.SourceCard),
-                    Id, hpBefore, Hp, Math.Max(0, hpBefore - Hp), absorbed, info.damageType.ToString(), info.ElementType.ToString()));
+            Scene.RecordDamage(this, info, hpBefore, shieldBefore);
             DispatchShieldExhausted(shieldBefore, shieldAfter, "Damage", info.SourceNpc, info.SourceCard);
             if (charged != null)
                 foreach (var charge in charged) Scene.TriggerEvent("OnShieldChargeReady", charge);
@@ -137,7 +137,7 @@ namespace UnityWorld.Game.Domain
         public void HandleHpZero(DamageInfo ctx)
         {
             AddWound(HealthMgr.Instance.ResolveWoundCardId(ctx, GetTiPo(), Scene.RandomIndex));
-            Hp = (GetCombatHpMax() * GetStat("HpZeroRecoverRate")).ToInt();
+            SetHP((GetCombatHpMax() * GetStat("HpZeroRecoverRate")).ToInt());
         }
     }
 }

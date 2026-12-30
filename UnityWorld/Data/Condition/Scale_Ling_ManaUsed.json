@@ -1,0 +1,16 @@
+[
+  {
+    "ID": "scale_mana_used",
+    "Tca": { "APIType": "Scale", "Weight": 0, "RequiresEvent": "SourceCard", "AllowedHooks": ["OnManaUsed"], "Multiplier": 1 },
+    "DisplayName": "按本次实付灵元缩放",
+    "Desc": "{Keyword}本次实付的{Measure}每满{Step}{Limit}则",
+    "Explain": "只统计本次发动实际支付的灵元。通用费用按实付颜色计入。来源卡关键词不符时计 0 份，不足一份的部分舍去。",
+    "ParamDefs": [
+      { "Name": "Keyword", "Type": "String", "Value": ["Any", "FaBao", "FaShu", "Pill", "Accessory", "Material", "SpiritStone", "ZhaoShi"], "Labels": ["卡牌", "法宝卡", "法术卡", "丹药卡", "饰品卡", "材料卡", "灵石卡", "招式卡"], "Weight": [39, 6, 8, 3, 1, 1, 1, 6] },
+      { "Name": "Measure", "Type": "String", "Value": ["Total", "Kinds", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["灵元总数", "灵元种类数", "金灵元数量", "木灵元数量", "水灵元数量", "火灵元数量", "土灵元数量"], "Weight": [10, 5, 1, 1, 1, 1, 1] },
+      { "Name": "Step", "Type": "Int", "Value": [1, 2, 3, 4, 5], "Weight": [12, 6, 3, 2, 1] },
+      { "Name": "Limit", "Type": "Int", "Value": [1, 2, 3, 4, 5, 99], "Labels": ["(上限1)", "(上限2)", "(上限3)", "(上限4)", "(上限5)", ""], "Weight": [1, 1, 1, 1, 1, 20] }
+    ],
+    "LuaTemplate": "math.min(math.floor(ReadManaUsed(ctx, \"{Keyword}\", \"{Measure}\") / {Step}), {Limit} == 99 and math.huge or {Limit})"
+  }
+]

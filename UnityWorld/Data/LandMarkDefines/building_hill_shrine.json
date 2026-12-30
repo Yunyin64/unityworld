@@ -1,0 +1,14 @@
+[
+  {
+    "ID": "building_hill_shrine", "DisplayName": "寄名祠",
+    "ImagePath": "landmarks/sect_archive.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["香火", "乡里"],
+    "Explain": "祠里供着写满孩子乳名的木牌。上山拜了师的那一块，背后又添两个字。",
+    "InitialPlacement": {
+      "PerTileChance": 0.058,
+      "MinSpacing": 10,
+      "TerrainConditions": ["hill", "loess_hill", "grassland", "plain", "forest", "basin"],
+      "LandMarkConditions": ["Near(3):building_grain_fair"]
+    }
+  }
+]

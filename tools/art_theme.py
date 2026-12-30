@@ -40,6 +40,26 @@ def color(design, palette, name):
     return "Color(" + ", ".join(f"{v/255:.7g}" for v in rgba) + ")"
 
 
+def read_design():
+    design = read_json(DESIGN)
+    # 共用底图和着色后再选择九宫格，列表和正文可以从同一张图取不同区域。
+    styles = design["styles"].copy()
+    for name, spec in styles.items():
+        style = spec.copy()
+        if "surface" in style:
+            base = styles[style.pop("surface")]
+            if "image" not in base or style.keys() - {"padding", "expand", "tint", "patch"}:
+                raise ValueError(f"{name} 共享底板时只能指定边距、外扩、着色和九宫格")
+            style = {**base, **style}
+        if "patch" in style:
+            patch = design["patches"][style.pop("patch")]
+            if patch.keys() != {"region", "slice"} or len(patch["region"]) != 4:
+                raise ValueError(f"{name} 的九宫格需要裁切矩形和切片边距")
+            style.update(patch)
+        design["styles"][name] = style
+    return design
+
+
 def style_resource(design, palette, packed, style):
     # resource_name 保存可覆盖的逻辑地址，编辑器和实际运行使用同一原件。
     address = style["image"]
@@ -59,19 +79,22 @@ def style_resource(design, palette, packed, style):
         for side, value in zip(("left", "top", "right", "bottom"), margins):
             lines.append(f"{prop}_{side} = {number(value)}")
     lines.append('texture = ExtResource("Image")')
+    if "region" in style:
+        lines.append("region_rect = Rect2(" + ", ".join(map(number, style["region"])) + ")")
     if "tint" in style:
         lines.append("modulate_color = " + color(design, palette, style["tint"]))
     if "center" in style:
         if not isinstance(style["center"], bool):
             raise ValueError("九宫格中心开关必须为布尔值")
         lines.append(f'draw_center = {str(style["center"]).lower()}')
-    if unknown := style.keys() - {"image", "slice", "padding", "expand", "tint", "center"}:
+    if unknown := style.keys() - {"image", "slice", "region", "padding", "expand", "tint", "center"}:
         raise ValueError(f"未知样式字段 {sorted(unknown)}")
     return "\n".join(lines) + "\n"
 
 
 def theme_resource(design, palette, profile):
     uses = {}
+    buttons = {}
 
     def external(name, kind):
         if not re.fullmatch(r"(parts/)?[a-z][a-z0-9_]*", name):
@@ -80,6 +103,27 @@ def theme_resource(design, palette, profile):
         key = name.replace("/", "_")
         uses[key] = f'[ext_resource type="{kind}" path="res://{style}" id="{key}"]'
         return f'ExtResource("{key}")'
+
+    def style_ref(name):
+        # 同一主题中各字号、控件复用同一状态。底板、边框和角花仍指向可换图的原生资源。
+        button = design.get("buttonStyles", {}).get(name)
+        if button is None:
+            return external(name, "StyleBox")
+        if name not in buttons:
+            identifier(name)
+            uses["button_script"] = ('[ext_resource type="Script" '
+                                     'path="res://scripts/client/ui/ButtonStyleBox.cs" id="button_script"]')
+            x, y = map(number, button["padding"])
+            buttons[name] = "\n".join([
+                f'[sub_resource type="StyleBox" id="{name}"]',
+                f'content_margin_left = {x}', f'content_margin_top = {y}',
+                f'content_margin_right = {x}', f'content_margin_bottom = {y}',
+                'script = ExtResource("button_script")',
+                'Face = ' + external(button["face"], "StyleBox"),
+                'Frame = ' + external(button["frame"], "StyleBox"),
+                'Corners = ' + external(design["buttonCorners"], "StyleBox"),
+                ""])
+        return f'SubResource("{name}")'
 
     uid = profile["uid"]
     if not re.fullmatch(r"uid://[0-9a-z]+", uid):
@@ -99,7 +143,7 @@ def theme_resource(design, palette, profile):
                 group, key = prop.split("/", 1)
                 identifier(key)
                 if group == "styles":
-                    raw = external(value, "StyleBox")
+                    raw = style_ref(value)
                 elif group == "fonts":
                     raw = external(value, "SystemFont")
                 elif group == "colors":
@@ -112,11 +156,11 @@ def theme_resource(design, palette, profile):
                     raise ValueError(f"未知主题设置 {name}/{prop}")
             body.append(f"{name}/{prop} = {raw}")
     return "\n".join([f'[gd_resource type="Theme" format=3 uid="{uid}"]', "",
-                      *sorted(uses.values()), "", *body]) + "\n"
+                      *sorted(uses.values()), "", *buttons.values(), *body]) + "\n"
 
 
 def theme_outputs(packed):
-    design, palette = read_json(DESIGN), read_json(PALETTE)
+    design, palette = read_design(), read_json(PALETTE)
     if palette.keys() & design["tints"].keys():
         raise ValueError("配色与高亮倍率不能重名")
     if not all(type(value) is int and value > 0 for value in design["sizes"].values()):

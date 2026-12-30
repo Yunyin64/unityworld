@@ -13,7 +13,7 @@ namespace UnityWorld.Game.Save
         /// <summary>供排查问题时了解写档来源，允许不同标记或没有标记。</summary>
         public string Format { get; init; } = CurrentFormat;
 
-        /// <summary>世界时钟和受控角色。个人培养的日期由培养管理器保存。</summary>
+        /// <summary>世界时钟、玩家组织与可选的培养绑定。个人日期由培养管理器保存。</summary>
         public required WorldRecord World { get; init; }
 
         /// <summary>先按管理器再按成员索引，两个同类型的数据表各有自己的位置。</summary>
@@ -79,10 +79,12 @@ namespace UnityWorld.Game.Save
             public required float DeltaTime { get; init; }
             /// <summary>物理时钟累计秒数。</summary>
             public required float TotalTime { get; init; }
-            /// <summary>本局受控修士的实例编号。</summary>
-            public required int PlayerId { get; init; }
-            /// <summary>玩家当前这轮培养的实例编号。</summary>
-            public required int TrainId { get; init; }
+            /// <summary>本局玩家组织的实例编号，散修阶段也有组织。</summary>
+            public required int PlayerSectId { get; init; }
+            /// <summary>当前绑定的组织成员，未选定时为空。</summary>
+            public int? ActiveNpcId { get; init; }
+            /// <summary>当前查看的培养。未查看时为空，所有进行中的轮次另由培养管理器保存。</summary>
+            public int? TrainId { get; init; }
         }
     }
 }

@@ -1,13 +1,13 @@
 [
   {
-    "SchemaVersion": 2, "ID": "plain", "DisplayName": "平原", "Description": "开发样例：平原代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "plain", "DisplayName": "平原", "Description": "田塍纵横，几条大路在集镇外会合。农闲时，晒谷场也借给附近的仙门验看仙苗。",
     "Tags": ["平野"], "Color": "#b9c77c", "Symbol": "平", "AssetRef": "terrain/tiles/plain.png", "InitialAura": {"Jin": 1, "Mu": 1, "Shui": 1, "Huo": 1, "Tu": 1},
     "AllowFill": true, "FillWeight": 3,
     "Environment": {
       "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
       "PreferredElevation": 0.3, "PreferredMoisture": 0.5, "PreferredTemperature": 0.6, "PreferenceStrength": 3
     },
-    "AllowedNeighborIds": [], "ForbiddenNeighborIds": [], "NeighborWeights": {"plain": 8, "basin": 1.6},
+    "AllowedNeighborIds": [], "ForbiddenNeighborIds": [], "NeighborWeights": {"plain": 8, "basin": 1.6, "river": 2.2, "lake": 1.8},
     "MovementModes": ["walk", "fly"], "MovementCost": 1, "WaterKind": "none", "BlocksAllMovement": false,
     "ResourceRefs": [], "EncounterRefs": []
   }

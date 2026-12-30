@@ -1,13 +1,18 @@
 [
   {
-    "SchemaVersion": 2, "ID": "region_river_valley_0", "DisplayName": "东流山谷样例", "MinCount": 1, "MaxCount": 8,
+    "SchemaVersion": 2, "ID": "region_river_valley_0", "DisplayName": "横江双渡", "MinCount": 1, "MaxCount": 8,
     "SpawnWeight": 4, "MinSpacing": 12, "Width": 7, "Height": 7,
+    "Description": "河水转缓，浅滩露出白石。南北两岸各立一处渡口，船户隔着一条河做同一桩买卖。",
     "TerrainLayout": {
       "0,0": "river", "1,0": "river", "2,0": "river", "0,-1": "hill", "1,-1": "forest_mountain",
       "-1,1": "forest_mountain", "0,1": "hill"
     },
-    "LandMarkLayout": {}, "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0.2, "Huo": 0, "Tu": 0},
-    "Tags": ["开发样例", "涉水地区"],
+    "LandMarkLayout": {
+      "1,0": "natural_silver_shoal",
+      "1,-1": "cloud_ferry",
+      "0,1": "cloud_ferry"
+    }, "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0.2, "Huo": 0, "Tu": 0},
+    "Tags": ["涉水地区", "渡口"],
     "AnchorEnvironment": {
       "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
       "PreferredElevation": 0.5, "PreferredMoisture": 0.5, "PreferredTemperature": 0.5, "PreferenceStrength": 0

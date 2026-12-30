@@ -8,8 +8,8 @@
     "Tags": ["治疗", "卡组"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Size", "Type": "Int", "Value": [1, 2, 3], "Score": [2, 5, 5] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Size", "Type": "Int", "Value": [1, 2, 3], "Weight": [2, 3, 3], "Score": [2, 5, 5] }
     ],
     "LuaTemplate": "RemoveRandomWound(ctx, \"{Domain}\", {Size}, false)"
   },
@@ -22,8 +22,8 @@
     "Tags": ["治疗", "卡组"],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Size", "Type": "Int", "Value": [1, 2],"Labels": ["轻伤", "重伤"], "Score": [2, 4] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["自身", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Size", "Type": "Int", "Value": [1, 2],"Labels": ["轻伤", "重伤"], "Weight": [3, 1], "Score": [2, 4] }
     ],
     "LuaTemplate": "RemoveRandomWound(ctx, \"{Domain}\", {Size}, true)"
   }

@@ -16,7 +16,8 @@
             { "Action": "GiveGongFa", "GongFaId": "Ling_XuanSheng" },
             { "Action": "GiveGongFa", "GongFaId": "Ling_XuanHai" },
             { "Action": "GiveGongFa", "GongFaId": "Ling_XuanYan" },
-            { "Action": "GiveGongFa", "GongFaId": "Ling_XuanDe" }
+            { "Action": "GiveGongFa", "GongFaId": "Ling_XuanDe" },
+            { "Action": "AddToKarmaPool", "StoryId": "tutorial_bandit", "Weight": 1 }
         ]
     }
 ]

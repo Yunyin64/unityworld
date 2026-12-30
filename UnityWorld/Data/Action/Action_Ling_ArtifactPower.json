@@ -8,9 +8,9 @@
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Score": [0, 0], "Multiplier": [1, -1] },
-      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["法宝供能", "法宝供能-金", "法宝供能-木", "法宝供能-水", "法宝供能-火", "法宝供能-土"], "Score": [0, 0, 0, 0, 0, 0], "Multiplier": [4, 3, 3, 3, 3, 3] },
-      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Score": [1, 2, 3, 4] }
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "对手"], "Weight": [9, 1], "Score": [0, 0], "Multiplier": [1, -1] },
+      { "Name": "Element", "Type": "String", "Value": ["None", "Jin", "Mu", "Shui", "Huo", "Tu"], "Labels": ["法宝供能", "法宝供能-金", "法宝供能-木", "法宝供能-水", "法宝供能-火", "法宝供能-土"], "Weight": [5, 1, 1, 1, 1, 1], "Score": [0, 0, 0, 0, 0, 0], "Multiplier": [4, 3, 3, 3, 3, 3] },
+      { "Name": "Amount", "Type": "Int", "Value": [1, 2, 3, 4], "Weight": [1, 1, 1, 1], "Score": [1, 2, 3, 4] }
     ],
     "LuaTemplate": "AddNpcBuff(ctx, \"{Domain}\", \"ArtifactPower_{Element}\", {Amount}, -1, 0)"
   }

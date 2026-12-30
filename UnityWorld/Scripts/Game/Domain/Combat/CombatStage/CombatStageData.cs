@@ -21,7 +21,6 @@ namespace UnityWorld.Game.Domain.Combat
 
         internal override bool CanAct(StageNpc npc) => GetCombatantData(npc).Status == CombatantStatus.Active;
         internal override StageNpc GetTarget(StageNpc npc) => GetCombatantData(npc).Target;
-        internal override bool IsPending(StageCard card) => ReferenceEquals(card.Owner?.PendingSlot?.SourceCard, card);
 
         /// <summary>判断仍可行动的参战者是否至多来自一队</summary>
         private bool HasAtMostOneActiveTeam() =>

@@ -42,6 +42,7 @@ namespace UnityWorld.Game.Domain
             if (Phase == phase) return;
             var previous = Phase;
             Phase = phase;
+            Scene?.RecordCardChange(this, nameof(Phase), previous, phase);
 
             CallMainKeyword("OnPhaseChanged", CreateCtx(), previous);
         }
@@ -57,7 +58,7 @@ namespace UnityWorld.Game.Domain
         }
 
         /// <summary>本场卡牌按名称保存的计时值。</summary>
-        public Dictionary<string, float> Ticks { get; set; } = new();
+        public Ticks Ticks { get; } = new();
 
         /// <summary>本场成功发动的总次数。</summary>
         public int UseCount { get; private set; }
@@ -74,12 +75,14 @@ namespace UnityWorld.Game.Domain
             stageCard.ParentCardId = card.ParentCardId;
             stageCard.stageBaseData = card.BaseData.Clone();
             stageCard.stageKeywords = card.KeywordData.Clone();
+            if (GongFaMgr.Instance?.GetById(card.Id) is { } method)
+            {
+                stageCard.GongFaPoints = method.CurrentPoint;
+                stageCard.GongFaStatModifiers = Stage.PresentationCopy(method.GetStatModifiers());
+            }
             stageCard.InitialConsumeStack = stageCard.ConsumeStack;
             stageCard.Stats = card.Stats.Snapshot();
             stageCard.currentAmount = stageCard.GetAmountMax();
-
-            stageCard.Ticks.Add("Main", 0);
-
             return stageCard;
         }
 
@@ -101,7 +104,6 @@ namespace UnityWorld.Game.Domain
             };
             card.InitialConsumeStack = card.ConsumeStack;
             card.currentAmount = card.GetAmountMax();
-            card.Ticks.Add("Main", 0);
             return card;
         }
 
@@ -115,7 +117,6 @@ namespace UnityWorld.Game.Domain
         /// <summary>开始在场生命周期，激活常驻被动。</summary>
         public void Start()
         {
-            Ticks["Main"] = 0;
             StartCardBuffTriggers();
             CallMainKeyword("OnCardStart", CreateCtx());
         }
@@ -127,7 +128,7 @@ namespace UnityWorld.Game.Domain
             CallMainKeyword("OnCardTick", CreateCtx());
             CardModifierTick();
             HookUse.Clear();
-            Ticks["Main"]++;
+            Ticks.Tick();
         }
 
         /// <summary>将已完成结算的卡恢复为等待状态。</summary>
@@ -144,23 +145,34 @@ namespace UnityWorld.Game.Domain
             useContext.EventPlacements = Owner.Backpack.SnapshotPlacements();
             DispatchManaUsed(paidMana, trigger);
             if (trigger == null) CallMainKeyword("OnScanEnd", useContext, true);
+            else CallMainKeyword("OnEventUse", useContext);
+            var contest = submittedContest;
+            if (contest != null)
+            {
+                Scene.AssignEventChain(useContext);
+                contest.Context = useContext;
+                useContext.Set("ContestType", contest.ContestType.ToString());
+                useContext.Set("IsAttack", contest.IsAttackType);
+                submittedContest = null;
+            }
             Scene.TriggerEvent("OnUse", useContext);
-            if (Phase == StageCardPhase.InPending) return;
-            if (AwaitingApply) ApplyEffect(trigger);
+            if (contest != null && Scene is Combat.CombatStage) CommitContest(contest);
+            else if (AwaitingApply) ApplyEffect(trigger);
         }
 
         /// <summary>结算一次卡牌效果，入槽的卡在对拼或直击后从这里继续。</summary>
         public void Apply() => ApplyEffect(null);
 
-        private void ApplyEffect(APIContext trigger)
+        internal void ApplyEffect(APIContext trigger)
         {
             if (Phase is not (StageCardPhase.Active or StageCardPhase.InPending)) return;
             if (CallMainKeyword("ApplyEndPhase") is not StageCardPhase endPhase) return;
 
-            using var activation = Scene.BeginActivation(this);
+            using var activation = Scene.BeginActivation(this, trigger);
             using var presentation = Scene.BeginPresentationEffect(this, "Apply", active: true);
             SetPhase(StageCardPhase.Applying);
             ApplyCount++;
+            Scene.RecordCardChange<int?>(this, nameof(ApplyCount), ApplyCount - 1, ApplyCount);
             CallLua("Apply", trigger?.CreateContextFromCard(this, Scene));
             Scene.TriggerEvent("OnApply", trigger == null ? CreateCtx() : trigger.CreateContextFromCard(this, Scene));
             if (Phase == StageCardPhase.Applying)
@@ -171,7 +183,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>退出局内场地，结束被动状态和监听。</summary>
         public void End()
         {
-            if (Phase != StageCardPhase.InPending) SetPhase(StageCardPhase.Waiting);
+            if (!IsPending) SetPhase(StageCardPhase.Waiting);
             StopCardBuffTriggers();
         }
     }

@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_bailu", "DisplayName": "白鹿塬",
+    "ImagePath": "landmarks/sword_practice_ground.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "白鹿讲武堂"],
+    "Explain": "塬上的土墙一半画着中土旧拳谱，一半留给后来的学徒涂改。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["loess_hill", "hill", "grassland", "barren_mountain"]}
+  }
+]

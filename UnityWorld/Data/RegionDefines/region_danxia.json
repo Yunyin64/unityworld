@@ -2,13 +2,14 @@
   {
     "SchemaVersion": 2,
     "ID": "region_danxia",
-    "DisplayName": "赤壁丹霞样例",
+    "DisplayName": "朱书丹崖",
     "MinCount": 0,
     "MaxCount": -1,
     "SpawnWeight": 5,
     "MinSpacing": 11,
     "Width": 9,
     "Height": 9,
+    "Description": "朱砂画沿崖壁伸进石窟。往下两里，旧炉还坐在断垣里，炉脚的纹路与崖画相合。",
     "TerrainLayout": {
       "3,-4": "hill",
       "4,-4": "hill",
@@ -54,7 +55,11 @@
       "-2,4": "hill",
       "-1,4": "hill"
     },
-    "LandMarkLayout": {},
+    "LandMarkLayout": {
+      "0,0": "relic_red_cliff",
+      "1,-1": "natural_stone_gate",
+      "0,2": "relic_cold_forge"
+    },
     "ExtraTerrainIds": [],
     "AuraProfile": {
       "Jin": 0,
@@ -63,10 +68,7 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "中国地貌参考"
-    ],
+    "Tags": ["丹霞", "石刻"],
     "AnchorEnvironment": {
       "Elevation": {
         "Min": 0,
@@ -77,7 +79,7 @@
         "Max": 1
       },
       "Temperature": {
-        "Min": 0,
+        "Min": 0.32,
         "Max": 1
       },
       "PreferredElevation": 0.56,
@@ -95,7 +97,7 @@
         "Max": 1
       },
       "Temperature": {
-        "Min": 0,
+        "Min": 0.32,
         "Max": 1
       },
       "PreferredElevation": 0.56,

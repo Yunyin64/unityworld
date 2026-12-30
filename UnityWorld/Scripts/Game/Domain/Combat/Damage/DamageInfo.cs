@@ -46,8 +46,7 @@ namespace UnityWorld.Game.Domain.Combat
             TargetNpc = data.OwnerNpc.GetTarget();
             damageType = data.ToDamageType();
             ElementType = data.Element;
-            PresentationOrigin = new PresentationOrigin(data.PresentationActionId, null, data.PresentationContestId, null);
-
+            PresentationOrigin = SourceNpc.Scene?.CapturePresentationOrigin(data);
         }
         /// <summary>按指定来源、目标、数值和类型构造伤害</summary>
         public DamageInfo(StageNpc source, StageCard sourceCard, StageNpc target,

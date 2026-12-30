@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "basin", "DisplayName": "盆地", "Description": "开发样例：盆地代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "basin", "DisplayName": "盆地", "Description": "四山把雾拢在盆底。城中尚未破晓，山腰的药农已晒完了第一匾草叶。",
     "Tags": ["平野"], "Color": "#a0b379", "Symbol": "盆", "AssetRef": "terrain/tiles/basin.png",
     "InitialAura": {"Jin": 0.8, "Mu": 1.3, "Shui": 1.2, "Huo": 0.8, "Tu": 1.8}, "AllowFill": true, "FillWeight": 3,
     "Environment": {

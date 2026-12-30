@@ -28,8 +28,8 @@ namespace UnityWorld.Game.Domain
         /// <summary>触发移除的事件编号</summary>
         public string RemoveTriggerId { get  ; set  ; }
 
-        /// <summary>创建持续至战斗结束的固定值属性修正</summary>
-        public static CardModifier StatBuff(string id, string statId, float value)
+        /// <summary>创建固定值属性修正，默认持续本场，指定 untilUse 时在本卡发动后移除。</summary>
+        public static CardModifier StatBuff(string id, string statId, float value, bool untilUse = false)
         {
             return new CardModifier()
             {
@@ -39,7 +39,8 @@ namespace UnityWorld.Game.Domain
                 MaxStack = 1,
                 CurrentStack = 1,
                 RefreshOnStack = false,
-                ExpirePolicy = ExpirePolicy.Never,
+                ExpirePolicy = untilUse ? ExpirePolicy.TriggerBased : ExpirePolicy.Never,
+                RemoveTriggerId = untilUse ? "OnUse" : "",
                 StatModifiers = new List<StatModifierEntry>()
                 {
                     new StatModifierEntry()

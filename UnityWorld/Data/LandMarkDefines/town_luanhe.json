@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_luanhe", "DisplayName": "鸾河曲",
+    "ImagePath": "landmarks/cloud_ferry.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "束河门"],
+    "Explain": "故河道上长出了瓜田，石堤上背着一条比人还宽的纤绳。",
+    "InitialPlacement": {"NeedCount": 1, "LandMarkConditions": ["Near(3):natural_silver_shoal"], "TagConditions": ["No:水系", "No:世界边界"]}
+  }
+]

@@ -222,8 +222,17 @@ namespace UnityWorld.Game.Domain
                 foreach (var p in optionalParams)
                 {
                     string val = WrapParamValue(p.Name, p.Type);
-                    // 同一个上下文可连续召回、部署，省略的指定卡不能沿用上一次选择。
-                    if (api.FuncName is "Deploy" or "Recall")
+                    // 同一上下文可连续选卡、滑移或施加修正，省略的参数不能沿用上次调用。
+                    string fallback = (api.FuncName, p.Name) switch
+                    {
+                        ("SelectDirectionalCards", "Size") => "Any",
+                        ("SlideCard", "Pick") => "All",
+                        ("AddCardStatBuff", "Duration") => "Battle",
+                        _ => null
+                    };
+                    if (fallback != null)
+                        sb.AppendLine($"    ctx:Set(\"{p.Name}\", {val} or \"{fallback}\")");
+                    else if (api.FuncName is "Deploy" or "Recall")
                         sb.AppendLine($"    ctx:Set(\"{p.Name}\", {val} or {(p.Type == "String" ? "\"\"" : "false")})");
                     else
                         sb.AppendLine($"    if {p.Name} ~= nil then ctx:Set(\"{p.Name}\", {val}) end");

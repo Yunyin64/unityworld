@@ -31,6 +31,7 @@ public static partial class WorldSaveTests
             FileFailures(Path.Combine(fixture.FullName, "files"));
             WorldMgr.End();
             WorldRoundTrip(Path.Combine(fixture.FullName, "world"));
+            PopulationRoundTrip(Path.Combine(fixture.FullName, "population"));
         }
         finally
         {
@@ -58,8 +59,8 @@ public static partial class WorldSaveTests
         World = new SaveModel.WorldRecord
         {
             RandomSeed = 73, ElapsedWeeks = 12, CurrentTick = 8, DeltaTime = .25f, TotalTime = 2,
-                IssuedIds = [], LastPlaneId = 1,
-            PlayerId = 11, TrainId = 22
+            IssuedIds = [], LastPlaneId = 1,
+            PlayerSectId = 7, ActiveNpcId = 11, TrainId = 22
         }
     };
 
@@ -124,18 +125,18 @@ public static partial class WorldSaveTests
             Check(Reject<InvalidOperationException>(() => WorldMgr.AdvanceWeek()).Message == WorldMgr.SaveBusyMessage,
                 "世界过周在提交前被拒绝");
             Reject<InvalidOperationException>(() => WorldTime.AdvanceWeek());
-            Reject<InvalidOperationException>(() => WorldMgr.Save(directory, slot, 11, 22));
+            Reject<InvalidOperationException>(() => WorldMgr.Save(directory, slot, 7, 11, 22));
             Reject<InvalidOperationException>(() => WorldMgr.LoadRecords(directory, slot));
             Check(!actions.AddPrimary(actor.Id, new BehaviorData { BehaviorId = BehaviorMgr.WorkId, Duration = 1 }) && actions.IsIdle(actor.Id),
                 "不能在采集或恢复过程中启动行动");
         }
 
         domain.During = CheckIsolation;
-        WorldMgr.Save(directory, slot, 11, 22);
+        WorldMgr.Save(directory, slot, 7, 11, 22);
         domain.Value = gameplay.Value = 0;
         var world = WorldMgr.LoadRecords(directory, slot);
-        Check(world is { PlayerId: 11, TrainId: 22, RandomSeed: 73, CurrentTick: 1, ElapsedWeeks: 1,
-            TotalTime: .25f, DeltaTime: .25f }, "记录采集时的世界与受控角色");
+        Check(world is { PlayerSectId: 7, ActiveNpcId: 11, TrainId: 22, RandomSeed: 73, CurrentTick: 1,
+            ElapsedWeeks: 1, TotalTime: .25f, DeltaTime: .25f }, "记录采集时的世界、玩家组织、当前成员和培养");
         Check(events.SequenceEqual(new[] { "Domain.Save", "Gameplay.Save", "Domain.Loaded", "Gameplay.Loaded",
             "Domain.AfterLoad", "Gameplay.AfterLoad" }), "所有基础读取先于关联恢复，期间没有 Tick");
         Check(domain.Value == 42 && gameplay.Value == 17 && WorldTime.CurrentTick == 1 &&
@@ -145,7 +146,7 @@ public static partial class WorldSaveTests
 
         events.Clear();
         gameplay.During = () => throw new InvalidOperationException("中断管理器迭代");
-        Check(Reject<InvalidOperationException>(() => WorldMgr.Save(directory, slot, 11, 22)).Message == "中断管理器迭代",
+        Check(Reject<InvalidOperationException>(() => WorldMgr.Save(directory, slot, 7, 11, 22)).Message == "中断管理器迭代",
             "保存中断保留原错误");
         Check(Reject<InvalidOperationException>(() => WorldMgr.LoadRecords(directory, slot)).Message == "中断管理器迭代" &&
             !events.Any(e => e.EndsWith(".AfterLoad")), "读取中断不能进入关联恢复");
@@ -153,7 +154,7 @@ public static partial class WorldSaveTests
             "中断后释放操作，角色可以重新行动");
         Check(actions.InterruptPrimary(actor.Id), "恢复空闲状态");
         gameplay.During = null;
-        WorldMgr.Save(directory, slot, 11, 22);
+        WorldMgr.Save(directory, slot, 7, 11, 22);
         WorldMgr.LoadRecords(directory, slot);
         Check(!WorldMgr.IsSavingOrLoading && events.Last() == "Gameplay.AfterLoad", "中断后可再次完整存读");
         domain.During = null;
@@ -163,13 +164,13 @@ public static partial class WorldSaveTests
     {
         const string slot = "重试";
         Check(SaveMgr.ListSlots(directory).Length == 0, "首次保存前没有存档");
-        WorldMgr.Save(directory, slot, 11, 22, overwrite: false);
+        WorldMgr.Save(directory, slot, 7, 11, 22, overwrite: false);
         string path = Directory.GetFiles(directory).Single();
-        Check(WorldMgr.LoadRecords(directory, slot).PlayerId == 11, "首次写入可读");
-        Reject<IOException>(() => WorldMgr.Save(directory, slot, 33, 44, overwrite: false));
-        Check(WorldMgr.LoadRecords(directory, slot).PlayerId == 11, "新建同名手动档不会覆盖已有进度");
-        WorldMgr.Save(directory, slot, 33, 44, overwrite: true);
-        Check(WorldMgr.LoadRecords(directory, slot).PlayerId == 33, "成功覆盖后读到新档");
+        Check(WorldMgr.LoadRecords(directory, slot).ActiveNpcId == 11, "首次写入可读");
+        Reject<IOException>(() => WorldMgr.Save(directory, slot, 7, 33, 44, overwrite: false));
+        Check(WorldMgr.LoadRecords(directory, slot).ActiveNpcId == 11, "新建同名手动档不会覆盖已有进度");
+        WorldMgr.Save(directory, slot, 7, 33, 44, overwrite: true);
+        Check(WorldMgr.LoadRecords(directory, slot).ActiveNpcId == 33, "成功覆盖后读到新档");
         byte[] original = File.ReadAllBytes(path);
 
         // 未初始化的 JsonElement 在写出阶段失败，此时临时文件已经创建。
@@ -183,14 +184,14 @@ public static partial class WorldSaveTests
         {
             // Windows 不允许替换未共享删除权限的打开文件。
             using var held = File.OpenRead(path);
-            var error = Reject<Exception>(() => WorldMgr.Save(directory, slot, 55, 66));
+            var error = Reject<Exception>(() => WorldMgr.Save(directory, slot, 7, 55, 66));
             Check(error is IOException or UnauthorizedAccessException, "目标被占用时报告文件替换失败");
         }
         else
         {
             // 允许重命名已打开文件的平台，用不可替换的目录制造提交失败。
             Directory.CreateDirectory(Path.Combine(directory, "占用.save.json"));
-            var error = Reject<Exception>(() => WorldMgr.Save(directory, "占用", 55, 66));
+            var error = Reject<Exception>(() => WorldMgr.Save(directory, "占用", 7, 55, 66));
             Check(error is IOException or UnauthorizedAccessException, "目标为目录时拒绝替换");
         }
         Check(!WorldMgr.IsSavingOrLoading && File.ReadAllBytes(path).SequenceEqual(original) &&
@@ -199,7 +200,7 @@ public static partial class WorldSaveTests
         File.WriteAllText(path + ".tmp", "未完成");
         File.WriteAllText(Path.Combine(directory, "other.json"), "{}");
         Check(SaveMgr.ListSlots(directory).SequenceEqual(new[] { slot }), "列表只收正式档");
-        Reject<ArgumentException>(() => WorldMgr.Save(directory, "../越界", 11, 22));
+        Reject<ArgumentException>(() => WorldMgr.Save(directory, "../越界", 7, 11, 22));
         File.WriteAllBytes(Path.Combine(directory, "截断.save.json"), original[..^1]);
         var invalid = Reject<InvalidDataException>(() => WorldMgr.LoadRecords(directory, "截断"));
         Check(invalid.Message.Contains("截断") && !WorldMgr.IsSavingOrLoading, "截断文件指出档名并解除暂停");

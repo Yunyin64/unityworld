@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_dangui", "DisplayName": "丹桂府",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "大庆丹桂院"],
+    "Explain": "府学放榜，廊下却多挂了一张空榜。四十年前落第的贺兰衡每年回来，亲手把它擦干净。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+  }
+]

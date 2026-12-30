@@ -6,119 +6,169 @@ namespace UnityWorld.Game.Domain
 {
     public partial class StageNpc
     {
+        /// <summary>当前能与对方配对的待发。后招不能越过队首接招。</summary>
+        public ContestData PendingSlot => Scene is CombatStage && BattleData.PendingSlots.TryPeek(out var head) ? head : null;
+
+        // 响应可以在本方未扫描时出招。已尝试过的单独一招留到下一批。
+        private bool HasNewPending => BattleData.PendingChanged || BattleData.PendingSlots.Count > 1;
+
+        // 同批先配对，再由后招催出前招。回调产生的新招下一轮单独处理。
+        internal static void ResolvePending(IReadOnlyList<StageNpc> participants,
+            IReadOnlyList<StageNpc>? due = null, IReadOnlyList<StageNpc>? endingRounds = null)
+        {
+            HashSet<(ContestData, ContestData)>? attempted = null;
+            for (int pass = 1; ; pass++)
+            {
+                List<(StageNpc Owner, ContestData Own, StageNpc Target, ContestData Other, bool Followup)>? pairs = null;
+                foreach (var owner in participants)
+                {
+                    if (!owner.HasNewPending && due?.Contains(owner) != true) continue;
+                    if (pass > Stage.EventChainBudget)
+                        owner.Scene.AbortEventChain($"连续响应出招超过诊断预算 {Stage.EventChainBudget}");
+                    var data = owner.BattleData;
+                    data.PendingChanged = false;
+                    if (!data.PendingSlots.TryPeek(out var own)) continue;
+                    var target = owner.GetTarget();
+                    (pairs ??= []).Add((owner, own, target, target?.PendingSlot, data.PendingSlots.Count > 1));
+                }
+                if (pairs == null) break;
+                due = null;
+
+                foreach (var (owner, own, target, other, _) in pairs)
+                {
+                    if (other == null) continue;
+                    if ((attempted ??= []).Add(owner.Id < target.Id ? (own, other) : (other, own)))
+                        owner.TryContest(own, target, other);
+                }
+                foreach (var pair in pairs)
+                    if (pair.Followup && pair.Owner.PendingSlot == pair.Own)
+                        pair.Owner.ForceOwnPending();
+            }
+
+            if (endingRounds != null)
+                foreach (var npc in endingRounds) npc.ForceOwnPending();
+        }
+
         /// <summary>双方均可行动且有待发时进入拼点结算</summary>
         public void ProcessContest()
         {
             var target = GetTarget();
             if (!IsActive || target == null || !target.IsActive || PendingSlot == null || target.PendingSlot == null) return;
-            ProcessContestAtBoundary(PendingSlot, target, target.PendingSlot);
+            TryContest(PendingSlot, target, target.PendingSlot);
         }
 
-        /// <summary>只结算本批结束时快照中的槽，回调中新产生的待发留给下一批。</summary>
-        internal bool ProcessContestAtBoundary(ContestData expectedOwn, StageNpc target, ContestData expectedOther)
+        /// <summary>用本次发动的招式或本方队首尝试接对方队首，取消或换招时保留双方待发。</summary>
+        public bool TryContest(ContestData own, StageNpc target, ContestData other)
         {
-            bool IsCurrentPair() => ReferenceEquals(PendingSlot, expectedOwn) &&
-                ReferenceEquals(GetTarget(), target) && ReferenceEquals(target.PendingSlot, expectedOther);
-            if (!IsCurrentPair() || !Battle.TryContestPair(expectedOwn, expectedOther) || !IsCurrentPair())
+            bool immediate = Scene.IsExecutingActivation(own.SourceCard);
+            if (!immediate && !Scene.IsDispatchIdle) return false;
+            bool IsCurrentPair() => (immediate || PendingSlot == own) && GetTarget() == target && target.PendingSlot == other;
+            if (!IsCurrentPair() || !Battle.TryContestPair(own, other) || !IsCurrentPair())
                 return false;
 
-            ResolveContest(TakePending(), target.TakePending());
+            ResolveContest(immediate ? own : TakePending(), target.TakePending());
             return true;
         }
 
-        /// <summary>本方轮末只处理自己剩余的一份；空槽不会触发对手。</summary>
+        /// <summary>后招催出和本方轮末都只结算当前队首。</summary>
         internal void ForceOwnPending()
         {
             if (!IsActive || PendingSlot == null) return;
-            Log($"轮末强制 owner={Id} 卡={PendingSlot.SourceCard.DefineId}");
-            Straight(TakePending());
+            var current = TakePending(promote: false);
+            var slots = BattleData.PendingSlots;
+            if (slots.Count == 0) Log($"轮末强制 owner={Id} 卡={current.SourceCard.DefineId}");
+            var waiting = slots.ToArray();
+            slots.Clear();
+            Straight(current);
+            // 直击回调可以占据空槽。原定接替的后招不能覆盖回调的新招。
+            for (int i = 0; i < waiting.Length; i++)
+                if (Scene.IsFinished || !IsActive || (i == 0 && slots.Count != 0))
+                    CancelContestCard(waiting[i], "PendingUnavailable");
+                else AddContestData(waiting[i]);
         }
 
         // 取消只结束待发，不执行 Apply。沿用本卡的 Lua 分派，让关键词处理收尾。
         /// <summary>清空待发槽并恢复来源卡的充能阶段，派发取消事件</summary>
         internal void CancelPending(string reason)
         {
-            var pending = PendingSlot;
-            var row = RowContest.Contest;
-            PendingSlot = null;
-            RowContest = default;
-            if (pending != null)
-            {
-                RecordPending(pending, false, reason);
-                CancelContestCard(pending, reason);
-            }
-            if (row != null) CancelContestCard(row, reason);
+            var slots = BattleData.PendingSlots;
+            if (slots.Count == 0) return;
+            var pending = slots.ToArray();
+            slots.Clear();
+            BattleData.PendingChanged = false;
+            Scene.RecordPending(pending[0], false, reason);
+            foreach (var contest in pending) CancelContestCard(contest, reason);
         }
 
         /// <summary>通知来源卡，它提交的待发拼点已被撤销。</summary>
         internal void CancelContestCard(ContestData contest, string reason)
         {
             var card = contest.SourceCard;
-            var ctx = new APIContext { Scene = Scene, Caster = this, SourceCard = card };
-            ctx.Set("Reason", reason);
+            var ctx = card.CreateCtx("Reason", reason);
             card.CallMainKeyword("OnPendingCancelled", ctx);
             card.CallLua("OnPendingCancelled", ctx);
         }
 
-        /// <summary>取出并清空待发数据，记录退出回放</summary>
-        internal ContestData TakePending()
+        /// <summary>取出队首，下一招接替它成为当前待发。</summary>
+        internal ContestData TakePending(bool promote = true)
         {
-            var data = PendingSlot;
-            PendingSlot = null;
-            if (data != null) RecordPending(data, false, "Taken");
+            if (!BattleData.PendingSlots.TryDequeue(out var data)) return null;
+            BattleData.PendingChanged = false;
+            Scene.RecordPending(data, false, "Taken");
+            data.SourceCard.SetPhase(StageCardPhase.Active);
+            if (promote && PendingSlot is { } next) Scene.RecordPending(next, true, "Entered");
             return data;
         }
-        /// <summary>记录拼点进入或退出待发槽的回放事件</summary>
-        private void RecordPending(ContestData data, bool entered, string reason) =>
-            Scene.RecordPresentation(StagePresentationKind.PendingChanged, this, data.SourceCard,
-                new PresentationOrigin(data.PresentationActionId, null, data.PresentationContestId, null),
-                pending: new PendingPresentation(entered, reason, data.ContestType.ToString(), data.Element.ToString(), data.FinalValue));
+
         /// <summary>
-        /// 直击处理：攻击直击=全额伤害，防御直击=无事发生。
+        /// 攻击未配对时全额直击，防御未配对时只收招。
         /// </summary>
         public CombatResult Straight(ContestData contestData) =>
             ResolveUnpairedContest(contestData, contestData.OwnerNpc.GetTarget());
 
         /// <summary>按本次预定目标处理未配对的攻击或防御。</summary>
-        internal CombatResult ResolveUnpairedContest(ContestData contestData, StageNpc target)
+        public CombatResult ResolveUnpairedContest(ContestData contestData, StageNpc target)
         {
-            using var presentationOrigin = Scene.EnterPresentationOrigin(new PresentationOrigin(contestData.PresentationActionId, null, null, null));
+            using var action = Scene.EnterContest(contestData);
+            using var activation = Scene.EnterDeferredActivation(contestData.Context.Activation);
             var ret = new CombatResult();
-            if (target == null || !target.IsActive) { contestData.SourceCard.Apply(); return ret; }
-
-            if (contestData.ContestType != ContestType.SheJi)
+            if (contestData.IsAttackType && target is { IsActive: true })
             {
-                var straightContext = new APIContext { Caster = this, SourceCard = contestData.SourceCard, Scene = Scene };
+                var straightContext = contestData.SourceCard.CreateCtx("ContestData", contestData);
                 straightContext.Set("ContestType", contestData.ContestType.ToString());
-                Scene.TriggerEvent("OnStraight", straightContext);
-            }
-            if (contestData.IsAttackType)
-            {
-                string action = contestData.ContestType == ContestType.SheJi ? "射击" : "直击";
-                Log($"  {action}: {contestData} → [{target.GetName()}]");
+                Scene.TriggerContestEvent("OnStraight", straightContext);
+                Log($"  直击: {contestData} → [{target.GetName()}]");
                 Scene.TriggerEvent("OnAttack", new APIContext { Caster = this, SourceCard = contestData.SourceCard, Scene = Scene });
-                target.AddDamage(new DamageInfo(contestData) { Damage = contestData.FinalValue, TargetNpc = target });
+                QueueAttackDamage(contestData, target, contestData.FinalValue);
             }
-            else
-            {
-                // 防御直击=无事发生，纯浪费
-                Log($"  直击: {contestData} 防御溢出，无事发生");
-            }
-
-            contestData.SourceCard.Apply();
+            contestData.SourceCard.ApplyEffect(contestData.Context.TriggerEvent);
             return ret;
         }
 
+        // 每段从相同的基础值开始，独立消费一次性增伤；不能复制已经经过 DamageOut 的数值。
+        private static int QueueAttackDamage(ContestData attack, StageNpc target, long baseDamage)
+        {
+            int count = attack.Context.GetValue("DamageCount", 1);
+            for (int i = 0; i < count; i++)
+                target.AddDamage(new DamageInfo(attack)
+                {
+                    TargetNpc = target, Damage = Math.Max(0, baseDamage), ActivationOrigin = attack.Context.Activation
+                });
+            return count;
+        }
 
-        /// <summary>校验所属角色和槽位后保存待发拼点</summary>
+        /// <summary>普通攻防依次进入待发，只有队首显示在槽中。</summary>
         public void AddContestData(ContestData data)
         {
-            // Modifier 修正拼点数值;
             if (data.OwnerNpc != this) throw new InvalidOperationException("待发数据所属者不匹配。");
-            if (PendingSlot != null) throw new InvalidOperationException("每方待发槽只有一个位置。");
-            PendingSlot = data;
-            RecordPending(data, true, "Entered");
+            data.SourceCard.SetPhase(StageCardPhase.InPending);
+            BattleData.PendingSlots.Enqueue(data);
+            if (BattleData.PendingSlots.Count > 1) return;
+            // 后招接替队首时已经参加过本批调度，不能再向刚取消配对的对手发起一次尝试。
+            BattleData.PendingChanged = Scene.IsExecutingActivation(data.SourceCard);
+            Scene.RecordPending(data, true, "Entered");
         }
+
         /// <summary>
         /// 对拼结算：按差值生成基础伤害，由双方来源卡的关键词修正后提交。
         /// </summary>
@@ -134,13 +184,10 @@ namespace UnityWorld.Game.Domain
 
             var npcA = contestA.OwnerNpc;
             var npcB = contestB.OwnerNpc;
-            if (!Scene.IsDispatchIdle)
-                throw new InvalidOperationException("只能在战斗事件处理结束后的批次边界进行配对。");
+            if (!Scene.IsDispatchIdle && !Scene.IsExecutingActivation(contestA.SourceCard))
+                throw new InvalidOperationException("普通武招只能在战斗事件处理结束后的批次边界进行配对。");
 
-            var contestId = Scene.NextPresentationIdentity();
-            contestA.PresentationContestId = contestB.PresentationContestId = contestId;
-            contestA.SourceCard.PresentationContestId = contestB.SourceCard.PresentationContestId = contestId;
-            using var presentationOrigin = Scene.EnterPresentationOrigin(new PresentationOrigin(null, null, contestId, null));
+            using var action = Scene.EnterContest(contestA, contestB);
             // 先处理场上牌的修正，再让来源卡按实际对手修正本次拼点，最后处理角色状态。
             ApplyPairedContestKeywords(contestA);
             ApplyPairedContestKeywords(contestB);
@@ -160,7 +207,8 @@ namespace UnityWorld.Game.Domain
             pairedContext.Set("ContestCardB", contestB.SourceCard);
             pairedContext.Set("ContestTypeA", contestA.ContestType.ToString());
             pairedContext.Set("ContestTypeB", contestB.ContestType.ToString());
-            Scene.TriggerEvent("OnContest", pairedContext);
+            using (Scene.EnterDeferredActivation(contestA.Context.Activation))
+                Scene.TriggerEvent("OnContest", pairedContext);
             int valueA = contestA.FinalValue;
             int valueB = contestB.FinalValue;
 
@@ -168,16 +216,7 @@ namespace UnityWorld.Game.Domain
             int comparison = valueA.CompareTo(valueB);
             bool isDraw = comparison == 0;
             int overflow = Math.Abs(valueA - valueB);
-            if (Scene.PresentationRecordingEnabled)
-            {
-                // 把单方拼点转换为回放数据
-                ContestSidePresentation Side(ContestData data) => new(data.OwnerNpc.Id,
-                    Stage.PresentationCard(data.SourceCard), data.PresentationActionId,
-                    data.ContestType.ToString(), data.Element.ToString(), data.FinalValue);
-                Scene.RecordPresentation(StagePresentationKind.ContestResolved, npcA, contestA.SourceCard,
-                    contest: new ContestPresentation(Side(contestA), Side(contestB),
-                        isDraw ? null : comparison > 0 ? npcA.Id : npcB.Id, overflow));
-            }
+            Scene.RecordContest(contestA, contestB, comparison, overflow);
 
             Log($"  对拼: [{npcA.GetName()}]{contestA} vs [{npcB.GetName()}]{contestB}");
 
@@ -214,15 +253,21 @@ namespace UnityWorld.Game.Domain
 
                 foreach (var contest in new[] { winnerContest, loserContest })
                 {
+                    using var activation = Scene.EnterDeferredActivation(contest.Context.Activation);
                     var eventName = contest.IsAttackType ? "OnAttack" : contest.IsDefenseType ? "OnDefend" : null;
                     if (eventName != null)
                         Scene.TriggerEvent(eventName, new APIContext { Caster = contest.OwnerNpc, SourceCard = contest.SourceCard, Scene = Scene });
                 }
             }
 
-            Scene.TriggerEvent("OnContestOverflow", pairedContext);
-            contestA.SourceCard.Apply();
-            contestB.SourceCard.Apply();
+            // 保持原配对顺序，平局时也能从任一方的视角筛选双方招式。
+            pairedContext.Set("ContestDataA", contestA);
+            pairedContext.Set("ContestDataB", contestB);
+            var source = pairedContext.SourceCard == contestA.SourceCard ? contestA : contestB;
+            using (Scene.EnterDeferredActivation(source.Context.Activation))
+                Scene.TriggerEvent("OnContestOverflow", pairedContext);
+            contestA.SourceCard.ApplyEffect(contestA.Context.TriggerEvent);
+            contestB.SourceCard.ApplyEffect(contestB.Context.TriggerEvent);
 
             return ret;
         }
@@ -231,8 +276,7 @@ namespace UnityWorld.Game.Domain
         private void ApplyPairedContestKeywords(ContestData contest)
         {
             var source = contest.SourceCard;
-            var ctx = new APIContext { Caster = contest.OwnerNpc, SourceCard = source, Scene = Scene };
-            ctx.Set("ContestData", contest);
+            var ctx = source.CreateCtx("ContestData", contest);
             source.CallMainKeyword("OnBeforePairedContest", ctx, contest);
             source.RunKeywordHooks("OnBeforePairedContest", ctx);
         }
@@ -246,8 +290,7 @@ namespace UnityWorld.Game.Domain
         /// <summary>让来源卡按双方实际拼点修正本次出招，再返回供角色状态使用的上下文。</summary>
         private APIContext ApplySourceContestModifier(ContestData contest, ContestData opponentContest)
         {
-            var ctx = new APIContext { Caster = contest.OwnerNpc, SourceCard = contest.SourceCard, Scene = Scene };
-            ctx.Set("ContestData", contest);
+            var ctx = contest.SourceCard.CreateCtx("ContestData", contest);
             ctx.Set("OpponentContestData", opponentContest);
             if (contest.SourceCard.HasHook("ModifyPairedContest"))
                 contest.SourceCard.InvokeOwnHook("ModifyPairedContest", ctx);
@@ -257,11 +300,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>让两张拼点卡处理各自结果并计算溢出伤害</summary>
         private void ResolveContestKeywords(APIContext pairedContext, ContestData winner, ContestData loser, int overflow)
         {
-            var damage = winner.IsAttackType ? new DamageInfo(winner) { TargetNpc = loser.OwnerNpc } : null;
-            long baseDamage = damage == null ? 0 : overflow;
-            // 只同步交给本次的两张来源卡。双方分别获得自己的 Self 上下文，只传递伤害结果。
+            long baseDamage = winner.IsAttackType ? overflow : 0;
+            // 每张来源卡修改自己的出招数据，基础伤害则依次交给胜方、败方修正。
             foreach (var side in new[] { winner, loser })
             {
+                using var activation = Scene.EnterDeferredActivation(side.Context.Activation);
                 var ctx = pairedContext.CopyForEvent();
                 ctx.Caster = side.OwnerNpc;
                 ctx.SourceCard = side.SourceCard;
@@ -269,15 +312,15 @@ namespace UnityWorld.Game.Domain
                 ctx.Set("WinnerIsAttack", winner.IsAttackType);
                 ctx.Set("LoserIsAttack", loser.IsAttackType);
                 ctx.Set("IsEnemy", winner.OwnerNpc.Team != loser.OwnerNpc.Team);
+                ctx.Set("ContestData", side);
                 ctx.Set("BaseDamage", baseDamage);
                 side.SourceCard.RunKeywordHooks("OnResolveContest", ctx);
                 baseDamage = ctx.GetValue("BaseDamage", baseDamage);
             }
 
-            if (damage == null) return;
-            damage.Damage = Math.Max(0, baseDamage);
-            damage.TargetNpc.AddDamage(damage);
-            Log($"  攻击胜，伤害={damage.Damage:F0} → [{damage.TargetNpc.GetName()}]");
+            if (!winner.IsAttackType) return;
+            int count = QueueAttackDamage(winner, loser.OwnerNpc, baseDamage);
+            Log($"  攻击胜，基础伤害={baseDamage} × {count} → [{loser.OwnerNpc.GetName()}]");
         }
     }
 }

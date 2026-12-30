@@ -16,7 +16,7 @@ namespace UnityWorld.Game.Data
         /// <summary>引用 ID（Card/BehaviorCard/Story 的定义 ID）</summary>
         public string RefId { get; set; } = "";
 
-        /// <summary>Modifier 节点领取时一次性授予的永久修士属性。</summary>
+        /// <summary>Modifier 节点领取后记在本册功法上，装备时对修士生效。</summary>
         public StatModifierEntry[] StatModifiers { get; set; } = [];
 
         /// <summary>抽取奖励要求同时匹配的卡牌标签。</summary>

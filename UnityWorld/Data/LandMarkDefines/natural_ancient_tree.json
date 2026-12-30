@@ -15,17 +15,11 @@
       "Huo": 0,
       "Tu": 0
     },
-    "Tags": [
-      "开发样例",
-      "自然奇观"
-    ],
+    "Tags": ["林木", "灵植", "自然奇观"],
     "InitialPlacement": {
-      "PerTileChance": 0.004,
-      "TagConditions": [
-        "林木",
-        "No:寒冷"
-      ],
-      "MinSpacing": 6
+      "PerTileChance": 0.005,
+      "MinSpacing": 7,
+      "TerrainConditions": ["forest", "forest_mountain", "rainforest", "bamboo_forest"]
     }
   }
 ]

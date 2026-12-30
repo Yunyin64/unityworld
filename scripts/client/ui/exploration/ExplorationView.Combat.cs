@@ -50,7 +50,7 @@ public partial class ExplorationView
             {
                 if (ReferenceEquals(train.Opponent, combatOpponent))
                 {
-                    combatPage.RefreshPlayer(actor);
+                    combatPage.RefreshSides(actor, combatOpponent);
                     combatPage.ShowMessage(issue);
                 }
                 else

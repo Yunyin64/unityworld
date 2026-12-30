@@ -92,6 +92,7 @@ internal static class BattlePresentationState
             StageCardChange<int?> { Field: "CurrentAmount" } ammo => card with { AmmoRemaining = ammo.After },
             StageCardChange<int?> { Field: "AmmoCapacity" } capacity => card with { AmmoCapacity = capacity.After },
             StageCardChange<int?> { Field: "ApplyCount" } count => card with { ApplyCount = count.After!.Value },
+            StageCardChange<int?> { Field: "Stack" } stack => card with { Stack = stack.After!.Value },
             StageCardChange<IReadOnlyList<string>> elements => card with { AssignedElements = elements.After },
             StageCardChange<StageCardPosition> move => card with
             {
@@ -151,6 +152,7 @@ internal static class BattlePresentationState
             Center = card.Center is { } p ? new(p.X, p.Y) : null,
             Shape = Array.AsReadOnly(card.Shape.Select(c => new BackpackCell(c.X, c.Y)).ToArray()),
             EquipmentId = card.EquipmentId, Equipment = card.Equipment, IsVital = card.IsVital, IsEquipped = card.IsEquipped,
-            Keywords = card.Keywords, AmmoRemaining = card.AmmoRemaining, AmmoCapacity = card.AmmoCapacity
+            Keywords = card.Keywords, AmmoRemaining = card.AmmoRemaining, AmmoCapacity = card.AmmoCapacity,
+            Stack = card.Stack, GongFaPoints = card.GongFaPoints, GongFaStats = card.GongFaStats
         };
 }

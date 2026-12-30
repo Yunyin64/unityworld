@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "frozen_ground", "DisplayName": "冻土", "Description": "长年冻结的寒地，浅薄的表土上零星生长着苔藓和矮草。",
+    "SchemaVersion": 2, "ID": "frozen_ground", "DisplayName": "冻土", "Description": "冻土开裂时发出闷雷般的响声。裂缝深处，有时能看见带着穗子的青稞。",
     "Tags": ["寒冷"], "Color": "#a4aaa6", "Symbol": "冻", "AssetRef": "",
     "InitialAura": {"Jin": 1.5, "Mu": 0.4, "Shui": 1.4, "Huo": 0.1, "Tu": 2}, "AllowFill": true, "FillWeight": 3,
     "Environment": {
@@ -8,7 +8,7 @@
       "PreferredElevation": 0.45, "PreferredMoisture": 0.32, "PreferredTemperature": 0.12, "PreferenceStrength": 6
     },
     "AllowedNeighborIds": [], "ForbiddenNeighborIds": [],
-    "NeighborWeights": {"frozen_ground": 8, "cold_forest": 1.6, "snow_mountain": 1.6},
+    "NeighborWeights": {"frozen_ground": 8, "cold_forest": 1.6, "snow_mountain": 2.4, "alpine_meadow": 1.7},
     "MovementModes": ["walk", "fly"], "MovementCost": 1.8, "WaterKind": "none", "BlocksAllMovement": false,
     "ResourceRefs": [], "EncounterRefs": []
   }

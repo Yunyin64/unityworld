@@ -3,14 +3,22 @@
     "ID": "action_slide_card",
     "Tca": { "APIType": "Action", "Weight": 3 },
     "DisplayName": "整牌滑移",
-    "Desc": "使{Domain}向{Direction}滑移至受阻",
-    "Explain": "选定{Domain}后沿{Direction}滑移。上、下沿出发中线推进，遇两格均可落位时先走左边。随机方向只在整张牌能迈出第一步的六个固定方向中等概率抽取。",
+    "Desc": "使{Domain}（{Pick}）{Direction}至受阻",
+    "Explain": "随机一张时，只从能移动的牌中选取。外移沿本卡与目标卡的共边方向向外推，多处共边时在可走的共边方向中等概率选一。随机方向在能走第一步的六个固定方向中等概率抽取。上、下沿出发中线推进，两格均可落位时先走左边。",
     "Tags": [],
     "ConflictTags": [],
     "ParamDefs": [
-      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent", "Selected", "TargetRandom"], "Labels": ["自身", "左邻卡", "左上邻卡", "右上邻卡", "右邻卡", "右下邻卡", "左下邻卡", "所有共边卡", "所选目标", "敌方随机卡"], "Score": [1, 1, 1, 1, 1, 1, 1, 2, 1, 1] },
-      { "Name": "Direction", "Type": "String", "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Up", "Down", "Random"], "Labels": ["左", "左上", "右上", "右", "右下", "左下", "上", "下", "随机方向"], "Score": [0, 0, 0, 0, 0, 0, 0, 0, 0], "Multiplier": [1, 1, 1, 1, 1, 1, 1, 1, 0.75] }
+      { "Name": "Domain", "Type": "CardDomain", "Value": ["Self", "Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Adjacent", "Selected", "TargetRandom"], "Labels": ["自身", "左邻卡", "左上邻卡", "右上邻卡", "右邻卡", "右下邻卡", "左下邻卡", "共边卡", "所选目标", "敌方随机卡"], "Weight": [12, 1, 1, 1, 1, 1, 1, 12, 1, 3], "Score": [1, 1, 1, 1, 1, 1, 1, 2, 1, 1] },
+      {
+        "Name": "Direction", "Type": "String",
+        "Value": ["Left", "UpLeft", "UpRight", "Right", "DownRight", "DownLeft", "Up", "Down", "Random", "Outward"],
+        "Labels": ["向左滑移", "向左上滑移", "向右上滑移", "向右滑移", "向右下滑移", "向左下滑移", "向上滑移", "向下滑移", "沿随机方向滑移", "外移"],
+        "Weight": [1, 1, 1, 1, 1, 1, 1, 1, 8, 4],
+        "RequiredScopes": { "Outward": "cond_select_directional_cards" },
+        "Multiplier": [1, 1, 1, 1, 1, 1, 1, 1, 0.75, 1]
+      },
+      { "Name": "Pick", "Type": "String", "Value": ["All", "RandomOne"], "Labels": ["全部", "随机一张"], "Weight": [3, 1] }
     ],
-    "LuaTemplate": "SlideCard(ctx, \"{Domain}\", \"{Direction}\")"
+    "LuaTemplate": "SlideCard(ctx, \"{Domain}\", \"{Direction}\", \"{Pick}\")"
   }
 ]

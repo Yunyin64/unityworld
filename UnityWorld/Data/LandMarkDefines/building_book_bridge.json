@@ -1,0 +1,8 @@
+[
+  {
+    "ID": "building_book_bridge", "DisplayName": "出山石桥",
+    "ImagePath": "landmarks/natural_stone_gate.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["山路", "石桥", "武修"],
+    "Explain": "石桥横跨山脚的小溪。桥头的薄册分成五摞，写着《玄德诀》的那一摞总要矮一截。"
+  }
+]

@@ -42,15 +42,48 @@ public partial class TemplateCardTile : Control
         catalog = definitions;
         _card = card; _texture = texture; _transpose = transpose; _canDrag = canDrag;
         _unavailable = !string.IsNullOrWhiteSpace(unavailableReason);
-        List<BackpackCell> shape = [];
-        if (!_unavailable)
-            shape = catalog == null ? card.GetShape() : card.GetShape(catalog.GetShape);
-        occupiedSize = _unavailable ? card.GetSize(id => catalog?.GetShape(id)) : shape.Count;
-        tip = CardTipData.Definition(card, texture, assets, shape, catalog?.GetCultivation(card.ID),
-            node => catalog?.GetCard(node.RefId)?.DisplayName ?? node.RefId, findShape: id => catalog?.GetShape(id));
+        tip = Describe(card, texture, assets, catalog, _unavailable);
+        occupiedSize = _unavailable ? card.GetSize(id => catalog?.GetShape(id)) : tip.Shape.Count;
         TooltipText = unavailableReason ?? "";
         MouseDefaultCursorShape = canDrag ? CursorShape.PointingHand : CursorShape.Arrow;
         QueueRedraw();
+    }
+
+    // 卡库、右栏和背包都从模板目录取定义。仅草稿实例拥有装备绑定和修炼进度。
+    internal static CardTipData Describe(CardDefine card, Texture2D? texture, ObserverArtCatalog? assets,
+        TemplateCatalog? catalog, bool unavailable, TemplateDraft? draft = null, TemplateCardEntry? entry = null)
+    {
+        string CardName(string id) => catalog?.GetCard(id) is { } definition ? NameOf(definition) : id;
+        string RewardName(CultivationPointDefine node) => node.Type switch
+        {
+            CultivationPointType.Card => CardName(node.RefId),
+            CultivationPointType.Modifier => string.Join("，", node.StatModifiers.Select(item =>
+                DetailTips.StatAmount(item.StatId, item.Type, item.Value, catalog?.GetStat(item.StatId)?.DisplayName))),
+            _ => PlayerLoadoutAttributes.RewardName(node)
+        };
+
+        // 无效条目仍可选中查看和修正，不对损坏的卡形调用 GetShape。
+        List<BackpackCell> shape = [];
+        if (!unavailable)
+        {
+            shape = catalog == null ? card.GetShape() : card.GetShape(catalog.GetShape);
+            if (entry != null && entry.Rotation != BackpackRotation.None)
+                shape = BackpackCoordinates.Rotate(shape, shape, entry.Rotation);
+        }
+        var data = CardTipData.Definition(card, texture, assets, shape,
+            unavailable ? null : catalog?.GetCultivation(card.ID), RewardName,
+            points: entry?.GongFaProgress, findShape: id => catalog?.GetShape(id));
+        if (entry == null) return data;
+
+        var parent = entry.ParentEntryId is { } source ? draft?.Entries.Find(item => item.EntryId == source) : null;
+        var equip = (entry.EquipDefineId ?? parent?.EquipDefineId) is { } equipId ? catalog?.GetEquip(equipId) : null;
+        return data with
+        {
+            Source = parent == null ? "" : CardName(parent.CardDefineId),
+            Forms = entry.EquipDefineId != null && equip != null ? string.Join("、", equip.FormListBase.Select(CardName)) : "",
+            Equipment = equip == null ? null : new(equip.AttackBase, equip.DefendBase, equip.SpeedBase),
+            IsVital = entry.IsVital
+        };
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -97,7 +130,7 @@ public partial class TemplateCardTile : Control
     public override void _Draw()
     {
         if (_card == null) return;
-        DrawStyleBox(GetThemeStylebox(_hovered ? "hover" : "normal", "KeywordButton"), new Rect2(Vector2.Zero, Size));
+        DrawStyleBox(GameBootstrap.Assets.UiStyle(_hovered ? "keyword_selected" : "keyword"), new Rect2(Vector2.Zero, Size));
         SharedCardFace.DrawTile(this, TileArea, NameOf(_card), _texture, _transpose, tip?.Shape ?? [], Fees, _hovered);
         var font = GetThemeDefaultFont();
         string size = occupiedSize is { } cellCount ? $"{cellCount} 格" : "";

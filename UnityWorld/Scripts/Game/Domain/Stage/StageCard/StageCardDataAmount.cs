@@ -16,7 +16,7 @@ namespace UnityWorld.Game.Domain
                 int before = currentAmount;
                 if (before == next) return;
                 currentAmount = next;
-                Scene?.MarkPresentationEffect();
+                Scene?.RecordCardEffect<int?>(this, nameof(CurrentAmount), before < 0 ? null : before, next < 0 ? null : next);
                 if (before > 0 && next == 0)
                     Scene?.TriggerEvent("OnAmmoExhausted", CreateCtx("Amount", before));
             }
@@ -30,12 +30,11 @@ namespace UnityWorld.Game.Domain
         /// <summary>展示可只读求出的弹药上限。若场上修正需要玩法回调，则仅展示已提交的余弹。</summary>
         public int? ReadAmmoCapacity()
         {
-            if (!IsAmount || Scene?.GetParticipants().Values.Any(npc => npc.IsActive &&
-                (npc.GetAllModifiers().Any(modifier => modifier.HasHook("OnModifierStatAmountMaxAdd")) ||
-                 npc.GetField().Any(card => card.HasHook("OnModifierStatAmountMaxAdd")))) == true)
+            if (!IsAmount || Scene?.HasStatHook("OnModifierStatAmountMaxAdd") == true)
                 return null;
 
             float modifier = Stats?.GetReadOnly("AmountMaxAdd") ?? 0;
+            modifier = ApplyCardModifierStat("AmountMaxAdd", modifier);
             return float.IsFinite(modifier) ? CalculateAmmoCapacity(modifier) : null;
         }
 
@@ -75,8 +74,16 @@ namespace UnityWorld.Game.Domain
                 if (!HasConsume) return;
                 var requested = Math.Clamp(value, 0, StackMax);
                 if (requested < GetStack()) TryConsume(GetStack() - requested);
-                else BaseData.Stack = requested;
+                else SetConsumeStack(requested);
             }
+        }
+
+        // 扣除与补回都按发生顺序记录，回放不能提前读取整场结算后的物品数量。
+        private void SetConsumeStack(int value)
+        {
+            int before = GetStack();
+            BaseData.Stack = value;
+            if (IsItem) Scene?.RecordCardChange<int?>(this, nameof(BaseData.Stack), before, value);
         }
 
         /// <summary>本卡的消耗次数上限。</summary>
@@ -93,7 +100,7 @@ namespace UnityWorld.Game.Domain
         {
             if (!HasConsume || count <= 0 || GetStack() <= 0) return 0;
             var consumed = Math.Min(count, GetStack());
-            BaseData.Stack -= consumed;
+            SetConsumeStack(GetStack() - consumed);
             Scene?.MarkPresentationEffect();
             // 事件记录本次实际扣除，监听者后续再改变存量也不会改写这次事实。
             int remaining = GetStack();

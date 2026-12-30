@@ -1,7 +1,8 @@
 [
   {
-    "SchemaVersion": 2, "ID": "region_bamboo", "DisplayName": "蜀南竹海样例", "MinCount": 0, "MaxCount": -1, "SpawnWeight": 5,
+    "SchemaVersion": 2, "ID": "region_bamboo", "DisplayName": "听雷竹海", "MinCount": 0, "MaxCount": -1, "SpawnWeight": 5,
     "MinSpacing": 11, "Width": 9, "Height": 9,
+    "Description": "雷从竹冠落下，在根须间犁出一条焦沟。沟尾是竹匠的听雷棚，檐下倒悬着一排试音的空筒。",
     "TerrainLayout": {
       "0,-4": "forest", "1,-4": "forest", "2,-4": "forest", "3,-4": "forest", "4,-4": "forest",
       "-1,-3": "forest", "0,-3": "forest", "1,-3": "forest", "2,-3": "forest", "3,-3": "forest",
@@ -18,15 +19,18 @@
       "0,4": "forest"
     },
     "LandMarkLayout": {
-      "0,0": "natural_ancient_tree"
+      "0,0": "natural_ancient_tree",
+      "2,-2": "thunder_bamboo_grove",
+      "2,0": "natural_thunder_scar",
+      "1,1": "building_storm_hut"
     },
-    "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0}, "Tags": ["开发样例", "中国地貌参考"],
+    "ExtraTerrainIds": [], "AuraProfile": {"Jin": 0, "Mu": 0, "Shui": 0, "Huo": 0, "Tu": 0}, "Tags": ["竹海", "雷迹"],
     "AnchorEnvironment": {
-      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
+      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0.4, "Max": 1}, "Temperature": {"Min": 0.4, "Max": 1},
       "PreferredElevation": 0.42, "PreferredMoisture": 0.76, "PreferredTemperature": 0.69, "PreferenceStrength": 3
     },
     "OverallEnvironment": {
-      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0, "Max": 1}, "Temperature": {"Min": 0, "Max": 1},
+      "Elevation": {"Min": 0, "Max": 1}, "Moisture": {"Min": 0.4, "Max": 1}, "Temperature": {"Min": 0.4, "Max": 1},
       "PreferredElevation": 0.42, "PreferredMoisture": 0.76, "PreferredTemperature": 0.69, "PreferenceStrength": 3
     },
     "RequiredEnvironmentFraction": 0.65, "KeyEnvironment": [], "EnvironmentAdjustments": [], "RiverCells": [],

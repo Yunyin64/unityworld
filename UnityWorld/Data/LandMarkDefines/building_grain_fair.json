@@ -1,0 +1,15 @@
+[
+  {
+    "ID": "building_grain_fair", "DisplayName": "晒谷集",
+    "ImagePath": "landmarks/building_sect_gate.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["乡集", "农桑"],
+    "Explain": "收成晒干之后，农户把竹席翻过来铺在地上，席背画着各家的摊位。",
+    "InitialPlacement": {
+      "MinCount": 22,
+      "MaxCount": 33,
+      "MinSpacing": 12,
+      "TerrainConditions": ["plain", "grassland", "basin", "loess_hill", "hill"],
+      "LandMarkConditions": ["No:Near(3):building_sect_gate", "No:Near(3):building_reed_market"]
+    }
+  }
+]

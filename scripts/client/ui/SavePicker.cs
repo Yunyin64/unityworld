@@ -40,7 +40,11 @@ public partial class SavePicker : Panel
         list.SetColumnClipContent(0, true);
         list.SetColumnTitle(1, "保存时间");
         list.SetColumnExpand(1, false);
-        list.SetColumnCustomMinimumWidth(1, 218);
+        // 时间列要容纳完整的年月日和时分秒，文字区之外给两侧的行装饰留空。
+        int timeWidth = Mathf.CeilToInt(list.GetThemeFont("font")
+            .GetStringSize("0000-00-00 00:00:00", fontSize: list.GetThemeFontSize("font_size")).X);
+        list.SetColumnCustomMinimumWidth(1, timeWidth + list.GetThemeConstant("h_separation")
+            + list.GetThemeConstant("inner_item_margin_left") + list.GetThemeConstant("inner_item_margin_right"));
         list.ItemSelected += UpdateSelection;
         list.NothingSelected += UpdateSelection;
         list.ItemActivated += EnterGame;
@@ -55,8 +59,9 @@ public partial class SavePicker : Panel
     private void FitPanel()
     {
         var paper = GetNode<Control>("Paper");
-        float halfWidth = Mathf.Clamp(Size.X / 2 - 16, 0, 390);
-        float halfHeight = Mathf.Clamp(Size.Y / 2 - 16, 0, 280);
+        var available = UiPalette.FloatingArea(paper, new Rect2(Vector2.Zero, Size)).Size;
+        float halfWidth = Mathf.Clamp(available.X / 2, 0, 390);
+        float halfHeight = Mathf.Clamp(available.Y / 2, 0, 280);
         paper.OffsetLeft = -halfWidth;
         paper.OffsetRight = halfWidth;
         paper.OffsetTop = -halfHeight;

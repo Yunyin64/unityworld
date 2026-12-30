@@ -1,0 +1,254 @@
+[
+  {
+    "ID": "dangui_keeper", "DisplayName": "大庆丹桂院 · 贺兰衡",
+    "Surname": "贺兰", "GivenName": "衡", "DaoTitle": "寸阴",
+    "Gender": "Male", "InitAge": 58, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["just"]
+  },
+  {
+    "ID": "chuanxin_keeper", "DisplayName": "一钱剑馆 · 秦当午",
+    "Surname": "秦", "GivenName": "当午", "DaoTitle": "折芒",
+    "Gender": "Female", "InitAge": 43, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["brave"]
+  },
+  {
+    "ID": "shuangli_keeper", "DisplayName": "两江牙行 · 江守契",
+    "Surname": "江", "GivenName": "守契", "DaoTitle": "比鳞",
+    "Gender": "Male", "InitAge": 52, "InitRealmId": "hun_telekinesis",
+    "InitialTraits": ["honest"]
+  },
+  {
+    "ID": "qinghe_keeper", "DisplayName": "清河分水司 · 章荷衣",
+    "Surname": "章", "GivenName": "荷衣", "DaoTitle": "半渠",
+    "Gender": "Female", "InitAge": 46, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["patient"]
+  },
+  {
+    "ID": "mailei_keeper", "DisplayName": "金穗营 · 崔廪",
+    "Surname": "崔", "GivenName": "廪", "DaoTitle": "抱粟",
+    "Gender": "Male", "InitAge": 61, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["stubborn"]
+  },
+  {
+    "ID": "bailu_keeper", "DisplayName": "白鹿讲武堂 · 卫砺",
+    "Surname": "卫", "GivenName": "砺", "DaoTitle": "护生",
+    "Gender": "Female", "InitAge": 54, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["diligent"]
+  },
+  {
+    "ID": "yanchao_keeper", "DisplayName": "百家悬丝局 · 徐沾衣",
+    "Surname": "徐", "GivenName": "沾衣", "DaoTitle": "留芳",
+    "Gender": "Female", "InitAge": 49, "InitRealmId": "hun_soul_split",
+    "InitialTraits": ["shy"]
+  },
+  {
+    "ID": "yuanyang_keeper", "DisplayName": "旧陂护田会 · 俞见禾",
+    "Surname": "俞", "GivenName": "见禾", "DaoTitle": "小汀",
+    "Gender": "Female", "InitAge": 40, "InitRealmId": "ling_foundation",
+    "InitialTraits": ["generous"]
+  },
+  {
+    "ID": "dengshi_keeper", "DisplayName": "百戏香灯社 · 陶弦生",
+    "Surname": "陶", "GivenName": "弦生", "DaoTitle": "过场",
+    "Gender": "Male", "InitAge": 38, "InitRealmId": "hun_soul_split",
+    "InitialTraits": ["gregarious"]
+  },
+  {
+    "ID": "zhaoyin_keeper", "DisplayName": "不问津 · 温停桨",
+    "Surname": "温", "GivenName": "停桨", "DaoTitle": "一苇",
+    "Gender": "Male", "InitAge": 57, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["content"]
+  },
+  {
+    "ID": "suixing_keeper", "DisplayName": "东海试帆局 · 顾招潮",
+    "Surname": "顾", "GivenName": "招潮", "DaoTitle": "扬波",
+    "Gender": "Female", "InitAge": 44, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["ambitious"]
+  },
+  {
+    "ID": "jinding_keeper", "DisplayName": "金钉镖盟 · 马云鬓",
+    "Surname": "马", "GivenName": "云鬓", "DaoTitle": "绝尘",
+    "Gender": "Female", "InitAge": 51, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["brave"]
+  },
+  {
+    "ID": "xishui_keeper", "DisplayName": "倒悬武院 · 严松年",
+    "Surname": "严", "GivenName": "松年", "DaoTitle": "回身",
+    "Gender": "Male", "InitAge": 62, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["humble"]
+  },
+  {
+    "ID": "lukou_keeper", "DisplayName": "赤锈炉盟 · 姚明炭",
+    "Surname": "姚", "GivenName": "明炭", "DaoTitle": "乌金",
+    "Gender": "Female", "InitAge": 47, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["impatient"]
+  },
+  {
+    "ID": "cunxin_keeper", "DisplayName": "藏针谷 · 常如素",
+    "Surname": "常", "GivenName": "如素", "DaoTitle": "云岫",
+    "Gender": "Female", "InitAge": 59, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["compassionate"]
+  },
+  {
+    "ID": "yanzhi_keeper", "DisplayName": "绛雪丹房 · 朱怀霜",
+    "Surname": "朱", "GivenName": "怀霜", "DaoTitle": "浮白",
+    "Gender": "Male", "InitAge": 53, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["greedy"]
+  },
+  {
+    "ID": "chizhen_keeper", "DisplayName": "照骨书院 · 季映山",
+    "Surname": "季", "GivenName": "映山", "DaoTitle": "反照",
+    "Gender": "Female", "InitAge": 55, "InitRealmId": "hun_soul_split",
+    "InitialTraits": ["calm"]
+  },
+  {
+    "ID": "luoshuang_keeper", "DisplayName": "折芦剑宗 · 石弃鞘",
+    "Surname": "石", "GivenName": "弃鞘", "DaoTitle": "渡霜",
+    "Gender": "Male", "InitAge": 51, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["arrogant"]
+  },
+  {
+    "ID": "jizhu_keeper", "DisplayName": "断节琴门 · 柯见微",
+    "Surname": "柯", "GivenName": "见微", "DaoTitle": "空山",
+    "Gender": "Female", "InitAge": 34, "InitRealmId": "hun_telekinesis",
+    "InitialTraits": ["patient"]
+  },
+  {
+    "ID": "youming_keeper", "DisplayName": "寻穴司 · 钟照水",
+    "Surname": "钟", "GivenName": "照水", "DaoTitle": "识途",
+    "Gender": "Male", "InitAge": 39, "InitRealmId": "hun_telekinesis",
+    "InitialTraits": ["paranoid"]
+  },
+  {
+    "ID": "tianhuo_keeper", "DisplayName": "铸日监 · 祝余烬",
+    "Surname": "祝", "GivenName": "余烬", "DaoTitle": "留火",
+    "Gender": "Male", "InitAge": 60, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["zealous"]
+  },
+  {
+    "ID": "baishao_keeper", "DisplayName": "三更药契 · 裴自苦",
+    "Surname": "裴", "GivenName": "自苦", "DaoTitle": "尝草",
+    "Gender": "Male", "InitAge": 42, "InitRealmId": "ling_foundation",
+    "InitialTraits": ["honest"]
+  },
+  {
+    "ID": "xiangxue_keeper", "DisplayName": "留香印局 · 兰迎客",
+    "Surname": "兰", "GivenName": "迎客", "DaoTitle": "归雁",
+    "Gender": "Female", "InitAge": 32, "InitRealmId": "hun_telekinesis",
+    "InitialTraits": ["gregarious"]
+  },
+  {
+    "ID": "fengyan_keeper", "DisplayName": "开石馆 · 陶未琢",
+    "Surname": "陶", "GivenName": "未琢", "DaoTitle": "缄石",
+    "Gender": "Male", "InitAge": 46, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["calm"]
+  },
+  {
+    "ID": "feihong_keeper", "DisplayName": "中土归客营 · 谢无期",
+    "Surname": "谢", "GivenName": "无期", "DaoTitle": "望关",
+    "Gender": "Female", "InitAge": 48, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["just"]
+  },
+  {
+    "ID": "xingzhou_keeper", "DisplayName": "九汊救生会 · 范雨蓑",
+    "Surname": "范", "GivenName": "雨蓑", "DaoTitle": "救溺",
+    "Gender": "Male", "InitAge": 33, "InitRealmId": "wu_copper_skin",
+    "InitialTraits": ["brave"]
+  },
+  {
+    "ID": "meili_keeper", "DisplayName": "青梧传习所 · 柳初夏",
+    "Surname": "柳", "GivenName": "初夏", "DaoTitle": "荣枯",
+    "Gender": "Female", "InitAge": 43, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["generous"]
+  },
+  {
+    "ID": "chiming_keeper", "DisplayName": "三昼观 · 晏若晨",
+    "Surname": "晏", "GivenName": "若晨", "DaoTitle": "不寐",
+    "Gender": "Female", "InitAge": 64, "InitRealmId": "hun_soul_split",
+    "InitialTraits": ["eccentric"]
+  },
+  {
+    "ID": "baishui_keeper", "DisplayName": "沸雪外炉 · 卓有容",
+    "Surname": "卓", "GivenName": "有容", "DaoTitle": "负冰",
+    "Gender": "Male", "InitAge": 36, "InitRealmId": "ling_foundation",
+    "InitialTraits": ["humble"]
+  },
+  {
+    "ID": "wudeng_keeper", "DisplayName": "雪夜驿盟 · 索归迟",
+    "Surname": "索", "GivenName": "归迟", "DaoTitle": "听风",
+    "Gender": "Female", "InitAge": 38, "InitRealmId": "wu_copper_skin",
+    "InitialTraits": ["diligent"]
+  },
+  {
+    "ID": "luanhe_keeper", "DisplayName": "束河门 · 邵月白",
+    "Surname": "邵", "GivenName": "月白", "DaoTitle": "止水",
+    "Gender": "Female", "InitAge": 50, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["stubborn"]
+  },
+  {
+    "ID": "huishi_keeper", "DisplayName": "千斤社 · 任载野",
+    "Surname": "任", "GivenName": "载野", "DaoTitle": "扛山",
+    "Gender": "Male", "InitAge": 45, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["generous"]
+  },
+  {
+    "ID": "jiaolu_keeper", "DisplayName": "垂根学舍 · 林识叶",
+    "Surname": "林", "GivenName": "识叶", "DaoTitle": "折枝",
+    "Gender": "Female", "InitAge": 30, "InitRealmId": "ling_foundation",
+    "InitialTraits": ["trusting"]
+  },
+  {
+    "ID": "liangbei_keeper", "DisplayName": "归山量地房 · 容遥",
+    "Surname": "容", "GivenName": "遥", "DaoTitle": "伏尺",
+    "Gender": "Male", "InitAge": 41, "InitRealmId": "hun_telekinesis",
+    "InitialTraits": ["honest"]
+  },
+  {
+    "ID": "beifeng_keeper", "DisplayName": "候雁哨 · 薛悬弓",
+    "Surname": "薛", "GivenName": "悬弓", "DaoTitle": "顾北",
+    "Gender": "Female", "InitAge": 39, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["patient"]
+  },
+  {
+    "ID": "tinghui_keeper", "DisplayName": "存名堂 · 沙闻生",
+    "Surname": "沙", "GivenName": "闻生", "DaoTitle": "净坛",
+    "Gender": "Male", "InitAge": 58, "InitRealmId": "hun_soul_split",
+    "InitialTraits": ["humble"]
+  },
+  {
+    "ID": "gucao_keeper", "DisplayName": "过碛药行 · 辛甘草",
+    "Surname": "辛", "GivenName": "甘草", "DaoTitle": "半夏",
+    "Gender": "Female", "InitAge": 29, "InitRealmId": "wu_copper_skin",
+    "InitialTraits": ["brave"]
+  },
+  {
+    "ID": "changsui_keeper", "DisplayName": "回春社仓 · 段新谷",
+    "Surname": "段", "GivenName": "新谷", "DaoTitle": "二熟",
+    "Gender": "Male", "InitAge": 28, "InitRealmId": "ling_qi_refining",
+    "InitialTraits": ["diligent"]
+  },
+  {
+    "ID": "qianmo_keeper", "DisplayName": "西畴刀社 · 翟息兵",
+    "Surname": "翟", "GivenName": "息兵", "DaoTitle": "息戈",
+    "Gender": "Female", "InitAge": 42, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["forgiving"]
+  },
+  {
+    "ID": "yuanxu_keeper", "DisplayName": "五行外景院 · 沈列宿",
+    "Surname": "沈", "GivenName": "列宿", "DaoTitle": "五音",
+    "Gender": "Male", "InitAge": 56, "InitRealmId": "ling_golden_core",
+    "InitialTraits": ["ambitious"]
+  },
+  {
+    "ID": "wuxia_keeper", "DisplayName": "悬渡十二家 · 乌延年",
+    "Surname": "乌", "GivenName": "延年", "DaoTitle": "走索",
+    "Gender": "Male", "InitAge": 55, "InitRealmId": "wu_iron_bone",
+    "InitialTraits": ["paranoid"]
+  },
+  {
+    "ID": "yongye_keeper", "DisplayName": "更筹院 · 冷微明",
+    "Surname": "冷", "GivenName": "微明", "DaoTitle": "待晓",
+    "Gender": "Female", "InitAge": 60, "InitRealmId": "hun_soul_split",
+    "InitialTraits": ["calm"]
+  }
+]

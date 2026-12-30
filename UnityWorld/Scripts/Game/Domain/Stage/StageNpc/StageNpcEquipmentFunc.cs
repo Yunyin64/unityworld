@@ -30,8 +30,25 @@ namespace UnityWorld.Game.Domain
             }
         }
 
+        internal IEnumerable<int> EquipmentIds => equipmentSnapshots.Keys;
+
+        /// <summary>获取本卡实际绑定的装备编号。多个招式可指向同一装备。</summary>
+        public int? GetStageEquipmentId(StageCard card)
+        {
+            int id = card.IsZhaoShi ? card.ParentCardId : card.Id;
+            return equipmentSnapshots.ContainsKey(id) ? id : null;
+        }
+
+        /// <summary>只读装备数据。含动态攻击光环时不可再次调用脚本，不用底值冒充最终攻击。</summary>
+        public StageEquipmentValue ReadPresentationEquipment(int id)
+        {
+            if (!equipmentSnapshots.ContainsKey(id) || Scene?.HasStatHook("OnModifierStatEquipmentAttack") == true) return null;
+            var equip = ReadStageEquipment(id, includeAura: false);
+            return new(equip.Attack, equip.Defend, equip.Speed);
+        }
+
         /// <summary>复制指定装备并计算尚未过期的属性修正</summary>
-        internal Equip ReadStageEquipment(int id)
+        internal Equip ReadStageEquipment(int id, bool includeAura = true)
         {
             if (!equipmentSnapshots.TryGetValue(id, out var original)) return null;
             var result = original.Snapshot();
@@ -50,7 +67,7 @@ namespace UnityWorld.Game.Domain
             }
 
             // 招式与装备本身都按同一个父卡 ID 读取。光环只查原定义和当前选区，避免递归读取最终攻击。
-            if (Scene != null && EquipDefineMgr.Instance?.Get(original.DefineId) is { } definition)
+            if (includeAura && Scene != null && EquipDefineMgr.Instance?.Get(original.DefineId) is { } definition)
             {
                 var query = new ContextBase();
                 query.Set("Owner", this);
@@ -71,10 +88,9 @@ namespace UnityWorld.Game.Domain
                 stat is not ("Attack" or "Defend" or "Speed") ||
                 (stat != "Speed" && delta != MathF.Truncate(delta))) return;
 
-            var id = target.IsZhaoShi ? target.ParentCardId : target.Id;
-            if (!equipmentSnapshots.ContainsKey(id)) return;
+            if (GetStageEquipmentId(target) is not int id) return;
             equipmentChanges.Add((id, stat, delta, GetLastEffectRound(rounds)));
-            Scene.MarkPresentationEffect();
+            Scene.RecordEquipment(this, applied: true);
         }
     }
 }

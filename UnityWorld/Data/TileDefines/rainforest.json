@@ -1,6 +1,6 @@
 [
   {
-    "SchemaVersion": 2, "ID": "rainforest", "DisplayName": "雨林", "Description": "开发样例：雨林代表一片地域，包含格内小尺度景观；不等同真实中国位置。",
+    "SchemaVersion": 2, "ID": "rainforest", "DisplayName": "雨林", "Description": "老榕的气根落地又长成树。林下的人家把灶台架在枝杈间，给夜里经过的兽群让路。",
     "Tags": ["林木", "湿润", "炎热"], "Color": "#285b42", "Symbol": "雨", "AssetRef": "terrain/tiles/rainforest.png",
     "InitialAura": {"Jin": 0.6, "Mu": 3, "Shui": 1.8, "Huo": 0.8, "Tu": 0.8}, "AllowFill": true, "FillWeight": 4,
     "Environment": {

@@ -56,7 +56,7 @@ namespace UnityWorld.Game.Domain
             if (point.Type == CultivationPointType.Modifier)
             {
                 data.Modifiers.TryAdd(node, [.. point.StatModifiers]);
-                if (!manual) GrantModifier(npc, method, data, node);
+                if (!manual) GongFaMgr.Instance.Stats.Grant(npc, method.Id, data, node);
                 return;
             }
             if (!data.Candidates.TryGetValue(node, out var ids))
@@ -70,15 +70,6 @@ namespace UnityWorld.Game.Domain
             }
             // 自动领取直接使用本次解锁的候选，玩家提交时才需要重验持有关系和选择。
             if (!manual) GrantCard(npc, data, node, ids[soul.Random(0, ids.Length)]);
-        }
-
-        // 仅限初次授法尚未完成时撤回。同册的常规卸下、移除不会走这里。
-        internal void RollbackInitialModifiers(Npc npc, int methodId)
-        {
-            var data = records[methodId];
-            foreach (int node in data.Modifiers.Keys)
-                if (data.Selected.TryGetValue(node, out string source))
-                    npc.Stats.RemoveModifiersBySource(source);
         }
 
         private GongFaRewardData? Pending(Npc npc, GongFa method, int node)
@@ -103,24 +94,8 @@ namespace UnityWorld.Game.Domain
                 CultivationDefineMgr.ModifierIssue(points[node]) != null || !entries.SequenceEqual(points[node].StatModifiers))
                 return false;
 
-            GrantModifier(npc, method, data, node);
+            GongFaMgr.Instance.Stats.Grant(npc, method.Id, data, node);
             return true;
-        }
-
-        private static void GrantModifier(Npc npc, GongFa method, GongFaRewardData data, int node)
-        {
-            // 来源只用于追溯本次发放。换书和卸下功法不撤销已经学会的属性。
-            string source = $"gongfa:{method.Id}:{node}";
-            try
-            {
-                foreach (var item in data.Modifiers[node])
-                    npc.Stats.AddModifier(item.StatId, new StatModifier(item.Type, item.Value, source));
-                data.Selected.Add(node, source);
-            }
-            finally
-            {
-                if (!data.Selected.ContainsKey(node)) npc.Stats.RemoveModifiersBySource(source);
-            }
         }
 
         internal bool TryClaim(Npc npc, GongFa method, int node, string cardId)

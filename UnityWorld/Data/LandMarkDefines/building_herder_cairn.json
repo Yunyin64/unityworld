@@ -1,0 +1,13 @@
+[
+  {
+    "ID": "building_herder_cairn", "DisplayName": "迁帐石堆",
+    "ImagePath": "landmarks/natural_stone_gate.png", "IsNatural": false, "IsSingleton": false,
+    "Tags": ["高原", "牧民"],
+    "Explain": "迁营时把石片竖起，露出刻有水草记号的一面。新雪盖住旧路，仍能辨出牧群的去向。",
+    "InitialPlacement": {
+      "PerTileChance": 0.009,
+      "MinSpacing": 10,
+      "TerrainConditions": ["alpine_meadow", "grassland", "plateau"]
+    }
+  }
+]

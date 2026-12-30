@@ -5,7 +5,7 @@
         "description": "方才还念叨的事，转眼便忘了。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "LingJi", "type": "flat", "value": -1},
@@ -18,7 +18,7 @@
         "description": "思路容易困在一处。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "LingJi", "type": "flat", "value": -2},
@@ -31,7 +31,7 @@
         "description": "常看串经文，行气也跟着走岔。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "StatModifiers": [
             {"statId": "LingJi", "type": "flat", "value": -3},
@@ -45,7 +45,7 @@
         "Conflicts": ["talent_lecturer"],
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "MeiLi", "type": "flat", "value": -1},
@@ -58,7 +58,7 @@
         "description": "肩背蜷曲，难以舒展。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "MeiLi", "type": "flat", "value": -2},
@@ -71,7 +71,7 @@
         "description": "气血虚亏，形容憔悴。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "StatModifiers": [
             {"statId": "MeiLi", "type": "flat", "value": -3},
@@ -84,7 +84,7 @@
         "description": "十里乱石都走过了，偏在客栈门槛上崴了脚。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 120,
+        "WorldCount": 12000,
         "Numbers": {"Rarity": 1},
         "StatModifiers": [
             {"statId": "JiYuan", "type": "flat", "value": -1},
@@ -97,7 +97,7 @@
         "description": "求得一支下下签，自此难以安心入定。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 60,
+        "WorldCount": 6000,
         "Numbers": {"Rarity": 2},
         "StatModifiers": [
             {"statId": "JiYuan", "type": "flat", "value": -2},
@@ -110,7 +110,7 @@
         "description": "幼年遭雷击，经脉至今留有暗伤。",
         "Type": "Npc",
         "Category": "negative_stat",
-        "WorldCount": 24,
+        "WorldCount": 2400,
         "Numbers": {"Rarity": 3},
         "StatModifiers": [
             {"statId": "JiYuan", "type": "flat", "value": -3},

@@ -28,7 +28,8 @@ public static class TemplateEditorValidator
     private static readonly HashSet<string> GeneratedAffinities = new(StringComparer.Ordinal)
         { "AffinityJin", "AffinityMu", "AffinityShui", "AffinityHuo", "AffinityTu" };
 
-    public static TemplateValidationReport Validate(NpcDefine? template, ITemplateEditorDefinitions definitions)
+    /// <summary>编辑与试战要求完整构筑。全目录检查可同时接收创世用空模板。</summary>
+    public static TemplateValidationReport Validate(NpcDefine? template, ITemplateEditorDefinitions definitions, bool allowEmpty = false)
     {
         ArgumentNullException.ThrowIfNull(definitions);
         var backpackValidation = new NpcBackpackValidation();
@@ -61,7 +62,10 @@ public static class TemplateEditorValidator
         NpcBackpackData? space = null;
         var mainIndices = new List<int>();
         if (string.IsNullOrWhiteSpace(template.MainGongFaId))
-            Error("main.missing", "请将功法拖入丹田。", "MainGongFaId");
+        {
+            if (!allowEmpty || !template.IsEmptyLoadout)
+                Error("main.missing", "请将功法拖入丹田。", "MainGongFaId");
+        }
         else
         {
             mainIndices = placements.Select((entry, index) => (entry, index))

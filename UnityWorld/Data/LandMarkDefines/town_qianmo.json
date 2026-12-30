@@ -1,0 +1,9 @@
+[
+  {
+    "ID": "town_qianmo", "DisplayName": "阡陌营",
+    "ImagePath": "landmarks/sword_practice_ground.png", "IsNatural": false, "IsSingleton": true,
+    "Tags": ["聚落", "西畴刀社"],
+    "Explain": "校场秋后晒谷，冬天练刀。春天有人在土里捡到了几枚断掉的刀镡。",
+    "InitialPlacement": {"NeedCount": 1, "TerrainConditions": ["plain", "basin", "grassland", "hill"]}
+  }
+]

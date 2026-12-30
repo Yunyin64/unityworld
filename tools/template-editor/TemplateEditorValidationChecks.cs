@@ -56,7 +56,7 @@ public static class TemplateEditorValidationChecks
         }
         foreach (var npc in templates)
         {
-            var errors = TemplateEditorValidator.Validate(npc, catalog).Issues.Where(i => i.Severity == TemplateIssueSeverity.Error);
+            var errors = TemplateEditorValidator.Validate(npc, catalog, allowEmpty: true).Issues.Where(i => i.Severity == TemplateIssueSeverity.Error);
             if (errors.Any()) Report("Npc", npc.ID, string.Join("；", errors.Select(i => $"{i.FieldPath} {i.Message}")));
         }
         Console.WriteLine(JsonSerializer.Serialize(new
@@ -108,6 +108,11 @@ public static class TemplateEditorValidationChecks
         var invalid = Basic(); invalid.MainGongFaId = "";
         Check(TemplateEditorValidator.Validate(invalid, definitions).Issues.Any(i => i.Code == "main.missing"),
             "缺少主功法由编辑器诊断");
+        var empty = new NpcDefine { ID = "empty-world-npc" };
+        Check(TemplateEditorValidator.Validate(empty, definitions, allowEmpty: true).IsValid &&
+            !TemplateEditorValidator.Validate(empty, definitions).IsValid &&
+            !TemplateEditorValidator.Validate(invalid, definitions, allowEmpty: true).IsValid,
+            "目录可收录空构筑，试战和已有摆位的模板仍需主功法");
 
         var twoProblems = Basic();
         twoProblems.InitCardPlacements[1].Key = "missing-card";

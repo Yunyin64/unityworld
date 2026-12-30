@@ -6,9 +6,9 @@
     "Desc": "若{Domain}{FlagId}达{Minimum}",
     "Explain": "按本场累计数判断，大于或等于指定值即满足。读取时不消耗。",
     "ParamDefs": [
-      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"] },
+      { "Name": "Domain", "Type": "NpcDomain", "Value": ["Self", "Target"], "Labels": ["", "敌方"], "Weight": [9, 1] },
       { "Name": "FlagId", "Type": "StageNpcFlag" },
-      { "Name": "Minimum", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10] }
+      { "Name": "Minimum", "Type": "Int", "Value": [1, 2, 3, 4, 5, 10], "Weight": [8, 6, 4, 3, 2, 1] }
     ],
     "LuaTemplate": "ReadStageNpcFlag(ctx, self.m_Owner, \"{Domain}\", \"{FlagId}\") >= {Minimum}"
   }

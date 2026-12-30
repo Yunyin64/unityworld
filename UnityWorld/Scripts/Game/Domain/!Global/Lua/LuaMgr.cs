@@ -206,6 +206,21 @@ namespace UnityWorld.Game.Domain
         // 可选脚本不存在时由调用方跳过。已提供的脚本有错时直接保留 Lua 的文件与行号。
         internal LuaTable LoadScriptTable(string filePath) => (LuaTable)DoFileUtf8(filePath).Single();
 
+        // 只组合持续数值行为，挂撤与计时由外层实例负责。
+        internal LuaTable LoadAuraScript(StageNpcModifier modifier)
+        {
+            var table = LoadScriptTable(Path.Combine(Path.GetDirectoryName(_luaInitPath), "AuraModifier.lua"));
+            table["m_Self"] = modifier;
+            table["m_Owner"] = modifier.Owner;
+            using var bind = (LuaFunction)table["Bind"];
+            foreach (var (id, amount) in modifier.Effects)
+            {
+                using var effect = LoadModifierScript(id);
+                bind.Call(table, effect, amount);
+            }
+            return table;
+        }
+
         // ══════════════════════════════════════════════════════════
         //  UTF-8 脚本加载（替代 DoFile，避免 GBK 乱码）
         // ══════════════════════════════════════════════════════════

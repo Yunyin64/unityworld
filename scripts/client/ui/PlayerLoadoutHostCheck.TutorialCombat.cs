@@ -49,6 +49,12 @@ internal static partial class PlayerLoadoutHostCheck
             if (defeat) actor.Stats.AddModifier("SpMax", StatModifier.Override(1, "tutorial-defeat"));
             var world = WorldTime.CurrentDate;
             var train = TrainMgr.Instance.GetByNpcId(actor.Id)!;
+            var session = GameBootstrap.CurrentGame ?? throw new InvalidOperationException("新局没有正式会话。");
+            var sect = session.PlayerSect ?? throw new InvalidOperationException("新局没有玩家组织。");
+            Check(ReferenceEquals(SectMgr.Instance.GetById(sect.Id), sect) && sect.CreatedWeek == world.ElapsedWeeks &&
+                sect.FoundedWeek == null && sect.MemberCount == 1 && sect.HasMember(actor.Id) &&
+                ReferenceEquals(session.CurrentPlayer(), actor) && ReferenceEquals(session.Training, train) &&
+                session.Snapshot.NpcId == actor.Id, "新局先有未建宗的组织，首位成员与培养、地图、行为卡归属一致");
             Check(train.NpcId == actor.Id && train.CurrentDate == new WorldDate(0) && train.ElapsedWeeks == 0,
                 "新局角色拥有自己的培养日期");
             if (!skip)
@@ -75,6 +81,15 @@ internal static partial class PlayerLoadoutHostCheck
             Click(tree.Root, card.GetGlobalRect().GetCenter());
             await Frames(tree, 3);
             var prompt = StoryMgr.Instance!.GetPending(actor) ?? throw new InvalidOperationException("探索未发布待答");
+            // 保留待答的狼妖事件，检查仅离开培养时不会结束本轮或重复开池。
+            session.LeaveTraining();
+            Check(ReferenceEquals(session.PlayerSect, sect) && session.ActiveNpcId == null && session.Training == null &&
+                session.CurrentPlayer() == null && SameTrain() && !session.CanSave(null),
+                "解除培养绑定后保留原组织和轮次，待答故事仍禁止保存");
+            Check(session.TryEnterTraining(actor.Id) && ReferenceEquals(session.CurrentPlayer(), actor) &&
+                ReferenceEquals(session.Training, train) && session.Snapshot.Date == date && session.Snapshot.Position == position &&
+                ReferenceEquals(StoryMgr.Instance.GetPending(actor), prompt) && SameTrain() && WorldTime.CurrentDate == world,
+                "再次进入成员培养时保留原日期、位置和待答故事");
             var dialog = view.GetChildren().OfType<StoryDialog>().Single();
             var fight = dialog.GetNode<VBoxContainer>("%Choices").GetChildren().OfType<Button>().Single();
             Check(fight.Text == "迎战" && dialog.GetNode<Label>("%StoryTitle").Text == "遭遇狼妖" &&
@@ -378,14 +393,54 @@ internal static partial class PlayerLoadoutHostCheck
             Check(received.Length == 5 && received.All(b => b.CurrentPoint == 0) && actor.GetMainGongFa()?.Id == method.Id &&
                 !view.GetChildren().OfType<StoryDialog>().Any() && WorldTime.CurrentDate == world &&
                 map.InCharacterCell == !skip, "收下五本零进度功法，保留原视角、世界日期和主功法");
+            if (skip) await CheckHealing(tree, view, group, actor, train, pending: true);
+
+            long beforeBandit = train.ElapsedWeeks;
+            Hit(card);
+            await Frames(tree, 3);
+            var ambush = view.GetChildren().OfType<StoryDialog>().Single();
+            Check(ambush.GetNode<Label>("%StoryTitle").Text == "拦路强盗" && train.ElapsedWeeks == beforeBandit + 4 &&
+                card.Card.UsageCount == 3 && train.Opponent == null, "收书后主动探索才遇强盗");
+            Hit(ambush.GetNode<VBoxContainer>("%Choices").GetChildren().OfType<Button>().Single());
+            await Frames(tree, 3);
+            var secondPrep = view.GetChildren().OfType<CombatPreparation>().Single();
+            Check(secondPrep.GetNode<Label>("Body/Sides/Opponent/Name").Text == "拦路强盗" &&
+                train.Opponent?.GetMainGongFa()?.DefineId == "wu_stone_body", "准备页展示强盗本人的武修构筑");
+            Hit(secondPrep.GetNode<Button>("Body/Actions/StartButton"));
+            var secondFight = view.GetChildren().OfType<CombatReplayView>().Single();
+            bool won = secondFight.Replay!.Outcome.Winner == CombatTeam.TeamA;
+            secondFight.SetProcess(false);
+            await Frames(tree, 3);
+            secondFight._Process(2.1);
+            await Frames(tree, 2);
+            Hit(secondFight.GetNode<Button>("ReplayControls/Skip"));
+            secondFight._Process(.55);
+            await Frames(tree, 2);
+            Check(!view.GetChildren().OfType<StoryDialog>().Any(), "求饶不能盖住战斗或战果页");
+            Hit(secondFight.GetNode<Button>("%Return"));
+            await tree.ToSignal(tree.CreateTimer(.45), SceneTreeTimer.SignalName.Timeout);
+            await Frames(tree, 3);
+            var surrender = view.GetChildren().OfType<StoryDialog>().SingleOrDefault();
+            Check((surrender != null) == won && actor.GetAllCards().Count(c => c.IsEquipCard) == (won ? 1 : 0),
+                "只有战胜强盗才交剑并显示求饶");
+            if (surrender != null)
+            {
+                Hit(surrender.GetNode<VBoxContainer>("%Choices").GetChildren().OfType<Button>().Single());
+                await Frames(tree, 3);
+            }
+            Check(actor.GetAllSlots().Count == previousBooks.Count + 5 + (won ? 4 : 0) &&
+                actor.GetMainGongFa()?.Id == method.Id && WorldTime.CurrentDate == world, "仅胜后授书，保留原主功法和世界日期");
             Click(tree.Root, card.GetGlobalRect().GetCenter());
             await Frames(tree, 2);
             Check(!view.GetChildren().OfType<StoryDialog>().Any() && !view.GetChildren().OfType<CombatPreparation>().Any() &&
-                card.Card.UsageCount == 2 && ReferenceEquals(TrainMgr.Instance.GetByNpcId(actor.Id), train) &&
-                train.ElapsedWeeks == beforeAdmission + 4 &&
+                card.Card.UsageCount == 3 && ReferenceEquals(TrainMgr.Instance.GetByNpcId(actor.Id), train) &&
+                train.ElapsedWeeks == beforeBandit + 4 &&
                 view.GetNode<Label>("%Diagnostic").Text.Contains("已无"), "新手池抽空后不自动补回或扣周");
-            if (skip) await CheckHealing(tree, view, group, actor, train, pending: true);
             await CheckLongStory(tree, view, train.CurrentDate);
+            Check(ReferenceEquals(session.FinishTraining(), train) && session.Training == null &&
+                session.ActiveNpcId == null && TrainMgr.Instance.GetByNpcId(actor.Id) == null &&
+                ReferenceEquals(session.PlayerSect, sect) && sect.HasMember(actor.Id),
+                "明确结束本轮才注销培养，保留本局组织和成员");
             GD.Print($"TUTORIAL_COMBAT_OK winner={run.Outcome.Winner} skip={skip} at={stopAt} speed={playbackSpeed} ticks={run.Snapshot.Tick}");
             tree.Quit();
         }

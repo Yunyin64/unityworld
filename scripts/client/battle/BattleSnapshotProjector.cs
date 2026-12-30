@@ -124,7 +124,9 @@ internal sealed class BattleSnapshotProjector
                 AmmoCapacity = card.ReadAmmoCapacity(),
                 EquipmentId = equipmentId,
                 Equipment = equipmentId is int id ? npc.ReadPresentationEquipment(id) : null,
-                GongFaPoints = card.IsGongFaCard ? GongFaMgr.Instance?.GetById(card.Id)?.CurrentPoint : null
+                Stack = card.IsItem ? card.GetStack() : 0,
+                GongFaPoints = card.GongFaPoints,
+                GongFaStats = card.GongFaStatModifiers is { Count: > 0 } modifiers ? modifiers : null
             };
         }));
         var buffs = ReadOnly(npc.GetAllModifiers().OrderBy(m => m.ObservationId).Select(CopyBuff));
@@ -166,7 +168,9 @@ internal sealed class BattleSnapshotProjector
         buff.Stacks, buff.Duration, buff.RemainingTime, buff.ExpirePolicy)
     {
         ObservationId = buff.ObservationId,
-        Desc = buff.Desc,
+        Desc = buff.Aura is { } aura ? AuraText.Describe(aura) : buff.Desc,
+        SourceCardId = buff.SourceCardId,
+        SourceCardDefineId = buff.SourceCardDefineId,
         RemainingRounds = buff.RemainingRounds
     };
 

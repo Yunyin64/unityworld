@@ -13,9 +13,7 @@ namespace UnityWorld.Game.Domain
         {
             if (Scene is not PracticeStage || !IsActive || amount <= 0) return;
             DirectPracticePoints = checked(DirectPracticePoints + amount);
-            var card = Scene.MarkPresentationEffect() ?? sourceCard;
-            if (card != null)
-                Scene.RecordPresentation(StagePresentationKind.CultivationGained, card.Owner, card, cultivationGain: amount);
+            Scene.RecordCultivation(amount, sourceCard);
         }
 
         // 收尾后只采集一次。消耗卡可能已离场，监听者仍按来源卡实例确定是否应从世界移除。

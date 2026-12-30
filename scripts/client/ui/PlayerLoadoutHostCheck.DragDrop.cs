@@ -491,7 +491,8 @@ internal static partial class PlayerLoadoutHostCheck
         Check(Hovered()?.GetNode<Label>("%Title").Text == shaped.DisplayName, "L 形材料末格未命中同一物件。");
         await HoverUntil(tree, () => At(stackAt), () => Hovered()?.GetNode<Label>("%Title").Text == stack.DisplayName);
         Check(Hovered()?.GetNode<Label>("%Title").Text == stack.DisplayName &&
-            Hovered()?.GetNode<Label>("%State").Text.Contains("×3") == true,
+            Hovered()?.GetNode<Label>("%Counts/Quantity/Caption").Text == "数量" &&
+            Hovered()?.GetNode<Label>("%Counts/Quantity/Value").Text == "×3",
             "L 形缺角未命中单独放置的三层物件。");
         await Capture(tree, "shelf-shapes.png");
         var tabs = overlay.GetNode<TabBar>("%BagTabs");

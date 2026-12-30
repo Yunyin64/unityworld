@@ -1,0 +1,10 @@
+[
+  {
+    "ID": "natural_salt_mirror", "DisplayName": "照日盐池",
+    "ImagePath": "landmarks/natural_snow_spring.png", "IsNatural": true, "IsSingleton": false,
+    "Tags": ["盐泽", "矿脉"],
+    "Explain": "盐壳中裹着极薄的一层水。正午挑盐的人都戴黑纱，免得被脚下的太阳刺伤眼睛。",
+    "AuraOffset": {"Jin": 1.5, "Mu": 0, "Shui": 0.5, "Huo": 0, "Tu": 2},
+    "InitialPlacement": {"PerTileChance": 0.009, "MinSpacing": 10, "TerrainConditions": ["desert", "gobi", "dry_valley"]}
+  }
+]
